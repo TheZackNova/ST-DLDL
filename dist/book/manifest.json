@@ -1,0 +1,4266 @@
+{
+ "名": "Vũ trụ Đấu La",
+ "Phiên bản sách": "7c8025b90ebc",
+ "Nhãn": "1.0.0",
+ "条数": 1403,
+ "字节": 35771657,
+ "传输字节": 9680173,
+ "分片": [
+  {
+   "文件": "part-01.json",
+   "条数": 146,
+   "字节": 4967258,
+   "h53": "14535541e71ac0"
+  },
+  {
+   "文件": "part-02.json",
+   "条数": 77,
+   "字节": 4934551,
+   "h53": "06f96ed99b9842"
+  },
+  {
+   "文件": "part-03.json",
+   "条数": 95,
+   "字节": 4973447,
+   "h53": "0e888c6daec5b4"
+  },
+  {
+   "文件": "part-04.json",
+   "条数": 114,
+   "字节": 4986125,
+   "h53": "1700ed89cb503a"
+  },
+  {
+   "文件": "part-05.json",
+   "条数": 140,
+   "字节": 4989424,
+   "h53": "0185d2d70a48af"
+  },
+  {
+   "文件": "part-06.json",
+   "条数": 316,
+   "字节": 4988042,
+   "h53": "1d40b37f032c5a"
+  },
+  {
+   "文件": "part-07.json",
+   "条数": 340,
+   "字节": 4997625,
+   "h53": "1767aa2df3e1bb"
+  },
+  {
+   "文件": "part-08.json",
+   "条数": 175,
+   "字节": 935185,
+   "h53": "02093e1aa7c797"
+  }
+ ],
+ "Bản gốc đã biết": {
+  "[initvar] Khởi tạo biến": [
+   "0229807f570977"
+  ],
+  "[mvu_update] Quy tắc cập nhật biến": [
+   "1ea4d1dadfa71b"
+  ],
+  "[mvu_update] Định dạng xuất biến": [
+   "1d8d0c60412b08"
+  ],
+  "Hiển thị biến": [
+   "0738b54d5dde71"
+  ],
+  "Hệ thống sức mạnh Đấu La": [
+   "0b3d387ef827fc"
+  ],
+  "Định dạng chính văn": [
+   "0a39531099f5f6"
+  ],
+  "Hướng dẫn nguyên tác: mở đầu": [
+   "08155235056504"
+  ],
+  "Hướng dẫn nguyên tác: kết thúc": [
+   "0ee9ec1e69871f"
+  ],
+  "Tiền sử Đấu La Đại Lục · Màn 1: Viễn cổ biển và đất, mối thù xưa": [
+   "1be356b47442ff"
+  ],
+  "Mục lục cốt truyện: mở đầu": [
+   "1ccb451a05375c"
+  ],
+  "Đấu La 1 · Mục lục cốt truyện": [
+   "084e81680b969b"
+  ],
+  "Đấu La 2 · Mục lục cốt truyện": [
+   "17411be0537982"
+  ],
+  "Đấu La 3 · Mục lục cốt truyện": [
+   "081837e266d6b8"
+  ],
+  "Đấu La 4 · Mục lục cốt truyện": [
+   "01ef96a9101fce"
+  ],
+  "Mục lục cốt truyện: kết thúc": [
+   "1c50457f389378"
+  ],
+  "Tiền sử Đấu La Đại Lục · Màn 2: Song tinh trưởng thành, tuyệt nghệ kiếp trước": [
+   "003076742601e6"
+  ],
+  "Tiền sử Đấu La Đại Lục · Màn 3: Thiếu niên hai kiếp, mỗi người một đường": [
+   "16440e92e18ca6"
+  ],
+  "Tiền sử Đấu La Đại Lục · Màn 4: Thánh nữ dứt tình, Hạo Thiên định tình": [
+   "10bc2565bd0d16"
+  ],
+  "Tiền sử Đấu La Đại Lục · Màn 5: Rời tông cầu thần, bộ ba tan tác": [
+   "118ad257f0e879"
+  ],
+  "Tiền sử Đấu La Đại Lục · Màn 6: Ẩn cư chờ con, tông môn nguy cấp": [
+   "09402921eb7d51"
+  ],
+  "Thánh Hồn Thôn · Màn 1: Chuyển sinh từ vách núi, bước vào phong ba": [
+   "09ab94e5ee3372"
+  ],
+  "Thánh Hồn Thôn · Màn 2: Giáo hoàng đổi ngôi, tứ tộc lưu lạc": [
+   "058bc81b1ff0d0"
+  ],
+  "Thánh Hồn Thôn · Màn 3: Thù cũ phong hào, độc ngầm hoàng thất": [
+   "0430e842ed1aca"
+  ],
+  "Thánh Hồn Thôn · Màn 4: Ấu tử thí luyện, song hồn sơ tỉnh": [
+   "12c1084306b9a0"
+  ],
+  "Nặc Đinh · Màn 1: Bái sư kết bạn, cùng vào hồn đồ": [
+   "0c4192273e90e5"
+  ],
+  "Nặc Đinh · Màn 2: Cha gửi con, huynh muội nhận nhau": [
+   "1fbd97541b8ec2"
+  ],
+  "Nặc Đinh · Màn 3: Sáu năm học hành, các phe ngầm động": [
+   "01b4b98c98232b"
+  ],
+  "Học viện Quái Vật · Màn 1: Giao phong ở Tác Thác, vượt ải nhập học": [
+   "1b9439490dd83d"
+  ],
+  "Học viện Quái Vật · Màn 2: Kiêu ngạo vấp ngã, trận đấu hồn đầu tiên": [
+   "148ae46453907e"
+  ],
+  "Rừng Tinh Đấu · Màn 1: Xúc xích tấn giai, tranh hồn hoàn rắn": [
+   "1c45184990f128"
+  ],
+  "Rừng Tinh Đấu · Màn 2: Đuổi theo em gái, săn nhện, ngoại phụ hồn cốt": [
+   "0aa7ac290138d7"
+  ],
+  "Đấu hồn Tác Thác · Màn 1: Cùng gánh gánh nặng, cùng qua khổ luyện": [
+   "1f96cb0fa099fc"
+  ],
+  "Đấu hồn Tác Thác · Màn 2: Thất Quái đeo mặt nạ nghênh chiến Hoàng Đấu": [
+   "12af4e37d08f15"
+  ],
+  "Đấu hồn Tác Thác · Màn 3: Sư môn trùng phùng, mưu tính viễn hành": [
+   "075782ed22c1a0"
+  ],
+  "Học viện Thiên Đấu · Màn 1: Biệt viện viễn hành, bị đuổi khỏi hoàng thành": [
+   "14889cff9864f5"
+  ],
+  "Học viện Thiên Đấu · Màn 2: Cầu sinh trong độc cốc, thầy cô tới cứu": [
+   "0479ab6ebb41d8"
+  ],
+  "Học viện Thiên Đấu · Màn 3: Nửa năm trị độc, mang tiên thảo trở về": [
+   "062bc6a83aa1b8"
+  ],
+  "Học viện Thiên Đấu · Màn 4: Cửu Bảo kinh tông, Lực Vương bại trận": [
+   "1b46be0cd51e72"
+  ],
+  "Học viện Thiên Đấu · Màn 5: Hắc chuỳ nhận chủ, ký ước ám khí": [
+   "1568b37648a439"
+  ],
+  "Học viện Thiên Đấu · Màn 6: Gửi tình đêm trăng, lên đường săn hồn": [
+   "19e45027558540"
+  ],
+  "Học viện Thiên Đấu · Màn 7: Độc trận dụ thú, hồn hoàn vạn năm": [
+   "0571a56ed4b0de"
+  ],
+  "Đại hội Tinh Anh · Màn 1: Khai mạc dương uy, kết giao thái tử": [
+   "148fe59755e742"
+  ],
+  "Đại hội Tinh Anh · Màn 2: Khống chế đội phá giáp, Tàn Mộng mai phục": [
+   "09ce35cfaeccb0"
+  ],
+  "Đại hội Tinh Anh · Màn 3: Giữ kín hồn cốt, lại thắng Sí Hỏa": [
+   "06a75b6b169131"
+  ],
+  "Đại hội Tinh Anh · Màn 4: Phá ảo trận, vượt qua vòng loại": [
+   "0eeb3cbb0f7c72"
+  ],
+  "Đại hội Tinh Anh · Màn 5: Nhu kỹ khai ngộ, trận đầu sau khi tấn cấp": [
+   "1aacd34df0a4fd"
+  ],
+  "Đại hội Tinh Anh · Màn 6: Phượng Hoàng dương uy, Lôi Đình kịch chiến": [
+   "085b0d9a9e8d8c"
+  ],
+  "Đại hội Tinh Anh · Màn 7: Hắc chuỳ phá gió, tới thành gặp phục kích": [
+   "0906688ccdbbf6"
+  ],
+  "Chung kết Võ Hồn Thành · Màn 1: Tử cục Tinh La, Thất Quái cùng phá": [
+   "059642e8981939"
+  ],
+  "Chung kết Võ Hồn Thành · Màn 2: Tam cường tranh trước, chân thân phá cục": [
+   "001831e6037cfd"
+  ],
+  "Chung kết Võ Hồn Thành · Màn 3: Lật ngược đoạt quán quân, thân phận chấn động": [
+   "06b3bc173ae35a"
+  ],
+  "Sát Lục Chi Đô · Màn 1: Ly biệt vào cốc, phong hồn rèn luyện": [
+   "0f2c77b6685e47"
+  ],
+  "Sát Lục Chi Đô · Màn 2: Thác cạn hoàng tỉnh, bước vào Sát Đô": [
+   "1bb6ab5b541409"
+  ],
+  "Sát Lục Chi Đô · Màn 3: Trăm trận toàn thắng, kết minh lại xông huyết lộ": [
+   "01a30955578e37"
+  ],
+  "Sát Lục Chi Đô · Màn 4: Từ huyết hồ trở về, Nguyệt Hiên gột tâm": [
+   "113ef947dcfeb9"
+  ],
+  "Sát Lục Chi Đô · Màn 5: Lại săn hồn, về cốc biết người thân": [
+   "0cdbfbf0d80a40"
+  ],
+  "Trở về Hạo Thiên · Màn 1: Trả cốt về tông, lập ước Thiết Sách": [
+   "06e5897adde4e9"
+  ],
+  "Trở về Hạo Thiên · Màn 2: Năm năm trùng tụ, tông môn biến cố": [
+   "17a2a1a02dd3a9"
+  ],
+  "Trở về Hạo Thiên · Màn 3: Chôn cốt lập thệ, một mình tìm Vũ": [
+   "17667a2e8224ed"
+  ],
+  "Trở về Hạo Thiên · Màn 4: Song Vương bị vây, huyết tế cứu tình": [
+   "054dbdabea1d08"
+  ],
+  "Trở về Hạo Thiên · Màn 5: Hồi sinh có hy vọng, về trường gặp thầy": [
+   "06adaa56ee5d53"
+  ],
+  "Đường Môn dị giới · Màn 1: Nhận lại người yêu, lập chí Đường Môn": [
+   "0b451b645ff765"
+  ],
+  "Đường Môn dị giới · Màn 2: Xa tới tứ tộc, Ngự tộc gia nhập Đường Môn": [
+   "1e243bf7c1a8d9"
+  ],
+  "Đường Môn dị giới · Màn 3: Cậu ông nhận thân, phá thương hợp lưu": [
+   "137410efb5c34d"
+  ],
+  "Đường Môn dị giới · Màn 4: Bạn cũ tranh viện, chỉnh bị mua sắm": [
+   "1799ff421ddf33"
+  ],
+  "Đường Môn dị giới · Màn 5: Thần Tượng gia nhập, mang bảo vật về thành": [
+   "1f45bee8347fda"
+  ],
+  "Đường Môn dị giới · Màn 6: Bệnh đế nguy kịch, vạch mặt thái tử": [
+   "108739e89efb69"
+  ],
+  "Đường Môn dị giới · Màn 7: Hộ đế phá vây, loạn quân tan rã": [
+   "0f46e5b78d054e"
+  ],
+  "Đường Môn dị giới · Màn 8: Cùng ra hải đảo, giao phó tông môn": [
+   "0214b6fb1bafc6"
+  ],
+  "Đường Môn dị giới · Màn 9: Đính hôn trước mặt mẹ, bái sư nhận bảo": [
+   "0519506e5a2211"
+  ],
+  "Đường Môn dị giới · Màn 10: Tây hành gặp sói, tới hải thành": [
+   "090c03d365f07b"
+  ],
+  "Hải Thần Đảo · Màn 1: Thử nước chuẩn bị ra khơi, hải tặc dụ kình": [
+   "13ea24ec23acc8"
+  ],
+  "Hải Thần Đảo · Màn 2: Thất lạc được cứu, trùng tụ trên đảo": [
+   "139a2b12c528c3"
+  ],
+  "Hải Thần Đảo · Màn 3: Từ biệt Cát Tường, lên đảo nhận khảo": [
+   "060c9b7e796ee3"
+  ],
+  "Hải Thần Đảo · Màn 4: Cửu khảo giáng lâm, sơ thám thần giai": [
+   "0a8db386d48531"
+  ],
+  "Hải Thần Đảo · Màn 5: Khổ tu thần hoàn, sắp đột phá": [
+   "0307e200ea69d2"
+  ],
+  "Hải Thần Đảo · Màn 6: Hợp lực lên đỉnh, lại đón vòng biển": [
+   "1bce51b7187e37"
+  ],
+  "Hải Thần Đảo · Màn 7: Luyện chiến biển cá mập, Phượng Hoàng thất thủ": [
+   "018ab0684374f6"
+  ],
+  "Hải Thần Đảo · Màn 8: Phá biển qua ải, sóng dữ rèn thân": [
+   "0357fe0493d0eb"
+  ],
+  "Hải Thần Đảo · Màn 9: Huyết chiến cá mập và kình, Hải Quang sơ thành": [
+   "19a0480e221e78"
+  ],
+  "Hải Thần Đảo · Màn 10: Tích lực chuẩn bị, mở đầu thất trụ": [
+   "1277be8df9470f"
+  ],
+  "Hải Thần Đảo · Màn 11: Liên chiến thất trụ, người cá bày cục": [
+   "0fd0f6ce0842ef"
+  ],
+  "Hải Thần Đảo · Màn 12: Chuỳ Long định ước, tế ti sát cục": [
+   "08a5ab9098f71a"
+  ],
+  "Hải Thần Đảo · Màn 13: Mượn lực thoát thân, thần kích nhận chủ": [
+   "0238610ba8cdc4"
+  ],
+  "Hồi sinh trở về · Màn 1: Đế quốc biến cục, giết vương nhận thân": [
+   "0480feb30a3d72"
+  ],
+  "Hồi sinh trở về · Màn 2: Song Vương hiến tế, Tiểu Vũ hồi hồn": [
+   "1465ebf8782007"
+  ],
+  "Hồi sinh trở về · Màn 3: Hai nơi quyết biệt, cha mẹ hồi sinh": [
+   "0c9028cb9cd4db"
+  ],
+  "Hồi sinh trở về · Màn 4: Trở về tông môn, rửa oan cho cha": [
+   "0aaf3a7b6b8bd4"
+  ],
+  "Thánh chiến Gia Lăng Quan · Màn 1: Đế Sư về quân, lo giữ đường lương": [
+   "0fe1acce33339b"
+  ],
+  "Thánh chiến Gia Lăng Quan · Màn 2: Chặn lương phá địch, đại quân sơ thắng": [
+   "1a081fb2f7c9a4"
+  ],
+  "Thánh chiến Gia Lăng Quan · Màn 3: Bị thương lui địch, lại mưu công quan": [
+   "1a572ccf8b7de2"
+  ],
+  "Thánh chiến Gia Lăng Quan · Màn 4: Phá cổng gặp viện, chuỳ của cha cứu quân": [
+   "19d0c893cf297b"
+  ],
+  "Thánh chiến Gia Lăng Quan · Màn 5: Đình binh cầu thần, truyền thừa Thiên Sứ": [
+   "0668ac9c8cb01d"
+  ],
+  "Thánh chiến Gia Lăng Quan · Màn 6: Tổ tế thành thần, săn hồn hoàn trong rừng": [
+   "06126dff232238"
+  ],
+  "Thánh chiến Gia Lăng Quan · Màn 7: Nuốt nhện săn kiến, Thiên Sứ chặn đường": [
+   "0f595d8c50c2ed"
+  ],
+  "Thánh chiến Gia Lăng Quan · Màn 8: Nổ hoàn đánh cược, Quan Âm phá thần": [
+   "1c7f773abb4a94"
+  ],
+  "Thánh chiến Gia Lăng Quan · Màn 9: Nhật kiếm truy sát, trùng tụ bên biển": [
+   "099d5d7fba6dc7"
+  ],
+  "Thánh chiến Gia Lăng Quan · Màn 10: Kịch chiến ma kình, hoàn thành tám khảo": [
+   "1ffe9a3000938b"
+  ],
+  "Thánh chiến Gia Lăng Quan · Màn 11: Viếng tổ từ tế, bước vào thần điện": [
+   "08cdc7994963f8"
+  ],
+  "Thánh chiến Gia Lăng Quan · Màn 12: Trải hết thất tình, Hải Thần tái hiện": [
+   "1a987b9399c73d"
+  ],
+  "Thánh chiến Gia Lăng Quan · Màn 13: Thần chiến bên bờ biển, song phụ được chọn": [
+   "08fde0025fc425"
+  ],
+  "Thánh chiến Gia Lăng Quan · Màn 14: Cửu hoàn đủ cả, Thiên Sứ giữ quan": [
+   "03b33119a220f2"
+  ],
+  "Thánh chiến Gia Lăng Quan · Màn 15: Hải Thần lâm quân, Thất Quái phá quan": [
+   "01a77106109659"
+  ],
+  "Thánh chiến Gia Lăng Quan · Màn 16: Thần chiến phá địch, Hải Vũ nạp hàng": [
+   "10cbe367f9dd61"
+  ],
+  "Thánh chiến Gia Lăng Quan · Màn 17: La Sát phản công, Hải Thần vẫn thân": [
+   "0f0b04069cbca8"
+  ],
+  "Thánh chiến Gia Lăng Quan · Màn 18: Thần hồn bế quan, hai thần cùng tồn": [
+   "1bacfbce904fd0"
+  ],
+  "Thánh chiến Gia Lăng Quan · Màn 19: Bốn ước chấm dứt chiến tranh, làng cũ lưu danh": [
+   "17bcc153853502"
+  ],
+  "Tiền sử Tuyệt Thế Đường Môn · Màn 1: Thời viễn cổ, bầy thú tranh mạng": [
+   "0f46e778b00b9a"
+  ],
+  "Tiền sử Tuyệt Thế Đường Môn · Màn 2: Ân trạch thần tích và biến đổi lục địa": [
+   "0fabbb8fa24d73"
+  ],
+  "Tiền sử Tuyệt Thế Đường Môn · Màn 3: Chư quốc hưng thế, Các mới lập": [
+   "0fbf2d7c576c9a"
+  ],
+  "Tiền sử Tuyệt Thế Đường Môn · Màn 4: Thiếu niên Thánh Long và cục diện tình": [
+   "069815691c9225"
+  ],
+  "Tiền sử Tuyệt Thế Đường Môn · Màn 5: Lời thề cũ giam hãm, thú triều": [
+   "0bba914f33f256"
+  ],
+  "Tiền sử Tuyệt Thế Đường Môn · Màn 6: Tình nợ đời thầy và sự trưởng thành": [
+   "1246d0f2b199f1"
+  ],
+  "Tiền sử Tuyệt Thế Đường Môn · Màn 7: Vết thương cũ long đan và tà giáo": [
+   "173089ccb75408"
+  ],
+  "Tiền sử Tuyệt Thế Đường Môn · Màn 8: Lớp trẻ mất chỗ dựa": [
+   "1de6129b2302e3"
+  ],
+  "Tiền sử Tuyệt Thế Đường Môn · Màn 9: Rạn nứt giữa tông môn và gia tộc": [
+   "14b27751f855d0"
+  ],
+  "Tiền sử Tuyệt Thế Đường Môn · Màn 10: Mẹ con nhà nghèo và hoàng kiếp": [
+   "1ac07c892d22e4"
+  ],
+  "Tiền sử Tuyệt Thế Đường Môn · Màn 11: Cô nhi mỗi người tìm đường sống": [
+   "116ea4f5412fd4"
+  ],
+  "Thiếu niên Linh Mâu · Màn 1: Thiếu niên rời phủ vào Đường Môn": [
+   "00eed659a2502e"
+  ],
+  "Tân sinh Sử Lai Khắc · Màn 1: Nhập học ở chung phòng, đấu hồn lần đầu": [
+   "037a98bfe4d735"
+  ],
+  "Tân sinh Sử Lai Khắc · Màn 2: Tẩy tuỷ lập đội, vượt khảo hạch": [
+   "12db84f1547f30"
+  ],
+  "Tân sinh Sử Lai Khắc · Màn 3: Hồn lực tương thông, kết Hạo Đông": [
+   "1c8227cd20c07a"
+  ],
+  "Tân sinh Sử Lai Khắc · Màn 4: Hoàng kim sơ hiện, tranh hồn cốt": [
+   "0fe4019124c72a"
+  ],
+  "Tân sinh Sử Lai Khắc · Màn 5: Sư môn tranh nhân tài, chuẩn bị chung kết": [
+   "0115f982e02014"
+  ],
+  "Tân sinh Sử Lai Khắc · Màn 6: Đoạt quán quân chia cốt, nhập hồn đạo": [
+   "06dee0b85b0dc7"
+  ],
+  "Tân sinh Sử Lai Khắc · Màn 7: Mới học hồn đạo, vượt qua thù cũ": [
+   "0eb22137712a91"
+  ],
+  "Tân sinh Sử Lai Khắc · Màn 8: Hồn đạo thành khí và kỳ nghỉ": [
+   "0b0accb08f182c"
+  ],
+  "Chuyến đi Cực Bắc · Màn 1: Băng Đế đổi cốt, thành song hồn": [
+   "18c6890e65be61"
+  ],
+  "Chuyến đi Cực Bắc · Màn 2: Về muộn, lại bái hai thầy": [
+   "1019a9bdf0ec00"
+  ],
+  "Chuyến đi Cực Bắc · Màn 3: Mô phỏng hồng hoàn chấn động trường thi": [
+   "04a08f62f66460"
+  ],
+  "Chuyến đi Cực Bắc · Màn 4: Cực băng điểm tuyệt đối, tranh quy thuộc": [
+   "040b691355ff22"
+  ],
+  "Đội dự bị Sử Lai Khắc · Màn 1: Song hệ cùng dưỡng, gặp chặn giết": [
+   "04179390dcf8f7"
+  ],
+  "Đội dự bị Sử Lai Khắc · Màn 2: Tụ bảo tôi thể, thành dự bị": [
+   "03699bfd7c7d5a"
+  ],
+  "Đội dự bị Sử Lai Khắc · Màn 3: Đối kháng hỗn biên, nắm chủ khống": [
+   "028a94e8c54837"
+  ],
+  "Đội dự bị Sử Lai Khắc · Màn 4: Giám sát xuất chinh, gặp cha ruột": [
+   "1b8eb9320b9641"
+  ],
+  "Đội dự bị Sử Lai Khắc · Màn 5: Thi bạo gãy cánh, tới Tinh La": [
+   "1659c5fde242e9"
+  ],
+  "Đại hội đầu tiên · Màn 1: Trận tàn khuyết đầu tiên, dương danh Đường Môn": [
+   "11beba79cb6a3c"
+  ],
+  "Đại hội đầu tiên · Màn 2: Cá nhân liên thắng, mua hồn khí": [
+   "12a7d3789d42c3"
+  ],
+  "Đại hội đầu tiên · Màn 3: Đao hung Sinh Linh và cường địch": [
+   "1607d550aed533"
+  ],
+  "Đại hội đầu tiên · Màn 4: Chính Thiên nghịch chiến, Hạo Thiên lộ diện": [
+   "0e4485e2f0982c"
+  ],
+  "Đại hội đầu tiên · Màn 5: Hiểm hậu bênh con, chuẩn bị Đấu Linh": [
+   "172680cc4fd59b"
+  ],
+  "Đại hội đầu tiên · Màn 6: Bảo vật đỉnh cấp gây tranh đoạt": [
+   "1441497371e11a"
+  ],
+  "Đại hội đầu tiên · Màn 7: Đổi khí bằng bảo vật, thắng Đấu Linh": [
+   "18836a80ad3bab"
+  ],
+  "Đại hội đầu tiên · Màn 8: Sinh Linh mở mắt, chiến Tinh La": [
+   "1c00773551be26"
+  ],
+  "Đại hội đầu tiên · Màn 9: Băng Kim hộ tỷ, đẩy lui Bản Thể": [
+   "16f810c5b11724"
+  ],
+  "Đại hội đầu tiên · Màn 10: Chung kết lộ cục, chiến Nhật Nguyệt": [
+   "17844cede46c35"
+  ],
+  "Đại hội đầu tiên · Màn 11: Huyết chiến Huyền Vũ, phá Băng Thiềm": [
+   "0afb787aea07bf"
+  ],
+  "Đại hội đầu tiên · Màn 12: Hắc Hoàng Nghê Thường đoạt quế quan": [
+   "17460d0cf7e995"
+  ],
+  "Đại hội đầu tiên · Màn 13: Đường về quán quân, ngầm dâng sóng": [
+   "0fc00f14fc98e5"
+  ],
+  "Lịch luyện Tinh Đấu · Màn 1: Thất Quái trọn đời, Đường Nhã biến cố": [
+   "0bfe6dea98d536"
+  ],
+  "Lịch luyện Tinh Đấu · Màn 2: Bái sư giải độc, mời Hồng Trần": [
+   "07665e67f03368"
+  ],
+  "Lịch luyện Tinh Đấu · Màn 3: Băng bạo săn gấu, dung hợp Khủng Trảo": [
+   "1f787039f90cc5"
+  ],
+  "Lịch luyện Tinh Đấu · Màn 4: Người thú gặp nhau, mở ra vận mệnh": [
+   "1131af1bf1bcac"
+  ],
+  "Lịch luyện Tinh Đấu · Màn 5: Phong hoàn khai nhãn, thử đơn binh": [
+   "1d96bd0456b05f"
+  ],
+  "Lịch luyện Tinh Đấu · Màn 6: Trường tu biệt thầy, nhận di mệnh": [
+   "15650c6fa8ae50"
+  ],
+  "Lịch luyện Tinh Đấu · Màn 7: Bế quan tiếc biệt, đi giao lưu": [
+   "052e21bbc281a6"
+  ],
+  "Giao lưu Minh Đô · Màn 1: Kiểm tra thể chất lập ước, thầy trò gặp nhau": [
+   "05fa99f2520962"
+  ],
+  "Giao lưu Minh Đô · Màn 2: Tình cũ bên đồ nướng, sói vây bắt đầu": [
+   "00a06fd68b2c62"
+  ],
+  "Giao lưu Minh Đô · Màn 3: Ngân lang lấy hoàn, liều thân hộ bạn": [
+   "037fc4e6b8b07d"
+  ],
+  "Giao lưu Minh Đô · Màn 4: Tư hình hoàng thất, Quất từ biệt": [
+   "0cf849d1c9fe6a"
+  ],
+  "Giao lưu Minh Đô · Màn 5: Tập kích ngầm Minh Đức, đoạt Cự Nhân": [
+   "1176e76ef012ea"
+  ],
+  "Giao lưu Minh Đô · Màn 6: Phong tuyết bản nguyên, trăm trận lập uy": [
+   "198da25afe26c0"
+  ],
+  "Giao lưu Minh Đô · Màn 7: Kịch chiến Kiếm Si, vào U Minh sâu": [
+   "005d37c44d90cd"
+  ],
+  "Giao lưu Minh Đô · Màn 8: Tịnh hồn cứu Na, vào Hải Thần": [
+   "16554c384f2997"
+  ],
+  "Giao lưu Minh Đô · Màn 9: Đông Nhi trở về trùng phùng, cứu doanh của Quất": [
+   "161003129daaf1"
+  ],
+  "Giao lưu Minh Đô · Màn 10: Hồi phục, dẫn Đông Nhi xông Hạo Thiên": [
+   "1b04aae925a6c2"
+  ],
+  "Giao lưu Minh Đô · Màn 11: Đốt thần thức lưu hồn, tuyết anh ra đời": [
+   "03ac4e7c78999e"
+  ],
+  "Giao lưu Minh Đô · Màn 12: Thử Thái ở tuyết vực, trăm ngày chế khí": [
+   "0886468ca1325a"
+  ],
+  "Giao lưu Minh Đô · Màn 13: Kỳ tác đổi vảy, từ biệt Minh Đức": [
+   "09c6aa4e87c02d"
+  ],
+  "Hải Thần Duyên · Màn 1: Long Hoàng chặn đường, sững sờ thấy bóng Thu": [
+   "06f6a4cb4deb21"
+  ],
+  "Hải Thần Duyên · Màn 2: Dưới đèn tháo nón, kể chuyện thiếu niên": [
+   "1b1e16812a68ba"
+  ],
+  "Hải Thần Duyên · Màn 3: Duyên định Đông Nhi, Nghê Thường trở về": [
+   "07ed24ed2ddc40"
+  ],
+  "Hải Thần Duyên · Màn 4: Hồn khế nhập các, chuẩn bị săn hoàn": [
+   "00f778dbc501ba"
+  ],
+  "Đường Môn lớn mạnh · Màn 1: Thất Quái tái tụ, mài chiến trận": [
+   "1a7aaf0103ff5d"
+  ],
+  "Đường Môn lớn mạnh · Màn 2: Song vương lấy hoàn, gặp gấu săn": [
+   "0ec2adf2a07e93"
+  ],
+  "Đường Môn lớn mạnh · Màn 3: Thương gãy ba tà, vận mệnh dung hợp": [
+   "154db98f8b1122"
+  ],
+  "Đường Môn lớn mạnh · Màn 4: Cứu thương nuôi trẻ, mỗi người lấy hoàn": [
+   "1a55a82472521b"
+  ],
+  "Đường Môn lớn mạnh · Màn 5: Kiếm sư nhập môn, hai đội thành hình": [
+   "04efb0cd96e09b"
+  ],
+  "Đường Môn lớn mạnh · Màn 6: Kim thương phá trận, nương tay vì tình": [
+   "1007b8e115389c"
+  ],
+  "Đường Môn lớn mạnh · Màn 7: Thiên Mộng làm linh, mở cẩm nang": [
+   "16a9ba96a17582"
+  ],
+  "Đường Môn lớn mạnh · Màn 8: Đường hiểm băng hỏa, thử lòng thật": [
+   "03a4521afee5ce"
+  ],
+  "Đường Môn lớn mạnh · Màn 9: Tuyết kiếm đoạt thư, máu nhuộm đỏ": [
+   "1d893ca651eea6"
+  ],
+  "Đường Môn lớn mạnh · Màn 10: Hai nữ giữ tình, thức trắng chăm người hôn mê": [
+   "0d1c602f444385"
+  ],
+  "Đường Môn lớn mạnh · Màn 11: Dẫn hàn phục hồn, ngồi xe lăn xuất chinh": [
+   "0087ebc21ef343"
+  ],
+  "Đại hội Minh Đô · Màn 1: Ngồi xe lăn tới Minh Đô, lần đầu gặp Nhã": [
+   "05602cbf11337c"
+  ],
+  "Đại hội Minh Đô · Màn 2: Mua sắm song ước, nhiếp chính khai mạc": [
+   "1edbfed2633c3f"
+  ],
+  "Đại hội Minh Đô · Màn 3: Tuyết Linh liên thắng, thu nhận Thu Thu": [
+   "0fea5b6e916ccf"
+  ],
+  "Đại hội Minh Đô · Màn 4: Thất thuẫn nghịch thời, đổi đội tấn cấp": [
+   "07183ac4c1056a"
+  ],
+  "Đại hội Minh Đô · Màn 5: Lập uy dưới lòng đất, gặp kình địch": [
+   "1a71fc58a838aa"
+  ],
+  "Đại hội Minh Đô · Màn 6: Băng tuyết phá đội cũ Nhật Nguyệt": [
+   "1c47c2d15c9749"
+  ],
+  "Đại hội Minh Đô · Màn 7: Đổi trận phong long, lại giành thắng": [
+   "105ebece33085c"
+  ],
+  "Đại hội Minh Đô · Màn 8: Giải đấu đen kim loại, thêm bạn mới": [
+   "0282acacb8cf1b"
+  ],
+  "Đại hội Minh Đô · Màn 9: Kim long thương quyết, Hồng Trần lưu luyến": [
+   "1d82a8ec934f77"
+  ],
+  "Đại hội Minh Đô · Màn 10: Thần Lộ truyền pháp, hôi hoàn thức tỉnh": [
+   "12170699ad9e2e"
+  ],
+  "Đại hội Minh Đô · Màn 11: Bối Bối trở về thử giới, chia hai giải": [
+   "02e35c0dd87064"
+  ],
+  "Đại hội Minh Đô · Màn 12: Kiêu Dương mượn mặt trời, thắng lôi đài": [
+   "1391f742cf7c34"
+  ],
+  "Đại hội Minh Đô · Màn 13: Song sinh long hợp, đánh bại tuyết ma": [
+   "0fb8a9d0872958"
+  ],
+  "Đại hội Minh Đô · Màn 14: Mưu kho phong thành, tranh suất vào vòng trong": [
+   "0a73a35e1554e1"
+  ],
+  "Đại hội Minh Đô · Màn 15: Gọi Nhã bỏ thắng, đoàn phá tà": [
+   "167edd1af08ad3"
+  ],
+  "Đại hội Minh Đô · Màn 16: Lui tà hội minh, cung biến nổi lên": [
+   "071720a7730034"
+  ],
+  "Đại hội Minh Đô · Màn 17: Phân thần dự giải, ngầm lẻn vào kho": [
+   "1816049b9ac662"
+  ],
+  "Đại hội Minh Đô · Màn 18: Lấy kim trộm kho, vừa kịp thành giáp": [
+   "0d7297d0f75169"
+  ],
+  "Đại hội Minh Đô · Màn 19: Tai bạo đoạt quán quân, rời Tây Sơn": [
+   "1f5ee2256e4bca"
+  ],
+  "Càn Khôn Vấn Tình · Màn 1: Hồ khoá hỏi tình, mổ xẻ niệm cũ": [
+   "1b9eed9651db7d"
+  ],
+  "Càn Khôn Vấn Tình · Màn 2: Hỏi yêu giữa sinh tử, cùng vượt ải": [
+   "1770c3caa5f5bd"
+  ],
+  "Càn Khôn Vấn Tình · Màn 3: Bỏ ải cứu cha rồi cứu anh": [
+   "18e225299f829a"
+  ],
+  "Càn Khôn Vấn Tình · Màn 4: Chân tâm đều rõ, sinh tử luyện": [
+   "0d1a8a926319ee"
+  ],
+  "Càn Khôn Vấn Tình · Màn 5: Liều mạng cứu Đông Nhi, Mộng tạm chìm": [
+   "0720ac8ac81c42"
+  ],
+  "Giải cứu Nhật Thăng · Màn 1: Từ biệt Đông Nhi phục hồi chân, lại mưu cứu tù": [
+   "13452f7c0ccfc2"
+  ],
+  "Giải cứu Nhật Thăng · Màn 2: Đổi cánh dẫn đội, vòng đường biển và đất": [
+   "0f075e9e618b14"
+  ],
+  "Giải cứu Nhật Thăng · Màn 3: Thuê thuyền trà trộn vào thành, đêm thấy bóng tù": [
+   "146a10f8d6c8cb"
+  ],
+  "Giải cứu Nhật Thăng · Màn 4: Tịnh oán cứu bạn, gọi Tiểu Đào trở lại": [
+   "0f43ec3e4e5ef6"
+  ],
+  "Giải cứu Nhật Thăng · Màn 5: Pha thuốc mở ngục, phá trận phía nam mở đường": [
+   "177f05efc8061d"
+  ],
+  "Giải cứu Nhật Thăng · Màn 6: Cứu mẹ gặp phục kích, đốt niệm tru tà": [
+   "1787209644021e"
+  ],
+  "Giải cứu Nhật Thăng · Màn 7: Thuỵ thú hiến tế, chở vận quyết biệt": [
+   "173066e1a50294"
+  ],
+  "Thú Thần Truyền Linh · Màn 1: Một mình tìm tà nhãn, thú triều áp thành": [
+   "0dd567fbdfbc10"
+  ],
+  "Thú Thần Truyền Linh · Màn 2: Liên pháo giết hổ, bạo thuẫn hộ thê": [
+   "1284dbab867e5e"
+  ],
+  "Thú Thần Truyền Linh · Màn 3: Vong linh đẩy thú, bình định sinh tồn chi tranh": [
+   "0b2763d0ae929e"
+  ],
+  "Thú Thần Truyền Linh · Màn 4: Khế ước bình đẳng, hồn linh đầu tiên thành công": [
+   "1f59408b75d0a5"
+  ],
+  "Thú Thần Truyền Linh · Màn 5: Lập tháp ba tháng, nghịch lân lưu thân": [
+   "022cdd24f0275c"
+  ],
+  "Quân ngũ Bạch Hổ · Màn 1: Bát Giác thành linh, Đông Nhi tỉnh lại mất trí nhớ": [
+   "0dd7e893d8ff55"
+  ],
+  "Quân ngũ Bạch Hổ · Màn 2: Đổi tên nhập ngũ, Hổ đệ khai huyết": [
+   "16a09868279f0d"
+  ],
+  "Quân ngũ Bạch Hổ · Màn 3: Phòng tuyến Tây Cương vỡ, huyễn quân cứu cha": [
+   "17df8cc88fe8ed"
+  ],
+  "Quân ngũ Bạch Hổ · Màn 4: Nhỏ máu nhận em, vô tình trúng kiềm chế": [
+   "1e728658e7cac4"
+  ],
+  "Quân ngũ Bạch Hổ · Màn 5: Tử Thần Bạch Quang thúc lập tân quân": [
+   "1a612595afa9fa"
+  ],
+  "Hồn hạch Minh Đấu · Màn 1: Thông linh bỏ săn, kim thuẫn hồi nhận": [
+   "183d35a59ca568"
+  ],
+  "Hồn hạch Minh Đấu · Màn 2: Nhận nhầm bên suối, mùi xưa tình cũ": [
+   "08470103fbc345"
+  ],
+  "Hồn hạch Minh Đấu · Màn 3: Hàn không xúc ngộ, trộm thám cao tầng": [
+   "0482e9f024a963"
+  ],
+  "Hồn hạch Minh Đấu · Màn 4: Liên thủ giết Cuồng Ngưu, đêm xoa vết thương cũ": [
+   "00a32694109def"
+  ],
+  "Hồn hạch Minh Đấu · Màn 5: Răng hổ biệt đệ, lẻn vào Minh Đấu": [
+   "041d03bcc14729"
+  ],
+  "Hồn hạch Minh Đấu · Màn 6: Tử Thần áp đỉnh, bóng thú lui địch": [
+   "10a92efb24e84d"
+  ],
+  "Hồn hạch Minh Đấu · Màn 7: Liều ngưng hồn hạch, bị trách một mình": [
+   "1efbc87eb89287"
+  ],
+  "Hồn hạch Minh Đấu · Màn 8: Cảm xúc kết hạch, trù tính bắc hành": [
+   "115358c812bafe"
+  ],
+  "Tập kích băng nguyên · Màn 1: Hái tuỷ ở Long Thành, Tuyết Đế tỉnh lại": [
+   "0a5120e7d42f4e"
+  ],
+  "Tập kích băng nguyên · Màn 2: Thử nhiệt biến xảo, thoát Hỏa Phượng": [
+   "0bf6b327022a97"
+  ],
+  "Tập kích băng nguyên · Màn 3: Soái doanh từ chối xuất chiến, đặt chân lên băng nguyên": [
+   "02357d10bcf75a"
+  ],
+  "Tập kích băng nguyên · Màn 4: Truyền vị tụ thú, tập kích mỏ trong tuyết": [
+   "108a5897a8ac27"
+  ],
+  "Tập kích băng nguyên · Màn 5: Phá mỏ lẻn vào đô thành, băng bạo báo thù": [
+   "1dbd0870cacc6a"
+  ],
+  "Tập kích băng nguyên · Màn 6: Long Hoàng chặn đường, bắt đồng đội": [
+   "14e623a6e2c011"
+  ],
+  "Long đan cứu Nhã · Màn 1: Chịu đủ chín đao, mượn long đan": [
+   "0a0b8f7a3df3c2"
+  ],
+  "Long đan cứu Nhã · Màn 2: Chế pháo được duyệt, tới Thiên Linh": [
+   "12a9432622b232"
+  ],
+  "Long đan cứu Nhã · Màn 3: Giả tà tìm Nhã, nổ đoàn thứ hai": [
+   "1e1aabd689f850"
+  ],
+  "Long đan cứu Nhã · Màn 4: Bỏ vai đỡ thương, đưa Nhã trở về": [
+   "1bad370bc77759"
+  ],
+  "Ký ức Đông Nhi quy nhất · Màn 1: Treo thưởng nguồn thuốc, bạch hùng độ kiếp": [
+   "1c018135db001b"
+  ],
+  "Ký ức Đông Nhi quy nhất · Màn 2: Bốn kỹ dung hợp lại, nhận người về": [
+   "06f02858975046"
+  ],
+  "Ký ức Đông Nhi quy nhất · Màn 3: Cùng tu nối tình, lưu niệm ở thần cốc": [
+   "05fab6c413eefb"
+  ],
+  "Ký ức Đông Nhi quy nhất · Màn 4: Thần đao thành lò, luyện bảy đan": [
+   "0cc95ee0cb908a"
+  ],
+  "Chia đan tích thế · Màn 1: Chia đan trường tu, ba đoàn chờ lệnh": [
+   "1bb49733797c0e"
+  ],
+  "Chia đan tích thế · Màn 2: Mười bảy cường giả lẻn vào Minh Đô": [
+   "169addc9a666fd"
+  ],
+  "Chia đan tích thế · Màn 3: Độc cháy vong mạng, bắt con tranh sống": [
+   "0036ce1c4e1a74"
+  ],
+  "Chia đan tích thế · Màn 4: Không đòi giá, đưa con về cung": [
+   "040568fb87452e"
+  ],
+  "Kỳ binh Bắc Hải · Màn 1: Ba đoàn nhảy cóc, bắc cương chấn động": [
+   "03b7c288f5cc8e"
+  ],
+  "Kỳ binh Bắc Hải · Màn 2: Tịnh oán Đông Dương, đồng môn thử kỹ": [
+   "0cfbd1b53a99ed"
+  ],
+  "Kỳ binh Bắc Hải · Màn 3: Thần ảnh dừng sát, người cá làm linh": [
+   "15c8c5c8546f18"
+  ],
+  "Kỳ binh Bắc Hải · Màn 4: Hải tu nam tập, mưu chấn đế đô": [
+   "0b74c6b56269d2"
+  ],
+  "Kỳ binh Bắc Hải · Màn 5: Lệ ca thanh thiên, Thái A nổ cung": [
+   "0759962687d964"
+  ],
+  "Kỳ binh Bắc Hải · Màn 6: Cỏ cây dẫn đường, hoàng thảo nguyện theo": [
+   "16dc1f621b21d4"
+  ],
+  "Song hạch vây thành · Màn 1: Hoàng thảo đánh thức Nhã, sáu linh ngưng hạch": [
+   "14736203ad0b3b"
+  ],
+  "Song hạch vây thành · Màn 2: Song hạch nghênh đế, đêm hỏi lời hứa của Quất": [
+   "060224436801a6"
+  ],
+  "Cứu vong Đấu Linh · Màn 1: Chém đầu kinh thành, pháo xa hao địch": [
+   "1244611b0b9b17"
+  ],
+  "Cứu vong Đấu Linh · Màn 2: Vong linh vu oan, Từ nhiếp Đấu Linh": [
+   "1b96043f716c32"
+  ],
+  "Cứu vong Đấu Linh · Màn 3: Ép giáo mười trận, hồn diệt Ô Vân": [
+   "16aa9e70882579"
+  ],
+  "Cứu vong Đấu Linh · Màn 4: Cứu Đào tịnh long, băng bạo chém Liêu": [
+   "121b4ffac930c0"
+  ],
+  "Cứu vong Đấu Linh · Màn 5: Ma khôi đả thương Vũ, cầu cứu Hạo Thiên": [
+   "05cbe7d4f643d3"
+  ],
+  "Cứu vong Đấu Linh · Màn 6: Âm dương song hạch định Đấu Linh": [
+   "0156178a2e5fa8"
+  ],
+  "Diệt Thánh Linh · Màn 1: Ép Hồng Trần hỏi quân, thấy cốc bị tập kích": [
+   "0e9e50df082aa6"
+  ],
+  "Diệt Thánh Linh · Màn 2: Liên huyết thúc quân, tiến vào Hỏa Phượng": [
+   "0f4505b796eccf"
+  ],
+  "Diệt Thánh Linh · Màn 3: Long Diệp truyền công, cuối cùng tan hết": [
+   "0980569bd4849a"
+  ],
+  "Diệt Thánh Linh · Màn 4: Thái A diệt giáo, chém tà nhãn": [
+   "07079f71f1f41d"
+  ],
+  "Diệt Thánh Linh · Màn 5: Ám sát đế ở ám hải, phản khống tà hồn": [
+   "1874916c22f755"
+  ],
+  "Tam hạch bình thế · Màn 1: Ba năm ba hạch, chiến vây Tinh La": [
+   "1b17e0670bd4a0"
+  ],
+  "Tam hạch bình thế · Màn 2: Đổi cha diệt quân, vạch thân đình chiến": [
+   "094767ccd65370"
+  ],
+  "Thần vị Cảm Xúc · Màn 1: Trước mộ buông hận, bại thú thăng thần": [
+   "18b10f238fde70"
+  ],
+  "Thần vị Cảm Xúc · Màn 2: Thất tình phá khảo, đoàn tụ Thiên Đấu": [
+   "1bfaaab88f24e1"
+  ],
+  "Tiền sử Long Vương Truyền Thuyết · Màn 1: Long Thần xé giới, chư tộc ly tán": [
+   "0737e03ea48b3f"
+  ],
+  "Tiền sử Long Vương Truyền Thuyết · Màn 2: Hải Thần để ân trạch, thâm uyên trỗi dậy": [
+   "1c796bafa64f00"
+  ],
+  "Tiền sử Long Vương Truyền Thuyết · Màn 3: Song Vương tạo giới, hai nước dời lục địa": [
+   "00e42c8db6be4d"
+  ],
+  "Tiền sử Long Vương Truyền Thuyết · Màn 4: Phong uyên lập quân, ngầm xây nền thành": [
+   "0c865fc2debd7b"
+  ],
+  "Tiền sử Long Vương Truyền Thuyết · Màn 5: Duyên cũ đảo hoang, dị tộc di cư": [
+   "0e7f55d6915acc"
+  ],
+  "Tiền sử Long Vương Truyền Thuyết · Màn 6: Ác đồng Minh vực, khe tình song phượng": [
+   "1b59fd4f00c582"
+  ],
+  "Tiền sử Long Vương Truyền Thuyết · Màn 7: Kình Thiên thành danh, Thánh Linh tế thế": [
+   "0f5214c9d64449"
+  ],
+  "Tiền sử Long Vương Truyền Thuyết · Màn 8: Trăm năm yêu lầm, giữ người không đổi": [
+   "134aed376b5ebc"
+  ],
+  "Tiền sử Long Vương Truyền Thuyết · Màn 9: Song long thi nghệ, song kiếm chia đường": [
+   "16ad777a9770b1"
+  ],
+  "Tiền sử Long Vương Truyền Thuyết · Màn 10: Kỳ Lân cầu mạnh, huyết ma phệ hồn": [
+   "1409a022d7a50e"
+  ],
+  "Tiền sử Long Vương Truyền Thuyết · Màn 11: Tìm mẹ báo thù, để hoạ ba đời": [
+   "186231e8487f81"
+  ],
+  "Tiền sử Long Vương Truyền Thuyết · Màn 12: Quân ngũ cầu biến, tượng đạo thành danh": [
+   "1d87ddb7b7b0d1"
+  ],
+  "Tiền sử Long Vương Truyền Thuyết · Màn 13: Hồn linh bị trói, chuyện nhà dần nổi": [
+   "1caffbaa4b1c5e"
+  ],
+  "Tiền sử Long Vương Truyền Thuyết · Màn 14: Thần giới gửi con, Ngạo Lai thu dưỡng": [
+   "093044d73f6c72"
+  ],
+  "Tiền sử Long Vương Truyền Thuyết · Màn 15: Bi duyên Thiên Băng, chư gia nối truyền": [
+   "05e6733d43ea40"
+  ],
+  "Tiền sử Long Vương Truyền Thuyết · Màn 16: Thiếu niên mài nghệ, bệnh cũ chưa tiêu": [
+   "1645ea92abf499"
+  ],
+  "Tuổi thơ Ngạo Lai · Màn 1: Ngân thú phá hồ, dẫn đàn ra rừng": [
+   "0229f4351db008"
+  ],
+  "Tuổi thơ Ngạo Lai · Màn 2: Đốt hạch tuẫn thê, phong tu giữ mạng": [
+   "00f3add5710019"
+  ],
+  "Tuổi thơ Ngạo Lai · Màn 3: Na Nhi để lại mặt dây, rời nhà, anh tìm khắp nơi": [
+   "1c537c9bb3f94c"
+  ],
+  "Nhập học Đông Hải · Màn 1: Một mình tới Đông Hải, vào lớp năm": [
+   "19c4ecb072521e"
+  ],
+  "Nhập học Đông Hải · Màn 2: Cổ Nguyệt vào lớp, ba bạn cùng luyện": [
+   "0bc55dca9e8edc"
+  ],
+  "Nhập học Đông Hải · Màn 3: Quyền phá tiên phong, trận đầu thắng lớp bốn": [
+   "07181e61240867"
+  ],
+  "Nhập học Đông Hải · Màn 4: Nửa canh giờ thiên đoán, mượn liệu nghênh Long Quan": [
+   "10b17278dd30fa"
+  ],
+  "Lớp Không Đông Hải · Màn 1: Lên lớp lập lớp Không, ký ở lại trường": [
+   "08f9781cdd36e9"
+  ],
+  "Lớp Không Đông Hải · Màn 2: Ưng kích chọc bầy chim, rút lui trước tiên": [
+   "1da3f4d00ebe36"
+  ],
+  "Lớp Không Đông Hải · Màn 3: Ba tháng hợp luyện, mài thành tiểu đội": [
+   "10aa0d41d79955"
+  ],
+  "Lớp Không Đông Hải · Màn 4: Cổ Nguyệt dụ mâu, phá băng trượng": [
+   "03931a3c73a30a"
+  ],
+  "Lớp Không Đông Hải · Màn 5: Hai người chọn Đường Môn, Cổ Nguyệt từ chối lời mời": [
+   "11ba40d1977059"
+  ],
+  "Lớp Không Đông Hải · Màn 6: Bạch kiếm phá ma viên, lấy nhầm linh": [
+   "1d6bb4a0251f9d"
+  ],
+  "Lớp Không Đông Hải · Màn 7: Tới Thiên Hải, ngủ dậy phá mười bảy": [
+   "17f58a11829310"
+  ],
+  "Lớp Không Đông Hải · Màn 8: Không phục vì thua bữa cơm, tự sáng tạo Đại Cật": [
+   "15815e29cd3636"
+  ],
+  "Lớp Không Đông Hải · Màn 9: Liên thắng mài công, cùng lập chí đấu khải": [
+   "01dc272a7cc868"
+  ],
+  "Lớp Không Đông Hải · Màn 10: Chiêu đao nhập quân, bại nhiều vẫn chiến": [
+   "0a3927ad0b46d8"
+  ],
+  "Lớp Không Đông Hải · Màn 11: Xin ở lại không thành, biết phải buông tay": [
+   "0c187be3a585aa"
+  ],
+  "Đấu khải tân sinh · Màn 1: Rời biển lên tàu, lần đầu tới thành Sử Lai Khắc": [
+   "026e8ff604ac3c"
+  ],
+  "Đấu khải tân sinh · Màn 2: Kim trảo đỡ lưỡi, cõng bạn qua cửa": [
+   "06eb00f6b662e3"
+  ],
+  "Đấu khải tân sinh · Màn 3: Tinh toả lạc chuỳ, khéo thắng Thuỷ Tinh": [
+   "09359f1872272a"
+  ],
+  "Đấu khải tân sinh · Màn 4: Chịu nhận lỗi với Thái lão": [
+   "039cb2c306c609"
+  ],
+  "Đấu khải tân sinh · Màn 5: Bán rèn đổi cơm, kết giao Nguyên Ân": [
+   "13875afa61b6e2"
+  ],
+  "Đấu khải tân sinh · Màn 6: Ám liêm truy trảm, lộ địch bốn hoàn": [
+   "1cbb064492c64d"
+  ],
+  "Đấu khải tân sinh · Màn 7: Bốn nghề hợp khoá, chia nhóm cân bằng": [
+   "1cbd3eb7cddb72"
+  ],
+  "Đấu khải tân sinh · Màn 8: Mượn thuốc phá phong ấn thứ ba": [
+   "10b3ff658cfa73"
+  ],
+  "Đấu khải tân sinh · Màn 9: Bồi sắt khoe huy chương, dẫn tới giám ngân": [
+   "1152f23def53b4"
+  ],
+  "Đấu khải tân sinh · Màn 10: Phá tuyết đuổi gấu, lưu địch nghỉ ngơi": [
+   "18cfe91ee24fb1"
+  ],
+  "Đấu khải tân sinh · Màn 11: Tam dung cùng luyện, bận tới trăng tròn": [
+   "0a4a0eece473b4"
+  ],
+  "Đấu khải tân sinh · Màn 12: Tạ Giải lấy thương đổi liêm, đẩy lui địch": [
+   "168efed1a541d7"
+  ],
+  "Đấu khải tân sinh · Màn 13: Từ trong đúc titan, sáng tạo sinh mệnh giành thắng": [
+   "050cb2f0758e1a"
+  ],
+  "Lịch luyện Thập Thành · Màn 1: Vét sạch tài nguyên, mỗi người ra cửa": [
+   "007b20da7d7b84"
+  ],
+  "Lịch luyện Thập Thành · Màn 2: Nhận ra sư bá, xin quy ra tiền": [
+   "13284f5f2bb2b6"
+  ],
+  "Lịch luyện Thập Thành · Màn 3: Gánh trách nhiệm thầy, mời cơm rõ lòng": [
+   "039d7b41627b92"
+  ],
+  "Lịch luyện Thập Thành · Màn 4: Giấy nhét dỡ thế, lập chiến trận": [
+   "05608279cc4d47"
+  ],
+  "Lịch luyện Thập Thành · Màn 5: Hồi phục kiên trì, trở lại đoàn tàu": [
+   "1d84e1f943367c"
+  ],
+  "Lịch luyện Thập Thành · Màn 6: Xung đột riêng tư làm tổn thương Nguyên Ân và Tạ": [
+   "0a2d3125d53709"
+  ],
+  "Vượt cấp chuẩn bị giáp · Màn 1: Nghe tin Lam tỉnh lại, đền ơn hộ vệ": [
+   "1d0d9f8007cefd"
+  ],
+  "Vượt cấp chuẩn bị giáp · Màn 2: Nguyện bảo hộ, bước vào đấu hồn": [
+   "027d5b349df61f"
+  ],
+  "Vượt cấp chuẩn bị giáp · Màn 3: Thánh tượng thử nhau, khích Trường Cung": [
+   "12f30202bbfb13"
+  ],
+  "Vượt cấp chuẩn bị giáp · Màn 4: Huyết chuỳ trấn ác linh, thắng giải": [
+   "120abc91d7c2bf"
+  ],
+  "Vượt cấp chuẩn bị giáp · Màn 5: Được phép đủ vật liệu, ngày đêm mưu chiến": [
+   "06b9082659fc0c"
+  ],
+  "Vượt cấp chuẩn bị giáp · Màn 6: Rời đi tiếc biệt, Nguyệt hỏi có thích không": [
+   "02e2f8eb7e3fcc"
+  ],
+  "Hải trình Tinh La · Màn 1: Giao ban tiếc biệt, tới hải thành": [
+   "0e800fc03a2455"
+  ],
+  "Hải trình Tinh La · Màn 2: Bái sư, bốn mươi tám ngày trên biển khổ": [
+   "096cc6e48c9e0d"
+  ],
+  "Hải trình Tinh La · Màn 3: Thăm tông chủ, nói lạnh, phái ngân cầu": [
+   "01755bf7592bec"
+  ],
+  "Thiên tài Tinh La · Màn 1: Hỏi giết không tin, cười chơi gặp điện hạ": [
+   "150e1d3c1a82e5"
+  ],
+  "Thiên tài Tinh La · Màn 2: Giả chậm chạp, song kích phá huynh muội": [
+   "1f27feffb0f5c4"
+  ],
+  "Thiên tài Tinh La · Màn 3: Rút trúng Hồ Vương, cược linh vật vạn năm": [
+   "013471ec73b428"
+  ],
+  "Thiên tài Tinh La · Màn 4: Xích đu nhớ anh, vẫn cầu mạnh tự giữ": [
+   "1e4e9855765c6a"
+  ],
+  "Thiên tài Tinh La · Màn 5: Giảng bản nguyên kim ngân, chỉ áp Sơn Long": [
+   "1e94115e619b8d"
+  ],
+  "Thiên tài Tinh La · Màn 6: Bỏ tích lực, chớp lưng phá ván cuối Ảnh Vương": [
+   "0331d75fd7c1f4"
+  ],
+  "Thiên tài Tinh La · Màn 7: Nhường trận giữ sức, liên tiếp vào chung kết song long": [
+   "0dccb48aa080f3"
+  ],
+  "Thiên tài Tinh La · Màn 8: Kìm nén một tuần, bù đủ Tinh Ngân giáp": [
+   "03619470cc1bdc"
+  ],
+  "Thiên tài Tinh La · Màn 9: Địa Ngục Ma Ảnh hợp Thái Thản quật hổ": [
+   "0f80ea31e1fffa"
+  ],
+  "Long Cốc táng cốt · Màn 1: Kết bạn vào Long Cốc tìm long mộ": [
+   "0bbfa95cae5230"
+  ],
+  "Long Cốc táng cốt · Màn 2: Ngân Long xé cốc, giữ người táng cốt": [
+   "168c40d2d8fc83"
+  ],
+  "Long Cốc táng cốt · Màn 3: Táng long xong, được quần hồn đáp tặng": [
+   "020bf0d373e7b1"
+  ],
+  "Nhân duyên Long Thương · Màn 1: Về trường kịp Hải Thần Duyên": [
+   "06b62feeb33598"
+  ],
+  "Nhân duyên Long Thương · Màn 2: Ảnh chia bốn hái vẫn chưa thấy Nguyên Ân": [
+   "1ebcfc93e39a3e"
+  ],
+  "Nhân duyên Long Thương · Màn 3: Hai bạn cầu yêu, Vũ Ti Đoá đều từ chối": [
+   "06a73c0756a9d9"
+  ],
+  "Nhân duyên Long Thương · Màn 4: Hai cô gái tỏ tình đều bị từ chối, Na Nhi mở lời": [
+   "119dacedb06dfd"
+  ],
+  "Ma đảo Bắc Hải · Màn 1: Huyết vụ thu đủ, giáp nhất tự thành bộ": [
+   "11b28f9831f6f5"
+  ],
+  "Ma đảo Bắc Hải · Màn 2: Hoàng thảo thông đảo, Kim lão ban tạo hoá": [
+   "0ae787ae73c600"
+  ],
+  "Ma đảo Bắc Hải · Màn 3: Trọng áp trói dơi, Bá Vương viêm đốt sạch": [
+   "1744f1817ccc06"
+  ],
+  "Ma đảo Bắc Hải · Màn 4: Bốn ngày trên xe, bàn lại Thất Quái hợp luyện": [
+   "1904c1cb6ac6ee"
+  ],
+  "Ma đảo Bắc Hải · Màn 5: Một mình xông vỡ khí, vào Sinh Mệnh Cốc trước": [
+   "0604f226c2c549"
+  ],
+  "Ma đảo Bắc Hải · Màn 6: Vượt biển đào địa đạo quân đoàn": [
+   "04409087a5d01e"
+  ],
+  "Ma đảo Bắc Hải · Màn 7: Lão ma vạch sử, nói rõ quy củ": [
+   "00dc0eea7715b1"
+  ],
+  "Thánh thành sụp đổ · Màn 1: Thánh Linh nổ thành, Mặc Vũ hy sinh": [
+   "153695c005167a"
+  ],
+  "Thánh thành sụp đổ · Màn 2: Tiếng gầm cắt oán lưu, phá khô lâu": [
+   "08bba4f711f313"
+  ],
+  "Thánh thành sụp đổ · Màn 3: Long huyết tửu phá cửu phong song tuần hoàn": [
+   "1c62bd06e76d33"
+  ],
+  "Thánh thành sụp đổ · Màn 4: Cổ Nguyệt chấn thuộc hạ, từ chối hợp mưu": [
+   "19224bfc2acb79"
+  ],
+  "Thánh thành sụp đổ · Màn 5: Giữ trường dưới lòng đất, một năm không rời": [
+   "0435406517e78b"
+  ],
+  "Thánh thành sụp đổ · Màn 6: Long mộng thấy tai hoạ, tỉnh lại cảm tạ di tặng": [
+   "18b5d091a3d385"
+  ],
+  "Thánh thành sụp đổ · Màn 7: Mật hội trà lâu, lại thăm Băng Hỏa": [
+   "061cbaea4818bc"
+  ],
+  "Thánh thành sụp đổ · Màn 8: Song long hộ Cúc, cùng chia dược lực": [
+   "06d538a7d13662"
+  ],
+  "Huyết Thần tòng quân · Màn 1: Vạn dặm tây hành, đêm cát nương tựa": [
+   "0875b6bdb6533d"
+  ],
+  "Huyết Thần tòng quân · Màn 2: Phá lệ phong uý, nhận chức đặc cần": [
+   "0e935aecc73723"
+  ],
+  "Huyết Thần tòng quân · Màn 3: Nghe triều lui gấp, huyết tâm tiếp phòng": [
+   "18181c970e826c"
+  ],
+  "Chiến võng phá uyên · Màn 1: Tháp bàn giải mới, mở rộng thanh thế": [
+   "17be307a2d14e8"
+  ],
+  "Chiến võng phá uyên · Màn 2: Thử thương tại chỗ, phá giáp thắng trận đầu": [
+   "105bd680cdafd5"
+  ],
+  "Chiến võng phá uyên · Màn 3: Ba phi tiêu vây giáp, gọi rồng giành thắng": [
+   "018ecf9ccf619e"
+  ],
+  "Chiến võng phá uyên · Màn 4: Hứa thăng thượng tá, thử bạch kim thương": [
+   "163e03dfa24dc2"
+  ],
+  "Chiến võng phá uyên · Màn 5: Mượn quyền rèn thân, liên thắng vào vòng trong": [
+   "0b7550a0580b1c"
+  ],
+  "Chiến võng phá uyên · Màn 6: Cà phê nói rõ tình, từ chối giữ lại, lầm mong": [
+   "1d00d495dc0407"
+  ],
+  "Chiến võng phá uyên · Màn 7: Xem phim biết mạnh, hẹn địch uống cà phê": [
+   "11bbc35d0a006c"
+  ],
+  "Chiến võng phá uyên · Màn 8: Bồi vé dừng mạng, gia cố đổi khoang": [
+   "10c90315570ebb"
+  ],
+  "Chiến võng phá uyên · Màn 9: Tam linh hợp trận, đoạt song quán quân": [
+   "1341d96b9a9d22"
+  ],
+  "Chiến võng phá uyên · Màn 10: Cửu tà bạo khởi, tập kích Huyết Thần": [
+   "1a06e26d4aded6"
+  ],
+  "Chiến võng phá uyên · Màn 11: Giả hình tuyết trói, ép tiếng cầu cứu": [
+   "1e6c026ec56462"
+  ],
+  "Hội tụ Minh Đô · Màn 1: Long Nguyệt đổi xe, lẻn vào Minh Đô": [
+   "1f00b50b308f22"
+  ],
+  "Hội tụ Minh Đô · Màn 2: Về gặp hai thầy, hứa kế nghiệp tượng": [
+   "0b401b08544add"
+  ],
+  "Hội tụ Minh Đô · Màn 3: Đao hồn tỉnh kim, cửu hoàn tôn chủ": [
+   "0471ee6b7d1a38"
+  ],
+  "Hội tụ Minh Đô · Màn 4: Vô Tình từ chủ, cùng đề cử Vũ Lân": [
+   "16c51043a6c4e6"
+  ],
+  "Hội tụ Minh Đô · Màn 5: Bảy mươi tỷ đấu giá được Băng Tâm": [
+   "1446ababf07640"
+  ],
+  "Hội tụ Minh Đô · Màn 6: Tim đập giải vây, Kim Ngân phản khống": [
+   "1b96bfab576dee"
+  ],
+  "Bão Thiên Hải · Màn 1: Hải Phong trút trách nhiệm, thật lòng mong nhà": [
+   "027887bfdcd16d"
+  ],
+  "Bão Thiên Hải · Màn 2: Tiếc tài thúc nghị, hai quân luân chuyển": [
+   "19677b030d63a3"
+  ],
+  "Đấu Linh cứu thân · Màn 1: Thiên Linh lặn biển, mật tới Đấu Linh": [
+   "14cadbada72ab6"
+  ],
+  "Đấu Linh cứu thân · Màn 2: Huyết long mất kiểm soát, trấn ngục phá tháp": [
+   "0c807f8ba527ad"
+  ],
+  "Đấu Linh cứu thân · Màn 3: Trước lúc chia tay để lại phương thuốc, vạch rõ không phải con ruột": [
+   "1586aeb78208ea"
+  ],
+  "Ngũ Thần Chi Quyết · Màn 1: Mặt cười đón chủ, hẹn đêm thử tay": [
+   "0eb8228ded3304"
+  ],
+  "Ngũ Thần Chi Quyết · Màn 2: Từ chối liên hôn, khó lấy tình đổi nước": [
+   "1ec66f474ee6d9"
+  ],
+  "Ngũ Thần Chi Quyết · Màn 3: Kẻ bại giữ ước, phục bàn được kính trọng": [
+   "07dd6017f6685b"
+  ],
+  "Ngũ Thần Chi Quyết · Màn 4: Nhã đi bộ cùng, cược tinh thạch giữ lời": [
+   "15a1b05b69b723"
+  ],
+  "Ngũ Thần Chi Quyết · Màn 5: Thánh Linh vượt giới hạn, một đời chúc con": [
+   "1a87bf8c969746"
+  ],
+  "Ngũ Thần Chi Quyết · Màn 6: Giữ ước giao hàng, vào cung tiễn biệt": [
+   "1dfce72b22b34f"
+  ],
+  "Về biển phục viện · Màn 1: Rời Tinh La sớm, về bằng tàu ngầm": [
+   "0c63c750edc2cd"
+  ],
+  "Về biển phục viện · Màn 2: Hoàn của cha phong lôi, cửu hoàn thành thật": [
+   "0a4123a591faf5"
+  ],
+  "Về biển phục viện · Màn 3: Nghị viện định tội, đóng cửa chặn cảng": [
+   "02bb36c2ac04da"
+  ],
+  "Về biển phục viện · Màn 4: Nửa tháng dựng tráo, cựu học sinh tụ lực": [
+   "177c70c8ac6256"
+  ],
+  "Ngân Long kén rể · Màn 1: Mượn nghi thức truyền kế kén rể": [
+   "00b2142882dc65"
+  ],
+  "Ngân Long kén rể · Màn 2: Ba chuỳ làm mẫu, độ kiếp thiếu một": [
+   "03723f9d65254a"
+  ],
+  "Ngân Long kén rể · Màn 3: Hộ viên chấn rìu, nghiệm đài sinh tử": [
+   "1b8228bb286b89"
+  ],
+  "Ngân Long kén rể · Màn 4: Hắc giáp diễn lại, được chứng nhận cấp tám": [
+   "012888aa411120"
+  ],
+  "Ngân Long kén rể · Màn 5: Mở chiến tuần hoàn, thú đài thu khách": [
+   "05756ca7996562"
+  ],
+  "Ngân Long kén rể · Màn 6: Ba ngày trầm tư, thất thải vào biển": [
+   "00a2d0e4b1fbfb"
+  ],
+  "Ngân Long kén rể · Màn 7: Thần kích nhớ bóng, chứng thân nhận nhau": [
+   "0095cfa688c17b"
+  ],
+  "Ngân Long kén rể · Màn 8: Vòng cuối phá bài, Long Hoàng đả thương địch": [
+   "1b1942ae6aceba"
+  ],
+  "Ngân Long kén rể · Màn 9: Lệ rồng thông linh, nhận gửi gắm phục tộc": [
+   "0beddee6b0226f"
+  ],
+  "Ma tai Thái Thản · Màn 1: Trù tính phòng hồ, chia đường rời Minh Đô": [
+   "1087824c1975a9"
+  ],
+  "Ma tai Thái Thản · Màn 2: Huyết chủng hộ linh, bày sẵn dụ sát": [
+   "0a96d9362c3821"
+  ],
+  "Ma tai Thái Thản · Màn 3: Long văn bản nguyên, tấn thăng Siêu Đấu": [
+   "13b53e9d337d44"
+  ],
+  "Song viện tranh phong · Màn 1: Thưởng hậu chiêu sinh, ngầm bày phong áp": [
+   "00979cbedc80a0"
+  ],
+  "Song viện tranh phong · Màn 2: Dương Mộc tam điệp, chém thắng Thị Huyết": [
+   "090603eb9f0d31"
+  ],
+  "Song viện tranh phong · Màn 3: Cứng đỡ chuẩn thần, cổ thụ hộ trả": [
+   "1b06ccf709a2de"
+  ],
+  "Chiến điện đoạt pháo · Màn 1: Quyết lấy thiên quốc, liên Đường trù viện": [
+   "0d3f174078a96e"
+  ],
+  "Chiến điện đoạt pháo · Màn 2: Kiếp lôi tẩy tử, kích khống thoát vây": [
+   "1041b9a9aaa138"
+  ],
+  "Chiến điện đoạt pháo · Màn 3: Quyền lui binh lính, mượn loạn thoát thân": [
+   "17cdd55430defe"
+  ],
+  "Chiến điện đoạt pháo · Màn 4: Bốn giáp đánh cược hai trăm tấn vàng": [
+   "09b305768ed4ea"
+  ],
+  "Chiến điện đoạt pháo · Màn 5: Mười tám động thiên, tháp địch mai phục": [
+   "1fcca9f31fa620"
+  ],
+  "Chiến điện đoạt pháo · Màn 6: Vạn chuỳ tự nhiên, thiên đoán sinh linh": [
+   "1f084c0ffdcb0b"
+  ],
+  "Chiến điện đoạt pháo · Màn 7: Nữ khuyên dừng giết, Ma Hoàng tát tai": [
+   "126f0aab4217ea"
+  ],
+  "Huyết chiến Cực Bắc · Màn 1: Uy áp mở đường, hai cấm phá đông": [
+   "1d99f6d69c2f57"
+  ],
+  "Huyết chiến Cực Bắc · Màn 2: Thánh vũ phủ trận, ba chuẩn lui triều": [
+   "08e943e8224ee5"
+  ],
+  "Huyết chiến Cực Bắc · Màn 3: Hỏa trinh át chủ bài chết hết, bầy ong": [
+   "0eb6e261ed3edb"
+  ],
+  "Huyết chiến Cực Bắc · Màn 4: Lôi thương thánh vũ chỉ đổi được tạm hoãn": [
+   "1d5ec258fb8d6a"
+  ],
+  "Huyết chiến Cực Bắc · Màn 5: Ngân Kim ôm nhau, tam hạch phá cực": [
+   "1f9f587c42a50f"
+  ],
+  "Huyết chiến Cực Bắc · Màn 6: Thăng hoàn được cốt, cầu băng lưu ước": [
+   "10496de53ea03c"
+  ],
+  "Huyết chiến Cực Bắc · Màn 7: Tam long nuốt quân, phá kế tiêu hao": [
+   "09ce5b8d360181"
+  ],
+  "Huyết chiến Cực Bắc · Màn 8: Ma kiếm giết chị, song phượng cùng vẫn": [
+   "0d8568ec9c170a"
+  ],
+  "Quần hùng đánh cược · Màn 1: Bịt miệng thành ước, song long nắm tay": [
+   "0d143cee2f7011"
+  ],
+  "Quần hùng đánh cược · Màn 2: Dương Mộc truyền đao, lo trí mưu chưa tan": [
+   "1d6e1de405e782"
+  ],
+  "Thần Vương thu lưới · Màn 1: Long Hoàng Diệu bị huỷ, ma nữ đỡ đao": [
+   "1e592245bd3aff"
+  ],
+  "Thần Vương thu lưới · Màn 2: Ngân Vương nói rõ cấm mở phong ấn cuối": [
+   "03ab4ba344c502"
+  ],
+  "Thần Vương thu lưới · Màn 3: Sáu quái nghiên trận, bàn cách chống thần địch": [
+   "10703ba45fc5dd"
+  ],
+  "Kim Ngân vĩnh đông · Màn 1: Sáng từ biệt lão Trần, một mình đi cầu hôn": [
+   "09799e3ea11975"
+  ],
+  "Kim Ngân vĩnh đông · Màn 2: Mặc Lam điều quân, Tử Thần dựng phòng": [
+   "07406458668a8b"
+  ],
+  "Kim Ngân vĩnh đông · Màn 3: Cược ký ức đã rõ hết mà vẫn nói không hối": [
+   "16a4bfa1b45d45"
+  ],
+  "Tiền sử Chung Cực Đấu La · Màn 1: Song tinh thái cổ và gia nghiệp Long Thần": [
+   "153f4a1df937c3"
+  ],
+  "Tiền sử Chung Cực Đấu La · Màn 2: Chủng tộc viễn cổ và ước nguyện thần tinh": [
+   "12efdb7bd5febd"
+  ],
+  "Tiền sử Chung Cực Đấu La · Màn 3: Thái tử vẫn lạc, long tộc phân liệt": [
+   "048252ae9e6c98"
+  ],
+  "Tiền sử Chung Cực Đấu La · Màn 4: Long biến, song tinh mỗi người đi đường thăng duy": [
+   "01bfb1ba61510d"
+  ],
+  "Tiền sử Chung Cực Đấu La · Màn 5: Thần gia thất lạc, Song Vương bị băng phong": [
+   "02abfb6a85afce"
+  ],
+  "Tiền sử Chung Cực Đấu La · Màn 6: Nhân loại khai phá tinh cầu, ngầm nghiên cứu trường sinh": [
+   "1a65db1940e91f"
+  ],
+  "Tiền sử Chung Cực Đấu La · Màn 7: Tranh chấp cũ của song tinh và đường lui của văn minh": [
+   "1bf367cb888a60"
+  ],
+  "Tiền sử Chung Cực Đấu La · Màn 8: Hôn ước, thần binh và cố nhân bị phong cấm": [
+   "0a0d6c78a534d3"
+  ],
+  "Tiền sử Chung Cực Đấu La · Màn 9: Bí sử dị tộc và chiến tranh biển đất xưa": [
+   "1643eb2a3ec61c"
+  ],
+  "Tiền sử Chung Cực Đấu La · Màn 10: Bạn cũ bị đuổi khỏi viện, các nhà ly tán": [
+   "191e23d7dd6865"
+  ],
+  "Tiền sử Chung Cực Đấu La · Màn 11: Nhân duyên dị tinh và nỗi đau thân tình giấu kín": [
+   "042e194bfd4aa9"
+  ],
+  "Tuổi thơ Thiên La · Màn 1: Trứng băng nở vỏ, cha mẹ mất trí nhớ": [
+   "19f6d17a8d7ca1"
+  ],
+  "Tuổi thơ Thiên La · Màn 2: Mạch ngầm tuổi thơ và chiến tranh cũ ở sao xa": [
+   "15c7ffb5b68523"
+  ],
+  "Tuổi thơ Thiên La · Màn 3: Song sinh võ hồn giữ bí mật nhập học": [
+   "16e9c45e83797a"
+  ],
+  "Tuổi thơ Thiên La · Màn 4: Long uy cuối kỳ và chuyến viễn hành đầu tiên": [
+   "0eda982d089ab5"
+  ],
+  "Tuổi thơ Thiên La · Màn 5: Trùng phùng ở bảo tàng, cầu nhà văn làm thầy": [
+   "1062d56d74c6e3"
+  ],
+  "Tuổi thơ Thiên La · Màn 6: Song huyết sơ hiểm, Na Na truyền pháp": [
+   "07a2b51d3eb302"
+  ],
+  "Tuổi thơ Thiên La · Màn 7: Cha tới sao xa, Kiêu Long bày cục": [
+   "1e2b0630691009"
+  ],
+  "Tuổi thơ Thiên La · Màn 8: Biến cố ở trung tâm thương mại, Ngân Long cứu con": [
+   "06c5e6d2b8758a"
+  ],
+  "Thiếu niên Cao Năng · Màn 1: Tiễn thầy chờ cha, sơ khảo cao năng": [
+   "033e6ef1c7dae2"
+  ],
+  "Thiếu niên Cao Năng · Màn 2: Hôn Nhi được cứu, tân ca hộ sinh": [
+   "19b0fa236346e6"
+  ],
+  "Thiếu niên Cao Năng · Màn 3: Dời thành vào lớp, ba bạn quen nhau": [
+   "1153db46b2f759"
+  ],
+  "Thiếu niên Cao Năng · Màn 4: Gọi tới Thiên Thu, song thảo định phụ trợ": [
+   "168568b810f04a"
+  ],
+  "Thiếu niên Cao Năng · Màn 5: Lật ngược ở mê cung, ba bạn đoạt hạng nhất": [
+   "0bc58f731f9eea"
+  ],
+  "Thiếu niên Cao Năng · Màn 6: Bái sư Tinh Chiến, cực huấn nghênh khảo": [
+   "1fd4ae87285def"
+  ],
+  "Thiếu niên Cao Năng · Màn 7: Giữ lôi đài vượt cấp, hai thầy cùng dạy": [
+   "1d6312348c0325"
+  ],
+  "Thiếu niên Cao Năng · Màn 8: Ba năm trưởng thành, đường sao mỗi người một ngả": [
+   "157f04a17c4c25"
+  ],
+  "Thiếu niên Cao Năng · Màn 9: Chuyện cũ đồng song và tiền duyên viễn hành": [
+   "12fda5228d5a85"
+  ],
+  "Thiếu niên Cao Năng · Màn 10: Thiếu niên lái cơ giáp, kim long phá hạm": [
+   "063ba102b064c6"
+  ],
+  "Thiếu niên Cao Năng · Màn 11: Trùng phùng Thiên Đấu, song Hoàng phá quan": [
+   "12bc5c2139c28e"
+  ],
+  "Hải tuyển Sử Lai Khắc · Màn 1: Về trường thử lần đầu, leo vách tìm cơ hội": [
+   "00157c5cb2d2ad"
+  ],
+  "Hải tuyển Sử Lai Khắc · Màn 2: Đoạt khôi hải tuyển, nhường hồn cốt cho bạn": [
+   "09b8d731d70e8e"
+  ],
+  "Hải tuyển Sử Lai Khắc · Màn 3: Kết bạn với ma viên, phản sát kẻ đuổi": [
+   "019af9e4fc6dfd"
+  ],
+  "Hải tuyển Sử Lai Khắc · Màn 4: Hỗn chiến tận thế, thải bạo giữ điểm": [
+   "002bbd4a263acc"
+  ],
+  "Hải tuyển Sử Lai Khắc · Màn 5: Khảo thêm hỏi tâm, cùng vào hiểm đồ": [
+   "0e643ddd85581d"
+  ],
+  "Hải tuyển Sử Lai Khắc · Màn 6: Kết minh vào tháp, cùng đẩy lui thụ yêu": [
+   "05c9de623470da"
+  ],
+  "Khảo hạch Sử Lai Khắc · Màn 1: Viễn hành về tinh cầu mẹ, thân hoà sinh mệnh": [
+   "1edbebe986b853"
+  ],
+  "Khảo hạch Sử Lai Khắc · Màn 2: Kiểm tra thể chất, lôi đài thật, ba hoàn nghịch thắng": [
+   "07b8144cc7a368"
+  ],
+  "Khảo hạch Sử Lai Khắc · Màn 3: Phân khoa liều mạng, dẫn bạn vào vòng trong": [
+   "1abefd647c5b24"
+  ],
+  "Khảo hạch Sử Lai Khắc · Màn 4: Song dương thí luyện, chín người hợp săn": [
+   "12f20abf52028f"
+  ],
+  "Khảo hạch Sử Lai Khắc · Màn 5: Viên vương phá vây, chín người về doanh": [
+   "10c0b5c68f1af6"
+  ],
+  "Chiến đội Hi Kỳ · Màn 1: Chính thức nhập viện, ba bạn chọn thầy": [
+   "049b1aabbfe2e0"
+  ],
+  "Chiến đội Hi Kỳ · Màn 2: Buổi học đầu rõ trách nhiệm, lần đầu tranh đồ đệ Sinh Mệnh": [
+   "0db8fdfa821674"
+  ],
+  "Chiến đội Hi Kỳ · Màn 3: Quái đội ra mắt, đấu hồn vượt cấp": [
+   "0eb92344859ca4"
+  ],
+  "Chiến đội Hi Kỳ · Màn 4: Một mũi tên chấn trường, song võ được chẩn": [
+   "1f7f3e290b2aba"
+  ],
+  "Chiến đội Hi Kỳ · Màn 5: Cửu thải vào tay, mỗi người gặp dị biến": [
+   "178c245ac8e88c"
+  ],
+  "Chiến đội Hi Kỳ · Màn 6: Tinh hạch hoá rồng, dị thú thành linh": [
+   "1e6bd372e6d233"
+  ],
+  "Chiến đội Hi Kỳ · Màn 7: Chia nghề học rèn, kim thú nuốt hồ": [
+   "12a3901a4d2e00"
+  ],
+  "Chiến đội Hi Kỳ · Màn 8: Gặp lại Đường Lạc, sắt thường thông linh": [
+   "1865a6bd67a7f0"
+  ],
+  "Lịch luyện tinh cầu tài nguyên · Màn 1: Tu luyện nghèo lại đánh cược, liên thủ tranh thưởng": [
+   "140427f8d48caa"
+  ],
+  "Lịch luyện tinh cầu tài nguyên · Màn 2: Sương mù chia cường địch, thần kích định thắng": [
+   "1e42b3c931d1d9"
+  ],
+  "Lịch luyện tinh cầu tài nguyên · Màn 3: Song liên vào hồ, tích rèn để dành giáp": [
+   "126c8e1f0fd234"
+  ],
+  "Lịch luyện tinh cầu tài nguyên · Màn 4: Thiên đoán thành tài, chuẩn bị khảo, tụ đội": [
+   "175fe273addf6c"
+  ],
+  "Lịch luyện tinh cầu tài nguyên · Màn 5: Liên đội khai mỏ, nhà băng hộ thân": [
+   "07771cd207e870"
+  ],
+  "Lịch luyện tinh cầu tài nguyên · Màn 6: Thổ linh trợ ải, liều thân đoạn hậu": [
+   "1b1d94e860e31c"
+  ],
+  "Lịch luyện tinh cầu tài nguyên · Màn 7: Thầy trò gặp nhau, năm ngày chỉnh kỹ": [
+   "10b5a3df715cc9"
+  ],
+  "Lịch luyện tinh cầu tài nguyên · Màn 8: Đoạt thương ở đấu giá, Ngân Long đẩy lui địch": [
+   "18062c51522a64"
+  ],
+  "Cả lớp tranh suất · Màn 1: Cả lớp liên danh tranh lễ Thú Thần": [
+   "0f178d8bae3770"
+  ],
+  "Cả lớp tranh suất · Màn 2: Cường khống thắng lôi, chân kích đẩy lui cốt": [
+   "1afed9c4439590"
+  ],
+  "Cả lớp tranh suất · Màn 3: Tiền lớn mua bảo, chuẩn bị chiến đao khách": [
+   "172975cf03d199"
+  ],
+  "Cả lớp tranh suất · Màn 4: Tam khống đoạn đao, liên thắng trả nợ": [
+   "13fbdceb80d7c4"
+  ],
+  "Cả lớp tranh suất · Màn 5: Đốt giáp dung tiễn, cưỡng phá nhị khải": [
+   "0ba42fe858023a"
+  ],
+  "Cả lớp tranh suất · Màn 6: Cả lớp cầm cự, Bỉ Mông thức tỉnh": [
+   "0f2d565c4203f1"
+  ],
+  "Tinh Linh Tinh · Màn 1: Đường xa xem lễ, Hổ Vương nhận em": [
+   "1a7603c53a7903"
+  ],
+  "Tinh Linh Tinh · Màn 2: An Lạc song tuyển, bầy thú chọn người": [
+   "19afef4010bb1d"
+  ],
+  "Tinh Linh Tinh · Màn 3: Lặn hồ ăn quả, hổ hoá nhân hình": [
+   "0ae046a6b40cc3"
+  ],
+  "Tinh Linh Tinh · Màn 4: Đế Thiên nhận chủ, song hung thành linh": [
+   "1871d4255ca1e6"
+  ],
+  "Tinh chiến thực nghiệm · Màn 1: Lớp sao lập ước, hoàn sinh mệnh chọn chủ": [
+   "0a17de9c008226"
+  ],
+  "Tinh chiến thực nghiệm · Màn 2: Hợp luyện chuẩn bị bay, thi ở Thiên Đường Tinh": [
+   "032b9f43ec4171"
+  ],
+  "Tinh chiến thực nghiệm · Màn 3: Hắc Giác bị vây, cưỡng xông Đại Hắc Nha": [
+   "1a3288a0f6b1ec"
+  ],
+  "Tinh chiến thực nghiệm · Màn 4: Phá quán thoát vây, áp giải thầy đoạt hạm": [
+   "0cf90dafba7cb5"
+  ],
+  "Tinh chiến thực nghiệm · Màn 5: Ẩn hạm về nhà, song long định uyên": [
+   "1396b73a35be2f"
+  ],
+  "Tinh chiến thực nghiệm · Màn 6: Thầy hộ ước chiến, thắng hạm về viện": [
+   "0c7ff2183e91e4"
+  ],
+  "Long Nguyên Tinh · Màn 1: Tích học thành giáp, giả về tu duyên nhà": [
+   "1f2a1b44e70be0"
+  ],
+  "Long Nguyên Tinh · Màn 2: Song hung hoá hình, lại thám đường Đấu Thiên": [
+   "1216d9405ca263"
+  ],
+  "Long Nguyên Tinh · Màn 3: Đổ bộ độc tinh, lần đầu cứu quân bạn": [
+   "1f0b197540980e"
+  ],
+  "Long Nguyên Tinh · Màn 4: Giữ trận đầu thành, cục diện cuồng chiến nguy hiểm": [
+   "0dd59519ec329c"
+  ],
+  "Long Nguyên Tinh · Màn 5: Chia công săn luyện, bên hồ dặn hậu sự": [
+   "1116c63beb2f4a"
+  ],
+  "Long Nguyên Tinh · Màn 6: Thiên Dực thành danh, thần điện nhận huyết": [
+   "18a1bdb19c590c"
+  ],
+  "Thiên Dực sơ hành · Màn 1: Phục kích hải tặc, ẩn hạm bán vàng": [
+   "1624986d5ff34b"
+  ],
+  "Thiên Dực sơ hành · Màn 2: Ám thám không công, về trường tranh suất": [
+   "11545a72969e82"
+  ],
+  "Thiên Dực sơ hành · Màn 3: Từng trận tranh phong, tám chọi một định": [
+   "1bcc78b0ff595e"
+  ],
+  "Sâm La Tinh · Màn 1: Tới Sâm La, song tuyền nhận tổ duyên": [
+   "0670d9e2671a56"
+  ],
+  "Sâm La Tinh · Màn 2: Năm người luân chiến, toàn thắng sân nhà": [
+   "127a008674cfe7"
+  ],
+  "Sâm La Tinh · Màn 3: Đấu thú tiếp sức, ải cuối áp trục": [
+   "1e8a1e27d660e6"
+  ],
+  "Sâm La Tinh · Màn 4: Long uy phá kỷ lục, động cốt chọn bạn": [
+   "1fe702bedba4a7"
+  ],
+  "Sâm La Tinh · Màn 5: Thụ tinh thúc thuốc, song tuyền luyện thân": [
+   "0224fc8d4bea50"
+  ],
+  "Học phái Sinh Mệnh · Màn 1: Trường tu sắp xong, mỗi nhà giấu lo": [
+   "049e1261c79262"
+  ],
+  "Học phái Sinh Mệnh · Màn 2: Tam thảo hộ ải, ngũ hồng thành hạch": [
+   "10ce89a81b7daf"
+  ],
+  "Học phái Sinh Mệnh · Màn 3: Sinh thái hạm nhận chủ, giữ át chủ bài": [
+   "15ce4ffe0e55dc"
+  ],
+  "Học phái Sinh Mệnh · Màn 4: Tân giáp truyền tình, cùng gánh bệnh mẹ": [
+   "0d82bc21f5ce3b"
+  ],
+  "Học phái Sinh Mệnh · Màn 5: Lửa giúp hồn rèn, tình cũ lại động": [
+   "1572ad476cb1ec"
+  ],
+  "Học phái Sinh Mệnh · Màn 6: Dự luyện Tinh Chiến, tuần diễn tìm ký ức": [
+   "1c7a329e74a8d1"
+  ],
+  "Học phái Sinh Mệnh · Màn 7: Linh đài cao cấp, bão tố phá giáp": [
+   "0a534884eda259"
+  ],
+  "Học phái Sinh Mệnh · Màn 8: Thoát xoáy rời tháp, cả lớp chuẩn bị thi": [
+   "01899ecdc6b67d"
+  ],
+  "Học phái Sinh Mệnh · Màn 9: Tốt nghiệp đoạt hạm, Thiên Dực hiển uy": [
+   "13e022e7e05947"
+  ],
+  "Học phái Sinh Mệnh · Màn 10: Thánh Uyên nhận con, ẩn tình dần sáng": [
+   "0536b29810f22b"
+  ],
+  "Hạch tâm Thần Vương · Màn 1: Về Long Nguyên Tinh, thám sâu sương xám": [
+   "08936de7444ee4"
+  ],
+  "Hạch tâm Thần Vương · Màn 2: Thần thức khoá hạm, Na Na hộ sinh": [
+   "017d5463eaceaf"
+  ],
+  "Hạch tâm Thần Vương · Màn 3: Bốn phương tranh viện, lại tới hằng tinh": [
+   "16c48206021a71"
+  ],
+  "Hạch tâm Thần Vương · Màn 4: Ba lần thám biển lửa, cứu về ngân đản": [
+   "1f9d1fbd447619"
+  ],
+  "Hạch tâm Thần Vương · Màn 5: Đại bi định chí, về nhà nhận ơn nuôi dưỡng": [
+   "07be6b971945a6"
+  ],
+  "Hạch tâm Thần Vương · Màn 6: Cả lớp vào nội viện, một mình xông huyết môn": [
+   "19c4facd74059f"
+  ],
+  "Hạch tâm Thần Vương · Màn 7: Thí luyện huyết hải, thương của cha nhận thân": [
+   "04ea7da4d5f477"
+  ],
+  "Hạm đội số Bảy · Màn 1: Thụ hàm viễn hành, cả Thiên Dực nhập quân": [
+   "0060a3aa00af71"
+  ],
+  "Hạm đội số Bảy · Màn 2: Hạm đội đối luỹ, phụng lệnh trinh sát tự do": [
+   "01e057fe0f914f"
+  ],
+  "Hạm đội số Bảy · Màn 3: Lẻn vào khoáng tinh, trộm Không Chi Trùng": [
+   "0bfa8747796edb"
+  ],
+  "Hạm đội số Bảy · Màn 4: Lần đầu lẻn vào Thiên Long, cược đá lập thân phận": [
+   "005f6d3a9cf8e7"
+  ],
+  "Hạm đội số Bảy · Màn 5: Đấu giá tinh thạch thám kho, vu oan thoát thân": [
+   "10f8c592db9aa5"
+  ],
+  "Tiềm Long song xu · Màn 1: Về viện nộp tinh thạch, tẩy lễ phá sáu": [
+   "13669963ce1ecc"
+  ],
+  "Tiềm Long song xu · Màn 2: Chuyển linh được phép, thần lôi sơ thành": [
+   "08e66813fec97c"
+  ],
+  "Tiềm Long song xu · Màn 3: Lập công đặc biệt được huân chương, lại lẻn vào Thiên Long": [
+   "1d3aa0f1fbe91e"
+  ],
+  "Tiềm Long song xu · Màn 4: Hoàng gia nhận con gái, ám chú khoá thân": [
+   "1c461f986645e2"
+  ],
+  "Tiềm Long song xu · Màn 5: Công chúa kim long được kỵ sĩ bảo hộ": [
+   "1c364b49ef84ce"
+  ],
+  "Tiềm Long song xu · Màn 6: Đồng đội luyện huyết, cả Thiên Dực tôi thể": [
+   "126ccdbdf33562"
+  ],
+  "Thăng Long đoạt khôi · Màn 1: Thần giáp long thương cùng tới Thăng Long": [
+   "006820898934fd"
+  ],
+  "Thăng Long đoạt khôi · Màn 2: Song hống đoạt nhất, ngưng thần thức trước": [
+   "0babba7924b70f"
+  ],
+  "Thăng Long đoạt khôi · Màn 3: Nhận chủ tấn vị, ba thắng vào vòng trong": [
+   "07a6e51bf51c26"
+  ],
+  "Thăng Long đoạt khôi · Màn 4: Huyết khế đổi tuỷ, luyện thể chờ đấu": [
+   "1d396704178d7c"
+  ],
+  "Thăng Long đoạt khôi · Màn 5: Trận đầu vòng tròn, tiên khí nhuận mọi người": [
+   "1eaedce7b882ed"
+  ],
+  "Thăng Long đoạt khôi · Màn 6: Long thương giết địch, song xu liên thắng": [
+   "15d785c88a908e"
+  ],
+  "Thăng Long đoạt khôi · Màn 7: Lục dực huyết chiến, thánh đài ban thải": [
+   "04d71aa67bee68"
+  ],
+  "Thăng Long đoạt khôi · Màn 8: Chung kết tổ hợp, nắm tay vào top tám": [
+   "1154dd3b629257"
+  ],
+  "Thăng Long đoạt khôi · Màn 9: Tinh cốt song thưởng, các kỵ sĩ bàn chuyện huyết": [
+   "04c8b328e75155"
+  ],
+  "Thăng Long đoạt khôi · Màn 10: Đốt huyết khổ chiến, thuấn di đoạt khôi": [
+   "06b22cbc95c498"
+  ],
+  "Thất Quái nội viện · Màn 1: Thưởng lớn định chỗ, thực vật về quê": [
+   "01b55ab1acd05c"
+  ],
+  "Thất Quái nội viện · Màn 2: Cha mẹ con đoàn tụ, thải liên tặng con": [
+   "0edf9901834f9e"
+  ],
+  "Thất Quái nội viện · Màn 3: Đèn trên hồ, tình cũ đáp nhau": [
+   "1931ece505aca3"
+  ],
+  "Thất Quái nội viện · Màn 4: Ngân Long thức tỉnh, vạn năm tương phùng": [
+   "1105024c9adbb8"
+  ],
+  "Thất Quái nội viện · Màn 5: Thất Quái chính danh, luân chiến nội viện": [
+   "0a92a5ad7a1731"
+  ],
+  "Thất Quái nội viện · Màn 6: Tên chém hồng liên, độ kiếp thành thần": [
+   "16c6d7398b2d32"
+  ],
+  "Thất Quái nội viện · Màn 7: Bình kiếm định hiệu, thân tình tương thủ": [
+   "005eb8e67f2a14"
+  ],
+  "Long sảnh lôi tôi · Màn 1: Cha mẹ hộ lôi, tiếp nhận Ngân Bằng": [
+   "013d9d77978dc0"
+  ],
+  "Long sảnh lôi tôi · Màn 2: Một mình báo quân, dẫn giám lẻn vào sao": [
+   "1379706488fe39"
+  ],
+  "Long sảnh lôi tôi · Màn 3: Thủ toạ triệu kiến, thất thải chọn chủ": [
+   "1ff962819ebe3d"
+  ],
+  "Long sảnh lôi tôi · Màn 4: Long sảnh triều dâng, Đế Thiên nhận ra mộ": [
+   "0e47a910444fc5"
+  ],
+  "Long sảnh lôi tôi · Màn 5: Quang ám tôi thể, mài vảy ứng biến": [
+   "0f1c84ce067f03"
+  ],
+  "Hội minh Thiên Mã · Màn 1: Long xá gặp Thiên Dưỡng, vượt cửa tới hội": [
+   "0a56ce93e2ff8e"
+  ],
+  "Hội minh Thiên Mã · Màn 2: Kén rể mở lôi đài, song xu liên thắng": [
+   "0c6ba6e270dfda"
+  ],
+  "Hội minh Thiên Mã · Màn 3: Thần ma khổ đấu, sáng huỷ vào thân": [
+   "1cfb969cc6948e"
+  ],
+  "Hội minh Thiên Mã · Màn 4: Nghị chính hợp minh, lôi chiến chưa dứt": [
+   "1501be02cb8a5c"
+  ],
+  "Hội minh Thiên Mã · Màn 5: Lôi lui thần ma, từ chối cầu hôn": [
+   "09513658bbc5de"
+  ],
+  "Hội minh Thiên Mã · Màn 6: Thâm Hồng tới hội, Liên bang thành lập": [
+   "0f5d822c73e967"
+  ],
+  "Hội minh Thiên Mã · Màn 7: Thư riêng ra sao, trăm ngày áp cảnh": [
+   "08d33b67783190"
+  ],
+  "Con đường Long Thần · Màn 1: Thất thải kiếp khởi, Đế Thiên hiến tế": [
+   "12f0a0302bb4db"
+  ],
+  "Con đường Long Thần · Màn 2: Ước hẹn mười năm, song long thành thần": [
+   "11d154ae031bff"
+  ],
+  "Con đường Long Thần · Màn 3: Về thành giúp bạn, lại được giới lệnh": [
+   "06f2cfbeaf480b"
+  ],
+  "Con đường Long Thần · Màn 4: Long cốt hỏi chí, đắc lực trở về": [
+   "19c0c38b3d53c9"
+  ],
+  "Con đường Long Thần · Màn 5: Lĩnh quân chế án, thần giáp thành khí": [
+   "037c640dac7ef5"
+  ],
+  "Con đường Long Thần · Màn 6: Giúp lão hồi xuân, Trương nhận con nuôi": [
+   "001b56fad02bf7"
+  ],
+  "Long Mã tranh bảo · Màn 1: Trứng rồng tinh kim, đấu giá được thần kiếm": [
+   "01aaeb93e8ec7f"
+  ],
+  "Long Mã tranh bảo · Màn 2: Thần khí đã định, ngầm bàn hộ thân": [
+   "13b57ea0e09609"
+  ],
+  "Long Mã tranh bảo · Màn 3: Lên Thần quả, hạch Thiên Dưỡng đấu giá": [
+   "023f0e827169cb"
+  ],
+  "Long Mã tranh bảo · Màn 4: Chia bảo tụ bạn, chỉnh trang quân Lam Hải": [
+   "0454b71c294109"
+  ],
+  "Khói lửa Thiên Hoà · Màn 1: Thiên Hoà nhận cục, huyết vực giáng sao": [
+   "15a02c1e2bb1df"
+  ],
+  "Khói lửa Thiên Hoà · Màn 2: Tứ tộc chỉnh quân, chờ lệnh lẻn trinh sát": [
+   "151fe28b4225a0"
+  ],
+  "Khói lửa Thiên Hoà · Màn 3: Thử thương phá về, viện hạm đâm thuẫn": [
+   "19d0335e5c1fb1"
+  ],
+  "Khói lửa Thiên Hoà · Màn 4: Ngầm hút long tuỷ, cha mẹ hộ hiểm": [
+   "1afa0bfb27752e"
+  ],
+  "Khói lửa Thiên Hoà · Màn 5: Cự trùng truy chiến, Mị Hoàng ép quan": [
+   "03686c19e814f1"
+  ],
+  "Khói lửa Thiên Hoà · Màn 6: Địa chiến giữ tiền, hai bạn thành thần": [
+   "17b5974829e91e"
+  ],
+  "Khói lửa Thiên Hoà · Màn 7: Chủ tớ định khế, viện tới, vực độn": [
+   "11d3196900cd6e"
+  ],
+  "Huyết chiến Thiên Mã · Màn 1: Thiên Dưỡng giữ sao, bảy lão tới tử ước": [
+   "182d85e7280d95"
+  ],
+  "Huyết chiến Thiên Mã · Màn 2: Di mệnh thần hỏa, quần cốt hộ vương": [
+   "10bdbe00a6f558"
+  ],
+  "Huyết chiến Thiên Mã · Màn 3: Ngân Long phá vực, mẫu hạm hợp giáp": [
+   "134508c6aabd7b"
+  ],
+  "Huyết chiến Thiên Mã · Màn 4: Nhận di mệnh làm sứ Liên bang": [
+   "0b6d8457f73eb1"
+  ],
+  "Đi sứ Liên bang · Màn 1: Hạm từ chối sứ đoàn, sinh thái pháo nát sao": [
+   "150225a09f717f"
+  ],
+  "Đi sứ Liên bang · Màn 2: Về viện chờ đàm, Ngân Long nắm lại tháp": [
+   "1e9e4179509393"
+  ],
+  "Đi sứ Liên bang · Màn 3: Quốc hội trình nguy, Thanh Phong từ bộ": [
+   "100df7edba7d5c"
+  ],
+  "Đi sứ Liên bang · Màn 4: Ký ước liên phòng, Không Trùng giúp thăng cấp": [
+   "1c08dd7e5e452a"
+  ],
+  "Song tinh thủ ngự · Màn 1: Ép hoàng giao hạm, long giới đón chủ": [
+   "0849ac2cb35c29"
+  ],
+  "Song tinh thủ ngự · Màn 2: Huyết vực lại tập kích, tứ cường cùng chiến": [
+   "12205c3903d5d8"
+  ],
+  "Song tinh thủ ngự · Màn 3: Kim Ngân tới viện, pháo hạm đẩy lui mẫu hạm": [
+   "13f68a9b552c14"
+  ],
+  "Song tinh thủ ngự · Màn 4: Tàn Thánh đoạt xá, Tú Tú hiến tế": [
+   "010b3728a0d26c"
+  ],
+  "Song tinh thủ ngự · Màn 5: Tân vương đăng cơ, ba tháng chuẩn bị kiếp": [
+   "11beb858689502"
+  ],
+  "Khảo hạch cuối của Long Thần · Màn 1: Long Thần bế khảo, Thần Vương áp cảnh": [
+   "1fcb9d76b4ee44"
+  ],
+  "Khảo hạch cuối của Long Thần · Màn 2: Trong khảo cứu con, lại tìm đường thần tinh": [
+   "07dd6c021653a8"
+  ],
+  "Khảo hạch cuối của Long Thần · Màn 3: Thiên Dưỡng bỏ thần thức, Vô Song tới tuyệt cảnh": [
+   "1f81ad24f45841"
+  ],
+  "Khảo hạch cuối của Long Thần · Màn 4: Thần giới trở về, chư vương luyện long": [
+   "1a0c94b07bae60"
+  ],
+  "Khảo hạch cuối của Long Thần · Màn 5: Trả lại Kim Ngân, chấp pháp qua khảo": [
+   "1b395ed6a60a3e"
+  ],
+  "Khảo hạch cuối của Long Thần · Màn 6: Quyết biệt chứng hôn, Lam Diễm đuổi theo vợ": [
+   "07cd83bc464609"
+  ],
+  "Đường Tam · Đấu La 1": [
+   "05d6bcf99743f1"
+  ],
+  "Hoắc Vũ Hạo · Đấu La 2": [
+   "0f119ede70adba"
+  ],
+  "Đường Vũ Lân · Đấu La 3": [
+   "175adb22baa079"
+  ],
+  "Lam Hiên Vũ · Đấu La 4": [
+   "0f5f1f28087cbe"
+  ],
+  "Đấu La 1 · Tổng quan nhân vật": [
+   "0149b4c5470070"
+  ],
+  "Đấu La 2 · Tổng quan nhân vật": [
+   "1e7215ede80e61"
+  ],
+  "Đấu La 3 · Tổng quan nhân vật": [
+   "0ac87a4599969a"
+  ],
+  "Đấu La 4 · Tổng quan nhân vật": [
+   "090e4e9dce3c59"
+  ],
+  "Tiểu Vũ · Đấu La 1": [
+   "0018e4e1e43304"
+  ],
+  "Ngọc Tiểu Cương · Đấu La 1": [
+   "1e16f71f6c0027"
+  ],
+  "Ninh Vinh Vinh · Đấu La 1": [
+   "06e4f33df7403e"
+  ],
+  "Mã Hồng Tuấn · Đấu La 1": [
+   "0f6159c0a83329"
+  ],
+  "Áo Tư Tạp · Đấu La 1": [
+   "19e18ec6998fbd"
+  ],
+  "Đái Mộc Bạch · Đấu La 1": [
+   "01adfe520a7323"
+  ],
+  "Chu Trúc Thanh · Đấu La 1": [
+   "14d81bf01562f2"
+  ],
+  "Phất Lan Đức · Đấu La 1": [
+   "0c3fc8476d8373"
+  ],
+  "Đường Hạo · Đấu La 1": [
+   "17a93265c420a1"
+  ],
+  "Liễu Nhị Long · Đấu La 1": [
+   "0722c9479c1c86"
+  ],
+  "Bỉ Bỉ Đông · Đấu La 1": [
+   "1737195d0f3df1"
+  ],
+  "Thiên Nhận Tuyết · Đấu La 1": [
+   "1f5ad8cdf736d7"
+  ],
+  "Độc Cô Bác · Đấu La 1": [
+   "07141b28977561"
+  ],
+  "Ninh Phong Trí · Đấu La 1": [
+   "0df4c74990ab7f"
+  ],
+  "Bạch Trầm Hương · Đấu La 1": [
+   "07238d47236d19"
+  ],
+  "Thiên Đạo Lưu · Đấu La 1": [
+   "15b1f31468f9dc"
+  ],
+  "Hồ Liệt Na · Đấu La 1": [
+   "1a69de8068aafc"
+  ],
+  "A Ngân · Đấu La 1": [
+   "0e7beab052d491"
+  ],
+  "Triệu Vô Cực · Đấu La 1": [
+   "0df3b938ee77dc"
+  ],
+  "Ba Tái Tây · Đấu La 1": [
+   "060184e4dfc433"
+  ],
+  "Đường Thần · Đấu La 1": [
+   "1fc487497ea607"
+  ],
+  "Trần Tâm · Đấu La 1": [
+   "1c6459913285d7"
+  ],
+  "Cổ Dung · Đấu La 1": [
+   "0a680396ea42ac"
+  ],
+  "Thái Thản · Đấu La 1": [
+   "151e69e2401036"
+  ],
+  "Tuyết Băng · Đấu La 1": [
+   "0d9264aa982616"
+  ],
+  "Dương Vô Địch · Đấu La 1": [
+   "0eea148017b69e"
+  ],
+  "Đường Khiếu · Đấu La 1": [
+   "11f7ab7c783dfb"
+  ],
+  "Thái Long · Đấu La 1": [
+   "15ab2b6f9d4ce3"
+  ],
+  "Tiểu Bạch · Đấu La 1": [
+   "1e159f202fd7f5"
+  ],
+  "Bạch Hạc · Đấu La 1": [
+   "0bcc10a401abee"
+  ],
+  "Hỏa Vũ · Đấu La 1": [
+   "1ed8eeae23c6d2"
+  ],
+  "Phong Tiếu Thiên · Đấu La 1": [
+   "0cd4320e979dac"
+  ],
+  "Ngưu Cao · Đấu La 1": [
+   "0e399c9a9ffd7a"
+  ],
+  "Cát Tường · Đấu La 1": [
+   "17381cffa4e234"
+  ],
+  "Nhị Minh · Đấu La 1": [
+   "15bad8934fc994"
+  ],
+  "Đại Minh · Đấu La 1": [
+   "161417cb9619fa"
+  ],
+  "Lâu Cao · Đấu La 1": [
+   "1802505d2dd6f9"
+  ],
+  "Tuyết Dạ Đại Đế · Đấu La 1": [
+   "05a5737dfe28c6"
+  ],
+  "Hỏa Vô Song · Đấu La 1": [
+   "048f2a41ea8654"
+  ],
+  "Tà Nguyệt · Đấu La 1": [
+   "0467b0a0ca8700"
+  ],
+  "Diễm · Đấu La 1": [
+   "0cdaf1b267a0a1"
+  ],
+  "Qua Long · Đấu La 1": [
+   "0ed70679a985ca"
+  ],
+  "Kim Ngạc · Đấu La 1": [
+   "17165f482f702f"
+  ],
+  "Nguyệt Quan · Đấu La 1": [
+   "0f8310d391c329"
+  ],
+  "Quỷ Mị · Đấu La 1": [
+   "196a3fd2d8d94f"
+  ],
+  "Thiên Tầm Tật · Đấu La 1": [
+   "01cad0505eb393"
+  ],
+  "Thâm Hải Ma Kình Vương · Đấu La 1": [
+   "0bc42b3b2710bc"
+  ],
+  "Hải Thần · Đấu La 1": [
+   "0de1b3463f81de"
+  ],
+  "Tu La Thần · Đấu La 1": [
+   "1950f5c53db4d2"
+  ],
+  "Thiên Sứ Thần · Đấu La 1": [
+   "181566639440d0"
+  ],
+  "Hoàng Viễn · Đấu La 1": [
+   "107c9017b0de19"
+  ],
+  "Kinh Linh · Đấu La 1": [
+   "1262f3d5c9e8b8"
+  ],
+  "Giáng Châu · Đấu La 1": [
+   "13b145fb436a4c"
+  ],
+  "Tần Minh · Đấu La 1": [
+   "112594563922b8"
+  ],
+  "Tử Trân Châu · Đấu La 1": [
+   "0a346e084609b0"
+  ],
+  "Đường Nguyệt Hoa · Đấu La 1": [
+   "1628a2c25a2d69"
+  ],
+  "Tát Lạp Tư · Đấu La 1": [
+   "07105c43d23e6c"
+  ],
+  "Lão Kiệt Khắc · Đấu La 1": [
+   "147fef2c81af79"
+  ],
+  "Hải Mã Đấu La · Đấu La 1": [
+   "198bed92f7e540"
+  ],
+  "Hải Nữ Đấu La · Đấu La 1": [
+   "19e7a32fa3ee6c"
+  ],
+  "Thái Nặc · Đấu La 1": [
+   "0beb3ecf2a29de"
+  ],
+  "Xà Long · Đấu La 1": [
+   "12c71e0b6f2852"
+  ],
+  "Thứ Huyết · Đấu La 1": [
+   "0afe39355a12fa"
+  ],
+  "Tuyết Tinh thân vương · Đấu La 1": [
+   "1fd5ab4782c0b0"
+  ],
+  "Vương Thánh · Đấu La 1": [
+   "125a4f20471928"
+  ],
+  "Ngọc Thiên Hằng · Đấu La 1": [
+   "02836f543e3704"
+  ],
+  "Độc Cô Nhạn · Đấu La 1": [
+   "14f01aea786fa0"
+  ],
+  "Diệp Linh Linh · Đấu La 1": [
+   "0025c2227f61ec"
+  ],
+  "Thuỷ Băng Nhi · Đấu La 1": [
+   "016f373e77789a"
+  ],
+  "Triều Thiên Hương · Đấu La 1": [
+   "1a1a31ba91c129"
+  ],
+  "Mạnh Y Nhiên · Đấu La 1": [
+   "0e2dda55c37699"
+  ],
+  "Hô Diên Chấn · Đấu La 1": [
+   "059084888412ee"
+  ],
+  "Ám Ma Tà Thần Hổ · Đấu La 1": [
+   "0ab8b277103743"
+  ],
+  "Nhân Diện Ma Chu · Đấu La 1": [
+   "1314cbe3dc984c"
+  ],
+  "Tư Long · Đấu La 1": [
+   "18cf155aa6e085"
+  ],
+  "Bất Lạc · Đấu La 1": [
+   "0b4db4d536bf73"
+  ],
+  "Thời Niên · Đấu La 1": [
+   "00b4089f33f4e5"
+  ],
+  "Ngọc La Miện · Đấu La 1": [
+   "107b26c8bf5025"
+  ],
+  "Đái Duy Tư · Đấu La 1": [
+   "0ce2fab811135d"
+  ],
+  "Chu Trúc Vân · Đấu La 1": [
+   "093e1baf815111"
+  ],
+  "Tố Vân Đào · Đấu La 1": [
+   "0d8955fc8ab616"
+  ],
+  "Vương Đông Nhi · Đấu La 2": [
+   "1b5f10ca83b44d"
+  ],
+  "Bối Bối · Đấu La 2": [
+   "072d8d0628a948"
+  ],
+  "Từ Tam Thạch · Đấu La 2": [
+   "1fe347746ba5d3"
+  ],
+  "Hoà Thái Đầu · Đấu La 2": [
+   "1d0428999bce84"
+  ],
+  "Huyền lão · Đấu La 2": [
+   "1b8e1732097030"
+  ],
+  "Tiêu Tiêu · Đấu La 2": [
+   "1ff1422d14cf25"
+  ],
+  "Quất Tử · Đấu La 2": [
+   "17a9df55cceeff"
+  ],
+  "Vương Thu Nhi · Đấu La 2": [
+   "033b42720ca009"
+  ],
+  "Giang Nam Nam · Đấu La 2": [
+   "175adcca7973e4"
+  ],
+  "Vương Ngôn · Đấu La 2": [
+   "1bc99ed40fb967"
+  ],
+  "Thiên Mộng Băng Tằm · Đấu La 2": [
+   "1d26fb91903b20"
+  ],
+  "Tuyết Đế · Đấu La 2": [
+   "0dac166ab664ca"
+  ],
+  "Băng Đế · Đấu La 2": [
+   "06c43abd3550cb"
+  ],
+  "Mã Tiểu Đào · Đấu La 2": [
+   "02b417d978dd64"
+  ],
+  "Ngôn Thiếu Triết · Đấu La 2": [
+   "1515d626a60cde"
+  ],
+  "Nam Thu Thu · Đấu La 2": [
+   "1392165bd3c27e"
+  ],
+  "Hiên Tử Văn · Đấu La 2": [
+   "0b383c998fbfe2"
+  ],
+  "Từ Thiên Nhiên · Đấu La 2": [
+   "092f67b01d35e8"
+  ],
+  "Quý Tuyệt Trần · Đấu La 2": [
+   "1b27787071d8a7"
+  ],
+  "Diệp Cốt Y · Đấu La 2": [
+   "1baa45ab33c173"
+  ],
+  "Đái Hạo · Đấu La 2": [
+   "10bb98fa4ca7c7"
+  ],
+  "Mục Ân · Đấu La 2": [
+   "02c19f90194ce4"
+  ],
+  "Đường Nhã · Đấu La 2": [
+   "1bfde60d17ee78"
+  ],
+  "Trương Lạc Huyên · Đấu La 2": [
+   "072cc543f7aee2"
+  ],
+  "Đái Thược Hành · Đấu La 2": [
+   "14ebe980d8e65e"
+  ],
+  "Phàm Vũ · Đấu La 2": [
+   "04095f27273267"
+  ],
+  "Đế Thiên · Đấu La 2": [
+   "041ca42b4590de"
+  ],
+  "Hứa Cửu Cửu · Đấu La 2": [
+   "0f12bc86e61937"
+  ],
+  "Lăng Lạc Thần · Đấu La 2": [
+   "0f1698c3588095"
+  ],
+  "Tiên Lâm Nhi · Đấu La 2": [
+   "18d940a76016d9"
+  ],
+  "Trịnh Chiến · Đấu La 2": [
+   "1b3d2c46a0f13f"
+  ],
+  "Kinh Tử Yên · Đấu La 2": [
+   "18e6b4f3e2a31b"
+  ],
+  "Chu Y · Đấu La 2": [
+   "02f4a4f85d4dca"
+  ],
+  "Long Tiêu Dao · Đấu La 2": [
+   "09b466eedc573e"
+  ],
+  "Kính Hồng Trần · Đấu La 2": [
+   "08f83934c6e3b1"
+  ],
+  "Chung Ly Ô · Đấu La 2": [
+   "1ac3f8d5cbf65a"
+  ],
+  "Đái Hoa Bân · Đấu La 2": [
+   "15e0252cafa430"
+  ],
+  "Tiếu Hồng Trần · Đấu La 2": [
+   "1ad038e43eeaeb"
+  ],
+  "Diệp Tịch Thuỷ · Đấu La 2": [
+   "0187b9a9b5201c"
+  ],
+  "Tiểu Bạch · Đấu La 2": [
+   "14b37cf2e96818"
+  ],
+  "Tiền Đa Đa · Đấu La 2": [
+   "0da5913dcfb106"
+  ],
+  "Mộng Hồng Trần · Đấu La 2": [
+   "0a925d1e29e763"
+  ],
+  "Thái Mị Nhi · Đấu La 2": [
+   "0e372cfb575497"
+  ],
+  "Hàn Nhược Nhược · Đấu La 2": [
+   "0cabd5b033785f"
+  ],
+  "Kha Kha · Đấu La 2": [
+   "1c5b945a80f578"
+  ],
+  "Đái Lạc Lê · Đấu La 2": [
+   "1824753efa8a19"
+  ],
+  "Y Lai Khắc Tư · Đấu La 2": [
+   "14e3497b6c6e93"
+  ],
+  "Tống lão · Đấu La 2": [
+   "157b56afb7e56a"
+  ],
+  "Nam Cung Oản · Đấu La 2": [
+   "1ae5a6bd8ac92f"
+  ],
+  "Hứa Gia Vĩ · Đấu La 2": [
+   "06db5fe104bccd"
+  ],
+  "Duy Na · Đấu La 2": [
+   "138f4882ca9f6a"
+  ],
+  "Na Na · Đấu La 2": [
+   "1b22cd02a279ac"
+  ],
+  "Độc Bất Tử · Đấu La 2": [
+   "017c760323f56d"
+  ],
+  "Đỗ Duy Luân · Đấu La 2": [
+   "19dce98e99b03f"
+  ],
+  "Nam Thuỷ Thuỷ · Đấu La 2": [
+   "19753a98c98f04"
+  ],
+  "Bích Cơ · Đấu La 2": [
+   "03e666d0cc070f"
+  ],
+  "Chu Lộ · Đấu La 2": [
+   "0ec23168856536"
+  ],
+  "Lệ Nhã · Đấu La 2": [
+   "0d1aa8a473f2fd"
+  ],
+  "Tam trưởng lão · Đấu La 2": [
+   "1cccb1c3fd75a3"
+  ],
+  "Hoàng Tân Tự · Đấu La 2": [
+   "1bbba69fbc15a6"
+  ],
+  "Ngưu Thiên · Đấu La 2": [
+   "11d3416e13c200"
+  ],
+  "Lâm Giai Nghị · Đấu La 2": [
+   "18328032426a6e"
+  ],
+  "Thái Thản · Đấu La 2": [
+   "1128b51f741ec0"
+  ],
+  "Mặc Hiên · Đấu La 2": [
+   "051c45f56fa31d"
+  ],
+  "Mã Như Long · Đấu La 2": [
+   "1b1bbd8003eade"
+  ],
+  "Hạ Hiên Thần · Đấu La 2": [
+   "0831a1260a228c"
+  ],
+  "Hứa Vân · Đấu La 2": [
+   "14b30462a02eaa"
+  ],
+  "Từ Vân Hãn · Đấu La 2": [
+   "0e42f309134349"
+  ],
+  "Khổng Đức Minh · Đấu La 2": [
+   "1138caf7e693b0"
+  ],
+  "Hải công chúa · Đấu La 2": [
+   "1524c9278dd761"
+  ],
+  "Thần An · Đấu La 2": [
+   "1ca0e1d45c0cfc"
+  ],
+  "Vu Phong · Đấu La 2": [
+   "0d410f055f6225"
+  ],
+  "Ninh Thiên · Đấu La 2": [
+   "1fb2f2760c458a"
+  ],
+  "Cao Đại Lâu · Đấu La 2": [
+   "0c34f53c3aaaac"
+  ],
+  "Hoắc Vân Nhi · Đấu La 2": [
+   "10553faa3ba28b"
+  ],
+  "Xích Vương · Đấu La 2": [
+   "1f113c5e5adf3c"
+  ],
+  "Dung Niệm Băng · Đấu La 2": [
+   "0be1bc5ba71726"
+  ],
+  "Đường Tam · Đấu La 2": [
+   "16cd480dd3c951"
+  ],
+  "Diệp Vũ Lâm · Đấu La 2": [
+   "06a55034e0a69e"
+  ],
+  "Phượng Lăng · Đấu La 2": [
+   "129ce4ee7ff345"
+  ],
+  "Lệ Tinh · Đấu La 2": [
+   "10ac721bc91391"
+  ],
+  "Tuyết Linh Huân · Đấu La 2": [
+   "0936556a055bdb"
+  ],
+  "Thanh Nhã · Đấu La 2": [
+   "1cd27bf64cdba7"
+  ],
+  "Thời Hưng · Đấu La 2": [
+   "0ee674c3ae1476"
+  ],
+  "Trần Tử Phong · Đấu La 2": [
+   "0f1f3759194a5c"
+  ],
+  "Hùng Quân · Đấu La 2": [
+   "00f311378d7eab"
+  ],
+  "Đái Mộc Bạch · Đấu La 2": [
+   "13759b137c5a40"
+  ],
+  "Trương Bằng · Đấu La 2": [
+   "11f4606b641a37"
+  ],
+  "Công Dương Mặc · Đấu La 2": [
+   "189c80f5c4308d"
+  ],
+  "Nhị Bạch · Đấu La 2": [
+   "09ee4256e5f41c"
+  ],
+  "Vạn Yêu Vương · Đấu La 2": [
+   "1336f9ca6ce1da"
+  ],
+  "Hoàng Kim Đồi Mồi · Đấu La 2": [
+   "1d675b0fdc573c"
+  ],
+  "Tây Tây · Đấu La 2": [
+   "041630ef2f046d"
+  ],
+  "Sở Khuynh Thiên · Đấu La 2": [
+   "08db6117de3785"
+  ],
+  "Chu Trúc Thanh · Đấu La 2": [
+   "0fe2ca104c9f33"
+  ],
+  "Trang lão · Đấu La 2": [
+   "042d887574f3ad"
+  ],
+  "U U · Đấu La 2": [
+   "00296191ec7e94"
+  ],
+  "Diệp Vô Tình · Đấu La 2": [
+   "0ec57c45afa299"
+  ],
+  "Long Ngạo Thiên · Đấu La 2": [
+   "1da012e1c8bc4c"
+  ],
+  "Phong Lăng · Đấu La 2": [
+   "000546b75104a0"
+  ],
+  "Vương Dịch Hành · Đấu La 2": [
+   "1277f5be297c3f"
+  ],
+  "Lý Vĩnh Nguyệt · Đấu La 2": [
+   "0eee9815c9dbca"
+  ],
+  "Mộc Cận · Đấu La 2": [
+   "1b7960d84f84bb"
+  ],
+  "Tào Cẩn Hiên · Đấu La 2": [
+   "0d2d5d358f6a8c"
+  ],
+  "Cung Trường Long · Đấu La 2": [
+   "1b7f53f6a805e9"
+  ],
+  "Chu Tư Trần · Đấu La 2": [
+   "158dd376c49982"
+  ],
+  "Ngũ Minh · Đấu La 2": [
+   "008f8472f0effc"
+  ],
+  "Hoàng Chinh · Đấu La 2": [
+   "1b761cf8a830de"
+  ],
+  "Tà Huyễn Nguyệt · Đấu La 2": [
+   "0b0b07e638677e"
+  ],
+  "Lâm Huệ Quần · Đấu La 2": [
+   "071261a2d42688"
+  ],
+  "Vu Vũ · Đấu La 2": [
+   "0a3241437a9654"
+  ],
+  "An Lãnh Dạ · Đấu La 2": [
+   "16e2d2e9be3901"
+  ],
+  "Thượng Quan Tàn · Đấu La 2": [
+   "13fc58b7e5572e"
+  ],
+  "Mặc Khắc · Đấu La 2": [
+   "14038c5f06e1e3"
+  ],
+  "Vương Thiếu Kiệt · Đấu La 2": [
+   "02bca149c4ab69"
+  ],
+  "Ngọc Thiên Long · Đấu La 2": [
+   "1b4a357e2dc2b6"
+  ],
+  "Mạn Y · Đấu La 2": [
+   "1692aabdb79ec8"
+  ],
+  "Thẩm Sách · Đấu La 2": [
+   "105065fdf449b2"
+  ],
+  "Mộ Tuyết · Đấu La 2": [
+   "1ff195c7554dc2"
+  ],
+  "Từ Thiên Nguyên · Đấu La 2": [
+   "14f6c9b0569634"
+  ],
+  "Dạ Hiểu Thắng · Đấu La 2": [
+   "0a4ff5e059cb61"
+  ],
+  "A Thái · Đấu La 2": [
+   "00f7d248fc44c3"
+  ],
+  "Chung Ly tam lão · Đấu La 2": [
+   "1c140821a15a5c"
+  ],
+  "Cổ Nguyệt Na · Đấu La 3": [
+   "0fa76b21a6c456"
+  ],
+  "Tạ Giải · Đấu La 3": [
+   "19a6605713bbe2"
+  ],
+  "Hứa Tiểu Ngôn · Đấu La 3": [
+   "15754cb7c15aeb"
+  ],
+  "Vũ Trường Không · Đấu La 3": [
+   "158f52a24d4273"
+  ],
+  "Nguyên Ân Dạ Huy · Đấu La 3": [
+   "0c70f4a512cf73"
+  ],
+  "Từ Lạp Trí · Đấu La 3": [
+   "11e2bf8c1063ae"
+  ],
+  "Nhã Lỵ · Đấu La 3": [
+   "1e61c7a3a5de8a"
+  ],
+  "Diệp Tinh Lan · Đấu La 3": [
+   "08ff9f07f3fca2"
+  ],
+  "Nhạc Chính Vũ · Đấu La 3": [
+   "033945be414b0c"
+  ],
+  "Tang Hâm · Đấu La 3": [
+   "1ad83a2eb3b073"
+  ],
+  "A Như Hằng · Đấu La 3": [
+   "10d84feccee748"
+  ],
+  "Long Dạ Nguyệt · Đấu La 3": [
+   "0ddd176b3f2508"
+  ],
+  "Thiên Cổ Đông Phong · Đấu La 3": [
+   "104dd46eb24fc7"
+  ],
+  "Tào Đức Trí · Đấu La 3": [
+   "0890fa02deaa0b"
+  ],
+  "Trần Tân Kiệt · Đấu La 3": [
+   "000c436406a56c"
+  ],
+  "Tư Mã Kim Trì · Đấu La 3": [
+   "1d823f11cf705b"
+  ],
+  "Long Vũ Tuyết · Đấu La 3": [
+   "12e65f9d933ba5"
+  ],
+  "Thẩm Dập · Đấu La 3": [
+   "17f46b83a25e79"
+  ],
+  "Chấn Hoa · Đấu La 3": [
+   "0f8748774750bc"
+  ],
+  "Đái Vân Nhi · Đấu La 3": [
+   "1f539801f61bbd"
+  ],
+  "Long Dược · Đấu La 3": [
+   "00419be8f21d5f"
+  ],
+  "Thái Nguyệt Nhi · Đấu La 3": [
+   "117947cb7cb999"
+  ],
+  "Đái Thiên Linh · Đấu La 3": [
+   "0e3b7cbdad798b"
+  ],
+  "Thâm Uyên Thánh Quân · Đấu La 3": [
+   "129df690df1cf1"
+  ],
+  "Ma Hoàng · Đấu La 3": [
+   "06478b0f4e790a"
+  ],
+  "Ân Từ · Đấu La 3": [
+   "101647d710e2fb"
+  ],
+  "Lăng Tử Thần · Đấu La 3": [
+   "035dd28e743f07"
+  ],
+  "Hồ Kiệt · Đấu La 3": [
+   "142cf3c20eafb7"
+  ],
+  "Thiên Cổ Trượng Đình · Đấu La 3": [
+   "0e8e3207248939"
+  ],
+  "Mục Dã · Đấu La 3": [
+   "0bc70859a8d692"
+  ],
+  "Nguyên Ân Chấn Thiên · Đấu La 3": [
+   "1b1452e1fb2c92"
+  ],
+  "Mộ Thần · Đấu La 3": [
+   "0f438282b4e176"
+  ],
+  "Trương Huyễn Vân · Đấu La 3": [
+   "0dcf350bf48ed4"
+  ],
+  "Đái Nguyệt Viêm · Đấu La 3": [
+   "0affefbb2b82fb"
+  ],
+  "Đường Tam · Đấu La 3": [
+   "13028357a58397"
+  ],
+  "Nhị Minh · Đấu La 3": [
+   "180b3e782e977d"
+  ],
+  "Mặc Lam · Đấu La 3": [
+   "0853e7e123846a"
+  ],
+  "Dư Quan Chí · Đấu La 3": [
+   "1ae8a414f05009"
+  ],
+  "Quan Nguyệt · Đấu La 3": [
+   "0e613715b8ff22"
+  ],
+  "Vân Minh · Đấu La 3": [
+   "082a364b627867"
+  ],
+  "Kim Ngữ · Đấu La 3": [
+   "03cf3c69db0348"
+  ],
+  "Vũ Ti Đoá · Đấu La 3": [
+   "1dcfe9e29568d4"
+  ],
+  "Khỉ La Uất Kim Hương · Đấu La 3": [
+   "1802525ec8de4f"
+  ],
+  "Nguyên Ân Thiên Đãng · Đấu La 3": [
+   "115331815ca1c2"
+  ],
+  "Đồng Vũ · Đấu La 3": [
+   "1a6cb34e55640a"
+  ],
+  "Mộ Hi · Đấu La 3": [
+   "18475b7e70df4a"
+  ],
+  "Lạc Quế Tinh · Đấu La 3": [
+   "0f6258b96ddeee"
+  ],
+  "Vương Kim Tỉ · Đấu La 3": [
+   "12c47ca20a8c8f"
+  ],
+  "Trọc Thế · Đấu La 3": [
+   "165ea1918e6b7f"
+  ],
+  "Phong Vô Vũ · Đấu La 3": [
+   "03d2cee8ecee98"
+  ],
+  "Đường Tư Nhiên · Đấu La 3": [
+   "0ca0bc57d9afe7"
+  ],
+  "Lãnh Dao Thù · Đấu La 3": [
+   "0cb6b894c9f81f"
+  ],
+  "Lam Phật Tử · Đấu La 3": [
+   "0c44872d942dc1"
+  ],
+  "Giang Ngũ Nguyệt · Đấu La 3": [
+   "16b49e45414521"
+  ],
+  "Trương Dương Tử · Đấu La 3": [
+   "1c6da334a841c2"
+  ],
+  "Long Hằng Húc · Đấu La 3": [
+   "10692fd4a92275"
+  ],
+  "Mang Thiên · Đấu La 3": [
+   "01e73e10802a7e"
+  ],
+  "Lam Mộc Tử · Đấu La 3": [
+   "0569136abbfb62"
+  ],
+  "Lang Nguyệt · Đấu La 3": [
+   "1d5499fb3f3f5b"
+  ],
+  "Hạt giống Sinh Mệnh · Đấu La 3": [
+   "0a73adbc11de63"
+  ],
+  "Dương Niệm Hạ · Đấu La 3": [
+   "163469fa3f39ff"
+  ],
+  "Đường Âm Mộng · Đấu La 3": [
+   "0fa073c9e477e8"
+  ],
+  "Thiên Cổ Điệt Đình · Đấu La 3": [
+   "0de5fb1df2b784"
+  ],
+  "Quỷ Đế · Đấu La 3": [
+   "0b78bb1f6c7877"
+  ],
+  "Cáp Lạc Tát · Đấu La 3": [
+   "1b5c331f6cd724"
+  ],
+  "Bá Vương Long · Đấu La 3": [
+   "042f8d670d1067"
+  ],
+  "Thẩm Tinh · Đấu La 3": [
+   "162009c5fec646"
+  ],
+  "Đế Thiên · Đấu La 3": [
+   "0eb04de807781c"
+  ],
+  "Trịnh Di Nhiên · Đấu La 3": [
+   "15be997d5740cf"
+  ],
+  "Đổng Tử An · Đấu La 3": [
+   "0bb6d6d0509031"
+  ],
+  "Hắc Đế · Đấu La 3": [
+   "1fce37bbb91a8b"
+  ],
+  "Đại Minh · Đấu La 3": [
+   "0903402c0e286b"
+  ],
+  "Từ Du Trình · Đấu La 3": [
+   "02a19c36da381e"
+  ],
+  "Lôi Minh Diêm Ngục Đằng · Đấu La 3": [
+   "00046b4943410c"
+  ],
+  "Thẩm Nguyệt · Đấu La 3": [
+   "08b0a8b167b1d4"
+  ],
+  "Lâm Dục Hàm · Đấu La 3": [
+   "166d5b2d0d3f5d"
+  ],
+  "Lý Vân Triết · Đấu La 3": [
+   "0a22bcfeb4c65e"
+  ],
+  "Hắc Nhất · Đấu La 3": [
+   "1c8463e7dda913"
+  ],
+  "Hứa Mễ Nhi · Đấu La 3": [
+   "070f517b9d9d45"
+  ],
+  "Sầm Nhạc · Đấu La 3": [
+   "14ca4f16792885"
+  ],
+  "Chu Trường Khê · Đấu La 3": [
+   "0b51ddb9f8405d"
+  ],
+  "Thiên Cổ Thanh Phong · Đấu La 3": [
+   "1b10f09f7e4ce7"
+  ],
+  "Trường Cung Diễn · Đấu La 3": [
+   "082f09df50af5e"
+  ],
+  "Huyết Nhị · Đấu La 3": [
+   "054120a5fbfe0d"
+  ],
+  "Phương Nhi · Đấu La 3": [
+   "1429f99808b9fd"
+  ],
+  "Trương Qua Dương · Đấu La 3": [
+   "07a48b2e3da679"
+  ],
+  "Lăng Vũ Nguyệt · Đấu La 3": [
+   "083b905d4cf36e"
+  ],
+  "Vân Tiểu · Đấu La 3": [
+   "0fccd6e67131be"
+  ],
+  "Mã Sơn · Đấu La 3": [
+   "035eee0377d871"
+  ],
+  "Quách Trấn Phong · Đấu La 3": [
+   "1fa50474d7bc92"
+  ],
+  "Quách Tiêu Nhứ · Đấu La 3": [
+   "0b18f71887d89b"
+  ],
+  "Huyết Tam · Đấu La 3": [
+   "0b74cf3f5bc200"
+  ],
+  "Tô Mộc · Đấu La 3": [
+   "1ca035f7021064"
+  ],
+  "Thạch Mộng San · Đấu La 3": [
+   "0d694a255b9f19"
+  ],
+  "Hùng Quân · Đấu La 3": [
+   "1d3545dd651dec"
+  ],
+  "Linh Đế · Đấu La 3": [
+   "0c72849e451391"
+  ],
+  "Lý lão · Đấu La 3": [
+   "1c0c521f312da5"
+  ],
+  "Ác Mộng lão ma · Đấu La 3": [
+   "18f4c58da5ac18"
+  ],
+  "Y Tử Trần · Đấu La 3": [
+   "1428d73f3781e7"
+  ],
+  "Long Thiên Võ · Đấu La 3": [
+   "0e421b65e1f0d7"
+  ],
+  "A Nhĩ Ba · Đấu La 3": [
+   "0332aa63eb0f55"
+  ],
+  "Tham Lam lão ma · Đấu La 3": [
+   "1bff176c62add5"
+  ],
+  "Huyết Bát · Đấu La 3": [
+   "0c86cc296c2ce9"
+  ],
+  "Huyết Cửu · Đấu La 3": [
+   "07c3617f931381"
+  ],
+  "Phá Diệt lão ma · Đấu La 3": [
+   "18ae187aef9ebc"
+  ],
+  "Trí Đế · Đấu La 3": [
+   "0e57f430340302"
+  ],
+  "Lãnh Vũ Lai · Đấu La 3": [
+   "1e1183ce0ba5f9"
+  ],
+  "Hoàng Chính Dương · Đấu La 3": [
+   "0dbc6717e56555"
+  ],
+  "Trần Trạch Vũ · Đấu La 3": [
+   "0a3f70ff349e90"
+  ],
+  "Úc Trẫm · Đấu La 3": [
+   "013d86ff570c09"
+  ],
+  "Hùng Hiểu Linh · Đấu La 3": [
+   "054b3b62685c7b"
+  ],
+  "Giang Thất Nguyệt · Đấu La 3": [
+   "19dd3974bc1347"
+  ],
+  "Âu Dương Tử Hinh · Đấu La 3": [
+   "1f74024ba883a6"
+  ],
+  "Tiểu Hồng · Đấu La 3": [
+   "0e0f22534f6272"
+  ],
+  "Na Na Lỵ · Đấu La 3": [
+   "0c7eee68fb0a8c"
+  ],
+  "Lư Vũ Tinh · Đấu La 3": [
+   "1e9f34a645c77c"
+  ],
+  "Lăng Vô Tà · Đấu La 3": [
+   "133cea176ad93c"
+  ],
+  "Vân Thiên Hằng · Đấu La 3": [
+   "1d3a3cdf57493f"
+  ],
+  "Bạch Tú Tú · Đấu La 4": [
+   "1d6f114f2b3393"
+  ],
+  "Tiền Lỗi · Đấu La 4": [
+   "0206042760b771"
+  ],
+  "Lưu Phong · Đấu La 4": [
+   "00859f37a54e7f"
+  ],
+  "Cổ Nguyệt Na · Đấu La 4": [
+   "1a85c65279c251"
+  ],
+  "Đường Vũ Lân · Đấu La 4": [
+   "096f521191e270"
+  ],
+  "Đường Vũ Cách · Đấu La 4": [
+   "0e214766387ec3"
+  ],
+  "Lam Mộng Cầm · Đấu La 4": [
+   "0f7839f7f57050"
+  ],
+  "Nguyên Ân Huy Huy · Đấu La 4": [
+   "02cc4ae22a2aea"
+  ],
+  "Tiêu Khải · Đấu La 4": [
+   "00ebe63231cca9"
+  ],
+  "Anh Lạc Hồng · Đấu La 4": [
+   "1936bedb6e5e63"
+  ],
+  "Nam Trừng · Đấu La 4": [
+   "19702a4a353994"
+  ],
+  "Uông Thiên Vũ · Đấu La 4": [
+   "1a0772672944cb"
+  ],
+  "Đường Chấn Hoa · Đấu La 4": [
+   "1334e9110b0d07"
+  ],
+  "Chung Chí Xương · Đấu La 4": [
+   "1efc530d502e8c"
+  ],
+  "Thụ lão · Đấu La 4": [
+   "034a86f24e227b"
+  ],
+  "Lam Tiêu · Đấu La 4": [
+   "0f7e18bdd7f84f"
+  ],
+  "Băng Thiên Lương · Đấu La 4": [
+   "1d959d80e3fbee"
+  ],
+  "Lăng Tử Thần · Đấu La 4": [
+   "0d10976515d9a2"
+  ],
+  "Hoàng Nguyên Lãng · Đấu La 4": [
+   "172e35395de225"
+  ],
+  "Quý Hồng Bân · Đấu La 4": [
+   "06833c8c5a1073"
+  ],
+  "Giang Vĩ Cường · Đấu La 4": [
+   "18ea10134aa125"
+  ],
+  "Đinh Trác Hàm · Đấu La 4": [
+   "010ef70b3541b2"
+  ],
+  "Thâm Hồng Chi Mẫu · Đấu La 4": [
+   "1ba40cce6fb221"
+  ],
+  "Diệp Linh Đồng · Đấu La 4": [
+   "0c91d82563ac5e"
+  ],
+  "Thiên Mã thủ toạ · Đấu La 4": [
+   "111c250222a909"
+  ],
+  "La Lan · Đấu La 4": [
+   "0884dfdc9876a9"
+  ],
+  "Vũ Thiên · Đấu La 4": [
+   "0e36df66897d9f"
+  ],
+  "Đường Miểu · Đấu La 4": [
+   "07c18b6a17ed2e"
+  ],
+  "Hoàng Đạo Kỳ · Đấu La 4": [
+   "1bb810bf4bfcfa"
+  ],
+  "Lâm Đông Huy · Đấu La 4": [
+   "04c54a9f97e038"
+  ],
+  "Nhạc Khanh Linh · Đấu La 4": [
+   "0a99522046b759"
+  ],
+  "Long Thiên Dưỡng · Đấu La 4": [
+   "1829deb472af11"
+  ],
+  "Nhị Minh · Đấu La 4": [
+   "09dcf4342d05af"
+  ],
+  "Ngân Thiên Phàm · Đấu La 4": [
+   "1bba8890a13238"
+  ],
+  "Y Tử Trần · Đấu La 4": [
+   "17d769b2ef947e"
+  ],
+  "Đặng Bác · Đấu La 4": [
+   "1b67c984d18556"
+  ],
+  "Thiên Hoà thủ tướng · Đấu La 4": [
+   "1a5d164ae0bbf7"
+  ],
+  "Mục Trọng Thiên · Đấu La 4": [
+   "132decd02834f3"
+  ],
+  "Đường Tam · Đấu La 4": [
+   "0528a7d29f0574"
+  ],
+  "Đế Thiên · Đấu La 4": [
+   "1e1cb8dcff07a3"
+  ],
+  "Lăng Y Y · Đấu La 4": [
+   "1ccc37159c4cca"
+  ],
+  "Bạch Lăng · Đấu La 4": [
+   "054fc91f802e28"
+  ],
+  "Gia Lâm · Đấu La 4": [
+   "0071be62f6afd6"
+  ],
+  "Đường Nguyệt · Đấu La 4": [
+   "18facbe7480640"
+  ],
+  "Lý Mộng Long · Đấu La 4": [
+   "11cf426c40eeac"
+  ],
+  "Trương Sở Giai · Đấu La 4": [
+   "1b5339db81a131"
+  ],
+  "Hoàng Lương Vĩ · Đấu La 4": [
+   "165c5f70c9d735"
+  ],
+  "Bích Cơ · Đấu La 4": [
+   "172f2f0d6e3942"
+  ],
+  "Mộng Phi · Đấu La 4": [
+   "0bf164c6db830a"
+  ],
+  "Nguyên Ân Quang Quân · Đấu La 4": [
+   "05e8c32597b12f"
+  ],
+  "Lý Tĩnh Di · Đấu La 4": [
+   "0f35bcdc61f859"
+  ],
+  "Nhan Tinh Hà · Đấu La 4": [
+   "103faff417a5eb"
+  ],
+  "Lữ Thiên Tầm · Đấu La 4": [
+   "0d0a8347a638f5"
+  ],
+  "Ma Hậu · Đấu La 4": [
+   "04fb4ac9f3bbfa"
+  ],
+  "Vũ Mộc Thần · Đấu La 4": [
+   "0dc64b5f588124"
+  ],
+  "Bát Tý Thần Ma Vương · Đấu La 4": [
+   "08254e97db9956"
+  ],
+  "Lam Ba · Đấu La 4": [
+   "068c06c7eb16fa"
+  ],
+  "Long Thần · Đấu La 4": [
+   "0e98126f2b3f5f"
+  ],
+  "Trịnh Long Giang · Đấu La 4": [
+   "0aa8a0ecccb4d4"
+  ],
+  "Tư Mã Tiên · Đấu La 4": [
+   "142d68c1eac5b4"
+  ],
+  "Đại Minh · Đấu La 4": [
+   "0814c09113f5a9"
+  ],
+  "Tầm Bảo Thú · Đấu La 4": [
+   "04b130fd51435e"
+  ],
+  "Lâm Mạch Hoa · Đấu La 4": [
+   "0beb2715337434"
+  ],
+  "An Bội Cửu · Đấu La 4": [
+   "177c4120ff9ee0"
+  ],
+  "Nhan Nhược Đình · Đấu La 4": [
+   "096408ab0b82e9"
+  ],
+  "Hầu Đỉnh Trung · Đấu La 4": [
+   "0717f9bd62cc98"
+  ],
+  "Từ Ngôn Mạc · Đấu La 4": [
+   "1063668011fe2c"
+  ],
+  "Diệp Phong · Đấu La 4": [
+   "15d03cb7431de0"
+  ],
+  "Tề Thiên Long · Đấu La 4": [
+   "0aed703db4a6e3"
+  ],
+  "Kinh Cức Long · Đấu La 4": [
+   "16ce267ee805a6"
+  ],
+  "Tiểu Vũ · Đấu La 4": [
+   "188afd7774a8af"
+  ],
+  "Nguyên Ân Phong Vũ · Đấu La 4": [
+   "161bf1cc9e03f3"
+  ],
+  "Kim Tường · Đấu La 4": [
+   "0ba002115a0da4"
+  ],
+  "Thường Kiếm Dật · Đấu La 4": [
+   "19b8e49d44c406"
+  ],
+  "Đường Vũ Đồng · Đấu La 4": [
+   "1f998b2e7e6d53"
+  ],
+  "Lương Phác · Đấu La 4": [
+   "0e7bdc11a1a0c0"
+  ],
+  "Thiên Hoà Hoàng · Đấu La 4": [
+   "0c114e4ba86999"
+  ],
+  "Thâm Hồng Thần Vương · Đấu La 4": [
+   "0fa27e8991e5c9"
+  ],
+  "Thiên Cổ Thanh Phong · Đấu La 4": [
+   "00e428b64f699c"
+  ],
+  "Lôi Quân Trạch · Đấu La 4": [
+   "13a9bbfd4091be"
+  ],
+  "La Á Nguyên · Đấu La 4": [
+   "00141217342348"
+  ],
+  "Hình Hạo Thiên · Đấu La 4": [
+   "10268f0c533c96"
+  ],
+  "Đái Vũ Hạo · Đấu La 4": [
+   "174b0d96158839"
+  ],
+  "Sam Uý · Đấu La 4": [
+   "0e2a5d7ee854bc"
+  ],
+  "Thu Vũ Hinh · Đấu La 4": [
+   "0862b6da340747"
+  ],
+  "Trần Vũ Chúc · Đấu La 4": [
+   "0ac1d9ac6bae2f"
+  ],
+  "Nghiêm Trình · Đấu La 4": [
+   "06cbd95c1b2bcb"
+  ],
+  "Trường Cung Uy · Đấu La 4": [
+   "1391543f8635b0"
+  ],
+  "Đường Hi Mộng · Đấu La 4": [
+   "03fb26ad547540"
+  ],
+  "Vân Diễm · Đấu La 4": [
+   "01f63094102051"
+  ],
+  "Gia Vũ · Đấu La 4": [
+   "1ef9a84337068e"
+  ],
+  "Lý Tư Minh · Đấu La 4": [
+   "0d93a5a6af8820"
+  ],
+  "Lý Tư Kỳ · Đấu La 4": [
+   "1397ce8e710761"
+  ],
+  "Diêu Lý Lâm · Đấu La 4": [
+   "0ce16bfb432711"
+  ],
+  "Thân Tuấn Kiệt · Đấu La 4": [
+   "1103d98d801a9b"
+  ],
+  "Lưu Quế Đinh · Đấu La 4": [
+   "1b5c95892f1bd0"
+  ],
+  "Thích Duệ Hiên · Đấu La 4": [
+   "117c3dcca38ba9"
+  ],
+  "Đường Không Không · Đấu La 4": [
+   "1192bc9d233884"
+  ],
+  "Long Triều Dương · Đấu La 4": [
+   "05c30f0c610667"
+  ],
+  "Quách Tử Phong · Đấu La 4": [
+   "13730052ee55e0"
+  ],
+  "Tào Nhất Bạc · Đấu La 4": [
+   "0a600c5a52d7a1"
+  ],
+  "Âm Dương Hỗn Độn Điểu · Đấu La 4": [
+   "15e1a852026b56"
+  ],
+  "Dư Dĩnh Hân · Đấu La 4": [
+   "088767f005809d"
+  ],
+  "Tần Trường An · Đấu La 4": [
+   "079c9d48325146"
+  ],
+  "Lương Thục Thi · Đấu La 4": [
+   "1ec408469670d9"
+  ],
+  "Trương Thần Vũ · Đấu La 4": [
+   "0a46cdc69625b0"
+  ],
+  "Lý Hãn · Đấu La 4": [
+   "18ef3cc507b58d"
+  ],
+  "Lý Bân · Đấu La 4": [
+   "13998ff1aac1bb"
+  ],
+  "Dương Anh Minh · Đấu La 4": [
+   "1ed461713401b2"
+  ],
+  "Lâm Thiên Đãi · Đấu La 4": [
+   "16f413713ffac1"
+  ],
+  "Bạch Lăng Sương · Đấu La 4": [
+   "162f229bb7c6d3"
+  ],
+  "Lam Hồ Điệp · Đấu La 4": [
+   "1dc6669222d5ed"
+  ],
+  "Trương Lương Duệ Hiểu · Đấu La 4": [
+   "1dbaf34f39dd13"
+  ],
+  "Diệp Âm Trúc · Đấu La 4": [
+   "00d9a54bc05790"
+  ],
+  "Lam Băng · Đấu La 4": [
+   "1f936154deabdb"
+  ],
+  "Tinh Toàn · Đấu La 4": [
+   "0eda8ba9726dbd"
+  ],
+  "Chiêm Kinh · Đấu La 4": [
+   "06f3ae5f2ae190"
+  ],
+  "Diêm Khải Luân · Đấu La 4": [
+   "13b50fe60c9a62"
+  ],
+  "Dung Ngọc Huyễn · Đấu La 4": [
+   "00208c878aed8c"
+  ],
+  "Hoa Lâm Hàn · Đấu La 4": [
+   "19c88e786da263"
+  ],
+  "Trương Trạch Khải · Đấu La 4": [
+   "146629629ad395"
+  ],
+  "Dương Huy · Đấu La 4": [
+   "00b252c77d2680"
+  ],
+  "Kim Ni · Đấu La 4": [
+   "0451ac56828fca"
+  ],
+  "Đặng Hú Đồng · Đấu La 4": [
+   "04c71acc3c8700"
+  ],
+  "Lưu Tấn Nghị · Đấu La 4": [
+   "11c09ef6ba85bb"
+  ],
+  "Vân Liệu · Đấu La 4": [
+   "130f660c60187b"
+  ],
+  "Chống toàn tri": [
+   "16b2eb38dedf8f"
+  ],
+  "Thần giới · Mục lục cốt truyện": [
+   "02deea7472b167"
+  ],
+  "Tiền sử Thần Giới Truyền Thuyết · Màn 1: Loạn lưu tạo giới, phong ấn Long Thần": [
+   "0132c198206b16"
+  ],
+  "Tiền sử Thần Giới Truyền Thuyết · Màn 2: Thỏ Vương nhớ lại tuổi thơ Tinh Đấu": [
+   "1c296fb3a6b158"
+  ],
+  "Tiền sử Thần Giới Truyền Thuyết · Màn 3: Thần Vương thay ngôi, thầy truyền trò": [
+   "1dc8d53f69e904"
+  ],
+  "Tiền sử Thần Giới Truyền Thuyết · Màn 4: Quân cờ ngầm ẩn náu, lập ước một năm": [
+   "17e8fab9a54173"
+  ],
+  "Sóng ngầm Thần Khu · Màn 1: Ủy viên tranh chấp, tin vui con trai": [
+   "0f17c45deee62d"
+  ],
+  "Sóng ngầm Thần Khu · Màn 2: Mưu kín cổ bảo, nửa năm im lặng": [
+   "0e867360809d68"
+  ],
+  "Sóng ngầm Thần Khu · Màn 3: Nguyên tội đột kích, chư thần bị vây": [
+   "120a081a30d6f9"
+  ],
+  "Sóng ngầm Thần Khu · Màn 4: Bạch Hổ phá phong, trao chìa bảo vệ vợ": [
+   "07de766ad9aef7"
+  ],
+  "Cầu viện Thần Cấm · Màn 1: Thần Khu bành trướng, lẻn vào cấm địa": [
+   "083906afb40be4"
+  ],
+  "Cầu viện Thần Cấm · Màn 2: Băng Hỏa phá chướng, cha con trùng phùng": [
+   "1d9dfe638d2d3d"
+  ],
+  "Cầu viện Thần Cấm · Màn 3: Tu La tỉnh thần, sư tôn xuất sơn": [
+   "11a982af35be39"
+  ],
+  "Cầu viện Thần Cấm · Màn 4: Sinh Mệnh rơi lệ, nguyên tố quy tâm": [
+   "0f9cb5df68c1ef"
+  ],
+  "Thần chiến cổ bảo · Màn 1: Đối đầu cổ bảo, vợ chồng quyết liệt": [
+   "1cac2c4aba64f7"
+  ],
+  "Thần chiến cổ bảo · Màn 2: Nguyên tội thần phạt, hóa khải tử chiến": [
+   "03badcb6eeecaa"
+  ],
+  "Thần chiến cổ bảo · Màn 3: Hạo Đông tam tuyệt, thiêu hồn một kích": [
+   "084ae63c49d409"
+  ],
+  "Thần chiến cổ bảo · Màn 4: Ôn lại chuyện xưa, Vũ Lân phá phong": [
+   "0fec1ebfd42e12"
+  ],
+  "Thất Quái quyết thắng · Màn 1: Thất Quái tái hợp, chúc phúc Sinh Mệnh": [
+   "1f500f44297993"
+  ],
+  "Thất Quái quyết thắng · Màn 2: Tu La huyết kiếm, Thực Thần kinh thế": [
+   "1b0509d170517f"
+  ],
+  "Thất Quái quyết thắng · Màn 3: Hải Thần trấn địch, Phá Hoại trở giáo": [
+   "0a0bed2f7b6321"
+  ],
+  "Thất Quái quyết thắng · Màn 4: Điểm xám thành kiếp, chư thần chung thuyền": [
+   "02e555b0d50ffd"
+  ],
+  "Sáng thế gửi con · Màn 1: Song Vương quy nguyên, sáng thế hộ giới": [
+   "13c2fcc51cef35"
+  ],
+  "Sáng thế gửi con · Màn 2: Kim Long phá kén, Tu La dụ địch": [
+   "15e9a6e9fc7316"
+  ],
+  "Sáng thế gửi con · Màn 3: Tam Giới Thẩm Phán, thần hạch rót vào hài nhi": [
+   "0ba0d3bdd0931a"
+  ],
+  "Sáng thế gửi con · Màn 4: Mười tám huyết phong, Thần giới viễn độn": [
+   "1181e6e9085c68"
+  ],
+  "Thần giới · Tổng quan nhân vật": [
+   "0f6cb0a5275050"
+  ],
+  "Đường Tam · Thần giới": [
+   "005870d7cc355c"
+  ],
+  "Tiểu Vũ · Thần giới": [
+   "1b8841b5c37f59"
+  ],
+  "Hoắc Vũ Hạo · Thần giới": [
+   "051e0a7c984cb7"
+  ],
+  "Đường Vũ Đồng · Thần giới": [
+   "05de71bbcafe34"
+  ],
+  "Hủy Diệt Chi Thần · Thần giới": [
+   "1cdd40c2cfc7da"
+  ],
+  "Sinh Mệnh Nữ Thần · Thần giới": [
+   "0d1e4e35718012"
+  ],
+  "Dung Niệm Băng · Thần giới": [
+   "0367b2b2572980"
+  ],
+  "Thiện Lương Chi Thần · Thần giới": [
+   "0c69be2015d7cb"
+  ],
+  "Tà Ác Chi Thần · Thần giới": [
+   "1aecd124b7cd43"
+  ],
+  "Phá Hoại Thần · Thần giới": [
+   "09e9744c587899"
+  ],
+  "Kim Long Vương · Thần giới": [
+   "10796ee0e262c6"
+  ],
+  "Đái Mộc Bạch · Thần giới": [
+   "1455b02aba05ae"
+  ],
+  "Chu Trúc Thanh · Thần giới": [
+   "1012cf9bc9a5af"
+  ],
+  "Áo Tư Tạp · Thần giới": [
+   "0ec35d4fd6c0c5"
+  ],
+  "Ninh Vinh Vinh · Thần giới": [
+   "1b40b4380a4152"
+  ],
+  "Mã Hồng Tuấn · Thần giới": [
+   "1477980f4dd4dd"
+  ],
+  "Tham Lam Chi Thần · Thần giới": [
+   "1c6671716d54e8"
+  ],
+  "Ngạo Mạn Chi Thần · Thần giới": [
+   "0a2f06e10e7442"
+  ],
+  "Đố Kỵ Chi Thần · Thần giới": [
+   "1fa1a463d07120"
+  ],
+  "Sắc Dục Chi Thần · Thần giới": [
+   "13d2a433863ed2"
+  ],
+  "Tham Thực Chi Thần · Thần giới": [
+   "01ee06d3761c83"
+  ],
+  "Lãn Đọa Chi Thần · Thần giới": [
+   "07d996a1933008"
+  ],
+  "Phẫn Nộ Chi Thần · Thần giới": [
+   "12576f79b9f910"
+  ],
+  "Hỏa Thần · Thần giới": [
+   "1fefa151cc14bd"
+  ],
+  "Thủy Thần · Thần giới": [
+   "0bc89c39f5a49a"
+  ],
+  "Quang Thần · Thần giới": [
+   "14116b4a8c435b"
+  ],
+  "Hắc Ám Chi Thần · Thần giới": [
+   "1b94a1bd3a0bcc"
+  ],
+  "Thổ Thần · Thần giới": [
+   "12cd7f191aa9a4"
+  ],
+  "Phong Thần · Thần giới": [
+   "1397c79928c3c4"
+  ],
+  "Không Gian Chi Thần · Thần giới": [
+   "04e481062ce2ef"
+  ],
+  "Đái Hạo · Thần giới": [
+   "1b6a6438caa0e6"
+  ],
+  "Đường Vũ Lân · Thần giới": [
+   "073cc1acab6a2b"
+  ],
+  "Tuyết Đế · Thần giới": [
+   "034a8aae85c7c5"
+  ],
+  "Băng Đế · Thần giới": [
+   "1b902e042c877a"
+  ],
+  "Nê Đàm Quái · Thần giới": [
+   "0781b4bc9fdcaf"
+  ],
+  "Lôi Long · Thần giới": [
+   "00a2e21bdb2c7c"
+  ],
+  "Ngân Long Vương · Thần giới": [
+   "0d3f305be1978c"
+  ],
+  "Anh hùng truyện · Mục lục cốt truyện": [
+   "0a51422d4d5d17"
+  ],
+  "Tiền sử Anh Hùng Truyện · Màn 1: Chư giới thành thần, mỗi người nắm càn khôn": [
+   "162bcfe5f59789"
+  ],
+  "Tiền sử Anh Hùng Truyện · Màn 2: Loạn lưu cuốn đi, hắc động chôn thần": [
+   "152727592cc9a5"
+  ],
+  "Tiền sử Anh Hùng Truyện · Màn 3: Sáu vương đồng minh, định thần thành trận": [
+   "0f1a9c62993c77"
+  ],
+  "Tiền sử Anh Hùng Truyện · Màn 4: Đấu La lánh xa, Thần Khu khổ chống": [
+   "1a7475c4772b0a"
+  ],
+  "Hắc động định thần · Màn 1: Nhớ con tim run, khóc máu thoát loạn lưu": [
+   "1a76188e812c0d"
+  ],
+  "Hắc động định thần · Màn 2: Phân thần dò mộ, trúc viện gặp đế": [
+   "055f280012618f"
+  ],
+  "Hắc động định thần · Màn 3: Thu liễm phong mang, dẫn giới vào trận": [
+   "05d4cdd474340e"
+  ],
+  "Hắc động định thần · Màn 4: Đàm phán bàn tiệc, một địch sáu": [
+   "0d680e791af7be"
+  ],
+  "Vượt giới nhận con · Màn 1: Kỳ binh thay thế, Tiên Cung sợ vợ": [
+   "1786ca3b097dca"
+  ],
+  "Vượt giới nhận con · Màn 2: Tử Thần cởi nút, Ma Trù lộ đao": [
+   "090a967d346c05"
+  ],
+  "Vượt giới nhận con · Màn 3: Cuồng Thiên chuẩn bị chiến, vượt giới nhận con": [
+   "00cc87c676a567"
+  ],
+  "Vượt giới nhận con · Màn 4: Thần quyến tụ hội, cổ tích định quy": [
+   "149b637f84f28e"
+  ],
+  "Tranh phong cổ tích · Màn 1: Bát Chỉ cấm không, Thất Diệu sơ minh": [
+   "144326132cf51d"
+  ],
+  "Tranh phong cổ tích · Màn 2: Tử Quang cự địch, Thánh Kiếm cứu trận": [
+   "069834a039fc5a"
+  ],
+  "Tranh phong cổ tích · Màn 3: Thần thức chấn trường, thiện ác đồng sinh": [
+   "063e49a9dac804"
+  ],
+  "Tranh phong cổ tích · Màn 4: Anh hồn đối lũy, lưỡng cực phá trận": [
+   "119f0c11f33a41"
+  ],
+  "Thất Diệu phá cục · Màn 1: Thần trảo khống trường, song chuỳ kỳ tập": [
+   "1d66b25dd8ae9d"
+  ],
+  "Thất Diệu phá cục · Màn 2: Thất Diệu vịnh thán, lòng nhân cứu địch": [
+   "0abbef01f0a382"
+  ],
+  "Thất Diệu phá cục · Màn 3: Thần kích về tay, một mình chiến ba vương": [
+   "1121ac0f1a9402"
+  ],
+  "Thất Diệu phá cục · Màn 4: Xá lợi vấn tâm, trả kích cho Lân nhi": [
+   "18196b1fe6ebd5"
+  ],
+  "Hỗn độn tạo vòng · Màn 1: Bảy giới giao tâm, quyết biệt chuẩn bị chiến": [
+   "067203fa585a2c"
+  ],
+  "Hỗn độn tạo vòng · Màn 2: Chư giới va chạm, đồng lòng cứu Thần Khu": [
+   "036581b4509f6e"
+  ],
+  "Hỗn độn tạo vòng · Màn 3: Nhện mâu khoá Thần Khu, chúng vương sáng thế": [
+   "0aa31d55c52e47"
+  ],
+  "Hỗn độn tạo vòng · Màn 4: Vĩnh Hằng mở mắt, nghìn năm tìm Lân": [
+   "16fb37d2de0c4f"
+  ],
+  "Anh hùng truyện · Tổng quan nhân vật": [
+   "1794f779eadd2b"
+  ],
+  "Đường Tam · Anh hùng truyện": [
+   "0084780cb1c228"
+  ],
+  "Hoắc Vũ Hạo · Anh hùng truyện": [
+   "1f67ad6db2c6f9"
+  ],
+  "Trường Cung Uy · Anh hùng truyện": [
+   "0031ac19486d2b"
+  ],
+  "Diệp Âm Trúc · Anh hùng truyện": [
+   "03461eed2af98f"
+  ],
+  "Hải Long · Anh hùng truyện": [
+   "1952b3b4b0c6d2"
+  ],
+  "Lôi Tường · Anh hùng truyện": [
+   "11f9b1f4b4c882"
+  ],
+  "A Ngốc · Anh hùng truyện": [
+   "0fa794644001cc"
+  ],
+  "Thiên Ngân · Anh hùng truyện": [
+   "11f3b4984fa2aa"
+  ],
+  "Dung Niệm Băng · Anh hùng truyện": [
+   "1cc8fb2babfec4"
+  ],
+  "Cơ Động · Anh hùng truyện": [
+   "0184362e170be3"
+  ],
+  "Liệt Diễm · Anh hùng truyện": [
+   "01a1fd0aad4f5a"
+  ],
+  "Chu Duy Thanh · Anh hùng truyện": [
+   "05156282050e08"
+  ],
+  "Tiểu Vũ · Anh hùng truyện": [
+   "025a1aa767c229"
+  ],
+  "Đường Vũ Đồng · Anh hùng truyện": [
+   "1019e73856e79b"
+  ],
+  "Tử Đế · Anh hùng truyện": [
+   "07850cb54ba82f"
+  ],
+  "Huyền Nguyệt · Anh hùng truyện": [
+   "06f485f8362c7c"
+  ],
+  "Minh Vương · Anh hùng truyện": [
+   "172e98167e508a"
+  ],
+  "Mộc Tử Mặc · Anh hùng truyện": [
+   "032c96ba42b351"
+  ],
+  "Tô Lạp · Anh hùng truyện": [
+   "0f215c04a7d6af"
+  ],
+  "Thiên Cầm · Anh hùng truyện": [
+   "12221ce99dd6b7"
+  ],
+  "Mộng Vân · Anh hùng truyện": [
+   "00d5c8ff863860"
+  ],
+  "Ảnh · Anh hùng truyện": [
+   "0aabd3329f55ad"
+  ],
+  "Mặc Nguyệt · Anh hùng truyện": [
+   "1a560d37fcda6f"
+  ],
+  "Tử Yên · Anh hùng truyện": [
+   "0184f0a459c872"
+  ],
+  "Bách Hợp · Anh hùng truyện": [
+   "1ecf1de12ede19"
+  ],
+  "Phượng Nữ · Anh hùng truyện": [
+   "186db2d158311e"
+  ],
+  "Miêu Miêu · Anh hùng truyện": [
+   "0f0372049594ef"
+  ],
+  "Phiêu Miểu · Anh hùng truyện": [
+   "11a3124aafde2f"
+  ],
+  "Tử Tuyết · Anh hùng truyện": [
+   "0513ef2e99ac9d"
+  ],
+  "An Nhã · Anh hùng truyện": [
+   "01066e6f9f2c40"
+  ],
+  "Hương Loan · Anh hùng truyện": [
+   "1e178281b6db67"
+  ],
+  "Hải Dương · Anh hùng truyện": [
+   "0860afeb3a8250"
+  ],
+  "Thượng Quan Băng Nhi · Anh hùng truyện": [
+   "0d2710e8b0403c"
+  ],
+  "Thượng Quan Phỉ Nhi · Anh hùng truyện": [
+   "0af55b0d111ca7"
+  ],
+  "Thượng Quan Tuyết Nhi · Anh hùng truyện": [
+   "0e8ddca9c2c9f0"
+  ],
+  "Thiên Nhi · Anh hùng truyện": [
+   "1dcf4c0c184393"
+  ],
+  "Tạp Áo · Anh hùng truyện": [
+   "19cede50140adf"
+  ],
+  "Thiên Hương · Anh hùng truyện": [
+   "194bff54df9637"
+  ],
+  "Lạc Nhu · Anh hùng truyện": [
+   "06b8741576bdaf"
+  ],
+  "Đái Mộc Bạch · Anh hùng truyện": [
+   "18022bfced8006"
+  ],
+  "Chu Trúc Thanh · Anh hùng truyện": [
+   "1b54becc382a94"
+  ],
+  "Áo Tư Tạp · Anh hùng truyện": [
+   "0381cb65bd0c47"
+  ],
+  "Ninh Vinh Vinh · Anh hùng truyện": [
+   "001b39c6323168"
+  ],
+  "Mã Hồng Tuấn · Anh hùng truyện": [
+   "0344a35241035e"
+  ],
+  "Thất Đại Nguyên Tội Thần · Anh hùng truyện": [
+   "117baa8fa12a5e"
+  ],
+  "Phong Thần · Anh hùng truyện": [
+   "14fc9514a73e15"
+  ],
+  "Quang Thần · Anh hùng truyện": [
+   "01991442efba3a"
+  ],
+  "Hắc Ám Chi Thần · Anh hùng truyện": [
+   "18792698c1eb28"
+  ],
+  "Không Gian Chi Thần · Anh hùng truyện": [
+   "0a5bf618beff31"
+  ],
+  "Tuyết Đế · Anh hùng truyện": [
+   "0b001cae2fd3ef"
+  ],
+  "Đường Vũ Lân · Anh hùng truyện": [
+   "143255a6a562ca"
+  ],
+  "Đường Tư Nhiên · Anh hùng truyện": [
+   "13fb6dbce52e2b"
+  ],
+  "Lang Nguyệt · Anh hùng truyện": [
+   "0caee7cc1b3263"
+  ],
+  "Hạt nhân tự sự·Vạn Niên Hắc Mạc·Thiết lập": [
+   "12930f5d6333fc"
+  ],
+  "Hạt nhân tự sự·Vạn Niên Hắc Mạc·Thẩm tra": [
+   "11d8a9ae983ed8"
+  ],
+  "[mvu_update]Hạt nhân tự sự·Vạn Niên Hắc Mạc·Quy tắc cập nhật biến": [
+   "1f8e8d0e0f3836"
+  ],
+  "Hạt nhân tự sự·Toàn Viên Gia Hào·Thiết lập": [
+   "0672ff1e9d4c2c"
+  ],
+  "Hạt nhân tự sự·Toàn Viên Gia Hào·Thẩm tra": [
+   "1f781f67ff31ce"
+  ],
+  "[mvu_update]Hạt nhân tự sự·Toàn Viên Gia Hào·Quy tắc cập nhật biến": [
+   "0932b171d1db7f"
+  ],
+  "Hạt nhân tự sự·Thần Giới Ô Nhiễm·Thiết lập": [
+   "0382b6a788cc40"
+  ],
+  "Hạt nhân tự sự·Thần Giới Ô Nhiễm·Thẩm tra": [
+   "07deebb78e301b"
+  ],
+  "[mvu_update]Hạt nhân tự sự·Thần Giới Ô Nhiễm·Quy tắc cập nhật biến": [
+   "0044d149a980b9"
+  ],
+  "Hạt nhân tự sự·Tố Giảm Cầu Không·Thiết lập": [
+   "11207425ddea02"
+  ],
+  "Hạt nhân tự sự·Tố Giảm Cầu Không·Thẩm tra": [
+   "08c7d2a7a2c2f2"
+  ],
+  "[mvu_update]Hạt nhân tự sự·Tố Giảm Cầu Không·Quy tắc cập nhật biến": [
+   "07dcc961038f14"
+  ],
+  "Hạt nhân tự sự·Chư Thần Vây Xem·Thiết lập": [
+   "171686adb51a3d"
+  ],
+  "Hạt nhân tự sự·Chư Thần Vây Xem·Thẩm tra": [
+   "1cc24840a2367e"
+  ],
+  "[mvu_update]Hạt nhân tự sự·Chư Thần Vây Xem·Quy tắc cập nhật biến": [
+   "012f3305b49b2d"
+  ],
+  "Hạt nhân tự sự·Y Quan Tu La·Thiết lập": [
+   "0a9c88217f90cd"
+  ],
+  "Hạt nhân tự sự·Y Quan Tu La·Thẩm tra": [
+   "193d0e643e2e9e"
+  ],
+  "[mvu_update]Hạt nhân tự sự·Y Quan Tu La·Quy tắc cập nhật biến": [
+   "0cf238e4b869cb"
+  ],
+  "Hạt nhân tự sự·Chư Thiên Liệp Trường·Thiết lập": [
+   "1c16372054f6a8"
+  ],
+  "Hạt nhân tự sự·Chư Thiên Liệp Trường·Thẩm tra": [
+   "19dfa485c153a2"
+  ],
+  "[mvu_update]Hạt nhân tự sự·Chư Thiên Liệp Trường·Quy tắc cập nhật biến": [
+   "1483a3d247a5ae"
+  ],
+  "Bàn Tay Vàng·Mô Phỏng Tương Lai·Thiết lập": [
+   "1e231bf3d2da04"
+  ],
+  "[mvu_update]Bàn Tay Vàng·Mô Phỏng Tương Lai·Quy tắc cập nhật biến": [
+   "16a011469d5bbb"
+  ],
+  "Bàn Tay Vàng·Thâm Lam Cộng Điểm·Thiết lập": [
+   "190518da33f3a5"
+  ],
+  "[mvu_update]Bàn Tay Vàng·Thâm Lam Cộng Điểm·Quy tắc cập nhật biến": [
+   "11ffca84d79aad"
+  ],
+  "Bàn Tay Vàng·Chư Thiên Đánh Thuê·Thiết lập": [
+   "15d7f7d08dd6e7"
+  ],
+  "[mvu_update]Bàn Tay Vàng·Chư Thiên Đánh Thuê·Quy tắc cập nhật biến": [
+   "12130f2e650941"
+  ],
+  "Bàn Tay Vàng·Điểm Danh Ký Tên·Thiết lập": [
+   "036a0ade3c7f67"
+  ],
+  "[mvu_update]Bàn Tay Vàng·Điểm Danh Ký Tên·Quy tắc cập nhật biến": [
+   "058674cfabe2dd"
+  ],
+  "Bàn Tay Vàng·Rút Thăm·Thiết lập": [
+   "0d3915493e6737"
+  ],
+  "[mvu_update]Bàn Tay Vàng·Rút Thăm·Quy tắc cập nhật biến": [
+   "08ce49e6b20a53"
+  ],
+  "Bàn Tay Vàng·Nhóm Chat Xuyên Thời Đại·Thiết lập": [
+   "0056b5aa3258bd"
+  ],
+  "[mvu_update]Bàn Tay Vàng·Nhóm Chat Xuyên Thời Đại·Quy tắc cập nhật biến": [
+   "1fe7a12ea1374d"
+  ],
+  "Tra nhanh tông môn": [
+   "01a53359d86e36"
+  ],
+  "Thế giới quan · Chung": [
+   "1de3a886722206"
+  ],
+  "Thế giới quan · Đấu La 1 · Tổng cương": [
+   "1628b1e2d865ba"
+  ],
+  "Thế giới quan · Đấu La 1 · Thánh Hồn Thôn": [
+   "0f5e556ef76f48"
+  ],
+  "Thế giới quan · Đấu La 1 · Nặc Đinh Thành": [
+   "0608c6bdf72ad0"
+  ],
+  "Thế giới quan · Đấu La 1 · Tác Thác Thành": [
+   "0c45d0328c6a13"
+  ],
+  "Thế giới quan · Đấu La 1 · Thiên Đấu Thành": [
+   "0a45a8933115bb"
+  ],
+  "Thế giới quan · Đấu La 1 · Tinh La Thành": [
+   "16475d2bb67fe1"
+  ],
+  "Thế giới quan · Đấu La 1 · Võ Hồn Thành": [
+   "197642d4174cb3"
+  ],
+  "Thế giới quan · Đấu La 1 · Tinh Đấu Đại Sâm Lâm": [
+   "0c0581192586dd"
+  ],
+  "Thế giới quan · Đấu La 1 · Lạc Nhật Sâm Lâm": [
+   "07610c6861dc1a"
+  ],
+  "Thế giới quan · Đấu La 1 · Liệp Hồn Sâm Lâm": [
+   "1feed18820adb5"
+  ],
+  "Thế giới quan · Đấu La 1 · Sát Lục Chi Đô": [
+   "1c30d027921be1"
+  ],
+  "Thế giới quan · Đấu La 1 · Hải Thần Đảo": [
+   "1fc34b58af1481"
+  ],
+  "Thế giới quan · Đấu La 1 · Gia Lăng Quan": [
+   "1f90e9bd41b0e9"
+  ],
+  "Thế giới quan · Đấu La 1 · Canh Tân Thành": [
+   "0e73cc9ba6c5f4"
+  ],
+  "Thế giới quan · Đấu La 1 · Võ Hồn Điện": [
+   "0f8b39e766046d"
+  ],
+  "Thế giới quan · Đấu La 1 · Thiên Đấu Đế Quốc": [
+   "1053911e41ee24"
+  ],
+  "Thế giới quan · Đấu La 1 · Tinh La Đế Quốc": [
+   "143299fa53085f"
+  ],
+  "Thế giới quan · Đấu La 1 · Học viện Sử Lai Khắc": [
+   "10d84b30494349"
+  ],
+  "Thế giới quan · Đấu La 1 · Hạo Thiên Tông": [
+   "0e2f121f6fd4e7"
+  ],
+  "Thế giới quan · Đấu La 1 · Thất Bảo Lưu Ly Tông": [
+   "10c31486680f25"
+  ],
+  "Thế giới quan · Đấu La 1 · Gia tộc Lam Điện Bá Vương Long": [
+   "125955c15b264f"
+  ],
+  "Thế giới quan · Đấu La 1 · Đơn Thuộc Tính Tứ Tông Tộc": [
+   "1978544aefeb75"
+  ],
+  "Thế giới quan · Đấu La 1 · Đường Môn": [
+   "0f35519804efb3"
+  ],
+  "Thế giới quan · Đấu La 1 · Hiệp hội Thợ rèn": [
+   "09f33c4a55ce31"
+  ],
+  "Thế giới quan · Đấu La 1 · Đại tái Tinh Anh Hồn Sư": [
+   "1cbd96b6ac3cef"
+  ],
+  "Thế giới quan · Đấu La 2 · Tổng cương": [
+   "1202892fdf2816"
+  ],
+  "Thế giới quan · Đấu La 2 · Sử Lai Khắc Thành": [
+   "11e5934a999902"
+  ],
+  "Thế giới quan · Đấu La 2 · Thiên Đấu Thành": [
+   "0f8c7a1e6219ec"
+  ],
+  "Thế giới quan · Đấu La 2 · Tinh La Thành": [
+   "0f2b6593090996"
+  ],
+  "Thế giới quan · Đấu La 2 · Minh Đô": [
+   "125e3fcec646a2"
+  ],
+  "Thế giới quan · Đấu La 2 · Thiên Linh Thành": [
+   "106a28437e6f12"
+  ],
+  "Thế giới quan · Đấu La 2 · Nhật Thăng Thành": [
+   "01571447c75e90"
+  ],
+  "Thế giới quan · Đấu La 2 · Ngự Minh Thành": [
+   "1fecb8855b785b"
+  ],
+  "Thế giới quan · Đấu La 2 · Đông Dương và Hải Duyệt Thành": [
+   "07b5a62ca7f761"
+  ],
+  "Thế giới quan · Đấu La 2 · Long Thành": [
+   "0fe5dadf2436bf"
+  ],
+  "Thế giới quan · Đấu La 2 · Minh Đấu Sơn Mạch": [
+   "12c2766e35400b"
+  ],
+  "Thế giới quan · Đấu La 2 · Tinh Đấu Đại Sâm Lâm": [
+   "1f923f64c251d1"
+  ],
+  "Thế giới quan · Đấu La 2 · Lạc Nhật Sâm Lâm": [
+   "1c13019b796471"
+  ],
+  "Thế giới quan · Đấu La 2 · Cực Bắc Chi Địa": [
+   "00ebc9bf809aab"
+  ],
+  "Thế giới quan · Đấu La 2 · Tà Ma Sâm Lâm": [
+   "1cfe1f1e318429"
+  ],
+  "Thế giới quan · Đấu La 2 · Càn Khôn Vấn Tình Cốc": [
+   "01a54136c08343"
+  ],
+  "Thế giới quan · Đấu La 2 · Vong Linh Bán Vị Diện": [
+   "109ccc20b21361"
+  ],
+  "Thế giới quan · Đấu La 2 · Học viện Sử Lai Khắc": [
+   "186bb8c38c9d19"
+  ],
+  "Thế giới quan · Đấu La 2 · Đường Môn": [
+   "04cdda0d94ea9c"
+  ],
+  "Thế giới quan · Đấu La 2 · Nhật Nguyệt Đế Quốc": [
+   "03aefcb041d096"
+  ],
+  "Thế giới quan · Đấu La 2 · Học viện Hồn Đạo Sư Hoàng Gia Nhật Nguyệt": [
+   "0189bd9d9243b6"
+  ],
+  "Thế giới quan · Đấu La 2 · Đế quốc Thiên Hồn": [
+   "0461d98389c87f"
+  ],
+  "Thế giới quan · Đấu La 2 · Đế quốc Đấu Linh": [
+   "0946d6ee4f2cc8"
+  ],
+  "Thế giới quan · Đấu La 2 · Tinh La Đế Quốc": [
+   "1d1629f2c454f3"
+  ],
+  "Thế giới quan · Đấu La 2 · Bản Thể Tông": [
+   "0e910fc5e1701f"
+  ],
+  "Thế giới quan · Đấu La 2 · Hạo Thiên Bảo": [
+   "0b45bd579863cd"
+  ],
+  "Thế giới quan · Đấu La 2 · Cửu Bảo Lưu Ly Tông": [
+   "0d2b14974a2b2b"
+  ],
+  "Thế giới quan · Đấu La 2 · Địa Long Môn": [
+   "134535a6de7458"
+  ],
+  "Thế giới quan · Đấu La 2 · Thánh Linh Giáo": [
+   "095db703b83669"
+  ],
+  "Thế giới quan · Đấu La 2 · Đại tái Tinh Anh Hồn Sư": [
+   "0ec4cc14e61af5"
+  ],
+  "Thế giới quan · Thần giới · Tổng cương": [
+   "1fe2bc4ed841ea"
+  ],
+  "Thế giới quan · Thần giới · Cung điện Ủy ban": [
+   "0d0c6e7870117a"
+  ],
+  "Thế giới quan · Thần giới · Trung khu Thần giới": [
+   "09433a9efa0a5f"
+  ],
+  "Thế giới quan · Thần giới · Thần Cấm Chi Địa": [
+   "17a58e2cf377e8"
+  ],
+  "Thế giới quan · Thần giới · Hủy Diệt Thành Bảo": [
+   "094a084208c695"
+  ],
+  "Thế giới quan · Thần giới · Sinh Mệnh Sâm Lâm": [
+   "0f44e7523ee928"
+  ],
+  "Thế giới quan · Thần giới · Thần giới Vân Hải": [
+   "1eb2251602da2a"
+  ],
+  "Thế giới quan · Thần giới · Ủy ban Thần giới": [
+   "08b657226e5420"
+  ],
+  "Thế giới quan · Thần giới · Hủy Diệt Nhất Mạch": [
+   "1841001ff4ea99"
+  ],
+  "Thế giới quan · Thần giới · Băng Hỏa Ma Trù Môn": [
+   "14e74f9b14f750"
+  ],
+  "Thế giới quan · Anh hùng truyện · Tổng cương": [
+   "02d64681dacada"
+  ],
+  "Thế giới quan · Anh hùng truyện · Hắc Động": [
+   "099ef16700c21c"
+  ],
+  "Thế giới quan · Anh hùng truyện · Di tích Cổ Thần": [
+   "193195266142e0"
+  ],
+  "Thế giới quan · Anh hùng truyện · Trung khu Thần giới Đấu La": [
+   "187edf5296c8a7"
+  ],
+  "Thế giới quan · Anh hùng truyện · Thần giới Quang Chi Tử": [
+   "1c32961bc2f584"
+  ],
+  "Thế giới quan · Anh hùng truyện · Thần giới Cầm Đế": [
+   "0d460f0797ff21"
+  ],
+  "Thế giới quan · Anh hùng truyện · Thần giới Tiên Đế": [
+   "0af33051cedf91"
+  ],
+  "Thế giới quan · Anh hùng truyện · Thần giới Cuồng Thần": [
+   "1f9433fa781d1c"
+  ],
+  "Thế giới quan · Anh hùng truyện · Thần giới Tử Thần": [
+   "0872ca6aa72c18"
+  ],
+  "Thế giới quan · Anh hùng truyện · Thần giới Không Tốc Tinh Ngân": [
+   "1dabb4fd1721dd"
+  ],
+  "Thế giới quan · Anh hùng truyện · Đại Thần Quyển": [
+   "0572cca5c2cc94"
+  ],
+  "Thế giới quan · Anh hùng truyện · Ủy ban Thần giới Đấu La": [
+   "0f92d380ad662f"
+  ],
+  "Thế giới quan · Anh hùng truyện · Liên minh Lục Giới Định Thần Trận": [
+   "10f25bb175e25d"
+  ],
+  "Thế giới quan · Anh hùng truyện · Đông Long Bát Tông": [
+   "12967940f03ec2"
+  ],
+  "Thế giới quan · Đấu La 3 · Tổng cương": [
+   "163bd643a937b0"
+  ],
+  "Thế giới quan · Đấu La 3 · Ngạo Lai Thành": [
+   "1fa52f8cef0747"
+  ],
+  "Thế giới quan · Đấu La 3 · Đông Hải Thành": [
+   "011b7b81ce4c35"
+  ],
+  "Thế giới quan · Đấu La 3 · Thiên Hải Thành": [
+   "0f8f67f0cbc4ca"
+  ],
+  "Thế giới quan · Đấu La 3 · Sử Lai Khắc Thành": [
+   "0e2a95894505a7"
+  ],
+  "Thế giới quan · Đấu La 3 · Minh Đô": [
+   "14e4552ce088b1"
+  ],
+  "Thế giới quan · Đấu La 3 · Thiên Đấu Thành": [
+   "149b1364e0af41"
+  ],
+  "Thế giới quan · Đấu La 3 · Tinh La Đại Lục": [
+   "14e44c73cc39a5"
+  ],
+  "Thế giới quan · Đấu La 3 · Đấu Linh Đại Lục": [
+   "099c7a7dbe7b6d"
+  ],
+  "Thế giới quan · Đấu La 3 · Tinh Đấu Đại Sâm Lâm": [
+   "01cde2e471145c"
+  ],
+  "Thế giới quan · Đấu La 3 · Cực Bắc Chi Địa": [
+   "07cbf0ccf39c6d"
+  ],
+  "Thế giới quan · Đấu La 3 · Lạc Nhật Sâm Lâm": [
+   "02e2f49e00a72a"
+  ],
+  "Thế giới quan · Đấu La 3 · Đảo Ma Quỷ": [
+   "1ee0082f6fb555"
+  ],
+  "Thế giới quan · Đấu La 3 · Vô Tận Sơn Mạch": [
+   "10b2022c723e71"
+  ],
+  "Thế giới quan · Đấu La 3 · Thâm Uyên Vị Diện": [
+   "07a0179e2f2456"
+  ],
+  "Thế giới quan · Đấu La 3 · Liên bang Đấu La": [
+   "19b55a6eb64c44"
+  ],
+  "Thế giới quan · Đấu La 3 · Chiến Thần Điện": [
+   "034c61c7c9ef24"
+  ],
+  "Thế giới quan · Đấu La 3 · Truyền Linh Tháp": [
+   "1ba40856a2729e"
+  ],
+  "Thế giới quan · Đấu La 3 · Học viện Sử Lai Khắc": [
+   "16c7f6f2a8b70a"
+  ],
+  "Thế giới quan · Đấu La 3 · Đường Môn": [
+   "13b446b45ea0b4"
+  ],
+  "Thế giới quan · Đấu La 3 · Hiệp hội Thợ rèn": [
+   "1ef271b23fe872"
+  ],
+  "Thế giới quan · Đấu La 3 · Bát Đại Quân đoàn Liên bang": [
+   "18b44eabe9de4a"
+  ],
+  "Thế giới quan · Đấu La 3 · Quân đoàn Huyết Thần": [
+   "11748682be1351"
+  ],
+  "Thế giới quan · Đấu La 3 · Thánh Linh Giáo": [
+   "1c033a62b413ee"
+  ],
+  "Thế giới quan · Đấu La 3 · Tinh La Đế Quốc": [
+   "025b924ec9d9c7"
+  ],
+  "Thế giới quan · Đấu La 3 · Bản Thể Tông": [
+   "1c6e3cb21a00a7"
+  ],
+  "Thế giới quan · Đấu La 3 · Gia tộc Lam Điện Bá Vương Long": [
+   "116939cb160ed4"
+  ],
+  "Thế giới quan · Đấu La 3 · Gia tộc Thiên Cổ": [
+   "10fb42ed1a9cb9"
+  ],
+  "Thế giới quan · Đấu La 3 · Gia tộc Nguyên Ân": [
+   "1dfbd2926eb3f8"
+  ],
+  "Thế giới quan · Đấu La 4 · Tổng cương": [
+   "17f63f2339d6ab"
+  ],
+  "Thế giới quan · Đấu La 4 · Đấu La Tinh": [
+   "1b37bb3be62c94"
+  ],
+  "Thế giới quan · Đấu La 4 · Sử Lai Khắc Thành": [
+   "048b16ffc63ac4"
+  ],
+  "Thế giới quan · Đấu La 4 · Minh Đô": [
+   "19f9128d68e97e"
+  ],
+  "Thế giới quan · Đấu La 4 · Lạc Nhật Sâm Lâm": [
+   "0eb60b013dc844"
+  ],
+  "Thế giới quan · Đấu La 4 · Cực Bắc Băng Hải": [
+   "0755a1d6cedeea"
+  ],
+  "Thế giới quan · Đấu La 4 · Thiên Đấu Tinh": [
+   "0c8047708f67a3"
+  ],
+  "Thế giới quan · Đấu La 4 · Thiên La Tinh": [
+   "1315d19ccc66d7"
+  ],
+  "Thế giới quan · Đấu La 4 · Tử La Thành": [
+   "0282ae48cc095f"
+  ],
+  "Thế giới quan · Đấu La 4 · Sâm La Tinh": [
+   "09f720b69bbbaf"
+  ],
+  "Thế giới quan · Đấu La 4 · Tinh Linh Tinh": [
+   "015c4bb9e3b661"
+  ],
+  "Thế giới quan · Đấu La 4 · Long Nguyên Tinh": [
+   "1768fb30c0b304"
+  ],
+  "Thế giới quan · Đấu La 4 · Thiên Đường Tinh": [
+   "1e6a28d78b9376"
+  ],
+  "Thế giới quan · Đấu La 4 · Thiên Long Tinh": [
+   "1960800802fc04"
+  ],
+  "Thế giới quan · Đấu La 4 · Phong Long Thành": [
+   "02d70864fe2a98"
+  ],
+  "Thế giới quan · Đấu La 4 · Thiên Mã Tinh": [
+   "1ad5968fedca67"
+  ],
+  "Thế giới quan · Đấu La 4 · Thiên Hoà Tinh": [
+   "0dad2adbbe3578"
+  ],
+  "Thế giới quan · Đấu La 4 · Thâm Hồng Vị Diện": [
+   "00c203b76783fb"
+  ],
+  "Thế giới quan · Đấu La 4 · Liên bang Đấu La": [
+   "0eaf3c2da08a55"
+  ],
+  "Thế giới quan · Đấu La 4 · Hạm đội Tinh tế Liên bang": [
+   "074c6482b2cea3"
+  ],
+  "Thế giới quan · Đấu La 4 · Học viện Sử Lai Khắc": [
+   "036d40ec3a88ca"
+  ],
+  "Thế giới quan · Đấu La 4 · Đường Môn": [
+   "05411d9c6b8720"
+  ],
+  "Thế giới quan · Đấu La 4 · Truyền Linh Tháp": [
+   "1243d9a16a3018"
+  ],
+  "Thế giới quan · Đấu La 4 · Chiến Thần Điện": [
+   "152d7bb640615d"
+  ],
+  "Thế giới quan · Đấu La 4 · Thiên La và các học viện Liên bang": [
+   "153e423167009d"
+  ],
+  "Thế giới quan · Đấu La 4 · Thiên Long Tộc": [
+   "1a990fd9f59758"
+  ],
+  "Thế giới quan · Đấu La 4 · Thiên Mã Tộc": [
+   "1eb01085b40848"
+  ],
+  "Thế giới quan · Đấu La 4 · Băng Tộc": [
+   "1603e5e54cd130"
+  ],
+  "Thế giới quan · Đấu La 4 · Gia tộc Nguyên Ân": [
+   "04429d32b97928"
+  ],
+  "Thế giới quan · Đấu La 4 · Tinh Linh Tộc": [
+   "18003fd6703e9c"
+  ],
+  "Thế giới quan · Đấu La 4 · Phe Thâm Hồng Chi Mẫu": [
+   "0840761c71d5ed"
+  ],
+  "Hệ thống Vạn giới hộp mù": [
+   "1da75dd64fdacf"
+  ],
+  "Thiết lập hồn linh (nguồn gốc, khế ước, các ca đã biết)": [
+   "0b9c1d32840529"
+  ],
+  "Thiết lập hồn linh (Truyền Linh Tháp, hồn linh nhân tạo, Thăng Linh Đài)": [
+   "059804b65353bf"
+  ],
+  "Hạt nhân tự sự·Galgame·Thẩm tra": [
+   "1686e5df7d84eb"
+  ],
+  "Hạt nhân tự sự·Galgame·Thiết lập": [
+   "0ffba226a191a2"
+  ],
+  "[mvu_update]Hạt nhân tự sự·Galgame·Quy tắc cập nhật biến": [
+   "178ab264d9feeb"
+  ],
+  "Sổ tu hành chu thiên · Tự sự tu luyện": [
+   "0a151dac6b4099"
+  ],
+  "[mvu_update]Sổ tu hành chu thiên · Kết toán giờ tu luyện": [
+   "1590f6539155ae"
+  ],
+  "[mvu_update]Sổ tu hành chu thiên · Ghi chép hiệu quả công pháp": [
+   "19ffb9da80e009"
+  ]
+ }
+}

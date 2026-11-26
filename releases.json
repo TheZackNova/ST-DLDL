@@ -1,0 +1,34 @@
+{
+ "1.0.0": {
+  "book": {
+   "Phiên bản sách": "7c8025b90ebc",
+   "entries": 1403,
+   "parts": 8
+  },
+  "files": {
+   "floor.js": "fdb4c3960843a312547716fc08c5e79d469a09726bb2038b41612c9d4d6c1945",
+   "zod.js": "9f4ba248572782ef753f0b276b64e9ee0c626dd6258597dc5f86b31f8a88e927",
+   "story-window.js": "c4ff42135c67c643739ffc2a7edbd45a4b3b78361f097460c7e48f19208bfa9c",
+   "opening.js": "965f69fc28a7b364692640998bbf5c5d8fb137013be8af40b737c4e7c56a7908",
+   "workshop.js": "951f75dd2aa621c179a1ba695bb9fb924ff2df4717c02489f9f1d19fb644f891",
+   "phone.js": "e1400bebb7276c510d001534ecb777bf9fbbb1b5b9f70cb8a7efc79b687cf7d3",
+   "status-bar.js": "08484b50e316b5d5b6adbef993260f2f6a15aa40495a722b0cc4b94da982e04a",
+   "core-wannianheimu.js": "2c9fcbc83814dcb3f46413414cc8631f6b851ac3b664afdb23403dd93232d10a",
+   "core-quanyuanjiahao.js": "4af72b01aceaad3c68882061a6b046ae901d3e514b946cc6f4c9cd99692fa40f",
+   "core-shenjiewuran.js": "2f4dfb8e9243d9a0af3e39adb14fe149eef5c9fe3e4e94eba11f5b257da466b5",
+   "core-zuojianqiukong.js": "ed207a555a296c4813b747e7db6de3fb16502be44bc5727e56f13f97aa673b78",
+   "core-zhushenweiguan.js": "47b479c1e0a4ed85e73f55c759f81dac4072b50353f4be2c8997ee745cc7d842",
+   "core-yiguanxiuluo.js": "410ba83bf107023995c51ebccb526f1ec36ca7715719166356da3cb0cbb69c62",
+   "core-zhutianliechang.js": "a7613df9ac958161babb1ca6ec670be8a355b2a1da5bde70914fd36423c5b905",
+   "core-galgame.js": "158319c5224c61a6d65995fe592f5995ce9590959f6b3094fba6504c603f1bcc",
+   "gf-weilaimoniqi.js": "152847990ba4a1f43150a66b6502c893182e4c73884652bb396e6ee01a73f71f",
+   "gf-shenlanjiadian.js": "7dc67763c099681368d1169603e6a8d5ffe780006e00cbda81d45c71fa0705ed",
+   "gf-zhutiandaida.js": "146c63c9f619eb3686ecd51814496b815c9dee5ff2ea17ffa955c8fb9e7617bd",
+   "gf-qiandaodaka.js": "46af10cc880dbf7f507cf7c39d65dcb6ec48fc62b746c6daa7d1adb02b4ae8fa",
+   "gf-choujiang.js": "93214cefb65aea3ef30b5dd200876c139fec211d2bce97d6d07c4871b76b2651",
+   "gf-kuashidailiaotianqun.js": "4382b85e7b2eea077b39572d72ae5cdc74f8b7812b00949bdeee51ad1b5d1dca",
+   "sect-bloodline.js": "b23a6975c8ba38966296530a7f3a8a4178e4b858ab2a97b853ca31ee1584592e",
+   "mod-tutien.js": "75fee4a583d4fc8c4a6b55096516cfbef7937ae8fe1a54fd0082af457a1316a3"
+  }
+ }
+}

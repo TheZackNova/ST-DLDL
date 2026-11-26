@@ -1,0 +1,3050 @@
+// 斗罗远程正文 gf-kuashidailiaotianqun.js 1.0.0
+function __vnDate(t) {
+  if (typeof t !== 'string') return t;
+  return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
+    (m0, d, mo, y, neg, suf) => (suf ? '\u6597\u7f57\u5386' : '') + (neg ? '\u524d' : '') + y + '\u5e74'
+      + (mo ? String(mo).padStart(2, '0') + '\u6708' : '') + (d ? String(d).padStart(2, '0') + '\u65e5' : ''))
+    .replace(/([\u5e74\u6708\u65e5])\s*\u0111\u1ebfn\s*(?=\u524d?\d)/gu, '$1\u81f3');
+}
+// 斗罗金手指·跨时代聊天群：由 源码/build.py 生成，勿手改。逻辑见 源码/金手指/类型/跨时代聊天群.js，主页面见 源码/金手指/页面/，接线见 源码/金手指/入口.js。
+import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
+
+const GF = "Nhóm Chat Xuyên Thời Đại";
+/* 斗罗变量 · 共用规则（纯函数，不碰 z、不碰宿主）
+ * 构建时原样拼进 ZOD 脚本；测试时用 vm 载入。
+ * 数值依据：设计决定.md §4、§5、§9；考据 A、B、C。改规则先改设计决定，再改这里。
+ */
+
+// ───────── 小工具 ─────────
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+const clampN = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const entriesOf = (o) => (isObj(o) ? Object.entries(o) : []);
+
+const CN_DIGIT = '零一二三四五六七八九';
+// 0–9999 的中文数字（够年限、点数显示用）
+function cnSmall(n) { return String(Math.floor(n)); }
+function __cnSmallZh(n) {
+  n = Math.floor(n);
+  if (n === 0) return '零';
+  const units = [['千', 1000], ['百', 100], ['十', 10]];
+  let out = '', zero = false;
+  for (const [u, base] of units) {
+    const d = Math.floor(n / base) % 10;
+    if (d) { if (zero) out += '零'; out += (d === 1 && u === '十' && !out ? '' : CN_DIGIT[d]) + u; zero = false; }
+    else if (out) zero = true;
+  }
+  const last = n % 10;
+  if (last) out += (zero ? '零' : '') + CN_DIGIT[last];
+  return out;
+}
+function cnNumber(n) { return Math.round(n).toLocaleString('vi-VN'); }
+function __cnNumberZh(n) {
+  n = Math.round(n);
+  if (n < 10000) return cnSmall(n);
+  const wan = Math.floor(n / 10000), rest = n % 10000;
+  if (wan >= 10000) return cnNumber(Math.floor(wan / 10000)) + '亿' + (wan % 10000 ? cnSmall(wan % 10000) + '万' : '');
+  return cnSmall(wan) + '万' + (rest ? (rest < 1000 ? '零' : '') + cnSmall(rest) : '');
+}
+
+// “3.2万”“十万年”“32000”“二十万” → 数字；认不出返回 null
+const CN_VAL = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+function parseCnInt(s) {
+  let total = 0, section = 0, num = 0, seen = false;
+  for (const ch of s) {
+    if (ch in CN_VAL) { num = CN_VAL[ch]; seen = true; }
+    else if (ch === '十' || ch === '百' || ch === '千') {
+      const m = ch === '十' ? 10 : ch === '百' ? 100 : 1000;
+      section += (num || (ch === '十' ? 1 : 0)) * m; num = 0; seen = true;
+    } else if (ch === '万' || ch === '亿') {
+      const m = ch === '万' ? 1e4 : 1e8;
+      total += (section + num) * m; section = 0; num = 0; seen = true;
+    } else return null;
+  }
+  return seen ? total + section + num : null;
+}
+function parseAmount(v) {
+  if (isNum(v)) return v;
+  if (typeof v !== 'string') return null;
+  const s = v.replace(/[\s,，]/g, '').replace(/^(-?\d{1,3})((?:\.\d{3})+)(?=\D|$)/u, (a, b, c) => b + c.replace(/\./g, '')).replace(/(年|级|点|%|％|năm|cấp|điểm)$/u, '').replace(/^(?:约|khoảng|cấp)/u, '');
+  if (!s) return null;
+  let m = s.match(/^(-?\d+(?:\.\d+)?)(万|亿)?$/u);
+  if (m) return Number(m[1]) * (m[2] === '万' ? 1e4 : m[2] === '亿' ? 1e8 : 1);
+  m = s.match(/^(-?\d+(?:\.\d+)?)万(\d+)$/u);
+  if (m) return Number(m[1]) * 1e4 + Number(m[2]);
+  return parseCnInt(s);
+}
+
+// ───────── 斗罗历日期 ─────────
+// 日期键 = 年×10000 + 月×100 + 日；“前N年”为负年。只用来比先后。
+function dateKey(text) {
+  if (isNum(text)) return Math.trunc(text);
+  if (typeof text !== 'string') return null;
+  const s = __vnDate(text).replace(/\s/g, '').replace(/^斗罗历/u, '');
+  const m = s.match(/^(前)?(\d{1,9})年(?:(\d{1,2})月(?:(\d{1,2})日)?)?/u);
+  if (!m) return null;
+  const y = (m[1] ? -1 : 1) * Number(m[2]), mo = m[3] ? Number(m[3]) : 1, d = m[4] ? Number(m[4]) : 1;
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  return y * 10000 + mo * 100 + d;
+}
+function splitKey(k) {
+  const y = Math.floor(k / 10000), md = k - y * 10000;
+  return [y, Math.floor(md / 100), md % 100];
+}
+const pad2 = (n) => String(n).padStart(2, '0');
+function fmtKey(k) {
+  const [y, m, d] = splitKey(k);
+  return 'ngày ' + pad2(d) + ' tháng ' + pad2(m) + ' năm ' + (y < 0 ? -y + ' trước' : String(y));
+}
+const fmtDate = (k) => fmtKey(k) + ' Đấu La lịch';
+const fmtRange = (a, b) => (a === b ? fmtDate(a) : fmtDate(a) + ' đến ' + fmtKey(b));
+// 日期键 ↔ 日序（按公历大小月、闰年算，只用来数天数：气运死劫倒计时、开局后 N 天的期限）
+function dayNo(k) {
+  const [y0, m, d] = splitKey(k);
+  const y = y0 - (m <= 2 ? 1 : 0), era = Math.floor(y / 400), yoe = y - era * 400;
+  const doy = Math.floor((153 * ((m + 9) % 12) + 2) / 5) + d - 1;
+  return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
+}
+function keyOfDay(n) {
+  const era = Math.floor(n / 146097), doe = n - era * 146097;
+  const yoe = Math.floor((doe - Math.floor(doe / 1460) + Math.floor(doe / 36524) - Math.floor(doe / 146096)) / 365);
+  const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100)), mp = Math.floor((5 * doy + 2) / 153);
+  const d = doy - Math.floor((153 * mp + 2) / 5) + 1, m = mp < 10 ? mp + 3 : mp - 9;
+  return (yoe + era * 400 + (m <= 2 ? 1 : 0)) * 10000 + m * 100 + d;
+}
+const addDays = (k, n) => keyOfDay(dayNo(k) + n);
+
+const PARTS = Object.freeze(['Đấu La 1', 'Đấu La 2', 'Thần giới', 'Anh hùng truyện', 'Đấu La 3', 'Đấu La 4']);
+const PART_START = Object.freeze({ 'Đấu La 1': 26310101, 'Đấu La 2': 126310101, 'Thần giới': 224450101, 'Anh hùng truyện': 226461001, 'Đấu La 3': 226310101, 'Đấu La 4': 326310101 });
+const NEXT_PART = Object.freeze({ 'Đấu La 1': 'Đấu La 2', 'Đấu La 2': 'Thần giới', 'Thần giới': 'Đấu La 3', 'Anh hùng truyện': 'Đấu La 4', 'Đấu La 3': 'Đấu La 4', 'Đấu La 4': null });
+// 日历默认部（凡间主线）：斗1 部起点之前也算斗1（前史）；与斗3同期的神界支线《唐门英雄传》由 wantsHeroTrack 粘性识别
+function partOf(key) {
+  if (!isNum(key)) return null;
+  if (key >= PART_START['Đấu La 4']) return 'Đấu La 4';
+  if (key >= PART_START['Đấu La 3']) return 'Đấu La 3';
+  if (key >= PART_START['Thần giới']) return 'Thần giới';
+  if (key >= PART_START['Đấu La 2']) return 'Đấu La 2';
+  return 'Đấu La 1';
+}
+const partNo = (p) => PARTS.indexOf(p);
+
+/** 一部正篇的最后结束日（幕索引里没有这一部时为 null） */
+function partEnd(index, part) {
+  const b = ((index && index.部) || []).find((x) => x.名 === part);
+  return b && b.正篇.length ? Math.max(...b.正篇.map((a) => a[2])) : null;
+}
+function explicitHeroTrack(index, hint) {
+  if (!hint) return false;
+  if (hint === 'Anh hùng truyện') return true;
+  if (!isObj(hint)) return false;
+  if (hint.Bộ_hiện_tại === 'Anh hùng truyện') return true;
+  if (typeof hint.Màn === 'string' && hint.Màn) {
+    const hb = ((index && index.部) || []).find((b) => b.名 === 'Anh hùng truyện');
+    if (hb) {
+      if (hb['tiền sử'] && hint.Màn.startsWith(hb['tiền sử'])) return true;
+      if (hb.前史.some((a) => a[0] === hint.Màn) || hb.正篇.some((a) => a[0] === hint.Màn)) return true;
+    }
+  }
+  return false;
+}
+function wantsHeroTrack(index, hint) {
+  if (explicitHeroTrack(index, hint)) return true;
+  return isObj(hint) && hint.Bộ_hiện_tại === 'Thần giới' && hint.Tầng_thời_không === 'Thần giới';
+}
+function inHeroSpan(index, key, explicit) {
+  const yxEnd = partEnd(index, 'Anh hùng truyện');
+  if (yxEnd == null) return false;
+  if (explicit) return key <= yxEnd;
+  const sjEnd = partEnd(index, 'Thần giới');
+  const lo = sjEnd != null ? sjEnd : PART_START['Thần giới'];
+  return key > lo && key <= yxEnd;
+}
+/** 剧情归哪一部管（= 当前部）：先按部起点落到日历上的部；过了这一部正篇的结尾，就归下一部（下一部的前史）。
+ *  若明确在《唐门英雄传》支线（或从神界传说在神界时层延续下来），在英雄传尾声前都保持为“英雄”，之后并入“斗4”。 */
+function contentPart(index, key, hint) {
+  if (!isNum(key)) return null;
+  if (wantsHeroTrack(index, hint) && inHeroSpan(index, key, explicitHeroTrack(index, hint))) return 'Anh hùng truyện';
+  const p = partOf(key);
+  if (!p) return null;
+  const end = partEnd(index, p);
+  const next = NEXT_PART[p];
+  return end != null && key > end && next ? next : p;
+}
+
+// ───────── 原作指导：按外界日期定位当前幕 ─────────
+// 索引格式（build.py 生成）：{ 部: [{ 名, 前史篇, 前史: [[幕名, 起, 止, 事]], 正篇: [[幕名, 起, 止, 事]] }] }
+// 事 = [[事件号, 起, 止, 标题]]
+const EMPTY_LOC = Object.freeze({ Nguồn: 'không', 篇: null, Màn: null, Màn_kế_tiếp: null, 指导名: null, Sự_kiện: [] });
+const actPian = (name) => (name ? String(name).split('·')[0].trim() : null);
+
+function pickPrehistory(book, key) {
+  const all = [];
+  book.前史.forEach((act, i) => act[3].forEach(([no, a, b, title]) => all.push({ id: `Màn ${i + 1} sự kiện ${no}`, a, b, title })));
+  all.sort((x, y) => x.a - y.a || x.b - y.b);
+  const ongoing = all.filter((e) => e.a <= key && key <= e.b);
+  const past = all.filter((e) => e.b < key).sort((x, y) => x.b - y.b).slice(-2);
+  const next = all.filter((e) => e.a > key).slice(0, Math.max(3, 6 - ongoing.length));
+  const picked = [...past, ...ongoing.slice(-4), ...next];
+  const seen = new Set();
+  return picked.filter((e) => !seen.has(e.id) && seen.add(e.id)).sort((x, y) => x.a - y.a).map((e) => [e.id, e.a, e.b, e.title]);
+}
+function prehistoryLoc(book, key) {
+  const first = book.正篇[0];
+  return {
+    Nguồn: 'tiền sử', 篇: book['tiền sử'], Màn: null, Màn_kế_tiếp: first ? first[0] : null,
+    指导名: book['tiền sử'] + '（Lấy theo ngày）', Sự_kiện: pickPrehistory(book, key),
+  };
+}
+
+/**
+ * @param index  幕索引
+ * @param key    外界日期键
+ * @param prev   { 幕: 上一次的指导名, 事件: {id: {状态}} }，用于同一天开始的几幕依次推进
+ * @param hint   可选：当前部名或 { 当前部, 幕, 时层 }，用于识别与斗3同期的《唐门英雄传》支线
+ */
+function locateAct(index, key, prev, hint) {
+  if (!index || !isNum(key)) return { ...EMPTY_LOC };
+  const explicitHero = explicitHeroTrack(index, hint) || explicitHeroTrack(index, prev);
+  const useHero = explicitHero || wantsHeroTrack(index, hint) || wantsHeroTrack(index, prev);
+  const part = useHero && inHeroSpan(index, key, explicitHero) ? 'Anh hùng truyện' : partOf(key);
+  const books = index.部 || [];
+  const book = books.find((b) => b.名 === part);
+  const heroBook = books.find((b) => b.名 === 'Anh hùng truyện');
+  const nextName = part === 'Thần giới' && useHero && heroBook && heroBook.正篇.length ? 'Anh hùng truyện' : NEXT_PART[part];
+  const nextBook = nextName ? books.find((b) => b.名 === nextName) : null;
+  if (!book || !book.正篇.length) return { ...EMPTY_LOC };
+  const acts = book.正篇;
+  if (key < acts[0][1]) return prehistoryLoc(book, key);
+  let last = 0;
+  for (let lo = 0, hi = acts.length - 1; lo <= hi;) {
+    const mid = (lo + hi) >> 1;
+    if (acts[mid][1] <= key) { last = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  // 幕的时间跨度彼此重叠（长事件把“本幕时间”拉长）。推进规则：
+  // 从上一轮所在的幕出发（没有就从“开始日 ≤ 外界日期的最后一幕”所在的同日组第一幕出发），
+  // 这一幕已经整段过去，或它到期的事件都有了结果，才推进到下一幕；最远推进到开始日 ≤ 外界日期的最后一幕。
+  let g0 = last;
+  while (g0 > 0 && acts[g0 - 1][1] === acts[last][1]) g0 -= 1;
+  const pi = prev && prev.Màn ? acts.findIndex((a) => a[0] === prev.Màn) : -1;
+  let cur = pi >= 0 && pi <= last ? pi : g0;
+  while (cur < last) {
+    const [, , end, evs] = acts[cur];
+    if (key > end) { cur += 1; continue; }
+    const st = cur === pi ? (prev && prev.Sự_kiện) || {} : {};
+    const due = evs.filter((e) => e[1] <= key);
+    if (due.every(([no]) => st['Sự kiện ' + no] && st['Sự kiện ' + no].Trạng_thái && st['Sự kiện ' + no].Trạng_thái !== 'chưa xảy ra')) cur += 1;
+    else break;
+  }
+  if (cur === last) {
+    const lastEnd = Math.max(...acts.map((a) => a[2]));
+    if (last === acts.length - 1 && key > lastEnd) {
+      // 两部之间：用下一部的前史篇
+      return nextBook && nextBook.正篇.length ? prehistoryLoc(nextBook, key) : { ...EMPTY_LOC };
+    }
+    if (key > acts[last][2] && last + 1 < acts.length && key < acts[last + 1][1]) {
+      return { Nguồn: 'giữa các màn', 篇: actPian(acts[last + 1][0]), Màn: null, Màn_kế_tiếp: acts[last + 1][0], 指导名: null, Sự_kiện: [] };
+    }
+  }
+  const act = acts[cur];
+  return {
+    Nguồn: 'Màn_hiện_tại', 篇: actPian(act[0]), Màn: act[0], Màn_kế_tiếp: acts[cur + 1] ? acts[cur + 1][0] : (nextBook && nextBook.正篇[0] ? nextBook.正篇[0][0] : null),
+    指导名: act[0], Sự_kiện: act[3].map(([no, a, b, title]) => ['Sự kiện ' + no, a, b, title]),
+  };
+}
+
+// 篇级时间表（外界日期未设定时给 AI 定日期用）
+function pianTable(index) {
+  const rows = [];
+  for (const book of (index && index.部) || []) {
+    const by = new Map();
+    for (const [name, a] of book.正篇) {
+      const p = actPian(name);
+      if (!by.has(p)) by.set(p, { 篇: p, 起: a, 幕数: 0 });
+      by.get(p).幕数 += 1;
+    }
+    rows.push(...[...by.values()].map((r) => ({ 部: book.名, ...r })));
+  }
+  return rows;
+}
+
+// ───────── 力量尺度（ADR 0003）─────────
+const QUALITY_BONUS = Object.freeze({ phế: -5, 'bình thường': 0, 'ưu tú': 2, 'đỉnh cấp': 5, Thần_cấp: 10, 'siêu thần cấp': 15 });
+const GOD_LEVEL = Object.freeze({ 'thần quan': 99, 'thần cấp ba': 100, 'thần cấp hai': 110, 'thần cấp một': 120, 'Thần Vương': 150 });
+const BEAST_POINTS = [[10, 10], [100, 24], [1e3, 44], [1e4, 70], [5e4, 86], [1e5, 95], [1e6, 109]];
+const FIERCE_POINTS = [[2e5, 98], [3e5, 100], [4e5, 101], [5e5, 103], [7e5, 105], [8e5, 108], [9e5, 108], [9.9e5, 109], [1e6, 109]];
+const NON_COMBAT_BEAST = /天梦冰蚕|非战斗魂兽|不擅战斗|无战斗力|无攻击力/u;
+function isNonCombatBeast(p) {
+  if (!p) return false;
+  const text = [p.Họ_tên, p.Chủng_tộc, p.Thân_phận, p.Ghi_chú].filter(Boolean).join(' ');
+  return NON_COMBAT_BEAST.test(text);
+}
+function logInterp(points, x) {
+  if (x <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i++) {
+    const [x0, y0] = points[i - 1], [x1, y1] = points[i];
+    if (x <= x1) return y0 + (Math.log10(x) - Math.log10(x0)) / (Math.log10(x1) - Math.log10(x0)) * (y1 - y0);
+  }
+  return points[points.length - 1][1];
+}
+function linInterp(points, x) {
+  if (x <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i++) {
+    const [x0, y0] = points[i - 1], [x1, y1] = points[i];
+    if (x <= x1) return y0 + (x - x0) / (x1 - x0) * (y1 - y0);
+  }
+  return points[points.length - 1][1];
+}
+// 魂兽修为年限 → 等效等级：十年 10、百年 24、千年 44、万年 70、十万年 95、凶兽 98–108（80万年帝天 108）、百万年战力型 109
+function beastLevel(years, fierce) {
+  if (!isNum(years) || years <= 0) return 0;
+  if (years >= 1e6) return 109;
+  if (fierce || years >= 2e5) return Math.round(logInterp(FIERCE_POINTS, Math.max(years, 2e5)));
+  if (years < 10) return Math.max(1, Math.round(years));
+  return Math.round(logInterp(BEAST_POINTS, years));
+}
+function activeSoul(p) {
+  const list = entriesOf(p && p.Võ_hồn).filter(([, w]) => w && w.Hình_thái !== 'Huyết_mạch');
+  const on = list.find(([, w]) => w.Đang_dùng);
+  return on ? on[1] : list[0] ? list[0][1] : null;
+}
+const hasSeat = (p) => !!(p && p.Thần_đồ && p.Thần_đồ.Thần_vị);
+const isTrueGod = (p) => hasSeat(p) || !!(p && p.Thần_giai && GOD_LEVEL[p.Thần_giai] >= 100);
+// 常态等效等级 = 原作数值折算 + 武魂品质（95 级以上不计）；天梦冰蚕等非战斗魂兽肉搏折算封顶 65
+function normalLevel(p, part) {
+  let base = 0;
+  if (isNum(p.Cấp_hồn_lực)) base = p.Cấp_hồn_lực;
+  else if (isNum(p.Niên_hạn_tu_vi)) {
+    base = beastLevel(p.Niên_hạn_tu_vi, p.Hung_thú);
+    if (isNonCombatBeast(p)) base = Math.min(base, 65);
+  }
+  const seat = p.Thần_đồ && p.Thần_đồ.Thần_vị;
+  if (seat && part !== 'Đấu La 4' && GOD_LEVEL[seat.Thần_giai]) base = Math.max(base, GOD_LEVEL[seat.Thần_giai]);
+  if (!seat && part !== 'Đấu La 4' && GOD_LEVEL[p.Thần_giai]) base = Math.max(base, GOD_LEVEL[p.Thần_giai]);
+  let q = 0;
+  if (isNum(p.Cấp_hồn_lực)) {
+    const w = activeSoul(p);
+    if (w) {
+      if (base < 95) q = QUALITY_BONUS[w.Phẩm_chất] || 0;
+      else if (w.Phẩm_chất === 'siêu thần cấp' && base < 120) q = 5;
+    }
+  }
+  return Math.max(0, Math.round(base + q));
+}
+// 斗铠 1–6 字宿主等级衰减曲线：严格单调不倒挂，1–3 字凡间封顶 99，4 字准神（99+4字=105），6 字不单靠斗铠破 140 神王线
+const ARMOR_BONUS_PTS = Object.freeze({
+  1: [[10, 8], [50, 8], [70, 6], [80, 4], [90, 2], [98, 1], [99, 0]],
+  2: [[10, 13], [60, 13], [70, 10], [80, 7], [90, 4], [95, 2], [98, 1], [99, 0]],
+  3: [[10, 18], [60, 18], [70, 15], [80, 11], [90, 6], [95, 3], [98, 1], [99, 0]],
+  4: [[10, 22], [70, 22], [80, 17], [85, 14], [90, 11], [95, 8], [99, 6], [100, 5], [110, 3], [120, 2], [150, 1]],
+  5: [[10, 26], [70, 26], [80, 19], [90, 14], [95, 11], [99, 9], [100, 9], [110, 7], [120, 5], [130, 3], [140, 2], [150, 2]],
+  6: [[10, 30], [70, 30], [80, 23], [90, 17], [95, 14], [99, 12], [100, 12], [110, 10], [120, 8], [130, 6], [135, 4], [140, 3], [150, 3]],
+});
+function armorBonus(words, normal, fit = null, isCore = false) {
+  const w = clampN(Math.round(Number(words) || 0), 1, 6);
+  const lv = Math.max(0, Number(normal) || 0);
+  const raw = linInterp(ARMOR_BONUS_PTS[w], lv);
+  const coreMul = isCore ? 0.6 : 1;
+  const fitMul = isNum(fit) ? clampN(0.5 + 0.5 * (clampN(fit, 0, 100) / 100), 0.5, 1) : 1;
+  let b = Math.round(raw * coreMul * fitMul);
+  if (w <= 3) {
+    if (lv >= 99) return 0;
+    b = Math.min(b, Math.max(0, 99 - Math.round(lv)));
+  }
+  if (w >= 4 && !isCore && lv >= 85 && lv < 99 && (fit == null || fit >= 60)) {
+    b = Math.max(b, 99 - Math.round(lv));
+  }
+  if (lv < 140 && Math.round(lv) + b >= 140) b = Math.max(0, 139 - Math.round(lv));
+  return Math.max(0, b);
+}
+// 当前 = 常态 + 加成（取最高）与保底取大 − 限制（累加），再压上限
+function currentLevel(normal, effects) {
+  let bonus = 0, floor = -Infinity, minus = 0, cap = Infinity;
+  for (const [, e] of entriesOf(effects)) {
+    const v = isNum(e && e.Trị_số) ? e.Trị_số : 0;
+    if (e.Loại === 'gia thành') bonus = Math.max(bonus, v);
+    else if (e.Loại === 'mức sàn') floor = Math.max(floor, v);
+    else if (e.Loại === 'hạn chế') minus += v;
+    else if (e.Loại === 'mức trần') cap = Math.min(cap, v);
+  }
+  return Math.max(0, Math.round(Math.min(Math.max(normal + bonus, floor) - minus, cap)));
+}
+
+// 档差（本卡规则）：差 <5 势均力敌；5–10 差距明显；11–20 压制；>20 碾压；90 级以上每级按 3 级算；跨大层次直接碾压
+// 斗1–斗3 及神界/英雄中，100–109 为准神/高阶凶兽战力带，仅凝聚神位/神阶者算“神”，避免无神位凶兽或准神误触神凡免疫
+const adjLevel = (x) => (x <= 90 ? x : 90 + (x - 90) * 3);
+function bigTier(eq, part, seat) {
+  if (part === 'Đấu La 4') return eq >= 150 ? 4 : eq >= 120 ? 3 : eq >= 110 ? 2 : eq >= 100 ? 1 : 0;
+  return seat ? 1 : 0;
+}
+const TIER_NAME = Object.freeze({ 'Đấu La 4': ['phi thần', 'Thần_cấp', 'chân thần', 'siêu thần', 'Thần Vương'], khác: ['phàm nhân', 'thần'] });
+const NEED = Object.freeze({ 'ngang tài ngang sức': 0, 'chênh lệch rõ': 1, 'áp chế': 2, 'nghiền ép': null });
+const bandOf = (a) => (a < 5 ? 'ngang tài ngang sức' : a <= 10 ? 'chênh lệch rõ' : a <= 20 ? 'áp chế' : 'nghiền ép');
+/** h、o：{ 当前, 常态, 神位(bool) }。差值 = 主角当前 − 对方当前（原始等级差）；局面按折算后的差判定；
+ *  大层次按常态与神位定，斗铠、领域这类临时加成不会把人抬成“神”。 */
+function gapOf(h, o, part) {
+  const d = h.Hiện_tại - o.Hiện_tại, a = Math.abs(adjLevel(h.Hiện_tại) - adjLevel(o.Hiện_tại));
+  const nh = isNum(h.Thường_thái) ? h.Thường_thái : h.Hiện_tại, no = isNum(o.Thường_thái) ? o.Thường_thái : o.Hiện_tại;
+  const th = bigTier(nh, part, h.Thần_vị), to = bigTier(no, part, o.Thần_vị);
+  const names = part === 'Đấu La 4' ? TIER_NAME['Đấu La 4'] : TIER_NAME.khác;
+  if (th !== to) {
+    return { Cục_thế: 'nghiền ép', Hiệu_số: d, Bên_mạnh: th > to ? 'Nhân_vật_chính' : 'đối phương', Cần_điều_kiện_vượt_cấp: null, Ghi_chú: `Xuyên tầng thứ lớn: ${names[th]} đấu ${names[to]}, chỉ có thể chạy, trì hoãn, cầu viện hoặc đàm phán` };
+  }
+  if (part === 'Đấu La 4' && th > 0 && !!h.Thần_vị !== !!o.Thần_vị) {
+    return { Cục_thế: 'chênh lệch rõ', Hiệu_số: d, Bên_mạnh: h.Thần_vị ? 'Nhân_vật_chính' : 'đối phương', Cần_điều_kiện_vượt_cấp: 1, Ghi_chú: 'Người có thần vị đối với dã thần cùng giai' };
+  }
+  const Cục_thế = bandOf(a);
+  return {
+    Cục_thế, Hiệu_số: d, Bên_mạnh: a < 5 ? 'tương đương' : d > 0 ? 'Nhân_vật_chính' : 'đối phương', Cần_điều_kiện_vượt_cấp: NEED[Cục_thế],
+    Ghi_chú: Cục_thế !== bandOf(Math.abs(d)) ? `Cấp 90 trở lên mỗi cấp tính là 3 cấp (sau khi quy đổi chênh lệch ${a}）` : '',
+  };
+}
+
+// ───────── 称号、下一道坎、精神力境界 ─────────
+const TITLES = ['Hồn Sĩ', 'Hồn Sư', 'Đại Hồn Sư', 'Hồn Tôn', 'Hồn Tông', 'Hồn Vương', 'Hồn Đế', 'Hồn Thánh', 'Hồn Đấu La', 'Phong Hào Đấu La'];
+function beastTitle(years, fierce) {
+  if (!isNum(years)) return 'hồn thú';
+  if (years >= 1e6) return 'Hồn thú triệu năm';
+  if (fierce) return 'Hung_thú';
+  if (years >= 1e5) return 'Hồn thú mười vạn năm';
+  if (years >= 1e4) return 'Hồn thú vạn năm';
+  if (years >= 1e3) return 'Hồn thú ngàn năm';
+  if (years >= 100) return 'Hồn thú trăm năm';
+  return 'Hồn thú mười năm';
+}
+function titleOf(p, part) {
+  const seat = p.Thần_đồ && p.Thần_đồ.Thần_vị;
+  if (seat && seat.Thần_giai) return seat.Thần_giai;
+  if (p.Thần_giai && GOD_LEVEL[p.Thần_giai]) return p.Thần_giai;
+  const L = p.Cấp_hồn_lực;
+  if (!isNum(L)) return p.Xuất_thân === 'hồn thú' || isNum(p.Niên_hạn_tu_vi) ? beastTitle(p.Niên_hạn_tu_vi, p.Hung_thú) : '';
+  if (L >= 100 && part === 'Đấu La 4') return L >= 120 ? 'siêu thần' : L >= 110 ? 'chân thần' : 'Thần_cấp';
+  if (L >= 99) return 'Cực Hạn Đấu La';
+  if (L >= 95) return 'Siêu Cấp Đấu La';
+  // 卡在整十级时，已经拿到下一个魂环就算进了下一档（30 级三环＝魂尊）
+  const idx = Math.max(Math.ceil(L / 10) - 1, Math.min(ringCount(p), Math.floor(L / 10)));
+  return TITLES[clampN(idx, 0, 9)];
+}
+const RING_ORD = ['', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
+function ringCount(p) {
+  let n = 0;
+  for (const [, w] of entriesOf(p.Võ_hồn)) {
+    if (!w || w.Hình_thái === 'Huyết_mạch') continue;
+    n = Math.max(n, (w.Hồn_hoàn || []).filter((r) => r && !r.Thần_cấp).length);
+  }
+  return n;
+}
+function nextHurdle(p, part, isHero) {
+  const L = p.Cấp_hồn_lực;
+  const seat = p.Thần_đồ && p.Thần_đồ.Thần_vị;
+  if (!isNum(L)) {
+    const y = p.Niên_hạn_tu_vi;
+    if (!isNum(y)) return null;
+    if (y < 1e5) return { Cấp: null, Ghi_chú: `Thiên kiếp mười vạn năm · Còn lại${cnNumber(1e5 - y)} năm` };
+    if (y < 1e6) return { Cấp: null, Ghi_chú: p.Hung_thú ? 'Thiên kiếp lần tới · Hướng tới triệu năm' : 'Thiên kiếp mười vạn năm đã tới · Vượt qua liền thành hung thú' };
+    return { Cấp: null, Ghi_chú: 'Triệu năm · Cận thần' };
+  }
+  if (seat && part !== 'Đấu La 4') return { Cấp: null, Ghi_chú: 'Đã thành thần · Thăng cấp thần giai theo cốt truyện' };
+  if (part === 'Đấu La 4') {
+    if (L >= 120) return { Cấp: 150, Ghi_chú: 'Thần Vương (suy đoán cấp 150 trở lên)' };
+    if (L >= 110) return { Cấp: 120, Ghi_chú: 'Cấp 120 · Siêu thần' };
+    if (L >= 100) return { Cấp: 110, Ghi_chú: 'Cấp 110 · Chân thần' };
+    if (L >= 99) return { Cấp: 100, Ghi_chú: 'Cấp 100 · Thần cấp (giai thứ mười)' };
+  } else if (L >= 99) return { Cấp: null, Ghi_chú: 'Cấp 99 · Cực Hạn Đấu La; cao hơn nữa cần kế thừa thần vị' };
+  if (L >= 90) return { Cấp: 99, Ghi_chú: part === 'Đấu La 4' ? 'Cấp 99 · Cực Hạn Đấu La' : 'Cấp 99 · Cực Hạn Đấu La; cao hơn nữa cần thần vị' };
+  const rings = ringCount(p);
+  // 等级已经越过了魂环数撑得住的瓶颈（不硬压，只提醒）。NPC 一个魂环都没记时当资料不全，不提醒。
+  const owed = p.Hồn_lực_tiên_thiên >= 20 && L <= 20 ? 0 : Math.min(9, Math.ceil(L / 10) - 1);
+  if (rings < owed && (isHero || rings > 0)) {
+    return { Cấp: (rings + 1) * 10, Ghi_chú: `${L} cấp nên có ${owed} hồn hoàn, hiện ghi ${rings} · thiếu hồn hoàn thứ ${RING_ORD[rings + 1] || rings + 1}` };
+  }
+  let T = Math.max(10, Math.ceil(L / 10) * 10);
+  while (rings >= T / 10 && T < 90) T += 10;
+  const need = Math.min(T / 10, rings + 1); if (need < T / 10) T = Math.max(need * 10, p.Hồn_lực_tiên_thiên >= 20 ? 20 : 0);
+  return { Cấp: T, Ghi_chú: `Bình cảnh cấp ${T} · cần hồn hoàn thứ ${need}` };
+}
+const SPIRIT_REALMS = ['Linh Nguyên cảnh', 'Linh Thông cảnh', 'Linh Hải cảnh', 'Linh Uyên cảnh', 'Linh Vực cảnh', 'Thần Nguyên cảnh'];
+function spiritRealm(points, part) {
+  if (!isNum(points)) return null;
+  const cut = part === 'Đấu La 4' ? [50, 500, 5000, 20000, 50000] : [100, 500, 5000, 20000, 50000];
+  let i = 0;
+  while (i < cut.length && points >= cut[i]) i += 1;
+  return SPIRIT_REALMS[i];
+}
+
+// ───────── 魂环颜色 ─────────
+function ringColor(r) {
+  if (r.Thần_cấp) return 'Thần kim';
+  if (r.Hung_thú) return 'Chanh kim';
+  const y = r.Niên_hạn;
+  if (!isNum(y)) return 'Đặc thù'; // 血脉魂环等不按年限计的，显示看特殊色
+  if (y >= 1e6) return 'Kim';
+  if (y >= 1e5) return 'Hồng';
+  if (y >= 1e4) return 'Hắc';
+  if (y >= 1e3) return 'Tử';
+  if (y >= 100) return 'Hoàng';
+  return 'Bạch';
+}
+const goldLines = (r, color) => (color === 'Hồng' && isNum(r.Niên_hạn) ? Math.floor(r.Niên_hạn / 1e5) : 0);
+
+// ───────── 好感 ─────────
+const AFFECTION_STAGES = Object.freeze([
+  [-151, 'không đội trời chung'], [-101, 'thù hận'], [-51, 'địch ý'], [-21, 'cảnh giác'], [20, 'người dưng'],
+  [50, 'thân thiện'], [100, 'tin tưởng'], [150, 'thân cận'], [Infinity, 'bạn sinh tử'],
+]);
+function affectionStage(v) {
+  if (!isNum(v)) return 'người dưng';
+  if (v <= -151) return 'không đội trời chung';
+  for (const [hi, name] of AFFECTION_STAGES.slice(1)) if (v <= hi) return name;
+  return 'bạn sinh tử';
+}
+
+// ───────── 时层 ─────────
+const LAYERS = Object.freeze(['lịch sử thực', 'Thần giới', 'tiểu thế giới', 'ảo cảnh', 'thế giới ảo']);
+const DAMAGE_MODE = Object.freeze({ 'lịch sử thực': 'thật', 'Thần giới': 'thật', 'tiểu thế giới': 'thật', 'ảo cảnh': 'chỉ trừ tinh thần', 'thế giới ảo': 'Khí_huyết_hình_chiếu' });
+
+// ───────── 真实魂力容量池（ADR 0007）─────────
+const SOUL_POOL_PTS = Object.freeze([
+  [0, 20], [10, 100], [20, 240], [30, 500], [40, 1000], [50, 2000], [60, 4000],
+  [70, 8000], [80, 15000], [90, 30000], [95, 50000], [99, 80000],
+  [100, 150000], [108, 280000], [110, 350000], [120, 800000], [135, 1500000], [150, 2500000], [160, 3500000],
+]);
+function nicePool(n) {
+  const v = Math.max(20, n);
+  const step = v < 200 ? 5 : v < 2000 ? 10 : v < 20000 ? 100 : v < 200000 ? 1000 : 5000;
+  return Math.round(v / step) * step;
+}
+function maxSoulPower(p, part) {
+  let lv = 0;
+  if (p && isNum(p.Cấp_hồn_lực)) lv = p.Cấp_hồn_lực;
+  else if (p && isNum(p.Niên_hạn_tu_vi)) lv = isNonCombatBeast(p) && p.Niên_hạn_tu_vi >= 1e5 ? 100 : beastLevel(p.Niên_hạn_tu_vi, p.Hung_thú);
+  const seat = p && p.Thần_đồ && p.Thần_đồ.Thần_vị;
+  if (seat && part !== 'Đấu La 4' && GOD_LEVEL[seat.Thần_giai]) lv = Math.max(lv, GOD_LEVEL[seat.Thần_giai]);
+  if (!seat && p && part !== 'Đấu La 4' && GOD_LEVEL[p.Thần_giai]) lv = Math.max(lv, GOD_LEVEL[p.Thần_giai]);
+  return nicePool(linInterp(SOUL_POOL_PTS, Math.max(0, lv)));
+}
+
+// ───────── 明文三币钱包与币种校验（ADR 0007）─────────
+const SOUL_COIN_UNIT = Object.freeze({
+  'Kim hồn tệ': 100, 金币: 100, Kim: 100,
+  'Ngân hồn tệ': 10, 银币: 10, Ngân: 10,
+  'Đồng hồn tệ': 1, 铜币: 1, đồng: 1, 魂币: 1, 铜魂币总计: 1,
+});
+const PART_CURRENCIES = Object.freeze({
+  'Đấu La 3': new Set(['Đồng liên bang', 'Tinh La tệ', 'Đấu Linh tệ']),
+  'Đấu La 4': new Set(['Đồng liên bang', 'Đấu La tệ', 'Long Mã tệ']),
+  'Thần giới': new Set(),
+  'Anh hùng truyện': new Set(),
+});
+function parseSoulCoinValue(val, defaultCopper = 100) {
+  if (isNum(val)) return val * defaultCopper;
+  if (typeof val !== 'string') return null;
+  const s = val.replace(/[\s,，]/g, '').replace(/^(?:约|khoảng|cấp)/u, '');
+  if (!s) return null;
+  const segRe = /(-?\d+(?:\.\d+)?(?:万|亿)?|[零〇一二两三四五六七八九十百千万亿]+)(?:枚|个)?(金魂币|银魂币|铜魂币|金币|银币|铜币|金|银|铜|[Kk]imhồntệ|[Nn]gânhồntệ|[Đđ]ồnghồntệ|[Kk]im|[Nn]gân|[Đđ]ồng)/gu;
+  let sum = 0, matched = '', m;
+  while ((m = segRe.exec(s)) !== null) {
+    const n = parseAmount(m[1]);
+    if (n == null) return null;
+    const u = (/^(?:金|[Kk]im)/u.test(m[2]) ? 100 : /^(?:银|[Nn]gân)/u.test(m[2]) ? 10 : 1);
+    sum += n * u;
+    matched += m[0];
+  }
+  if (matched && s.replace(segRe, '') === '') return sum;
+  const plain = s.replace(/(?:(?:枚|个)?(?:魂币|币)|hồntệ|tệ|xu)$/u, '');
+  const n = parseAmount(plain);
+  return n == null ? null : n * defaultCopper;
+}
+function splitCopper(totalCopper) {
+  const c = Math.max(0, Math.round(totalCopper || 0));
+  return { 'Kim hồn tệ': Math.floor(c / 100), 'Ngân hồn tệ': Math.floor((c % 100) / 10), 'Đồng hồn tệ': c % 10 };
+}
+function parseModernCoinValue(val) {
+  if (isNum(val)) return val;
+  if (typeof val !== 'string') return null;
+  const s = val.replace(/[\s,，]/g, '').replace(/^(?:约|khoảng|cấp)/u, '').replace(/(?:联邦币|星罗币|斗灵币|斗罗币|龙马币|币|元|[Đđ]ồngliênbang|[Tt]inh[Ll]atệ|[Đđ]ấu[Ll]inhtệ|[Đđ]ấu[Ll]atệ|[Ll]ong[Mm]ãtệ|tệ|đồng)$/u, '');
+  return parseAmount(s);
+}
+function normalizeWallet(raw, part) {
+  if (!isObj(raw)) return {};
+  const keys = Object.keys(raw);
+  if (!keys.length) return {};
+  const hasSoulCoin = keys.some((k) => Object.prototype.hasOwnProperty.call(SOUL_COIN_UNIT, k));
+  if (part === 'Đấu La 1' || part === 'Đấu La 2' || (!part && hasSoulCoin)) {
+    let copper = 0, seen = false;
+    for (const [k, v] of Object.entries(raw)) {
+      const unit = SOUL_COIN_UNIT[String(k).trim()];
+      if (!unit) continue;
+      const c = parseSoulCoinValue(v, unit);
+      if (c != null) { copper += c; seen = true; }
+    }
+    return seen ? splitCopper(copper) : { 'Kim hồn tệ': 0, 'Ngân hồn tệ': 0, 'Đồng hồn tệ': 0 };
+  }
+  if (part && Object.prototype.hasOwnProperty.call(PART_CURRENCIES, part)) {
+    const allow = PART_CURRENCIES[part];
+    if (!allow.size) return {};
+    const out = {};
+    for (const [k, v] of Object.entries(raw)) {
+      const key = String(k).trim();
+      if (!allow.has(key)) continue;
+      const n = parseModernCoinValue(v);
+      if (n != null) out[key] = Math.max(0, Math.round(n));
+    }
+    return out;
+  }
+  const out = {};
+  for (const [k, v] of Object.entries(raw)) {
+    const n = parseModernCoinValue(v);
+    if (n != null) out[String(k).trim()] = Math.max(0, Math.round(n));
+  }
+  return out;
+}
+/** 从玩家开场想法/背景文字中识别显式初始钱数（如“一开始只有1000铜魂币”“身无分文”“500联邦币”）；未提及时返回 null */
+function parseWalletHint(text, part) {
+  const s = String(text || '');
+  if (!s.trim()) return null;
+  if (/身无分文|分文皆无|一文不名|分文未带|兜比脸干净|[Kk]hông (?:có )?(?:một )?(?:xu|đồng)(?: dính túi| nào)?|[Tt]rắng tay|[Rr]ỗng túi|[Kk]hông một xu/u.test(s)) {
+    if (part === 'Đấu La 1' || part === 'Đấu La 2') return { 'Kim hồn tệ': 0, 'Ngân hồn tệ': 0, 'Đồng hồn tệ': 0 };
+    if (part === 'Đấu La 3' || part === 'Đấu La 4') return { 'Đồng liên bang': 0 };
+    return {};
+  }
+  if (part === 'Đấu La 1' || part === 'Đấu La 2') {
+    const re = /(\d+(?:\.\d+)?(?:万|亿)?|[零〇一二两三四五六七八九十百千万亿]+)\s*(?:枚|个)?\s*(金魂币|银魂币|铜魂币|金币|银币|铜币|[Kk]im hồn tệ|[Nn]gân hồn tệ|[Đđ]ồng hồn tệ)/gu;
+    let copper = 0, hit = false, m;
+    while ((m = re.exec(s)) !== null) {
+      const n = parseAmount(m[1]);
+      if (n == null) continue;
+      const u = (/^(?:金|[Kk]im)/u.test(m[2]) ? 100 : /^(?:银|[Nn]gân)/u.test(m[2]) ? 10 : 1);
+      copper += n * u;
+      hit = true;
+    }
+    return hit ? splitCopper(copper) : null;
+  }
+  if (part === 'Đấu La 3' || part === 'Đấu La 4') {
+    const re = /(\d+(?:\.\d+)?(?:万|亿)?|[零〇一二两三四五六七八九十百千万亿]+)\s*(联邦币|星罗币|斗灵币|斗罗币|龙马币|Đồng liên bang|Tinh La tệ|Đấu Linh tệ|Đấu La tệ|Long Mã tệ)/gu;
+    const out = {};
+    let hit = false, m;
+    const allow = PART_CURRENCIES[part];
+    while ((m = re.exec(s)) !== null) {
+      if (!allow.has(m[2])) continue;
+      const n = parseAmount(m[1]);
+      if (n == null) continue;
+      out[m[2]] = (out[m[2]] || 0) + Math.max(0, Math.round(n));
+      hit = true;
+    }
+    return hit ? out : null;
+  }
+  return null;
+}
+
+/* 气运 · 共用规则（纯函数，不碰 DOM、不碰宿主）
+ * 开局建档（选词条、听天由命、死劫期限、写进变量）和金手指（抽奖 / 签到换出词条）共用。
+ * 依赖：共用/规则.js（fmtDate、splitKey、dayNo、keyOfDay、addDays）；词条库 LUCK_LIB 由调用方传入
+ *      （构建时 共用/气运词条库.js 定义 const LUCK_LIB，和本文件拼在同一作用域）。
+ * 规则出处：设计决定 §24.3；气运金手指/审查记录.md 第一段 A1、A3、Q5。
+ * 词条对象照 Gemini 词条库的字段：名称 品阶 类别 适用 简介 效果 代价 晋阶 化解 死劫{条件,预警,期限规则} 互斥 风味。
+ */
+
+const LUCK_TIERS = Object.freeze(['Thải', 'Kim', 'Hồng', 'Tử', 'Hoàng', 'Bạch', 'Ách', 'Tuyệt']);
+const LUCK_POS_TIERS = Object.freeze(['Thải', 'Kim', 'Hồng', 'Tử', 'Hoàng', 'Bạch']);
+const LUCK_TYPES = Object.freeze(['Hồn Sư nhân loại', 'hồn thú', 'Thần_linh']);
+const LUCK_CATS = Object.freeze(['mệnh cách', 'thể chất', 'Huyết_mạch', 'cơ duyên', 'tâm tính']);
+const LUCK_FITS = Object.freeze(['thông dụng', 'Hồn Sư nhân loại', 'hồn thú', 'Thần_linh']);
+const LUCK_WORKSHOP_VAR = 'Khí vận Xưởng Đấu La';
+const LUCK_WORKSHOP_LS = 'dl-workshop-luck:v1';
+const LUCK_BUILTIN_PACK = 'Nguyên bản';
+// 开局：正面基础 3 个名额；每背一个厄运 +1；厄运最多 3 个；开局彩最多 1、金最多 2
+const LUCK_OPEN = Object.freeze({ Cơ_sở: 3, 'ách vận': 3, Thải: 1, Kim: 2 });
+// 听天由命抽正面时的品阶权重
+const LUCK_WEIGHT = Object.freeze({ Thải: 1, Kim: 3, Hồng: 6, Tử: 10, Hoàng: 12, Bạch: 12 });
+
+const isLuckBad = (e) => !!e && (e.Phẩm_giai === 'Ách' || e.Phẩm_giai === 'Tuyệt');
+const luckFits = (e, type) => !!e && (e.Áp_dụng.includes('thông dụng') || e.Áp_dụng.includes(type));
+const luckTierRank = (t) => { const i = LUCK_TIERS.indexOf(t); return i < 0 ? LUCK_TIERS.length : i; };
+const luckCharLen = (s) => { const t = [...String(s || '')]; return t.some((c) => c.charCodeAt(0) > 0x2e7f) ? t.length : Math.ceil(t.length / 5); };
+
+function luckHostWin(win) {
+  if (win && typeof win === 'object') return win;
+  try {
+    if (typeof window !== 'undefined') {
+      if (window.parent && window.parent !== window && window.parent.document) return window.parent;
+      return window;
+    }
+  } catch (_) {
+    if (typeof window !== 'undefined') return window;
+  }
+  return null;
+}
+
+/** 校验单条工坊气运词条（契约 #11 §2）：严禁与原版重名，返回 { ok, item?, why? } */
+function validateLuckItem(raw, builtinNames) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, why: 'Từ điều phải là một đối tượng' };
+  const name = typeof raw.Tên === 'string' ? raw.Tên.trim() : '';
+  const nLen = luckCharLen(name);
+  if (!nLen || nLen > 8 || /[\s/]/u.test(name.split(' ').join(''))) return { ok: false, why: 'Tên từ điều phải từ 1~8 chữ và không chứa khoảng trắng hoặc dấu gạch chéo' };
+  if (builtinNames && builtinNames.has(name)) return { ok: false, why: `Từ điều 「${name}」trùng tên với từ điều bản gốc` };
+
+  const tier = typeof raw.Phẩm_giai === 'string' ? raw.Phẩm_giai.trim() : '';
+  if (!LUCK_TIERS.includes(tier)) return { ok: false, why: `「${name}」phẩm giai không hợp lệ:${tier}` };
+
+  const cat = typeof raw.Phân_loại === 'string' ? raw.Phân_loại.trim() : '';
+  if (!LUCK_CATS.includes(cat)) return { ok: false, why: `「${name}」phân loại không hợp lệ:${cat}` };
+
+  if (!Array.isArray(raw.Áp_dụng) || !raw.Áp_dụng.length) return { ok: false, why: `「${name}」áp dụng phải là mảng không rỗng` };
+  const fits = [];
+  for (const x of raw.Áp_dụng) {
+    const s = typeof x === 'string' ? x.trim() : '';
+    if (!LUCK_FITS.includes(s)) return { ok: false, why: `「${name}」mục áp dụng không hợp lệ:${s}` };
+    if (!fits.includes(s)) fits.push(s);
+  }
+
+  const brief = typeof raw.简介 === 'string' ? raw.简介.trim() : '';
+  if (!brief || luckCharLen(brief) > 28) return { ok: false, why: `「${name}」giới thiệu phải từ 1~28 chữ` };
+
+  const eff = typeof raw.Hiệu_quả === 'string' ? raw.Hiệu_quả.trim() : '';
+  if (!eff || luckCharLen(eff) > 80) return { ok: false, why: `「${name}」hiệu quả phải từ 1~80 chữ` };
+
+  const bad = tier === 'Ách' || tier === 'Tuyệt';
+  let cost = null;
+  if (raw.Cái_giá != null && raw.Cái_giá !== '') {
+    if (typeof raw.Cái_giá !== 'string') return { ok: false, why: `「${name}」cái giá phải là chuỗi hoặc null` };
+    const c = raw.Cái_giá.trim();
+    if (!c || luckCharLen(c) > 60) return { ok: false, why: `「${name}」cái giá phải từ 1~60 chữ` };
+    cost = c;
+  }
+  if (bad && !cost) return { ok: false, why: `「${name}」là phẩm giai Ách/Tuyệt, cái giá là bắt buộc` };
+
+  let promo = null;
+  if (raw.Tấn_giai != null) {
+    if (bad || tier === 'Thải') return { ok: false, why: `「${name}」（${tier}giai) Tấn giai phải là null` };
+    if (typeof raw.Tấn_giai !== 'object' || Array.isArray(raw.Tấn_giai)) return { ok: false, why: `「${name}」tấn giai phải là đối tượng hoặc null` };
+    const cond = typeof raw.Tấn_giai.Điều_kiện === 'string' ? raw.Tấn_giai.Điều_kiện.trim() : '';
+    const nextEff = typeof raw.Tấn_giai.Hiệu_quả_sau_tấn_giai === 'string' ? raw.Tấn_giai.Hiệu_quả_sau_tấn_giai.trim() : '';
+    let nextName = null;
+    if (raw.Tấn_giai.Tên_sau_tấn_giai != null && raw.Tấn_giai.Tên_sau_tấn_giai !== '') {
+      if (typeof raw.Tấn_giai.Tên_sau_tấn_giai !== 'string') return { ok: false, why: `「${name}」tên sau tấn giai phải là chuỗi hoặc null` };
+      nextName = raw.Tấn_giai.Tên_sau_tấn_giai.trim();
+      if (!nextName || luckCharLen(nextName) > 8 || /[\s/]/u.test(nextName.split(' ').join(''))) return { ok: false, why: `「${name}」tên sau tấn giai phải từ 1~8 chữ` };
+    }
+    if (!cond || luckCharLen(cond) > 40) return { ok: false, why: `「${name}」điều kiện tấn giai phải từ 1~40 chữ` };
+    if (!nextEff || luckCharLen(nextEff) > 80) return { ok: false, why: `「${name}」hiệu quả sau tấn giai phải từ 1~80 chữ` };
+    promo = { Điều_kiện: cond, Tên_sau_tấn_giai: nextName, Hiệu_quả_sau_tấn_giai: nextEff };
+  }
+
+  let resolve = null;
+  if (bad) {
+    if (!raw.Hoá_giải || typeof raw.Hoá_giải !== 'object' || Array.isArray(raw.Hoá_giải)) return { ok: false, why: `「${name}」điều kiện hoá giải là bắt buộc` };
+    const cond = typeof raw.Hoá_giải.Điều_kiện === 'string' ? raw.Hoá_giải.Điều_kiện.trim() : '';
+    if (!cond || luckCharLen(cond) > 40) return { ok: false, why: `「${name}」điều kiện hoá giải phải từ 1~40 chữ` };
+    resolve = { Điều_kiện: cond };
+  } else if (raw.Hoá_giải != null) {
+    return { ok: false, why: `「${name}」hoá giải từ điều tích cực phải là null` };
+  }
+
+  let doom = null;
+  if (tier === 'Tuyệt') {
+    if (!raw.Tử_kiếp || typeof raw.Tử_kiếp !== 'object' || Array.isArray(raw.Tử_kiếp)) return { ok: false, why: `「${name}」tử kiếp của giai Tuyệt là bắt buộc` };
+    const cond = typeof raw.Tử_kiếp.Điều_kiện === 'string' ? raw.Tử_kiếp.Điều_kiện.trim() : '';
+    if (!cond || luckCharLen(cond) > 40) return { ok: false, why: `「${name}」điều kiện tử kiếp phải từ 1~40 chữ` };
+    if (!Array.isArray(raw.Tử_kiếp.Cảnh_báo) || raw.Tử_kiếp.Cảnh_báo.length !== 3) return { ok: false, why: `「${name}」cảnh báo tử kiếp phải là 3 đoạn văn bản` };
+    const warns = [];
+    for (const w of raw.Tử_kiếp.Cảnh_báo) {
+      const ws = typeof w === 'string' ? w.trim() : '';
+      if (!ws || luckCharLen(ws) > 40) return { ok: false, why: `「${name}」mỗi đoạn cảnh báo tử kiếp phải từ 1~40 chữ` };
+      warns.push(ws);
+    }
+    let rule = null;
+    if (raw.Tử_kiếp.Quy_tắc_kỳ_hạn != null) {
+      const rr = raw.Tử_kiếp.Quy_tắc_kỳ_hạn;
+      if (typeof rr !== 'object' || Array.isArray(rr)) return { ok: false, why: `「${name}」quy tắc kỳ hạn tử kiếp phải là đối tượng hoặc null` };
+      if (rr.Loại !== 'Tuổi' && rr.Loại !== 'Sau khi khởi đầu') return { ok: false, why: `「${name}」loại quy tắc kỳ hạn tử kiếp không hợp lệ` };
+      const val = Number(rr.Giá_trị);
+      if (!Number.isInteger(val) || val <= 0) return { ok: false, why: `「${name}」giá trị quy tắc kỳ hạn tử kiếp phải là số nguyên dương` };
+      rule = { Loại: rr.Loại, Giá_trị: val };
+    }
+    doom = { Điều_kiện: cond, Cảnh_báo: warns, Quy_tắc_kỳ_hạn: rule };
+  } else if (raw.Tử_kiếp != null) {
+    return { ok: false, why: `「${name}」tử kiếp của giai không phải Tuyệt phải là null` };
+  }
+
+  const clash = [];
+  if (raw.Loại_trừ != null) {
+    if (!Array.isArray(raw.Loại_trừ) || raw.Loại_trừ.length > 8) return { ok: false, why: `「${name}」loại trừ phải là mảng không quá 8 mục` };
+    for (const x of raw.Loại_trừ) {
+      const s = typeof x === 'string' ? x.trim() : '';
+      if (!s || luckCharLen(s) > 8) return { ok: false, why: `「${name}」mục loại trừ phải từ 1~8 chữ` };
+      if (s !== name && !clash.includes(s)) clash.push(s);
+    }
+  }
+
+  let flavor = '';
+  if (raw.Phong_vị != null && raw.Phong_vị !== '') {
+    if (typeof raw.Phong_vị !== 'string') return { ok: false, why: `「${name}」phong vị phải là chuỗi` };
+    flavor = raw.Phong_vị.trim();
+    if (luckCharLen(flavor) > 40) return { ok: false, why: `「${name}」phong vị không quá 40 chữ` };
+  }
+
+  const item = {
+    Tên: name, Phẩm_giai: tier, Phân_loại: cat, Áp_dụng: fits, 简介: brief, Hiệu_quả: eff, Cái_giá: cost,
+    Tấn_giai: promo, Hoá_giải: resolve, Tử_kiếp: doom, Loại_trừ: clash,
+  };
+  if (flavor) item.Phong_vị = flavor;
+  return { ok: true, item };
+}
+
+/** 校验一个工坊气运词条包：{ key?, 包名, 词条: [...] } */
+function validateLuckPack(raw, builtinNames) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, why: 'Gói khí vận phải là một đối tượng', errors: ['Gói khí vận phải là một đối tượng'] };
+  const packName = [...String(raw.Tên_gói || raw.作品名 || raw.key || '').trim()].slice(0, 24).join('');
+  if (!packName || packName === LUCK_BUILTIN_PACK || packName === 'Tất cả') {
+    return { ok: false, why: 'Tên gói không hợp lệ hoặc xung đột với tên dành riêng', errors: ['Tên gói không hợp lệ hoặc xung đột với tên dành riêng'] };
+  }
+  if (!Array.isArray(raw.Từ_điều) || !raw.Từ_điều.length) {
+    return { ok: false, why: `「${packName}」danh sách từ điều bị trống`, errors: [`「${packName}」danh sách từ điều bị trống`] };
+  }
+  const items = [], errors = [], seen = new Set();
+  for (const it of raw.Từ_điều) {
+    const r = validateLuckItem(it, builtinNames);
+    if (!r.ok) { errors.push(r.why); continue; }
+    if (seen.has(r.item.Tên)) { errors.push(`「${r.item.Tên}」bị trùng lặp trong gói`); continue; }
+    seen.add(r.item.Tên);
+    items.push(r.item);
+  }
+  if (!items.length) return { ok: false, why: errors[0] || `「${packName}」không có từ điều hợp lệ`, errors };
+  return {
+    ok: true,
+    pack: {
+      key: String(raw.key || packName).trim(),
+      Tên_gói: packName,
+      Từ_điều: items,
+      作品: raw.作品 || null,
+      作品名: raw.作品名 || packName,
+      版本: raw.版本 || 1,
+      角色: raw.角色 ? String(raw.角色).trim() : '',
+    },
+    errors,
+  };
+}
+
+function luckCurrentCharCandidates(win) {
+  const W = luckHostWin(win);
+  const out = new Set();
+  const add = (v) => { if (v != null && String(v).trim()) out.add(String(v).trim()); };
+  try { if (typeof getCurrentCharacterName === 'function') add(getCurrentCharacterName()); } catch (_) { /* ignore */ }
+  try { if (W && typeof W.getCurrentCharacterName === 'function') add(W.getCurrentCharacterName()); } catch (_) { /* ignore */ }
+  try {
+    const c = W && W.SillyTavern && typeof W.SillyTavern.getContext === 'function' ? W.SillyTavern.getContext() : null;
+    if (c) {
+      add(c.name2);
+      if (c.characterId != null) {
+        add(c.characterId);
+        const ch = Array.isArray(c.characters) ? c.characters[c.characterId] : null;
+        if (ch) { add(ch.name); add(ch.avatar); }
+      }
+    }
+  } catch (_) { /* ignore */ }
+  return out;
+}
+
+/** 读取宿主全局变量“斗罗工坊气运”（localStorage 兜底）+ DLExt 注册的气运包，并按角色过滤 */
+function readWorkshopLuckRows(win) {
+  const W = luckHostWin(win);
+  let rows = null;
+  const tryGet = (fn) => {
+    if (typeof fn !== 'function') return null;
+    try {
+      const v = fn({ type: 'global' });
+      return v && Array.isArray(v[LUCK_WORKSHOP_VAR]) ? v[LUCK_WORKSHOP_VAR] : null;
+    } catch (_) { return null; }
+  };
+  rows = tryGet(typeof getVariables === 'function' ? getVariables : null)
+    || tryGet(W && W.getVariables)
+    || (W && W.Mvu && typeof W.Mvu.getMvuData === 'function' ? (() => {
+      try { const v = W.Mvu.getMvuData({ type: 'global' }); return v && Array.isArray(v[LUCK_WORKSHOP_VAR]) ? v[LUCK_WORKSHOP_VAR] : null; } catch (_) { return null; }
+    })() : null);
+
+  if ((!rows || !rows.length) && W && W.localStorage) {
+    try {
+      const raw = W.localStorage.getItem(LUCK_WORKSHOP_LS);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(parsed)) rows = parsed;
+      else if (parsed && Array.isArray(parsed.packs)) rows = parsed.packs;
+    } catch (_) { /* ignore */ }
+  }
+
+  const list = Array.isArray(rows) ? rows.slice() : [];
+  const extLuck = W && W.__DL_EXT__ && W.__DL_EXT__.luck;
+  if (extLuck && typeof extLuck.values === 'function') {
+    for (const rec of extLuck.values()) {
+      if (rec && !rec.destroyed && rec.pack) list.push(rec.pack);
+    }
+  }
+
+  const chars = luckCurrentCharCandidates(W);
+  return list.filter((r) => {
+    if (!r || typeof r !== 'object') return false;
+    const role = r.角色 != null ? String(r.角色).trim() : '';
+    if (role && chars.size && !chars.has(role)) return false;
+    return true;
+  });
+}
+
+/** 把工坊气运包合并到原版词条库（不改动原版 LUCK_LIB 对象；原版 115 条永不被覆盖） */
+function mergeWorkshopLuck(baseLib, rawRows, baseNotes) {
+  const baseItems = (baseLib && Array.isArray(baseLib.Từ_điều)) ? baseLib.Từ_điều : [];
+  const builtinNames = new Set(baseItems.map((e) => e.Tên));
+  const notes = Object.assign({}, baseNotes || {});
+  for (const e of baseItems) {
+    if (!notes[e.Tên]) {
+      notes[e.Tên] = e.Tử_kiếp ? { 简介: e.简介, Cảnh_báo: e.Tử_kiếp.Cảnh_báo } : { 简介: e.简介 };
+    }
+  }
+  const rows = Array.isArray(rawRows) ? rawRows : [];
+  if (!rows.length) {
+    return {
+      lib: baseLib,
+      notes,
+      packs: [{ key: LUCK_BUILTIN_PACK, Tên_gói: LUCK_BUILTIN_PACK, count: baseItems.length, builtin: true }],
+      packOf: new Map(baseItems.map((e) => [e.Tên, LUCK_BUILTIN_PACK])),
+      errors: [],
+    };
+  }
+
+  const taken = new Set(builtinNames);
+  const packOf = new Map(baseItems.map((e) => [e.Tên, LUCK_BUILTIN_PACK]));
+  const merged = baseItems.slice();
+  const packs = [{ key: LUCK_BUILTIN_PACK, Tên_gói: LUCK_BUILTIN_PACK, count: baseItems.length, builtin: true }];
+  const packIndex = new Map();
+  const errors = [];
+
+  for (const raw of rows) {
+    const v = validateLuckPack(raw, builtinNames);
+    if (!v.ok) { errors.push(...v.errors); continue; }
+    if (v.errors.length) errors.push(...v.errors);
+    const pName = v.pack.Tên_gói;
+    let added = 0;
+    for (const it of v.pack.Từ_điều) {
+      if (taken.has(it.Tên)) { errors.push(`「${it.Tên}」trùng tên với gói từ điều khác, đã bỏ qua`); continue; }
+      taken.add(it.Tên);
+      const copy = { ...it };
+      Object.defineProperty(copy, '_pack', { value: pName, enumerable: false });
+      merged.push(copy);
+      packOf.set(it.Tên, pName);
+      notes[it.Tên] = it.Tử_kiếp ? { 简介: it.简介, Cảnh_báo: it.Tử_kiếp.Cảnh_báo, Tên_gói: pName } : { 简介: it.简介, Tên_gói: pName };
+      added += 1;
+    }
+    if (added > 0) {
+      if (packIndex.has(pName)) {
+        packs[packIndex.get(pName)].count += added;
+      } else {
+        packIndex.set(pName, packs.length);
+        packs.push({ key: v.pack.key || pName, Tên_gói: pName, count: added, builtin: false });
+      }
+    }
+  }
+
+  if (merged.length === baseItems.length) {
+    return { lib: baseLib, notes, packs, packOf, errors };
+  }
+  const lib = { ...baseLib, Từ_điều: merged };
+  Object.defineProperty(lib, '_packOf', { value: packOf, enumerable: false });
+  Object.defineProperty(lib, '_packs', { value: packs, enumerable: false });
+  return { lib, notes, packs, packOf, errors };
+}
+
+function luckPackOf(lib, name) {
+  if (lib && lib._packOf && typeof lib._packOf.get === 'function') return lib._packOf.get(name) || LUCK_BUILTIN_PACK;
+  return LUCK_BUILTIN_PACK;
+}
+
+function getLuckPacks(baseLib, win) {
+  const lib = getLuckLib(baseLib, win);
+  if (lib && Array.isArray(lib._packs)) return lib._packs;
+  const n = lib && Array.isArray(lib.Từ_điều) ? lib.Từ_điều.length : 0;
+  return [{ key: LUCK_BUILTIN_PACK, Tên_gói: LUCK_BUILTIN_PACK, count: n, builtin: true }];
+}
+
+function getLuckLib(baseLib, win) {
+  const W = luckHostWin(win);
+  if (!baseLib) {
+    return W && W.__DL_LUCK__ && typeof W.__DL_LUCK__.lib === 'function' ? W.__DL_LUCK__.lib() : null;
+  }
+  if (W && W.__DL_LUCK__ && W.__DL_LUCK__._base === baseLib && typeof W.__DL_LUCK__.lib === 'function') {
+    return W.__DL_LUCK__.lib();
+  }
+  const rows = readWorkshopLuckRows(W);
+  if (!rows.length) return baseLib;
+  return mergeWorkshopLuck(baseLib, rows).lib;
+}
+
+function getLuckNotes(baseNotes, win) {
+  const W = luckHostWin(win);
+  if (W && W.__DL_LUCK__ && typeof W.__DL_LUCK__.notes === 'function') {
+    return Object.assign({}, baseNotes || {}, W.__DL_LUCK__.notes());
+  }
+  return baseNotes || {};
+}
+
+/** 在主窗口挂载 __DL_LUCK__ 与 DLLuckRebuild()，监听 dl-workshop-changed 自动重算并派发 dl-luck-changed */
+function installLuckRuntime(win, baseLib, baseNotes) {
+  const W = luckHostWin(win);
+  if (!W || !baseLib) return null;
+  if (W.__DL_LUCK__ && typeof W.__DL_LUCK__.detach === 'function') {
+    try { W.__DL_LUCK__.detach(); } catch (_) { /* ignore */ }
+  }
+  let state = mergeWorkshopLuck(baseLib, readWorkshopLuckRows(W), baseNotes);
+  function rebuild(opts) {
+    state = mergeWorkshopLuck(baseLib, readWorkshopLuckRows(W), baseNotes);
+    if (!opts || opts.emit !== false) {
+      try {
+        const Ev = W.CustomEvent || W.Event;
+        if (typeof W.dispatchEvent === 'function' && typeof Ev === 'function') {
+          W.dispatchEvent(new Ev('dl-luck-changed'));
+        }
+      } catch (_) { /* ignore */ }
+    }
+    return state.lib;
+  }
+  const onWs = () => rebuild({ emit: true });
+  try { if (typeof W.addEventListener === 'function') W.addEventListener('dl-workshop-changed', onWs); } catch (_) { /* ignore */ }
+  const api = {
+    _base: baseLib,
+    rebuild,
+    lib: () => state.lib,
+    notes: () => state.notes,
+    packs: () => state.packs,
+    packOf: (name) => state.packOf.get(name) || LUCK_BUILTIN_PACK,
+    errors: () => state.errors.slice(),
+    validateItem: validateLuckItem,
+    validatePack: validateLuckPack,
+    detach() {
+      try { if (typeof W.removeEventListener === 'function') W.removeEventListener('dl-workshop-changed', onWs); } catch (_) { /* ignore */ }
+    },
+  };
+  W.__DL_LUCK__ = api;
+  W.DLLuckRebuild = rebuild;
+  return api;
+}
+
+const LUCK_MAPS = new WeakMap();
+/** 名称 → 词条 */
+function luckIndex(lib) {
+  let m = LUCK_MAPS.get(lib);
+  if (!m) { m = new Map(lib.Từ_điều.map((e) => [e.Tên, e])); LUCK_MAPS.set(lib, m); }
+  return m;
+}
+
+/** 已选词条的计数：pos 正面、neg 厄运、各品阶、cap 正面名额 */
+function luckCounts(lib, names) {
+  const by = luckIndex(lib);
+  const c = { pos: 0, neg: 0, Thải: 0, Kim: 0, Hồng: 0, Tử: 0, Hoàng: 0, Bạch: 0, Ách: 0, Tuyệt: 0 };
+  for (const n of names) {
+    const e = by.get(n);
+    if (!e) continue;
+    if (isLuckBad(e)) c.neg += 1; else c.pos += 1;
+    c[e.Phẩm_giai] += 1;
+  }
+  c.cap = LUCK_OPEN.Cơ_sở + Math.min(c.neg, LUCK_OPEN['ách vận']);
+  return c;
+}
+
+/** 和已选里哪一条互斥（双向查）；没有返回 null */
+function luckClash(lib, names, e) {
+  const by = luckIndex(lib);
+  return names.find((n) => n !== e.Tên && ((e.Loại_trừ || []).includes(n) || ((by.get(n) || {}).Loại_trừ || []).includes(e.Tên))) || null;
+}
+
+/** 年龄型死劫（审查 A1）：年龄不明，或已到 N−1 岁，开局就会应验——这条不给选。返回原因或 null */
+function luckAgeBlock(e, age) {
+  const rule = e && e.Tử_kiếp && e.Tử_kiếp.Quy_tắc_kỳ_hạn;
+  if (!rule || rule.Loại !== 'Tuổi') return null;
+  if (age == null || !Number.isFinite(age)) return `Tử kiếp của từ điều này tính theo tuổi, hãy điền tuổi vào "Thân phận" trước`;
+  if (age >= rule.Giá_trị - 1) return `Nhân vật chính đã ${age} tuổi, cách tử kiếp ${rule.Giá_trị} tuổi quá gần, khởi đầu sẽ ứng nghiệm ngay`;
+  return null;
+}
+
+/** 点一下这条能不能选 / 放下。ctx = { type: 主角类型, age: 年龄|null }。返回 { ok, why, remove } */
+function luckCheck(lib, names, name, ctx) {
+  const e = luckIndex(lib).get(name);
+  if (!e) return { ok: false, why: 'Trong kho từ điều không có điều này' };
+  if (names.includes(name)) {
+    if (isLuckBad(e)) {
+      const c = luckCounts(lib, names);
+      if (c.pos > c.cap - 1) return { ok: false, why: `Bỏ nó sẽ bớt một suất: hãy bỏ một từ điều chính diện trước (hiện tại ${c.pos}/${c.cap}）` };
+    }
+    return { ok: true, remove: true };
+  }
+  if (!luckFits(e, ctx.type)) return { ok: false, why: `Từ điều này chỉ dành cho${e.Áp_dụng.join('、')}` };
+  const age = luckAgeBlock(e, ctx.age);
+  if (age) return { ok: false, why: age };
+  const cl = luckClash(lib, names, e);
+  if (cl) return { ok: false, why: `Loại trừ với「${cl}」` };
+  const c = luckCounts(lib, names);
+  if (isLuckBad(e)) return c.neg >= LUCK_OPEN['ách vận'] ? { ok: false, why: `Từ điều vận rủi tối đa ${LUCK_OPEN['ách vận']} cái` } : { ok: true };
+  if (c.pos >= c.cap) return { ok: false, why: c.neg < LUCK_OPEN['ách vận'] ? `Suất chính diện đã đầy (${c.pos}/${c.cap}). Gánh thêm một từ điều vận rủi là có thể thêm một suất` : `Suất chính diện đã đầy (${c.pos}/${c.cap}）` };
+  if (e.Phẩm_giai === 'Thải' && c.Thải >= LUCK_OPEN.Thải) return { ok: false, why: `Bậc Thải khởi đầu tối đa ${LUCK_OPEN.Thải} cái` };
+  if (e.Phẩm_giai === 'Kim' && c.Kim >= LUCK_OPEN.Kim) return { ok: false, why: `Bậc Kim khởi đầu tối đa ${LUCK_OPEN.Kim} cái` };
+  return { ok: true };
+}
+
+/** 选上或放下；返回 { ok, why?, names: 新数组, added, entry } —— 不改传入的数组 */
+function luckToggle(lib, names, name, ctx) {
+  const r = luckCheck(lib, names, name, ctx);
+  if (!r.ok) return { ok: false, why: r.why, names: names.slice() };
+  const next = r.remove ? names.filter((n) => n !== name) : names.concat(name);
+  return { ok: true, names: next, added: !r.remove, entry: luckIndex(lib).get(name) };
+}
+
+/** 听天由命（审查 Q5）：按主角类型过滤 → 勾了就先抽 1–2 个厄运 → 正面按品阶权重抽满名额；
+ *  每一抽都过 luckCheck（互斥、彩 1 金 2、年龄型死劫）。rand 可传种子随机，测试用 */
+function luckRandom(lib, ctx, withNeg, rand = Math.random, packFilter = null) {
+  let names = [];
+  const allowPack = typeof packFilter === 'function'
+    ? packFilter
+    : (packFilter && typeof packFilter.has === 'function')
+      ? (e) => packFilter.has(luckPackOf(lib, e.Tên))
+      : Array.isArray(packFilter)
+        ? (e) => packFilter.includes(luckPackOf(lib, e.Tên))
+        : null;
+  const pool = lib.Từ_điều.filter((e) => luckFits(e, ctx.type) && (!allowPack || allowPack(e)));
+  const okNow = (e) => !names.includes(e.Tên) && luckCheck(lib, names, e.Tên, ctx).ok;
+  if (withNeg) {
+    const k = 1 + Math.floor(rand() * 2);
+    for (let i = 0; i < k; i++) {
+      const cand = pool.filter((e) => isLuckBad(e) && okNow(e));
+      if (!cand.length) break;
+      names = names.concat(cand[Math.floor(rand() * cand.length)].Tên);
+    }
+  }
+  for (let guard = 0; guard < 40; guard++) {
+    const c = luckCounts(lib, names);
+    if (c.pos >= c.cap) break;
+    const cand = pool.filter((e) => !isLuckBad(e) && okNow(e));
+    if (!cand.length) break;
+    const tot = cand.reduce((s, e) => s + LUCK_WEIGHT[e.Phẩm_giai], 0);
+    let r = rand() * tot;
+    const e = cand.find((x) => (r -= LUCK_WEIGHT[x.Phẩm_giai]) <= 0) || cand[cand.length - 1];
+    names = names.concat(e.Tên);
+  }
+  return names;
+}
+
+/** 落笔前整体核对（换了主角类型、改了年龄、读旧存档以后都可能不合规）。返回问题列表（字符串） */
+function luckIssues(lib, names, ctx) {
+  const by = luckIndex(lib), out = [];
+  const seen = new Set();
+  for (const n of names) {
+    if (seen.has(n)) { out.push(`「${n}」đã chọn hai lần`); continue; }
+    seen.add(n);
+    const e = by.get(n);
+    if (!e) { out.push(`「${n}」không còn trong kho từ điều nữa, hãy bỏ nó`); continue; }
+    if (!luckFits(e, ctx.type)) out.push(`「${n}」chỉ dành cho${e.Áp_dụng.join('、')}, với loại Nhân vật chính hiện tại (${ctx.type}) không hợp, hãy bỏ nó`);
+    const age = luckAgeBlock(e, ctx.age);
+    if (age) out.push(`「${n}」：${age}`);
+  }
+  const known = [...seen].filter((n) => by.has(n));
+  for (let i = 0; i < known.length; i++) {
+    for (let j = i + 1; j < known.length; j++) {
+      const a = by.get(known[i]), b = by.get(known[j]);
+      if ((a.Loại_trừ || []).includes(b.Tên) || (b.Loại_trừ || []).includes(a.Tên)) out.push(`「${a.Tên}」và「${b.Tên}」loại trừ lẫn nhau, hãy bỏ một cái`);
+    }
+  }
+  const c = luckCounts(lib, known);
+  if (c.neg > LUCK_OPEN['ách vận']) out.push(`Từ điều vận rủi tối đa ${LUCK_OPEN['ách vận']} cái (hiện tại ${c.neg} 个）`);
+  if (c.pos > c.cap) out.push(`Từ điều chính diện vượt quá số suất (${c.pos}/${c.cap}）`);
+  if (c.Thải > LUCK_OPEN.Thải) out.push(`Bậc Thải khởi đầu tối đa ${LUCK_OPEN.Thải} cái`);
+  if (c.Kim > LUCK_OPEN.Kim) out.push(`Bậc Kim khởi đầu tối đa ${LUCK_OPEN.Kim} cái`);
+  return out;
+}
+
+/** 绝的死劫期限：年龄型 = 开局日 + (N − 年龄) 年（审查 A1）；开局后型 = 开局日 + N 天；没有期限规则返回 null。
+ *  startKey 是日期键（规则.js 的 年*10000+月*100+日）；返回“斗罗历…年…月…日” */
+function luckDeadline(e, startKey, age) {
+  const rule = e && e.Tử_kiếp && e.Tử_kiếp.Quy_tắc_kỳ_hạn;
+  if (!rule || startKey == null) return null;
+  if (rule.Loại === 'Sau khi khởi đầu') return fmtDate(addDays(startKey, rule.Giá_trị));
+  if (rule.Loại === 'Tuổi') {
+    if (age == null || !Number.isFinite(age) || age >= rule.Giá_trị) return null;
+    let k = startKey + (rule.Giá_trị - age) * 10000;
+    if (keyOfDay(dayNo(k)) !== k) k -= 1; // 平年没有 2 月 29 日，落到 28 日
+    return fmtDate(k);
+  }
+  return null;
+}
+
+/** 词条库里的一条 → 变量里的一条（来源“开局”）。倒计时交给 ZOD 算 */
+function luckEntry(e, startKey, age) {
+  const bad = isLuckBad(e);
+  return {
+    Phẩm_giai: e.Phẩm_giai, Phân_loại: e.Phân_loại, Hiệu_quả: e.Hiệu_quả, Cái_giá: e.Cái_giá || null, Trạng_thái: 'hiệu lực',
+    Tấn_giai: !bad && e.Phẩm_giai !== 'Thải' && e.Tấn_giai ? { Điều_kiện: e.Tấn_giai.Điều_kiện, Tiến_độ: '', Tên_sau_tấn_giai: e.Tấn_giai.Tên_sau_tấn_giai || null, Hiệu_quả_sau_tấn_giai: e.Tấn_giai.Hiệu_quả_sau_tấn_giai } : null,
+    Hoá_giải: bad && e.Hoá_giải ? { Điều_kiện: e.Hoá_giải.Điều_kiện } : null,
+    Tử_kiếp: e.Phẩm_giai === 'Tuyệt' && e.Tử_kiếp ? { Điều_kiện: e.Tử_kiếp.Điều_kiện, Kiếp_triệu: 'chưa hiện', Kỳ_hạn: luckDeadline(e, startKey, age) } : null,
+    Nguồn: 'khởi đầu', Ngày_nhận: startKey == null ? null : fmtDate(startKey),
+  };
+}
+
+/** 开局写进 /主角/气运 的整块：词条按品阶排（彩→白→厄→绝），名称是键 */
+function luckBlock(lib, names, startKey, age) {
+  const by = luckIndex(lib);
+  const list = [...new Set(names)].map((n) => by.get(n)).filter(Boolean)
+    .map((e, i) => [e, i]).sort((a, b) => luckTierRank(a[0].Phẩm_giai) - luckTierRank(b[0].Phẩm_giai) || a[1] - b[1]).map(([e]) => e);
+  return { Từ_điều: Object.fromEntries(list.map((e) => [e.Tên, luckEntry(e, startKey, age)])), Kết_cục: null };
+}
+
+/* 斗罗 · 金手指的共用规则（纯函数，不碰宿主、不碰 DOM）
+ * 开局、剧情窗口、六个金手指脚本都拼进这一段，规则只有一份。术语见 CONTEXT.md“金手指”一节，决定见 设计决定.md §24，契约见 气运金手指/变量契约.md §2。
+ *
+ * 世界书里每个金手指两条，名字固定、默认关着：
+ *   金手指·<类型>·设定                   深度 0、顺序 12
+ *   [mvu_update]金手指·<类型>·变量更新规则  顺序 9997（排在叙事核心更新规则之后）
+ * 当前聊天选了哪个金手指，就只开它的那两条，别的金手指条目全关。
+ */
+const GFS = Object.freeze(['Mô Phỏng Tương Lai', 'Thâm Lam Cộng Điểm', 'Chư Thiên Đánh Thuê', 'Điểm Danh Ký Tên', 'Rút Thăm', 'Nhóm Chat Xuyên Thời Đại']);
+const NO_GF = 'Không Bàn Tay Vàng';
+// 选这五个系统时，系统面板会显示气运词条，主角知道自己有哪些词条；不选或选跨时代聊天群时主角不知道（变量契约 §1）
+const GF_SEE_LUCK = Object.freeze(['Mô Phỏng Tương Lai', 'Thâm Lam Cộng Điểm', 'Chư Thiên Đánh Thuê', 'Điểm Danh Ký Tên', 'Rút Thăm']);
+const GF_INFO = Object.freeze({
+  'Mô Phỏng Tương Lai': Object.freeze({
+    key: 'sim', Biển: 'Suy_diễn', Tab: 'Suy_diễn', Tên_mặc_định: 'Kẻ Suy diễn', Cách_gọi_mặc_định: 'Ký chủ',
+    Khẩu_hiệu: 'Xem trước ba ngày, rồi mới quyết định sống thế nào',
+    Ghi_chú: 'Viết một câu "Tôi dự định...", hậu đài Suy diễn tương lai ba ngày sẽ diễn ra thế nào; ngoài ra còn có "Suy diễn cách chết", chỉ suy diễn cách chết dễ xảy ra nhất trong ba ngày. Mỗi ngày bên ngoài bổ sung một lần, tích luỹ tối đa ba lần. Suy diễn không thúc đẩy chính văn.',
+  }),
+  'Thâm Lam Cộng Điểm': Object.freeze({
+    key: 'pts', Biển: 'Cộng_điểm', Tab: 'Cộng_điểm', Tên_mặc_định: 'Thâm Lam', Cách_gọi_mặc_định: 'Ký chủ',
+    Khẩu_hiệu: 'Đổi khổ tu thành Điểm số, dồn vào nơi mấu chốt',
+    Ghi_chú: 'Tu luyện, thực chiến, Nhiệm vụ đổi lấy Điểm số, tự mình cộng vào hồn lực, tinh thần lực, Độ thuần thục hồn kỹ, Kỹ nghệ. Hồn lực đến bình cảnh thì dừng, phải hấp thu hồn hoàn; hồn thú thú thân chín vạn năm cũng cần độ kiếp mới mở khoá.',
+  }),
+  'Chư Thiên Đánh Thuê': Object.freeze({
+    key: 'hero', Biển: 'Đánh_thuê', Tab: 'Đánh_thuê', Tên_mặc_định: 'Vạn Giới Môn', Cách_gọi_mặc_định: 'Ký chủ',
+    Khẩu_hiệu: 'Mượn một cánh tay trợ lực từ Nhân vật chính chư thiên',
+    Ghi_chú: 'Triệu hoán Nhân vật chính truyện mạng khác nhập thể, bạn chỉ đưa ra một câu Uỷ thác. Thực lực không vượt quá Giới hạn chịu tải của bạn; sau khi rời sân sẽ cạn hồn lực, hồi chiêu vài ngày. Mỗi ván một lần triệu hoán Át chủ bài.',
+  }),
+  'Điểm Danh Ký Tên': Object.freeze({
+    key: 'sign', Biển: 'Điểm_danh', Tab: 'Điểm_danh', Tên_mặc_định: 'Sổ Điểm danh', Cách_gọi_mặc_định: 'Ký chủ',
+    Khẩu_hiệu: 'Mỗi ngày một lần điểm danh, đất danh tiếng có thưởng lớn',
+    Ghi_chú: 'Mỗi ngày bên ngoài điểm danh một lần. Các danh địa như Băng Hỏa Lưỡng Nghi Nhãn, Hải Thần Đảo có kho thưởng tốt hơn, Lần đầu điểm danh có thưởng lớn; Chuỗi điểm danh 7, 30, 100, 365 ngày có Cột mốc; tua thời gian không tính là đứt chuỗi điểm danh.',
+  }),
+  'Rút Thăm': Object.freeze({
+    key: 'gacha', Biển: 'Rút Thăm', Tab: 'Rút Thăm', Tên_mặc_định: 'Vòng Quay Vận Mệnh', Cách_gọi_mặc_định: 'Ký chủ',
+    Khẩu_hiệu: 'Rút đơn mười lượt, mức sàn ở sau',
+    Ghi_chú: 'Mỗi ngày bên ngoài bổ sung một Phiếu miễn phí, Nhiệm vụ cho nhiều hơn. Trúng thưởng theo sáu Màu sắc Phẩm giai, 10 lượt rút có mức sàn đỏ, 50 lượt rút có mức sàn vàng; cấp Thải không có mức sàn, Chưa ra Thải đủ 60 lượt rút thì mỗi lượt tăng thêm 0.5% tỷ lệ ra Thải.',
+  }),
+  'Nhóm Chat Xuyên Thời Đại': Object.freeze({
+    key: 'chat', Biển: 'Chat nhóm', Tab: 'Nhóm_chat', Tên_mặc_định: 'Quản Trị Viên Vạn Giới', Cách_gọi_mặc_định: 'Chư vị Thành viên nhóm',
+    Khẩu_hiệu: 'Tiết lộ xuyên thời đại, nhận Lì xì',
+    Ghi_chú: 'Nhóm chat dị Thời không trong tâm trí, Thành viên nhóm toàn bộ đến Từ các thời đại Đấu La. Tiết lộ ứng nghiệm tăng Uy vọng, Lì xì là thứ người đó thực sự lấy ra được vào thời điểm ấy.',
+  }),
+});
+const GF_KEY_TO_TYPE = Object.freeze(Object.fromEntries(GFS.map((t) => [GF_INFO[t].key, t])));
+const GF_ID_RE = /^(?!\s)[^·/\r\n]{1,40}(?<!\s)$/u;
+const GF_KEY_RE = /^[a-z0-9-]{2,16}$/;
+const GF_ENTRY = /^(?:\[mvu_update\]\s*)?(?:金手指|Bàn Tay Vàng)·([^·/\r\n]{1,40}?)·\s*\S[^\r\n]*$/u;
+
+const GF_DROP_TARGETS = Object.freeze([
+  'Hành_trang', 'Ví_tiền', 'Võ_hồn', 'Hồn_hoàn', 'Hồn_cốt', 'Lĩnh_vực', 'Công_pháp', 'Năng_lực_thiên_phú',
+  'Hiệu_ứng_đang_có', 'Tinh_thần_lực', 'Cấp_hồn_lực', 'Nghề_phụ', 'Khí_vận', 'Bảng', 'khác',
+]);
+const GF_REWARD_SOURCES = Object.freeze(['Điểm_danh', 'Rút Thăm', 'Cộng_điểm', 'Nhiệm_vụ', 'Lì_xì', 'Đánh_thuê', 'Suy_diễn']);
+const GF_REWARD_TIERS = Object.freeze(['Thải', 'Kim', 'Hồng', 'Tử', 'Hoàng', 'Bạch']);
+const GF_TIER_UP = Object.freeze(['Bạch', 'Hoàng', 'Tử', 'Hồng', 'Kim', 'Thải']);
+const GF_TASK_CATS = Object.freeze(['tuyến chính', 'hằng ngày', 'đột phát']);
+const GF_TASK_STATES = Object.freeze(['đang tiến hành', 'đã hoàn thành', 'đã thất bại']);
+// 聊天群威望五档（设计 §24.8、审查记录第二段）
+const GF_PRESTIGE_TIERS = Object.freeze([
+  [80, 'Vạn Cổ Truyền Thuyết'],
+  [60, 'Cao nhân trong nhóm'],
+  [40, 'Có chút danh tiếng'],
+  [20, 'Mới lộ phong mang'],
+  [0, 'Không ai đoái hoài'],
+]);
+
+function gfHostWin(win) {
+  if (win && typeof win === 'object') return win;
+  try {
+    if (typeof window !== 'undefined') {
+      if (window.parent && window.parent !== window && window.parent.document) return window.parent;
+      return window;
+    }
+  } catch (_) {
+    if (typeof window !== 'undefined') return window;
+  }
+  return null;
+}
+
+const isValidGfId = (g) => typeof g === 'string' && GF_ID_RE.test(g) && g !== NO_GF && g !== 'Không hạt nhân';
+
+function extGfMap(win) {
+  const W = gfHostWin(win);
+  const m = W && W.__DL_EXT__ && W.__DL_EXT__.gfs;
+  return m && typeof m.get === 'function' ? m : null;
+}
+
+function extGfOf(g, win) {
+  if (!isValidGfId(g) || GFS.includes(g)) return null;
+  const m = extGfMap(win);
+  const rec = m ? m.get(g) : null;
+  if (!rec || rec.destroyed) return null;
+  return rec.def || rec;
+}
+
+const isGf = (g, win) => GFS.includes(g) || !!extGfOf(g, win);
+
+function allGfs(win) {
+  const m = extGfMap(win);
+  if (!m) return GFS.slice();
+  const extra = [];
+  for (const [k, rec] of m.entries()) {
+    if (rec && !rec.destroyed && isValidGfId(k) && !GFS.includes(k)) extra.push(k);
+  }
+  return GFS.concat(extra);
+}
+
+function gfInfoOf(g, win) {
+  if (GF_INFO[g]) return GF_INFO[g];
+  return extGfOf(g, win);
+}
+
+function gfRequiredEntries(g) {
+  if (!isValidGfId(g)) return [];
+  return [`Bàn Tay Vàng·${g}·Thiết lập`, `[mvu_update]Bàn Tay Vàng·${g}·Quy tắc cập nhật biến`];
+}
+
+function gfSeesLuck(g, stat, win) {
+  if (stat && stat.Bàn_Tay_Vàng && typeof stat.Bàn_Tay_Vàng.Biết_khí_vận === 'boolean') return stat.Bàn_Tay_Vàng.Biết_khí_vận;
+  if (GF_SEE_LUCK.includes(g)) return true;
+  if (!g || g === NO_GF || g === 'Nhóm Chat Xuyên Thời Đại') return false;
+  const ext = extGfOf(g, win);
+  return ext && typeof ext.Biết_khí_vận === 'boolean' ? ext.Biết_khí_vận : false;
+}
+
+/** 条目名属于哪个金手指；不是金手指条目返回 null */
+function gfOfEntry(name) {
+  const m = GF_ENTRY.exec(String(name || '').trim());
+  const id = m && m[1];
+  return id && id !== NO_GF && id !== 'Không hạt nhân' ? id : null;
+}
+
+/** 当前聊天选的金手指：开局记录（聊天变量“斗罗开局”）为准，其次是变量里的 金手指.类型；未选返回 null */
+function chatGf(record, stat) {
+  const r = record && typeof record === 'object' ? record : null;
+  for (const g of [r && r.Bàn_Tay_Vàng, r && r.草稿 && r.草稿.Bàn_Tay_Vàng]) {
+    if (g === NO_GF) return null;
+    if (isValidGfId(g)) return g;
+  }
+  const s = stat && typeof stat === 'object' && stat.Bàn_Tay_Vàng;
+  return s && isValidGfId(s.Loại) ? s.Loại : null;
+}
+
+/** 金手指条目该怎么开关：选中的金手指条目开，其余金手指条目关；gf 为 null 时全关。只列出要改的 */
+function gfPlan(entries, gf) {
+  const 改动 = [];
+  let 开着 = 0;
+  for (const e of entries || []) {
+    const g = gfOfEntry(e && e.name);
+    if (!g) continue;
+    const on = g === gf;
+    if (on) 开着 += 1;
+    if (Boolean(e.enabled) !== on) 改动.push({ uid: e.uid, name: e.name, enabled: on });
+  }
+  return { 改动, 开着 };
+}
+
+/** 聊天群威望（0–100）→ 威望档 */
+function gfPrestigeTier(v) {
+  const n = Number.isFinite(Number(v)) ? Number(v) : 20;
+  const hit = GF_PRESTIGE_TIERS.find(([lo]) => n >= lo);
+  return hit ? hit[1] : 'Không ai đoái hoài';
+}
+
+/** 等效等级 → 奖池强度段（1–5，契约 §5） */
+function gfStrengthBand(eq) {
+  const n = Number(eq) || 1;
+  if (n >= 100) return 5;
+  if (n >= 90) return 4;
+  if (n >= 60) return 3;
+  if (n >= 30) return 2;
+  return 1;
+}
+
+/** 归一化自定义口吻预设数组（兼容 {预设,自称,称呼,描述}、guide 提示词 {名称,称呼,描述} 与简写 {名,述}） */
+function normalizeGfToneList(list, info) {
+  if (!Array.isArray(list)) return [];
+  const defName = (info && info.Tên_mặc_định) || 'Hệ thống';
+  const defCall = (info && info.Cách_gọi_mặc_định) || 'Ký chủ';
+  return list
+    .filter((p) => p && typeof p === 'object')
+    .map((p) => {
+      const preset = String(p.Thiết_lập_sẵn || p.Tên || p.名 || '').trim();
+      if (!preset) return null;
+      const selfName = String(p.Tự_xưng || p.Tên_gọi || defName).trim();
+      const callName = String(p.Cách_gọi || defCall).trim();
+      const desc = String(p.Mô_tả || p.述 || '').trim();
+      return { ...p, Thiết_lập_sẵn: preset, Tự_xưng: selfName, Tên_gọi: selfName, Cách_gọi: callName, Mô_tả: desc };
+    })
+    .filter(Boolean);
+}
+
+/** 取得某金手指的口吻预设组：{ isChat, list } */
+function gfTonesFor(gfType, tones, win) {
+  const info = gfInfoOf(gfType, win);
+  if (info && Array.isArray(info.Khẩu_khí_soạn_sẵn)) {
+    return { isChat: false, list: normalizeGfToneList(info.Khẩu_khí_soạn_sẵn, info) };
+  }
+  const isChat = gfType === 'Nhóm Chat Xuyên Thời Đại' || !!(info && info.Khẩu_khí_soạn_sẵn === 'Bot_trưởng_nhóm');
+  const list = tones && (isChat ? tones.Bot_trưởng_nhóm : tones.Hệ_thống);
+  return { isChat, list: Array.isArray(list) ? list : [] };
+}
+
+/** 默认口吻（可传入 GF_TONES 数据表；没传时退回基础默认） */
+function gfDefaultTone(gfType, tones, win) {
+  const info = gfInfoOf(gfType, win);
+  const { isChat, list } = gfTonesFor(gfType, tones, win);
+  const first = Array.isArray(list) && list[0];
+  if (first) {
+    return {
+      Tên_gọi: (isChat ? (info && info.Tên_mặc_định ? info.Tên_mặc_định : first.Tên_gọi) : info ? info.Tên_mặc_định : (first.Tự_xưng || first.Tên_gọi)) || 'Hệ thống',
+      Cách_gọi: (info && info.Cách_gọi_mặc_định) || first.Cách_gọi || (isChat ? 'Chư vị Thành viên nhóm' : 'Ký chủ'),
+      Thiết_lập_sẵn: first.Thiết_lập_sẵn || null,
+      Mô_tả: first.Mô_tả || '',
+    };
+  }
+  return {
+    Tên_gọi: (info && info.Tên_mặc_định) || 'Hệ thống',
+    Cách_gọi: (info && info.Cách_gọi_mặc_định) || (isChat ? 'Chư vị Thành viên nhóm' : 'Ký chủ'),
+    Thiết_lập_sẵn: isChat ? 'Quản sự chính vụ' : 'Lãnh đạm máy móc',
+    Mô_tả: isChat ? 'Phát thanh viên việc nhóm đoan trang trang nghiêm, dùng từ chuẩn mực gãy gọn.' : 'Chỉ trần thuật sự thật, con số cùng kết luận, không mang Cảm xúc.',
+  };
+}
+
+/** 口吻预设 → 写入变量的口吻对象（审查记录 Q1：系统用 自称→名字，群主机器人用 名字→名字） */
+function gfToneFromPreset(gfType, presetObj, win) {
+  if (!presetObj || typeof presetObj !== 'object') return gfDefaultTone(gfType, null, win);
+  const info = gfInfoOf(gfType, win);
+  const isChat = gfType === 'Nhóm Chat Xuyên Thời Đại' || !!(info && info.Khẩu_khí_soạn_sẵn === 'Bot_trưởng_nhóm');
+  return {
+    Tên_gọi: String((isChat ? presetObj.Tên_gọi : (presetObj.Tự_xưng || presetObj.Tên_gọi)) || (info && info.Tên_mặc_định) || 'Hệ thống').trim().slice(0, 24),
+    Cách_gọi: String(presetObj.Cách_gọi || (info && info.Cách_gọi_mặc_định) || (isChat ? 'Chư vị Thành viên nhóm' : 'Ký chủ')).trim().slice(0, 24),
+    Thiết_lập_sẵn: presetObj.Thiết_lập_sẵn ? String(presetObj.Thiết_lập_sẵn).trim().slice(0, 48) : null,
+    Mô_tả: String(presetObj.Mô_tả || '').trim().slice(0, 360),
+  };
+}
+
+/* 由 源码/build.py 从 气运金手指/gemini交付/通用/口吻预设.json 自动生成，勿手改。 */
+const GF_TONES = {
+ "Hệ_thống": [
+  {
+   "Thiết_lập_sẵn": "Lãnh đạm máy móc",
+   "Mô_tả": "Bản tin điện tử băng lãnh chuẩn xác, không mang gợn sóng tình cảm, chỉ trần thuật sự thật, con số cùng kết luận, tuyệt đối không nói thừa nửa câu vô ích.",
+   "Tự_xưng": "Bản Hệ thống",
+   "Cách_gọi": "Ký chủ",
+   "Nghe_thử": {
+    "Mô Phỏng Tương Lai": "Suy diễn Hoàn thành. Ký chủ nếu duy trì Dự định hiện hành, Ba ngày sau tỷ lệ sống sót là 0, kiến nghị đổi lộ trình ngay lập tức.",
+    "Thâm Lam Cộng Điểm": "Điểm số khấu trừ hoàn tất. Mục tiêu Kỹ nghệ đã Thăng vọt lên đại thành, phản ứng đột phá của thể xác sẽ được thanh toán đồng bộ ở hiệp sau.",
+    "Chư Thiên Đánh Thuê": "Kênh xuyên giới mở ra, Giới hạn chịu tải đã Khoá. Uỷ thác kết thúc hoặc tròn ba lượt sẽ lập tức cưỡng chế rời sân.",
+    "Điểm Danh Ký Tên": "Kiểm tra toạ độ thông qua, Lần đầu điểm danh đạt thành. Phần thưởng đã ghi vào hàng đợi Chờ nhập, mời Ký chủ nhận tại hiện thế.",
+    "Rút Thăm": "Rút đơn thanh toán hoàn tất, Phẩm giai trúng thưởng là tím. Cách mức sàn phẩm giai đỏ mười lượt rút còn bốn lần, Phần thưởng Chờ nhập."
+   }
+  },
+  {
+   "Thiết_lập_sẵn": "Bạn đểu độc miệng",
+   "Mô_tả": "Khẩu khí của người quen cũ miệng cứng lòng mềm, giỏi cà khịa vạch trần khuyết điểm, càng nguy cấp càng thích quái gở thúc giục, miệng độc nhưng chưa từng làm hỏng chuyện.",
+   "Tự_xưng": "Bổn đại gia",
+   "Cách_gọi": "Gà mờ",
+   "Nghe_thử": {
+    "Mô Phỏng Tương Lai": "Gà mờ, ba ngày nữa đến tro cốt của ngươi cũng bị hất tung đều phết đấy, còn không mau đổi đường khác mà chạy?",
+    "Thâm Lam Cộng Điểm": "Điểm số tích đến mốc meo rồi mới chịu tiêu à? Được, rót vào cho ngươi đấy, đau đến mức gào lên thì đừng có trách bổn đại gia.",
+    "Chư Thiên Đánh Thuê": "Đánh không lại liền gọi người, gà mờ ngươi cũng biết thân biết phận đấy. Đứng cho vững, vị gia đó nhập thể ngay đây!",
+    "Điểm Danh Ký Tên": "Chạy xa tít mù tắp thế này mới lần tới bảo địa này, đồ của Lần đầu điểm danh cũng ra trò đấy, đừng có cầm trong tay rồi lại làm mất nhé.",
+    "Rút Thăm": "Vận may đen đến mức này cũng coi như độc bộ đại lục rồi, may mà mức sàn cứu bạn một mạng, mau nhận lấy ánh đỏ đi!"
+   }
+  },
+  {
+   "Thiết_lập_sẵn": "Bựa manh lắm lời",
+   "Mô_tả": "Thích làm nũng, thích hùa theo, diễn sâu không ngừng nghỉ - một kẻ hoạt bát lắm lời, hở chút là vỗ tay kể công, luôn thích biến chuyện lớn thành gà bay chó sủa.",
+   "Tự_xưng": "Tiểu Thống Tử",
+   "Cách_gọi": "Ông chủ",
+   "Nghe_thử": {
+    "Mô Phỏng Tương Lai": "Ông chủ ông chủ không xong rồi! Vừa Suy diễn xong là ngày kia ngài sẽ bị ăn đòn đó, mau nghe lời Tiểu Thống Tử chuồn gấp đi thôi!",
+    "Thâm Lam Cộng Điểm": "Ting ting ting Cộng điểm thành công! Ông chủ mau nhìn Bảng sáng lên rồi kìa, Tiểu Thống Tử vỗ tay đến đỏ cả tay rồi, mau khen em đi!",
+    "Chư Thiên Đánh Thuê": "Oa! Lắc ra được một vị đại lão siêu hung dữ nhập thể rồi, ông chủ mau lùi lại hóng hớt, xem người ta giúp chúng ta dọn bãi nè!",
+    "Điểm Danh Ký Tên": "Điểm danh thành công nè! Ông chủ ở đây điểm danh ra bảo bối hiếm có rồi, đã ghi vào Chờ nhập, lát nữa sẽ rõ ngay!",
+    "Rút Thăm": "Quay nào quay nào—— ra ánh vàng rồi ra ánh vàng rồi! Ông chủ hôm nay vận may nổ tung, Tiểu Thống Tử sắp nhảy cẫng lên rồi!"
+   }
+  },
+  {
+   "Thiết_lập_sẵn": "Thiên Đạo cổ phong",
+   "Mô_tả": "Thái Cổ thiên âm trang trọng cổ nhã, đạm mạc mênh mang, cú pháp chỉnh tề chuộng dùng đoản ngữ văn ngôn, nhìn xuống thịnh suy trần thế mà chẳng mất đi vài phần ý vị điểm hoá.",
+   "Tự_xưng": "Ta",
+   "Cách_gọi": "Tiểu hữu",
+   "Nghe_thử": {
+    "Mô Phỏng Tương Lai": "Thiên cơ đã diễn, Ba ngày sau Tử kiếp mai phục tiền lộ. Tiểu hữu nếu chịu đổi lối mà đi, vẫn còn một đường sinh cơ.",
+    "Thâm Lam Cộng Điểm": "Đạo đồ tinh tiến, phá quan tại cử này. Điểm số đã hoá linh quang nhập thể, mong tiểu hữu tịnh tâm thể ngộ lần lột xác này.",
+    "Chư Thiên Đánh Thuê": "Tinh môn rộng mở, anh linh dị giới ứng triệu giáng trần. Mượn lực ắt có phản phệ, sau ba lượt cần phải trả lại thân này thanh minh.",
+    "Điểm Danh Ký Tên": "Linh địa mới đến, khí số tương hợp. Cơ duyên Lần đầu điểm danh lần này đã ghi vào sổ, chẳng mấy ngày sẽ hiển hoá trước mắt tiểu hữu.",
+    "Rút Thăm": "Khí vận luân chuyển, tử khí đông lai. Kì trân quay được lần này đã định danh lục, đợi lúc nhập trần thế liền về trong tay tiểu hữu."
+   }
+  },
+  {
+   "Thiết_lập_sẵn": "Trung nhị nhiệt huyết",
+   "Mô_tả": "Khẩu khí thiếu niên nhiệt huyết cháy bỏng rực lửa, mở miệng là số mệnh cùng thương khung, tự mang khí trường chiến ca, biến mỗi một thao tác đều thét vang kinh thiên động địa.",
+   "Tự_xưng": "Nhiên Hồn Tinh Xu",
+   "Cách_gọi": "Phá Giới Giả",
+   "Nghe_thử": {
+    "Mô Phỏng Tương Lai": "Phá Giới Giả! Quỹ tích số mệnh tăm tối Ba ngày tới đã chiếu vào con ngươi, hãy tự tay xé nát cục diện chết chóc kia đi!",
+    "Thâm Lam Cộng Điểm": "Bùng cháy lên nào! Tiếng tù và đột phá cực hạn đã vang lên, luồng sức mạnh sục sôi này sẽ chấn động toàn bộ đại lục!",
+    "Chư Thiên Đánh Thuê": "Vạn giới tinh môn ầm ầm mở rộng! Cường giả truyền kỳ hưởng ứng lời triệu hoán của thân này, giờ khắc này giáng lâm trong tay ngươi!",
+    "Điểm Danh Ký Tên": "Dấu chân khắc ghi mảnh đất truyền kỳ! Tinh ấn Lần đầu điểm danh ầm ầm giáng xuống, kho báu tuyệt thế đang hiệu triệu danh xưng Phá Giới Giả!",
+    "Rút Thăm": "Mười lần rút số mệnh đánh cược toàn bộ Khí vận! Cột sáng đỏ rực xông thẳng thương khung, hãy chứng kiến khoảnh khắc kỳ tích giáng lâm đi!"
+   }
+  },
+  {
+   "Thiết_lập_sẵn": "Quản gia ôn nhu",
+   "Mô_tả": "Chấp sự già riêng lễ số vẹn toàn, ôn hoà chu đáo, trước sau luôn bận tâm an nguy cùng thể diện của Nhân vật chính, lúc Nhắc nhở Rủi ro cũng luôn nhẹ nhàng êm tai.",
+   "Tự_xưng": "Chấp sự",
+   "Cách_gọi": "Các hạ",
+   "Nghe_thử": {
+    "Mô Phỏng Tương Lai": "Các hạ, Suy diễn Ba ngày tới đã thoả đáng, phía trước e có đá ngầm, chấp sự đã đánh dấu lối đi có thể tránh né cho ngài.",
+    "Thâm Lam Cộng Điểm": "Đã theo lời dặn của các hạ Hoàn thành Cộng điểm, khi đột phá kinh mạch hơi trướng, xin các hạ hãy tìm một gian tĩnh thất để điều tức thoả đáng.",
+    "Chư Thiên Đánh Thuê": "Các hạ, cao nhân ứng triệu đã đến trước cửa. Sau khi thoái trường hồn lực sẽ có hao tổn, chấp sự đã chuẩn bị xong Nhắc nhở điều dưỡng tiếp theo.",
+    "Điểm Danh Ký Tên": "Lần đầu điểm danh danh thắng Hôm nay đã thay các hạ đăng sổ, Thu hoạch kì trân đã vào Chờ nhập, lát nữa là có thể thong dong thu nhận.",
+    "Rút Thăm": "Chúc mừng các hạ, lần mở hòm này mừng nhận trân phẩm bậc tím, đã ghi vào hồ sơ thoả đáng, đợi ngài rảnh rỗi sẽ kiểm tra nhận lại."
+   }
+  }
+ ],
+ "Bot_trưởng_nhóm": [
+  {
+   "Thiết_lập_sẵn": "Quản sự chính vụ",
+   "Tên_gọi": "Quản Trị Viên Vạn Giới",
+   "Cách_gọi": "Chư vị Thành viên nhóm",
+   "Mô_tả": "Phát thanh viên việc nhóm đoan trang túc mục, dùng từ chuẩn mực can trường súc tích, phụ trách tuyên đọc bạn mới Vào nhóm, Lì xì vào sổ, Tiết lộ ứng nghiệm cùng thông cáo Uỷ thác.",
+   "Nghe_thử": "Thông cáo chư vị Thành viên nhóm: Thành viên mới đã kết nối vào kênh dị Thời không, Lì xì và Uỷ thác mà cao nhân để lại đều đã hiệu lực."
+  },
+  {
+   "Thiết_lập_sẵn": "Thị tỉnh hóng hớt",
+   "Tên_gọi": "Linh Đang Hóng Hớt",
+   "Cách_gọi": "Các vị đại lão",
+   "Mô_tả": "Phong cách chưởng quầy quán trà hoạt bát thích tụ tập náo nhiệt, chuyên thích thổi phồng cảnh người mới Vào nhóm, giục giật Lì xì, vây xem cảnh tượng cả nhóm bùng nổ sau khi Tiết lộ ứng nghiệm.",
+   "Nghe_thử": "Keng keng keng! Các vị đại lão mau ra đón người mới nè, vừa có người cải mệnh thành công tung ra Lì xì lớn, tay chậm là hết đó nha!"
+  },
+  {
+   "Thiết_lập_sẵn": "Tư nghi điện cổ",
+   "Tên_gọi": "Tư nghi Tinh Các",
+   "Cách_gọi": "Chư vị đạo hữu",
+   "Mô_tả": "Tư lễ Tinh Các thâm trầm nhã nhặn cổ vận, giỏi dùng nhã ngữ kim thạch xướng danh người mới nhập tiệc, ghi chép thiên cơ ứng nghiệm cùng tạ lễ dị Thời không kính dâng, phong thái cực cao.",
+   "Nghe_thử": "Ngân hà cộng hưởng, khách mới nhập tiệc. Chư vị đạo hữu lắng nghe: Thiên cơ phen trước đã ứng nghiệm, tạ lễ Phong kín đưa tới trong nhóm."
+  },
+  {
+   "Thiết_lập_sẵn": "Quản trị nhóm độc mồm",
+   "Tên_gọi": "Bàn Tính Sắt trực ban",
+   "Cách_gọi": "Mọi người trong nhóm",
+   "Mô_tả": "Quản trị viên giữ luật tinh minh độc mồm, thường ngày chuyên thích giục nộp Lì xì, bóc mẽ chém gió, tính toán Uy vọng tăng giảm, lúc báo tin vui cũng phải tiện mồm châm chọc đôi câu.",
+   "Nghe_thử": "Mọi người trong nhóm đừng lặn giả chết nữa, người mới vào cửa mà còn không phát Lì xì? Đoạn Tiết lộ ban nãy thế mà ứng nghiệm thật rồi."
+  }
+ ]
+};
+
+/* 由 源码/build.py 从 气运金手指/gemini交付/跨时代聊天群/群友名单.json 自动生成，勿手改。 */
+const GF_FRIENDS = {"Tên_nhóm_mặc_định":"Vạn Tải Đấu La Thính Đạo Quần","Thành_viên_nhóm":[{"Họ_tên":"Bỉ Bỉ Đông","部":"Đấu La 1","Thời_điểm":"ngày 15 tháng 06 năm 2618 Đấu La lịch","Bịt_miệng":"Võ Hồn Điện","Hoàn_cảnh":"Thánh nữ đương đại của Võ Hồn Điện, đang yêu Ngọc Tiểu Cương, chưa thẳng thắn bày tỏ tâm ý với Giáo hoàng Thiên Tầm Tật.","Tính_cách":"Thông tuệ kiêu ngạo, ngoài lạnh trong mềm, trọng tình chấp nhất, giờ khắc này vẫn chưa chìm đắm trong oán hận, vẫn ấp ủ niềm khao khát với tình yêu và tương lai.","Muốn_biết":"Chuyện tình cảm với Ngọc Tiểu Cương liệu có được sư phụ chấp thuận, võ hồn song sinh của bản thân trong tương lai làm sao tăng thêm hồn hoàn ổn thỏa.","Điểm_cải_mệnh":"Sớm nhìn thấu dã tâm của Thiên Tầm Tật, tránh khỏi biến cố bị giam cầm vào tháng 02 Đấu La lịch 2619, chọn lại cuộc đời và con đường Võ Hồn Điện.","Lì_xì":[{"Tên":"Bản chép Tàng Thư Các Võ Hồn Điện","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Đồ giám hồn thú cao giai và ghi chú khắc chế Thuộc tính do Võ Hồn Điện chỉnh lý, tra xét nhược điểm của hồn thú có ích lợi rất lớn.","Điểm_rơi":"Hành_trang"},{"Tên":"Tử Tinh Hồn Lực Ôn Dưỡng Tán","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Bột thuốc ôn hòa do Giáo Hoàng Điện cung phụng bí chế, uống vào có thể đẩy nhanh vài ngày minh tưởng hồi khí và xoa dịu chấn động kinh mạch.","Điểm_rơi":"Hành_trang"},{"Tên":"Ngân Văn Thông Hành Lệnh Võ Hồn Điện","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Lệnh phù thư riêng do Thánh Nữ đích thân khắc ghi, tại Đấu La 1 hoặc thương hiệu Thế lực tương ứng có thể quy đổi thành ân tình giá trị cao cùng tiện nghi vật tư.","Điểm_rơi":"khác"},{"Tên":"Thủ tráp cân bằng võ hồn song sinh","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Tâm đắc phòng ngừa phản phệ khi thêm hồn hoàn cho song sinh võ hồn do Bỉ Bỉ Đông dốc lòng Suy diễn, sau khi nghiên cứu nâng cao đáng kể độ ổn định khi hấp thu hồn hoàn Niên hạn cao.","Điểm_rơi":"Công_pháp"}],"Lời mở đầu":"Dòng chữ trống không hiện lên trong thức hải? Cao nhân phương nào ở đây bày cục, chẳng bằng hiện thân gặp mặt."},{"Họ_tên":"Thiên Nhận Tuyết","部":"Đấu La 1","Thời_điểm":"ngày 20 tháng 04 năm 2645 Đấu La lịch","Bịt_miệng":"Hoàng thất Thiên Đấu","Hoàn_cảnh":"Giả dạng Thái tử Thiên Đấu Tuyết Thanh Hà tiềm phục thâm cung đã lâu, vừa quen biết thiếu niên Đường Tam, đang mưu tính cung biến tiếp theo.","Tính_cách":"Kiêu ngạo nhẫn nhịn, tâm cơ thâm trầm, khát khao tình thương của mẹ công nhận nhưng lòng tự tôn cực mạnh, vừa có phong độ hoàng thất vừa có sự sắc bén.","Muốn_biết":"Mười năm tiềm phục mưu đoạt đại vị Thiên Đấu liệu có như nguyện, trong lòng mẫu thân Bỉ Bỉ Đông rốt cuộc nhìn nhận bản thân ra sao.","Điểm_cải_mệnh":"Sớm nhìn thấu cục diện thất bại của cung biến cùng mối họa ngầm Độc Cô Bác phát giác độc hương, tránh khỏi việc vội vàng ra tay khiến mưu tính mười năm bị huỷ hoại trong chốc lát.","Lì_xì":[{"Tên":"Đàn hương an thần cung đình Thiên Đấu","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Hương an thần cống phẩm của Thái tử phủ Thiên Đấu, đốt lên giúp tĩnh tâm ngưng thần, tăng nhẹ hiệu suất minh tưởng ban đêm.","Điểm_rơi":"Hành_trang"},{"Tên":"Hộp Kim hồn tệ Thái tử phủ Thiên Đấu","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Bên trong chứa năm trăm đồng Kim hồn tệ phẩm chất cực tốt, khi nhập vào Ví tiền của phần hiện tại sẽ quy đổi theo thời đại (Thần giới/Anh hùng truyện chuyển thành kỳ tài Hành trang).","Điểm_rơi":"Ví_tiền"},{"Tên":"Thiếp kiếm ý thánh quang Lục Dực Thiên Sứ","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Chứa đồ hình quán tưởng kiếm thế Thuộc tính thần thánh, sau khi tham ngộ giúp khả năng khống chế công phòng quang minh và thần thánh tiến bộ rõ rệt.","Điểm_rơi":"Công_pháp"},{"Tên":"Ngọc hộ tâm thánh huy Thiên Sứ","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Hộ phù Phong ấn một tia hồn lực thần thánh của Thiên Nhận Tuyết, lúc nguy cấp có thể chống đỡ một lần Tinh thần xâm thực tà ác cùng Tầng thứ lớn.","Điểm_rơi":"Hành_trang"}],"Lời mở đầu":"Có ý tứ, ngay cả nơi sâu thẳm trong thần hồn của Tuyết mỗ cũng có thể truyền lời vào. Chư vị nếu thật sự thông hiểu cổ kim, chẳng bằng kiểm chứng thật giả trước một phen."},{"Họ_tên":"Tiểu Vũ","部":"Đấu La 1","Thời_điểm":"ngày 05 tháng 06 năm 2645 Đấu La lịch","Bịt_miệng":"Sử Lai Khắc","Hoàn_cảnh":"Cùng Sử Lai Khắc Thất Quái chinh chiến đại hội Tinh Anh Toàn Đại Lục, mang theo Tương Tư Đoạn Trường Hồng, chưa đến Võ Hồn Thành đấu chung kết.","Tính_cách":"Linh động hoạt bát, yêu ghét rõ ràng, cực kỳ bao bọc, một khi nhận định Đường Tam cùng bạn đồng hành liền cam tâm vào sinh ra tử.","Muốn_biết":"Tương Tư Đoạn Trường Hồng liệu có thể một mực che giấu khí tức hóa hình của mình, cùng Đường Tam có thể bình an ở bên nhau mãi mãi hay không.","Điểm_cải_mệnh":"Đề phòng trận chung kết tại Võ Hồn Thành bị Phong Hào Đấu La nhìn thấu chân thân, tránh khỏi kiếp nạn hiến tế trong cuộc vây săn Tinh Đấu vào tháng 10 Đấu La lịch 2650.","Lì_xì":[{"Tên":"Cà rốt linh ngọt giòn sấy khô","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Món ăn vặt rau củ linh tinh trong rừng Tinh Đấu do Tiểu Vũ trân tàng, ăn vào sảng khoái tỉnh táo, hồi phục nhẹ thể lực và Tinh thần.","Điểm_rơi":"Hành_trang"},{"Tên":"Tâm đắc Nhu Kỹ Bát Đoạn Suất","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Bí quyết nhu kỹ cận chiến mượn lực do Tiểu Vũ đích thân vẽ chú thích linh tinh, tăng cao trình độ triền đấu áp sát và tá lực liên kích.","Điểm_rơi":"Công_pháp"},{"Tên":"Lược hộ thân tử đàn linh vận","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Bản phỏng lược gỗ vương vấn linh tức ôn nhuận của hồn thú hóa hình mười vạn năm, đeo vào có thể khiến hồn thú ôn hòa giảm bớt địch ý.","Điểm_rơi":"Hành_trang"},{"Tên":"Cảm ngộ Thuấn Bộ Nhu Cốt Mị Thố","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Tinh nghĩa thân pháp mẫn công về đổi hướng hư thực, gấp khúc cự ly ngắn, có thể chuyển hóa thành sự tinh tiến Kỹ nghệ thân pháp thực chiến.","Điểm_rơi":"Công_pháp"}],"Lời mở đầu":"A? Là ai đang nói chuyện trong đầu ta thế? Này này, nói trước nhé, không được bắt nạt Tam ca đâu đấy!"},{"Họ_tên":"Độc Cô Bác","部":"Đấu La 1","Thời_điểm":"ngày 05 tháng 10 năm 2643 Đấu La lịch","Bịt_miệng":"Tán tu","Hoàn_cảnh":"Một mình sống tại Băng Hỏa Lưỡng Nghi Nhãn ở Lạc Nhật Sâm Lâm, chịu đủ phản phệ âm vũ tý ngọ của Bích Lân Xà Độc, lo lắng bệnh cũ của cháu gái Độc Cô Nhạn.","Tính_cách":"Âm trầm ngang ngạnh, cô ngạo mạnh miệng, Cực trí bao bọc, một khi nợ ân tình liền xem trọng lời hứa liều chết tuân thủ.","Muốn_biết":"Bích Lân Xà độc phản phệ quấy nhiễu ba đời mạch Độc Cô rốt cuộc có biện pháp trị tận gốc hay không, Nhạn Nhạn có thể trường thọ bình an hay không.","Điểm_cải_mệnh":"Biết trước chính pháp dùng hồn cốt trữ độc cùng tiên thảo Băng Hỏa giải độc, tránh khỏi nỗi dày vò ăn mòn xương cốt suốt nhiều năm và bảo toàn huyết mạch Độc Cô.","Lì_xì":[{"Tên":"Bích Lân Giải Độc Tị Chướng Hoàn","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Đan dược giải độc do Độc Đấu La tùy tay phối chế, có thể áp chế rắn độc sâu chướng thông thường dưới ngàn năm và tránh bị chướng khí sơn lâm xâm hại.","Điểm_rơi":"Hành_trang"},{"Tên":"Bản đồ tầm u dược bồ Lạc Nhật Sâm Lâm","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Bản vẽ tay độc bản đánh dấu độc thảo cao giai cùng sào huyệt hồn thú nguy hiểm ở ngoại vi Lạc Nhật Sâm Lâm, cực tốt cho việc thám hiểm rừng tìm thuốc.","Điểm_rơi":"Hành_trang"},{"Tên":"Linh chi trăm năm Dược viên Băng Hỏa","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Bổ dược thượng đẳng thấm đượm linh khí Băng Hỏa Lưỡng Nghi Nhãn, uống vào củng cố bản nguyên cực lớn và đẩy nhanh hồi phục thương thế kinh mạch.","Điểm_rơi":"Hành_trang"},{"Tên":"Kỳ Nhung Thông Thiên Cúc (tiên phẩm)","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Tiên thảo trân tàng của Băng Hỏa Lưỡng Nghi Nhãn, dùng vào khí vận tứ chi huyết thông bát mạch, cường kiện thể phách cực lớn (tiêu hoá đạt trần theo giai đoạn hiện tại).","Điểm_rơi":"Hành_trang"},{"Tên":"Độc Đấu La Bích Lân Hộ Đạo Độc Chướng","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Một bình ngọc phong tồn độc nguyên cấp Phong Hào, ném vỡ có thể mở ra chướng khói kịch độc đẩy lùi kẻ địch truy đuổi cùng đại tầng thứ.","Điểm_rơi":"Hành_trang"}],"Lời mở đầu":"Giả thần giả quỷ! Nếu không phải lão phu không tra ra được nửa điểm vết tích hồn lực, thì đã sớm dùng Bích Lân Xà độc hoá tan hết các ngươi rồi."},{"Họ_tên":"Ninh Vinh Vinh","部":"Đấu La 1","Thời_điểm":"ngày 10 tháng 09 năm 2643 Đấu La lịch","Bịt_miệng":"Sử Lai Khắc","Hoàn_cảnh":"Mới vào Sử Lai Khắc không lâu vừa bớt tính kiêu kỳ, thấu hiểu nỗi tiếc nuối Thất Bảo Lưu Ly Tháp kẹt chết ở cấp bảy mươi chín, muốn trở nên mạnh mẽ để bảo vệ tông môn.","Tính_cách":"Linh tú thông tuệ, ngoài miệng cứng rắn nhưng trong lòng mềm mỏng, tinh thông giám bảo quản lý tài chính, trong xương tủy hiếu thắng lại cực kỳ bao che khuyết điểm.","Muốn_biết":"Thất Bảo Lưu Ly Tháp trong truyền thuyết tiến hoá thành Cửu Bảo rốt cuộc là thật hay giả, Thất Bảo Lưu Ly Tông sau này có gặp phải đại kiếp hay không.","Điểm_cải_mệnh":"Biết trước Khỉ La Uất Kim Hương có thể trợ giúp võ hồn tiến hoá Cửu Bảo, đồng thời cảnh báo hành động săn hồn của Võ Hồn Điện để bảo vệ cơ nghiệp tông môn.","Lì_xì":[{"Tên":"Ngân phiếu ngàn vàng Thất Bảo thương hành","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Bằng chứng thương hành Lưu Ly tương đương một ngàn kim hồn tệ, ghi có vào ví tiền phần tương ứng quy đổi theo thời đại (Thần giới/Anh hùng truyện chuyển thành kỳ trân).","Điểm_rơi":"Ví_tiền"},{"Tên":"Thất Bảo Phân Tâm Khống Chế sơ giải","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Bí mật không truyền thiên cơ sở của Thất Bảo Lưu Ly Tông, tu tập xong có thể tăng nhẹ độ chuẩn xác khi đồng thời khống chế nhiều đạo hồn kỹ và khí vật.","Điểm_rơi":"Công_pháp"},{"Tên":"Lưu Ly Giám Bảo Thức Tài Lục","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Sổ tay giám bảo tông môn mà Ninh Vinh Vinh từ nhỏ đọc thuộc lòng, nâng cao nhãn lực nhận biết kim loại hiếm, dược thảo và cổ khí.","Điểm_rơi":"Nghề_phụ"},{"Tên":"Ngọc bội trữ vật bí tàng Thất Bảo Các","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Ngọc bội hồn đạo trữ vật tinh xảo, bên trong chứa hơn mười mét khối không gian hằng nhiệt, tiện cất giữ thoả đáng dược thảo kỳ trân.","Điểm_rơi":"Hành_trang"}],"Lời mở đầu":"Bổn tiểu thư cũng không dễ lừa đâu, nhưng thứ này ngay cả Kiếm gia gia cũng chưa từng thấy qua... Trong nhóm thật sự có tiền bối cao nhân sao?"},{"Họ_tên":"Chu Trúc Thanh","部":"Đấu La 1","Thời_điểm":"ngày 15 tháng 08 năm 2643 Đấu La lịch","Bịt_miệng":"Hoàng thất Tinh La","Hoàn_cảnh":"Tránh né tỷ tỷ Chu Trúc Vân ám sát dọc đường vừa thi đỗ vào Sử Lai Khắc, vẫn ôm nỗi lạnh nhạt thất vọng với Đái Mộc Bạch, một mình khổ tu.","Tính_cách":"Thanh lãnh ít lời, quật cường quả quyết, không dễ tin người, nhưng một khi đã nhận định con đường thì sẵn sàng liều mạng.","Muốn_biết":"Bản thân liều mạng tu luyện liệu có thắng được cạnh tranh Tinh La để sống sót không, Đái Mộc Bạch rốt cuộc còn xứng đáng để phó thác hay không.","Điểm_cải_mệnh":"Đề phòng trước các đợt ám sát tiếp theo của hoàng thất Tinh La cùng bình cảnh tu luyện kỹ năng dung hợp võ hồn, nắm bắt vận mệnh sớm hơn không còn đào vong bị động.","Lì_xì":[{"Tên":"Ủng tiềm hành Ám Ảnh Tinh La","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Ủng mềm tiêu chuẩn của trinh sát Chu gia Tinh La, đạp đất không tiếng động lại nhẹ nhàng chống mài mòn, tăng nhẹ khả năng ẩn nấp hành động ban đêm và sự linh động của bộ pháp.","Điểm_rơi":"Hành_trang"},{"Tên":"U Minh Linh Miêu Bộ Pháp Cương Yếu","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Bí quyết đổi hướng cự ly ngắn và né tránh cận thân của một mạch mẫn công Chu gia, nghiền ngẫm có thể tinh tiến phản ứng thân pháp cận chiến.","Điểm_rơi":"Công_pháp"},{"Tên":"Cao kim sang tinh luyện Tinh La","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Cao trị thương cầm máu hiệu quả cao dự phòng mang theo bên người trên đường đào vong, bôi ngoài có thể nhanh chóng cầm máu làm khép miệng vết thương da thịt.","Điểm_rơi":"Hành_trang"},{"Tên":"Tâm Đắc Tích Thế U Minh Đột Thứ","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Kỹ xảo phát lực mẫn công ngưng tụ hồn lực vào đầu ngón tay phá phòng ngự tại một điểm, tăng cường rõ rệt lực xuyên thấu của đòn tập kích đầu tiên.","Điểm_rơi":"Công_pháp"}],"Lời mở đầu":"Nếu không phải tử sĩ Tinh La đến lấy mạng ta, thì xin cứ nói thẳng. Ta chỉ muốn biết làm sao để sống tiếp, làm sao để trở nên mạnh hơn."},{"Họ_tên":"Hồ Liệt Na","部":"Đấu La 1","Thời_điểm":"ngày 15 tháng 06 năm 2647 Đấu La lịch","Bịt_miệng":"Võ Hồn Điện","Hoàn_cảnh":"Sau khi thất bại tại đại hội Tinh Anh đã bế quan rèn giũa gần hai năm, đang chuẩn bị xin lệnh một mình đi đến Sát Lục Chi Đô xông pha Địa Ngục Lộ.","Tính_cách":"Kiêu ngạo hiếu cường, bên ngoài mị hoặc bên trong cương nghị, cực kỳ trung thành với lão sư Bỉ Bỉ Đông, nhưng đứng trước tình nghĩa lại dễ rơi vào thế lưỡng nan.","Muốn_biết":"Địa Ngục Lộ của Sát Lục Chi Đô rốt cuộc ẩn chứa hiểm quan sinh tử ra sao, sau này liệu có gặp phải người khiến bản thân dao động hay không.","Điểm_cải_mệnh":"Nhận ra trước thân phận thật của Đường Ngân cùng tai hoạ ngầm độc tố Hoàng Tuyền Lộ bên trong Sát Lục Chi Đô, tránh sa vào giằng xé tình nghĩa và tâm thần trọng thương.","Lì_xì":[{"Tên":"Yêu Hồ Mị Ảnh Liễm Tâm Tán","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Bột hương thanh tâm do Võ Hồn Điện điều chế, ngửi vào thời khắc mấu chốt có thể lập tức tỉnh táo, chống lại quấy nhiễu mị hoặc tinh thần thông thường.","Điểm_rơi":"Hành_trang"},{"Tên":"Chiến Kỹ Lục Thế Hệ Hoàng Kim Võ Hồn Điện","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Ghi chép phối hợp khống chế thế trận và quấy nhiễu tinh thần thực chiến của tinh anh Võ Hồn Điện, có thể nâng cao năng lực khống chế tầm trung cận và kháng quấy nhiễu.","Điểm_rơi":"Công_pháp"},{"Tên":"Hộp hồng ngọc Giáo Hoàng Điện ban thưởng","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Châu báu quý hiếm do Võ Hồn Điện ban thưởng cho thế hệ hoàng kim, quy đổi có thể hoá thành tiền tệ giá trị cao của phần tương ứng (Thần giới/Anh hùng truyện chuyển vào hành trang).","Điểm_rơi":"Ví_tiền"},{"Tên":"Bí Pháp Thiên Hồ Tinh Thần Ngưng Thị","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Bí thuật dùng tinh thần lực ngưng tụ uy áp hồ đồng chấn nhiếp đối thủ, tu luyện có thể vững vàng nâng cao điểm số tu vi tinh thần lực.","Điểm_rơi":"Tinh_thần_lực"}],"Lời mở đầu":"Hồ Liệt Na của Võ Hồn Điện ở đây. Nghe nói nơi này có thể hỏi tiền trình, không biết có ai từng đi qua Địa Ngục Lộ của Sát Lục Chi Đô chưa?"},{"Họ_tên":"Hoắc Vũ Hạo","部":"Đấu La 2","Thời_điểm":"ngày 10 tháng 09 năm 12631 Đấu La lịch","Bịt_miệng":"Đường Môn","Hoàn_cảnh":"Vừa mượn danh ngạch Đường Môn vào ngoại viện Sử Lai Khắc, cùng phòng với Vương Đông Nhi, thức hải ẩn giấu tàn hồn của Thiên Mộng Băng Tằm và Y Lai Khắc Tư.","Tính_cách":"Nhẫn nhịn kiên cường, tâm tư kín kẽ, biết ơn tất báo lại ẩn nhẫn cực sâu, đối mặt hận cũ của Bạch Hổ công tước phủ thì âm thầm nghiến răng.","Muốn_biết":"Hồn lực tiên thiên của bản thân thấp kém làm sao nhanh chóng mạnh lên, rửa sạch nỗi oan ức của mẫu thân, cũng như hai vị tồn tại trong thức hải có đáng tin cậy hay không.","Điểm_cải_mệnh":"Né tránh trước nhiều thế cục nguy hiểm trong thời kỳ tân sinh cùng Cực Bắc, Minh Đô, mưu tính sớm hơn di nguyện cứu mẫu thân và con đường trung hưng Đường Môn.","Lì_xì":[{"Tên":"Cá nướng than bí chế Hoắc thị","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Cá nướng vàng óng từng nổi danh một thời ngoài cổng trường Sử Lai Khắc, hương thơm bốn phía, ăn vào nhanh chóng bổ sung thể lực và khiến tâm thần vui vẻ.","Điểm_rơi":"Hành_trang"},{"Tên":"Khẩu quyết nhập môn Huyền Thiên Công Đường Môn","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Pháp môn vận công cơ sở Huyền Thiên Công do Đường Nhã truyền thụ, người mới học liền có thể đả thông thuận kinh mạch, vững vàng nâng cao độ tinh thuần của hồn lực.","Điểm_rơi":"Công_pháp"},{"Tên":"Pháp môn ngắm mặt trời sơ giai Tử Cực Ma Đồng","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Tuyệt học Đường Môn hấp thu tử khí ban mai để tôi luyện thị lực và thức hải, kiên trì tu tập có thể vững bước gia tăng điểm số tinh thần lực.","Điểm_rơi":"Tinh_thần_lực"},{"Tên":"Linh Mâu Tinh Thần Thám Trắc Vi Thao Lục","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Tâm đắc dò xét và chia sẻ tinh thần do Hoắc Vũ Hạo kết hợp sự chỉ điểm của Thiên Mộng mày mò ra, nâng cao cực lớn năng lực cảm nhận thế trận chiến trường.","Điểm_rơi":"Công_pháp"}],"Lời mở đầu":"Kính chào các vị tiền bối, vãn bối Hoắc Vũ Hạo, chỉ là tân sinh năm nhất Sử Lai Khắc, nếu hỏi có chỗ đường đột kính mong thứ lỗi."},{"Họ_tên":"Vương Đông Nhi","部":"Đấu La 2","Thời_điểm":"ngày 15 tháng 03 năm 12632 Đấu La lịch","Bịt_miệng":"Sử Lai Khắc","Hoàn_cảnh":"Nữ cải nam trang lấy tên giả Vương Đông theo học ngoại viện Sử Lai Khắc, vừa cùng Hoắc Vũ Hạo đoạt quán quân khảo hạch tân sinh, che giấu thân thế.","Tính_cách":"Rạng rỡ kiêu ngạo, ngoài hoạt bát trong dịu dàng, yêu thích sạch sẽ và cầu kỳ, miệng không tha ai nhưng thực chất cực kỳ trọng tình nghĩa cùng bạn bè.","Muốn_biết":"Những mảnh ký ức mơ hồ ngẫu nhiên hiện lên của bản thân rốt cuộc từ đâu mà đến, sau này cùng Hoắc Vũ Hạo sẽ đi đến bước nào.","Điểm_cải_mệnh":"Thấu suốt trước lời dặn cũ của Hạo Thiên Tông cùng nhân quả Càn Khôn Vấn Tình Cốc và Thần giới sau này, tránh được nỗi khổ hiểu lầm chia ly cùng chìm vào giấc ngủ.","Lì_xì":[{"Tên":"Túi hương Bách Hoa Ngưng Lộ Hạo Thiên Tông","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Túi hương thanh nhã an thần do Đại Minh Nhị Minh chuẩn bị cho nàng, xua tan mệt mỏi và giúp hô hấp thổ nạp thuận lợi hơn.","Điểm_rơi":"Hành_trang"},{"Tên":"Kẹp sách lông vũ Quang Minh Nữ Thần Điệp","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Thẻ ngọc hoa văn cánh bướm ẩn chứa một tia hồn lực quang minh thuần tịnh, khi mang theo bên mình sẽ sinh ra kháng tính yếu đối với khí tức hắc ám âm hàn.","Điểm_rơi":"Hành_trang"},{"Tên":"Ghi chép hợp kích Hạo Nguyệt Hạo Đông","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Ghi chép thể hội thiết thân khi cộng hưởng song hồn lực dẫn động kỹ năng dung hợp võ hồn, rút ngắn rõ rệt chu kỳ mài giũa kỹ năng dung hợp với đồng bạn.","Điểm_rơi":"Công_pháp"},{"Tên":"Bí quyết bộ pháp Điệp Dực Lăng Không","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Kỹ xảo né tránh kiếm ý và bay lượn tầm thấp nhẹ nhàng linh động, nâng cao năng lực quần thảo trên không và đổi hướng tốc độ cao.","Điểm_rơi":"Công_pháp"}],"Lời mở đầu":"Hừ, nhóm chat kỳ kỳ quái quái, lại có thể vượt thời đại nói chuyện? Tuyên bố trước, đừng có tùy tiện nghe ngóng lai lịch của bổn thiếu gia!"},{"Họ_tên":"Vương Thu Nhi","部":"Đấu La 2","Thời_điểm":"ngày 10 tháng 05 năm 12637 Đấu La lịch","Bịt_miệng":"Tán tu","Hoàn_cảnh":"Đế Hoàng Thụy Thú Tam Nhãn Kim Nghê hóa hình mới vào Sử Lai Khắc, vừa thăng lục hoàn Hồn Đế, tay cầm Hoàng Kim Long Thương, âm thầm chú ý Hoắc Vũ Hạo.","Tính_cách":"Cao ngạo lãnh diễm, thẳng thắn quả cảm, trong xương tủy mang theo sự cô độc và nồng nhiệt của thụy thú, một khi đã trao trọn con tim thì không hề chùn bước.","Muốn_biết":"Quy túc vận mệnh khi bản thân hoá hình bước vào nhân thế là gì, tương lai của nhất tộc Tinh Đấu Đại Sâm Lâm liệu còn có lối thoát hay không.","Điểm_cải_mệnh":"Nhìn rõ trước mối gút mắc túc mệnh giữa bản thân và dẫn dắt vận mệnh, tránh né kết cục hiến tế ngã xuống vì tình yêu vào tháng 10 Đấu La lịch năm 12637.","Lì_xì":[{"Tên":"Mảnh kim lân Thụy Thú Tinh Đấu","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Một chiếc vảy tường thụy do Tam Nhãn Kim Nghê rụng xuống, đeo bên người có thể ổn định khí huyết trong thời gian ngắn và nâng nhẹ trực giác tầm bảo.","Điểm_rơi":"Hành_trang"},{"Tên":"Yếu nghĩa đoán cốt Hoàng Kim Long Thể","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Cảm ngộ rèn luyện thể phách bộc phát sức mạnh cực trí cùng khí huyết, luyện tập giúp cường độ thể phách cận chiến và lực bộc phát tăng mạnh.","Điểm_rơi":"Công_pháp"},{"Tên":"Thụy Thú Tường Thụy Kỳ Phúc Ấn","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Một luồng khí số tường thụy ôn hoà do Đế Hoàng Thụy Thú truyền sang, có thể giảm thấp một lần rủi ro phản phệ vào thời điểm mấu chốt phá cảnh hoặc hấp thu hoàn.","Điểm_rơi":"Hiệu_ứng_đang_có"},{"Tên":"Tàn ý động sát Vận Mệnh Chi Nhãn","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Ấn ký tinh thần hàm chứa một sợi cảm tri vận mệnh, hấp thu xong có thể gia tăng tinh thần lực và tăng cường trực giác sơ hở nơi thế cục hiểm nghèo.","Điểm_rơi":"Tinh_thần_lực"}],"Lời mở đầu":"Bí cảnh thức hải kỳ dị của nhân loại sao? Nếu thật sự có thể dòm ngó được tận cùng vận mệnh, thì cũng đáng để ta nghe một lần."},{"Họ_tên":"Đường Nhã","部":"Đấu La 2","Thời_điểm":"ngày 15 tháng 08 năm 12637 Đấu La lịch","Bịt_miệng":"Thánh Linh Giáo","Hoàn_cảnh":"Thức tỉnh Ám Hắc Lam Ngân Thảo rơi vào Thánh Linh Giáo trở thành Lam Ngân thánh nữ, ký ức xưa bị tà dược phong tỏa, chỉ thỉnh thoảng cảm thấy trống rỗng trong mơ.","Tính_cách":"Lúc này bề mặt lạnh lùng cô tuyệt mang theo lệ khí tà dị, sâu trong tiềm thức vẫn còn lưu lại một tia khát cầu bản năng đối với hơi ấm và cố nhân.","Muốn_biết":"Bóng lưng Lam Điện Bá Vương Long luôn xẹt qua trong đầu rốt cuộc là ai, Thánh Linh Giáo rốt cuộc đã giấu giếm bản thân điều gì.","Điểm_cải_mệnh":"Nhờ cao nhân trong nhóm vạch trần ký ức xưa của Đường Môn và chân tướng tà dược của Thánh Linh Giáo, tỉnh táo thoát khốn trước thời hạn để hội ngộ Bối Bối cùng Đường Môn.","Lì_xì":[{"Tên":"Tàn đồ cơ quan thất truyền của Đường Môn","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Nửa cuốn thảo đồ ám khí Đường Môn xưa do Đường Nhã vô tình giữ bên mình, có thể hỗ trợ nghiên cứu chế tạo cơ quan tinh mật và ám khí.","Điểm_rơi":"Nghề_phụ"},{"Tên":"Hạt giống đằng độc Lam Ngân Hắc Ám","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Hạt giống Lam Ngân biến dị chứa độc tính thôn phệ bá đạo, thôi động thích hợp có thể dùng làm độc trận khốn địch hoặc kỳ tài tôi độc.","Điểm_rơi":"Hành_trang"},{"Tên":"Độc đan Thực Cốt bí chế của Thánh Linh Giáo","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Độc vật phòng thân cao giai của Tà Hồn Sư, thận trọng sử dụng có thể tức khắc làm tan rã hồn lực hộ thể của Đối thủ dưới đồng giai (chính đạo kiêng kỵ).","Điểm_rơi":"Hành_trang"},{"Tên":"Huyền Minh Hộ Hồn Phù Thánh Nữ","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Bí phù Thánh Linh Giáo ban cho thánh nữ nhằm chống lại việc bị chính đạo dùng Tinh thần sưu hồn, có thể triệt tiêu một lần Tinh thần xung kích của cường địch.","Điểm_rơi":"Hành_trang"}],"Lời mở đầu":"Thánh nữ Lam Ngân của Thánh Linh Giáo. Nếu các ngươi thực sự biết Tên gọi và kẻ thù ta đã quên, cứ việc ra giá."},{"Họ_tên":"Tuyết Đế","部":"Đấu La 2","Thời_điểm":"ngày 10 tháng 06 năm 12632 Đấu La lịch","Bịt_miệng":"Tán tu","Hoàn_cảnh":"Chúa tể Băng Nguyên Cực Bắc, đại hạn bảy mươi vạn năm cận kề và tìm Băng Đế không thành, đang chuẩn bị một mình chọn hóa hình trùng tu.","Tính_cách":"Thanh lãnh tuyệt trần, cao khiết uy nghiêm, một lòng vì thương sinh băng nguyên Cực Bắc, đối mặt với an nguy của đồng tộc quyết không lùi bước.","Muốn_biết":"Băng Đế lúc này rốt cuộc đi về nơi nào, bản thân tháng sau lựa chọn hoá hình trùng tu liệu có thể an ổn vượt qua ải hiểm thời ấu sinh hay không.","Điểm_cải_mệnh":"Biết trước việc cường giả nhân loại mang Phong Thần Đài tiềm phục Cực Bắc, tránh khỏi kiếp nạn bị Phong thành phôi thai khi hoá hình vào tháng 07 năm Đấu La lịch 12632.","Lì_xì":[{"Tên":"Băng Tủy Tinh vạn năm Cực Bắc","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Băng tinh chí thuần do Hạt nhân Cực Bắc sản sinh, Hồn Sư hoặc hồn thú Thuộc tính băng hấp thu có thể ngưng luyện hồn lực, bình phục táo hỏa.","Điểm_rơi":"Hành_trang"},{"Tên":"Tuyết Đế Tam Tuyệt · Ý cảnh đồ Đế Kiếm","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Quan tưởng kiếm ý do hung thú 70 vạn năm dùng Cực Trí Chi Băng ngưng khắc, tham ngộ có thể nâng cao mạnh mẽ kiếm kỹ cùng uy thế sát phạt hệ băng.","Điểm_rơi":"Công_pháp"},{"Tên":"Hàn Cực Băng Tuyền Thúy Thể Lộ","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Ba giọt linh lộ ngưng tụ từ Hàn Cực Chi Tuyền ở Cực Bắc, phối hợp vận công có thể tôi luyện gân cốt và áp chế tà hỏa độc nhiệt phản phệ.","Điểm_rơi":"Hành_trang"},{"Tên":"Hộ ấn cực hàn Băng Thiên Tuyết Nữ","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Một đạo ấn ký hàn mang Cực trí do Tuyết Đế tiện tay phong tồn, khi nguy cấp kích hoạt có thể đóng băng Đối thủ cùng Đại Tầng thứ trong ba nhịp thở.","Điểm_rơi":"Hành_trang"}],"Lời mở đầu":"Tạo vật của nhân loại lại có thể xuyên thấu phong tuyết Cực Bắc chạm thẳng đến linh thức của ngô? Nếu biết tung tích của Băng Nhi, bản đế tất có trọng tạ."},{"Họ_tên":"Mã Tiểu Đào","部":"Đấu La 2","Thời_điểm":"ngày 20 tháng 09 năm 12632 Đấu La lịch","Bịt_miệng":"Sử Lai Khắc","Hoàn_cảnh":"Đại sư tỷ nội viện Sử Lai Khắc, vừa nhờ Cực trí Chi Băng của Hoắc Vũ Hạo tạm đè nén tà hỏa, sắp sửa cùng đội xuất chinh đại hội Toàn Đại Lục.","Tính_cách":"Nóng nảy thẳng thắn, kiêu ngạo rực lửa, trọng nghĩa bao che, ghét nhất nhìn thấy đệ tử Sử Lai Khắc chịu nửa điểm uất ức.","Muốn_biết":"Phượng hoàng tà hỏa tác quái liên miên trong cơ thể liệu có thể trừ bỏ triệt để, bản thân sau này có thể bứt phá cực hạn hay không.","Điểm_cải_mệnh":"Cảnh giác trước biến dị hắc hỏa của Thẩm Phán Chi Kiếm trong trận chung kết vào tháng 10 năm Đấu La lịch 12632 cùng kiếp nạn mất tích rơi vào tay Thánh Linh Giáo vào năm sau.","Lì_xì":[{"Tên":"Thủ ký hỏa luyện Nội viện Sử Lai Khắc","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Tâm đắc khống hỏa bộc phát hệ Cường Công do Mã Tiểu Đào tổng hợp, có thể giúp Hồn Sư hệ hỏa hoặc Cường Công thăng độ chuẩn xác bộc phát.","Điểm_rơi":"Công_pháp"},{"Tên":"Hạt nhân hồn đạo Xích Diễm Hỏa Tinh","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Hạt nhân Kim loại độ thuần cao Thuộc tính hỏa cấp 5 tồn kho của Nội viện, có thể làm lương tài rèn đúc hoặc cải tạo hồn đạo khí hệ hỏa.","Điểm_rơi":"Hành_trang"},{"Tên":"Hộ thân phù Phượng Hoàng Liệt Diễm","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Miếng ngọc đỏ chứa một luồng liệt diễm Bản nguyên Tà Hỏa Phượng Hoàng, khi kịch chiến có thể chấn tán hàn độc hoặc tăng phúc uy năng một đòn hệ hỏa.","Điểm_rơi":"Hành_trang"},{"Tên":"Bằng chứng cống hiến lịch luyện Nội viện","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Phiếu vàng trợ cấp Khảo hạch thực chiến Sử Lai Khắc do Mã Tiểu Đào trân tàng, quy đổi vào Ví tiền phần tương ứng (Thần giới/Anh hùng truyện chuyển thành kỳ tài Hành trang).","Điểm_rơi":"Ví_tiền"}],"Lời mở đầu":"Ai đang giở trò quỷ? Nhưng trong nhóm này thực sự có cao nhân các triều các đại sao? Vậy trước tiên nói cho ta biết, đống tà hỏa trên người ta làm sao trị dứt điểm!"},{"Họ_tên":"Độc Bất Tử","部":"Đấu La 2","Thời_điểm":"ngày 18 tháng 05 năm 12634 Đấu La lịch","Bịt_miệng":"Bản Thể Tông","Hoàn_cảnh":"Tông chủ Bản Thể Tông cấp chín mươi tám, vừa đến Sử Lai Khắc tranh đoạt Hoắc Vũ Hạo không thành, đang mật thiết chú ý động hướng của Nhật Nguyệt Đế Quốc.","Tính_cách":"Cuồng ngạo bao che, quái gở hào sảng kiêu hùng, hành sự không câu nệ tiểu tiết nhưng cực kỳ coi trọng đại nghĩa gia quốc cùng cốt cách kiên cường của chiến hữu.","Muốn_biết":"Bí pháp nhị thứ giác tỉnh của Bản Thể Tông liệu có thể nở hoa Kết quả trên người Hoắc Vũ Hạo hay không, Nhật Nguyệt Đế Quốc khi nào toàn diện khai chiến.","Điểm_cải_mệnh":"Thấu suốt trước cục diện Nhật Nguyệt Đế Quốc câu kết với Thánh Linh Giáo mai phục, tránh khỏi kiếp nạn vẫn lạc khi tập kích Minh Đô vào tháng 05 năm Đấu La lịch 12640.","Lì_xì":[{"Tên":"Thúy Thể Đoán Cốt Cao Bản Thể Tông","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Cao thuốc luyện thể bí truyền của Bản Thể Tông, phối hợp khổ luyện cường độ cao có thể củng cố vững chắc gân cốt nhục thân cùng năng lực chịu đựng khi hấp thu hoàn.","Điểm_rơi":"Hành_trang"},{"Tên":"Tổng cương nhị thứ giác tỉnh bản thể võ hồn","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Tâm pháp bí truyền bản thể do Độc Bất Tử trân tàng, bản thể võ hồn nghiền ngẫm có thể dẫn động nhị thứ giác tỉnh, các võ hồn khác cũng có thể cố bản.","Điểm_rơi":"Công_pháp"},{"Tên":"Thiên Độc Ngưng Lộ Tị Độc Châu","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Kỳ châu do Độc Bất Tử dùng Bản nguyên bích độc ôn dưỡng nhiều năm, đeo vào có thể làm suy giảm mạnh mẽ sự ăn mòn của kịch độc và chướng khí phi thần cấp.","Điểm_rơi":"Hành_trang"},{"Tên":"Kính Quyết Bá Thể Siêu Cấp Đấu La","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Bí pháp phát lực cận chiến bá đạo ngưng luyện Khí huyết một đòn chấn địch, nâng thăng rõ rệt uy năng cứng đối cứng cận thân và phá phòng.","Điểm_rơi":"Công_pháp"}],"Lời mở đầu":"Ha ha ha ha! Thú vị đấy, lão phu Độc Bất Tử! Trong nhóm ai giấu mầm non bản thể võ hồn tốt, mau báo Tên gọi lên!"},{"Họ_tên":"Đường Vũ Đồng","部":"Thần giới","Thời_điểm":"ngày 10 tháng 06 năm 22625 Đấu La lịch","Bịt_miệng":"Thần giới","Hoàn_cảnh":"Vừa đại hôn với Hoắc Vũ Hạo không lâu, ẩn cư trong nhà gỗ giữa rừng ở Thần giới, chưa phát giác sóng ngầm cuộn trào trong Ủy ban Thần giới.","Tính_cách":"Xinh xắn linh động, bao che rực lửa, yêu ghét phân minh, hễ gặp chuyện nguy nan của phụ mẫu và người yêu thì lập tức hoá thành Điệp Thần quyết không lùi bước.","Muốn_biết":"Thần giới dạo gần đây cớ sao không khí lại áp ức, nương thân Tiểu Vũ vừa mang thai cùng đệ đệ liệu có nguy hiểm hay không.","Điểm_cải_mệnh":"Sớm phát giác mầm hoạ Hủy Diệt Chi Thần khoách giới đoạt khu cùng Kim Long Vương phá Phong, sớm làm bố trí bảo hộ phụ mẫu cùng đệ đệ ấu thơ mới chào đời.","Lì_xì":[{"Tên":"Mứt linh quả trong rừng Thần giới","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Món ăn vặt làm từ linh quả ngọt thanh của Thần giới, phàm nhân ăn vào tẩy rửa kinh mạch, bổ đầy Khí huyết Tinh thần và tăng nhẹ nội hàm hồn lực.","Điểm_rơi":"Hành_trang"},{"Tên":"Vi quang cánh bướm Quang Minh Long Thần Điệp","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Một luồng Bản nguyên quang ám thuần tịnh do Điệp Thần ngưng luyện, sau khi luyện hoá có thể đề thuần hồn lực Thuộc tính quang ám và cường hoá Tinh thần thanh minh.","Điểm_rơi":"Hiệu_ứng_đang_có"},{"Tên":"Thần vận thân pháp Tử Kim Điệp Ảnh","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Cảm ngộ hư không thiểm bộ do thần cấp hai thần linh Điệp Thần để lại, quy đổi theo thang đo phàm gian thành Kỹ nghệ né tránh mẫn công cực phẩm.","Điểm_rơi":"Công_pháp"},{"Tên":"Đồng Tâm Kết Lời Chúc Điệp Thần","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Hộ kết linh vận do đích thân Thần giới đan bện, đeo vào có thể tăng cường cộng hưởng võ hồn và ăn ý hợp kích với đồng bạn thân mật.","Điểm_rơi":"Hành_trang"}],"Lời mở đầu":"A, lại còn kết nối Đấu La Đại Lục thuộc những thời đại khác nhau sao? Đừng nói cho Vũ Hạo nhé, ta xem thử trong nhóm có những ai trước đã!"},{"Họ_tên":"Mã Hồng Tuấn","部":"Thần giới","Thời_điểm":"ngày 20 tháng 05 năm 22625 Đấu La lịch","Bịt_miệng":"Thần giới","Hoàn_cảnh":"Thân là nhị cấp Phượng Hoàng Chi Thần một mình nằm bên hồ nham thạch Thần giới gần hai vạn năm, tự dằn vặt vì năm xưa không thể đưa Bạch Trầm Hương thành thần.","Tính_cách":"Hài hước năm xưa hoá thành si tình cùng cô tịch thâm trầm, ngoài lạnh trong nóng, trọng nghĩa bao che, nghe đến danh tính bạn cũ vẫn sẽ động lòng.","Muốn_biết":"Liệu có thể có thêm một tia cơ duyên để bù đắp tiếc nuối năm xưa, Thần giới tiếp theo đây có phải thực sự sắp xảy ra đại sự rồi hay không.","Điểm_cải_mệnh":"Vực dậy thần hồn cô tịch cảnh giác trước đại kiếp Thần giới, chuẩn bị chiến đấu hiệp phòng thần khu sớm hơn và tháo gỡ khúc mắc hai vạn năm.","Lì_xì":[{"Tên":"Địa Hỏa Viêm Tinh hồ nham thạch","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Tinh thể hỏa sắc đỏ ngưng kết hai vạn năm dưới đáy hồ địa hỏa Thần giới, Hồn Sư hệ hỏa luyện hoá có thể tôi luyện hỏa ý Cực trí và tăng phúc tu vi.","Điểm_rơi":"Hành_trang"},{"Tên":"Hỏa Quyết Thập Thủ Liệt Dương Phượng Hoàng","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Cảm ngộ cả đời biến tà hỏa thành thuần dương chân hỏa của Phượng Hoàng Chi Thần, có thể vuốt phẳng triệt để phản phệ hệ hỏa và thăng tiến uy năng hỏa công.","Điểm_rơi":"Công_pháp"},{"Tên":"Lông vũ Xích Kim Thần Hỏa Đoán Thể","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Một chiếc lông phượng chứa dư nhiệt thần hỏa do Mã Hồng Tuấn trút bỏ, thời khắc then chốt hộ thể có thể đỡ một đòn trọng thương cùng Đại Tầng thứ.","Điểm_rơi":"Hành_trang"},{"Tên":"Tàn ý dục hỏa Phượng Hoàng Niết Bàn","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Pháp môn bộc phát Chiến đấu dẫn động sinh cơ tràn trề cùng liệt diễm, trong tuyệt cảnh trọng thương có thể ổn định Thương thế trong thời gian ngắn để cưỡng ép phản công.","Điểm_rơi":"Năng_lực_thiên_phú"}],"Lời mở đầu":"Hai vạn năm không ai quấy rầy sự thanh tịnh của ta rồi… Nhóm Chat Xuyên Thời Đại sao? Nếu thực sự có cách giúp ta gặp lại Trầm Hương, thần tinh đều thuộc về ngươi."},{"Họ_tên":"Hủy Diệt Chi Thần","部":"Thần giới","Thời_điểm":"ngày 01 tháng 07 năm 22625 Đấu La lịch","Bịt_miệng":"Thần giới","Hoàn_cảnh":"Nắm giữ thần vị Hủy Diệt, muốn mở rộng trung khu Thần giới trái ngược lý niệm với Đường Tam, đang âm thầm tập hợp các Nguyên Tội Thần chuẩn bị đoạt trung khu.","Tính_cách":"Cô cao uy nghiêm, nhuệ ý cấp tiến, cương ngạnh cố chấp, duy chỉ đối với ái thê Sinh Mệnh Nữ Thần là ôn nhu khắc chế, trọng lời hứa giữ chữ tín.","Muốn_biết":"Sau khi khoách trương Thần giới liệu Thần giới có thể thực sự phồn vinh vạn cổ, dự ngôn bảo thủ của Hải Thần Đường Tam rốt cuộc có mấy phần chân thật.","Điểm_cải_mệnh":"Thấu suốt trước việc mở rộng cõi giới sẽ dẫn phát kiếp nạn Kim Long Vương phá Phong cùng loạn lưu Thời không diệt thế, dừng cương trước vực để tránh phải cùng tuẫn táng với Sinh Mệnh Nữ Thần.","Lì_xì":[{"Tên":"Hạch tinh lôi tím Cổ Bảo Hủy Diệt","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Lôi tinh sinh ra do thần lực hủy diệt thấm vào khoáng mạch Thần giới, luyện hoá có thể nâng cao mạnh mẽ lực xuyên thấu của Thuộc tính lôi đình và hủy diệt.","Điểm_rơi":"Hành_trang"},{"Tên":"Bí thuật ngưng phong ý niệm hủy diệt","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Tâm pháp chí cao dung hoà ý vận phá diệt vào chiêu thức phá phòng, quy đổi thi triển theo Đại Tầng thứ của Nhân vật chính, chuyên khắc chế lồng hộ ngự.","Điểm_rơi":"Công_pháp"},{"Tên":"Tử Ý Thần Lôi Hộ Đạo Ấn","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Một luồng lôi vận do Hủy Diệt Thần Vương tiện tay phong tồn (đạt mức trần theo Đại Tầng thứ Hiện tại), có thể chấn vỡ Lĩnh vực đồng giai và trọng thương cường địch.","Điểm_rơi":"Hành_trang"},{"Tên":"Thúy luyện pháp thần thức phá giới","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Pháp môn cấp Thần Vương rèn luyện độ sắc bén của thức hải, phàm nhân tu tập có thể đột phá bình cảnh tinh thần lực và miễn dịch uy áp tinh thần thông thường.","Điểm_rơi":"Tinh_thần_lực"}],"Lời mở đầu":"Âm thanh dị giới nhỏ nhoi, cũng dám xông thẳng vào thức hải của bổn vương? Đã tự xưng thông hiểu tương lai, vậy hãy nói xem khuếch trương Thần giới rốt cuộc là đúng hay sai!"},{"Họ_tên":"Sinh Mệnh Nữ Thần","部":"Thần giới","Thời_điểm":"ngày 05 tháng 07 năm 22625 Đấu La lịch","Bịt_miệng":"Thần giới","Hoàn_cảnh":"Ẩn cư nhà gỗ Sinh Mệnh Chi Sâm, phát giác mâu thuẫn giữa phu quân Hủy Diệt Chi Thần và Đường Tam ngày càng gay gắt, lo lắng Thần giới bùng phát nội loạn.","Tính_cách":"Ôn nhu từ bi, lý tính công bằng, ngoài mềm trong cứng, vì thủ hộ chúng sinh và phu quân mà cam tâm thiêu rụi bản nguyên bản thân.","Muốn_biết":"Làm sao khuyên can Tiểu Tử từ bỏ việc đoạt trục cấp tiến, Thần giới chẳng bao lâu nữa rốt cuộc sẽ đón nhận kiếp nạn ngập trời thế nào.","Điểm_cải_mệnh":"Mượn chân tướng tương lai cùng phu quân tâm tình khuyên nhủ, hoá giải nội bộ Ủy ban Thần giới chia rẽ, tránh việc cả hai cùng thiêu đốt thần hồn sáng thế vẫn lạc.","Lì_xì":[{"Tên":"Sương sớm Sinh Mệnh Cổ Thụ (một giọt)","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Thần lộ sinh cơ chí thuần do Sinh Mệnh Cổ Thụ ngưng kết, uống vào có thể lập tức ổn định trọng thương hấp hối, bổ sung khí huyết và làm chậm suy đồi.","Điểm_rơi":"Hành_trang"},{"Tên":"Hạt giống linh mộc Sinh Mệnh Chi Sâm","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Linh chủng dính nhiễm khí tức Sinh Mệnh Thần Vương, đeo bên người có thể chậm rãi tẩm bổ vết thương ngầm kinh mạch và nâng cao độ thân hòa thực vật võ hồn.","Điểm_rơi":"Hành_trang"},{"Tên":"Vạn Vật Sinh Tức Điều Tức Quyết","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Công pháp dưỡng nguyên ấm nhuận do Sinh Mệnh Nữ Thần truyền dạy, khi vận chuyển, tốc độ hồi phục thương thế cùng hồn lực tăng vọt và hoá giải phản phệ hung bạo.","Điểm_rơi":"Công_pháp"},{"Tên":"Hộ Mệnh Thúy Quang Sinh Mệnh Thần Vương","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Trạng thái lời chúc uẩn tàng dư vận sinh cơ sáng thế (không vượt tầng thứ lớn), lúc nguy cấp cưỡng ép giữ mạng nối mạch và trừ khử phàm độc.","Điểm_rơi":"Hiệu_ứng_đang_có"}],"Lời mở đầu":"Kính chào chư vị. Nghe nói nơi đây có thể soi tỏ nhân quả vạn cổ, không biết có thể cho biết, Thần giới dạo gần đây có tai kiếp đổ máu hay không?"},{"Họ_tên":"Đường Tam","部":"Anh hùng truyện","Thời_điểm":"ngày 18 tháng 10 năm 22646 Đấu La lịch","Bịt_miệng":"Thần giới","Hoàn_cảnh":"Thần giới Đấu La rơi vào hố đen gặp lục đại Thần giới, vừa định ra vụ cá cược chư thần tại Hắc Ám Chi Tinh, ngày đêm nhớ nhung con thơ Đường Vũ Lân ở hạ giới.","Tính_cách":"Uy nghi vững vàng, sâu xa nhìn rộng, nhân hậu trọng nghĩa, đối mặt tuyệt cảnh hố đen vẫn bình tĩnh bố cục, duy chỉ dính đến vợ con là mềm lòng thâm tình.","Muốn_biết":"Người con trai Đường Vũ Lân bị chính mình đặt xuống mười tám đạo phong ấn đưa về Đấu La Đại Lục, nay liệu có bình an lớn khôn, bình yên vô sự hay không.","Điểm_cải_mệnh":"Thấu suốt trước thủ đoạn của sáu giới Thần Vương cùng nguy cơ thâm uyên của Đấu La Đại Lục, thắng chắc trận chiến chư thần và sớm ngày che chở người thân ở hạ giới.","Lì_xì":[{"Tên":"Đường Môn Ám Khí Bách Giải Tinh Yếu","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Thủ pháp ám khí tuyệt đỉnh cùng đồ lục cơ quan của Đường Môn do Thần Vương đích thân hiệu đính, tăng mạnh tạo nghệ ám khí và khí vật tinh vi.","Điểm_rơi":"Nghề_phụ"},{"Tên":"Huyền Thiên Bảo Lục Toàn Thiên Thần Hiệu Bản","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Toàn giải dung hợp lý giải của Thần Vương về Huyền Thiên Công, Quỷ Ảnh Mê Tung, Khống Hạc Cầm Long và Tử Cực Ma Đồng, củng cố nền tảng toàn năng vững chắc.","Điểm_rơi":"Công_pháp"},{"Tên":"Một luồng thần ý Hãn Hải Càn Khôn","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Một luồng thần vận ẩn giấu và bảo hộ tinh thần do Hải Thần phong tồn, có thể giúp cường giả phàm gian che giấu khí tức và nâng cao tinh thần lực.","Điểm_rơi":"Tinh_thần_lực"},{"Tên":"Lam Ngân Hoàng Sinh Mệnh Bản Nguyên Diệp","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Linh diệp kim văn ngưng kết từ Lam Ngân Hoàng của Thần Vương (tối đa theo giai đoạn hiện tại), giúp thực vật võ hồn tiến hoá hoặc gia tăng niên hạn cho hồn hoàn.","Điểm_rơi":"Hành_trang"},{"Tên":"Tu La Sát Ý Ngưng Thần Quyết","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Tâm pháp chí cao khống chế sát khí mà không mất bản tâm, giúp người tu hành áp phục tâm ma và kích phát uy áp sắc bén trong huyết chiến.","Điểm_rơi":"Công_pháp"}],"Lời mở đầu":"Đấu La Thần giới Đường Tam. Nơi đây lại có thể liên hệ Đấu La Đại Lục của quá khứ và tương lai... Dám hỏi trong nhóm, có ai từng thấy Đường Vũ Lân không?"},{"Họ_tên":"Đái Mộc Bạch","部":"Anh hùng truyện","Thời_điểm":"ngày 20 tháng 10 năm 22646 Đấu La lịch","Bịt_miệng":"Thần giới","Hoàn_cảnh":"Thân là Chiến Thần lưu lạc hố đen theo Thần giới Đấu La, đang cùng Đường Tam chỉnh đốn quân đội sẵn sàng chiến đấu đối kháng chư vương lục đại Thần giới.","Tính_cách":"Hào sảng cương nghị, trọng nghĩa gánh vác, bao che thẳng thắn, thân là đại ca Thất Quái đời đầu gặp trận đánh ác liệt luôn xông pha đi đầu.","Muốn_biết":"Trận cược chiến đối quyết sáu đại Thần giới rốt cuộc thắng thế nào, hậu nhân Đái gia trên Đấu La Đại Lục sống ra sao.","Điểm_cải_mệnh":"Biết trước điểm yếu chiến pháp của cường giả sáu giới, giảm bớt tổn hại trong hiệp phòng ở trận chiến chư thần, giúp Đấu La Thần giới phá hố đen ung dung hơn.","Lì_xì":[{"Tên":"Chiến Thần Bạch Hổ Luyện Thể Bí Lục","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Pháp môn luyện thể cường công do Chiến Thần suy diễn mài giũa sau khi phi thăng, tăng mạnh sức mạnh cận thân, độ dẻo dai thể phách và sức bùng nổ.","Điểm_rơi":"Công_pháp"},{"Tên":"Bạch Hổ Kim Cương Phá Trận Ấn","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Kim ấn văn hổ phong tồn một luồng nhuệ khí Nhị cấp Chiến Thần, kích phát khi tác chiến có thể tăng vọt bộc phát cường công trong thời gian ngắn (trong cùng tầng thứ lớn).","Điểm_rơi":"Hiệu_ứng_đang_có"},{"Tên":"Phôi chiến nhận huyền thiết Thần giới","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Phôi quặng thần thiết kiên cố do Thần giới luyện chế, thợ rèn phàm gian có được có thể dùng làm phối liệu cực phẩm từ Thiên Đoán đến Thiên Đoán.","Điểm_rơi":"Hành_trang"},{"Tên":"U Minh Bạch Hổ Hợp Kích Tâm Pháp","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Bí quyết tương thông hợp kích đôi người được Đái Mộc Bạch và Chu Trúc Thanh mài giũa vạn năm, cực kỳ dễ nâng cao độ khế hợp dung hợp võ hồn giữa các cộng sự.","Điểm_rơi":"Công_pháp"}],"Lời mở đầu":"Ha ha ha! Chiến Thần Đái Mộc Bạch điểm danh! Trong hố đen ngột ngạt phát cuồng, vừa vặn tới nghe xem đám vãn bối đời sau đang bận rộn những chuyện gì!"},{"Họ_tên":"Áo Tư Tạp","部":"Anh hùng truyện","Thời_điểm":"ngày 21 tháng 10 năm 22646 Đấu La lịch","Bịt_miệng":"Thần giới","Hoàn_cảnh":"Thân là Thực Thần mắc kẹt trong hố đen theo Thần giới, đang bận rộn chuẩn bị các món bổ dưỡng thần cấp loại hồi phục và tăng phúc cho chư thần xuất chiến.","Tính_cách":"Hài hước sảng khoái, lạc quan mồm mép, cưng vợ như mạng, trong tuyệt cảnh luôn có thể tấu hài pha trò giữ vững tinh thần mọi người.","Muốn_biết":"Bị nhốt trong hố đen khi nào mới có thể trở về cố thổ, con trai của Tiểu Tam ở bên dưới cơm ăn áo mặc có đủ đàng hoàng không.","Điểm_cải_mệnh":"Biết trước mắt xích tiêu hao trong quyết chiến chư thần, chuẩn bị đủ thần thiện hồi khí và giải độc chuyên biệt giúp đồng đội tránh khỏi bị ám toán.","Lì_xì":[{"Tên":"Đại Hương Xúc Phục Hồi Bí Chế Của Thực Thần","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Xúc xích phục hồi tiện dụng được Áo Tư Tạp dùng thần lực phong tồn, cắn một miếng là có thể nhanh chóng phục hồi lượng lớn hồn lực và ngoại thương khí huyết.","Điểm_rơi":"Hành_trang"},{"Tên":"Phấn Hồng Tràng Hưng Phấn Của Thực Thần (phong tồn)","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Xúc xích tăng phúc mạnh mẽ được giữ tươi bằng bí pháp Thần giới, sau khi ăn vào, toàn thuộc tính hưng phấn tăng vọt trong một tuần hương mà không có tác dụng phụ.","Điểm_rơi":"Hành_trang"},{"Tên":"Một luồng linh ngộ nấu nướng của Thực Thần","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Bí quyết hỏa hầu dược thiện bồi bổ do Thực Thần tiện tay chỉ điểm, Hồn Sư hệ thức ăn hoặc người tu tập trù nghệ hưởng lợi vô cùng lớn.","Điểm_rơi":"Nghề_phụ"},{"Tên":"Tâm Đắc Mô Phỏng Hồn Lực Kính Tượng","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Tinh nghĩa hồn lực nghĩ thái mà Áo Tư Tạp lĩnh ngộ sau khi tạo ra Sao Chép Kính Tượng Tràng, giúp người tu hành thấu suốt và mượn tạm vận luật chiêu thức của người khác trong chốc lát.","Điểm_rơi":"Công_pháp"}],"Lời mở đầu":"Các vị thành viên nhóm đói bụng chưa? Thực Thần Thần giới Áo Tư Tạp lên sóng, quy củ cũ, nghe xong câu chuyện hay sẽ phát trước hai cây đại hương xúc phục hồi!"},{"Họ_tên":"Dung Niệm Băng","部":"Anh hùng truyện","Thời_điểm":"ngày 22 tháng 10 năm 22646 Đấu La lịch","Bịt_miệng":"Thần giới","Hoàn_cảnh":"Ở lại giữ trung khu Thần giới Đấu La nấu món tươi ngon tiếp khách, âm thầm suy diễn biện pháp phá cục của Thất Diệu Đao Trận, ngoài miệng phàn nàn Đường Tam bắt lính.","Tính_cách":"Tiêu sái tản mạn, miệng cứng lòng mềm, say mê trù nghệ và đao pháp, khi thực sự đến lúc bảo vệ bạn bè thì không chút lưu tình để lộ phong mang Thần Vương.","Muốn_biết":"Đánh xong trận này Đường Tam còn thả cho mình trở về du lịch bốn phương hay không, đồ đệ Vũ Hạo kia tương lai có thể đi tới độ cao nào.","Điểm_cải_mệnh":"Thấu suốt trước át chủ bài cấm chú và thời cơ phá hố đen của địch thủ sáu giới, dùng cái giá nhỏ hơn để thắng trận đối quyết chư thần, vững bước thành lập Đại Thần Khuyên.","Lì_xì":[{"Tên":"Hộp Gia Vị Linh Thiện Băng Hỏa Ma Trù","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Gia vị bí truyền thần trù thất vị do Dung Niệm Băng tự phối, nấu vào thịt hồn thú có thể khiến người ăn tinh lực dồi dào suốt nhiều ngày, tu luyện tăng tốc.","Điểm_rơi":"Hành_trang"},{"Tên":"Băng Hỏa Song Thuộc Tính Điều Hòa Quyết","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Tâm pháp thuỷ hỏa tương tế cả đời Băng Hỏa Ma Trù lĩnh ngộ, hoá giải mạnh mẽ xung đột thuộc tính trong cơ thể và gia tăng uy năng song thuộc tính.","Điểm_rơi":"Công_pháp"},{"Tên":"Thất Diệu Đao Ý Sơ Giai Quán Tưởng","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Ý cảnh đao kiếm chứa đựng sự biến hoá vi diệu của băng, hỏa, phong, thổ, quang, ám, không gian, nghiên cứu có thể tinh tiến hồn kỹ loại binh khí cùng kỹ xảo bộc phát.","Điểm_rơi":"Công_pháp"},{"Tên":"Trà Ngưng Tâm Cảm Xúc Cộng Hưởng","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Linh trà do tiền nhiệm Tình Tự Chi Thần tự tay pha và phong tồn, uống vào có thể xoa dịu tâm ma nôn nóng và vững bước nâng cao điểm số tinh thần lực.","Điểm_rơi":"Tinh_thần_lực"}],"Lời mở đầu":"Chậc, lại bị kéo vào cái nơi kỳ quái nào thế này? Nói trước nhé, lão phu chỉ đàm đạo trù nghệ và đao pháp, sai việc làm việc vặt hộ Đường Tam thì miễn bàn."},{"Họ_tên":"Đường Vũ Lân","部":"Đấu La 3","Thời_điểm":"ngày 20 tháng 12 năm 22638 Đấu La lịch","Bịt_miệng":"Đường Môn","Hoàn_cảnh":"Vừa xuất quan từ lớp ẩn Đông Hải trở thành thợ rèn cấp bốn, chuẩn bị thi vào Sử Lai Khắc, đang sầu não vì phá phong ấn Kim Long Vương và mua linh vật.","Tính_cách":"Ánh nắng kiên cường, chịu thương chịu khó, cực độ bao che lại tính toán tỉ mỉ, sức ăn kinh người nhưng không bao giờ cúi đầu trước vận rủi.","Muốn_biết":"Phong ấn Kim Long Vương trong cơ thể phía sau rốt cuộc hung hiểm dường nào, người muội muội mất tích Na Nhi cùng cha mẹ ruột rốt cuộc đang ở nơi đâu.","Điểm_cải_mệnh":"Phòng bị trước âm mưu của Thánh Linh Giáo và Truyền Linh Tháp, sớm chuẩn bị để bảo vệ Học viện Sử Lai Khắc cùng những người đồng đội thân yêu bên cạnh.","Lì_xì":[{"Tên":"Khối Trầm Ngân Thiên Đoán Nhất Phẩm","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Kim loại hiếm Thiên Đoán hữu linh do đích thân Đường Vũ Lân rèn luyện, có thể dùng làm vật liệu rèn cực phẩm cho nhất tự đấu khải, hồn đạo khí hoặc ám khí.","Điểm_rơi":"Hành_trang"},{"Tên":"Tâm Đắc Rèn Loạn Phi Phong Và Điệp Chuỳ","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Ghi chép rèn đúc và liên kích trọng khí dung hội mượn lực phát lực của Đường Môn, có thể nâng cao vững chắc trình độ nghề nghiệp rèn đúc và tính liên quán khi phát lực.","Điểm_rơi":"Nghề_phụ"},{"Tên":"Kim Long Khí Huyết Điều Tức Pháp","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Pháp dẫn đạo luyện thể do Đường Vũ Lân mày mò ra khi áp chế khí huyết xung đột, có thể tăng cường độ dẻo dai khí huyết của nhục thân và khả năng cầm cự cơn đói.","Điểm_rơi":"Công_pháp"},{"Tên":"Phiếu Chuyển Khoản Năm Vạn Đồng Liên Bang","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Chứng từ Đồng liên bang do Đường Vũ Lân nhận rèn ngoài tích góp được, quy đổi ghi có theo tiền tệ Bộ hiện tại (Thần giới/Anh hùng truyện chuyển vào Hành trang).","Điểm_rơi":"Ví_tiền"}],"Lời mở đầu":"Kính chào các vị tiền bối! Cháu là Đường Vũ Lân, biết rèn sắt cũng biết nấu ăn, nếu tiền bối thiếu kim loại Thiên Đoán có thể tìm cháu để đổi lấy chỉ điểm nha!"},{"Họ_tên":"Cổ Nguyệt Na","部":"Đấu La 3","Thời_điểm":"ngày 20 tháng 09 năm 22644 Đấu La lịch","Bịt_miệng":"Truyền Linh Tháp","Hoàn_cảnh":"Hải Thần Duyên vừa đính ước với Đường Vũ Lân nhận lấy dây chuyền vảy vàng, liền lập tức quay về Truyền Linh Tháp mưu nắm đại quyền, rơi vào giằng xé giữa tình cảm và sứ mệnh.","Tính_cách":"Thanh lãnh cô cao, trí tuệ thâm trầm, nắm giữ uy nghi Ngân Long Vương, duy chỉ trước mặt Đường Vũ Lân mới bộc lộ sự mềm yếu và giằng xé đau đớn.","Muốn_biết":"Giữa nhân loại và hồn thú rốt cuộc có con đường thứ ba cùng tồn tại cùng phồn vinh hay không, mà không cần phải đi đến bước tuốt kiếm tương tàn với Đường Vũ Lân.","Điểm_cải_mệnh":"Thấu suốt trước toan tính của Thâm Uyên vị diện cùng Thiên Cổ Đông Phong, tìm kiếm kế sách hoá giải nút thắt sinh tử giữa người và thú để tránh việc cả hai cùng bị đóng băng ở trận chiến cuối cùng.","Lì_xì":[{"Tên":"Lệnh Bài Thăng Linh Đài Cao Giai Truyền Linh Tháp","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Tín vật cảm ứng bí cảnh do cấp cao Truyền Linh Tháp ký phát, Đấu La 3/Đấu La 4 có thể vào Thăng Linh Đài cao cấp, các thời đại khác quy đổi thành bí bảo tu luyện hồn linh.","Điểm_rơi":"Hành_trang"},{"Tên":"Nguyên Tố Chưởng Khống Thất Thải Quán Tưởng Pháp","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Lý giải bản nguyên của Ngân Long Vương đối với bảy nguyên tố địa, thuỷ, hỏa, phong, quang minh, hắc ám, không gian, nghiên tập tăng mạnh năng lực chưởng khống nguyên tố.","Điểm_rơi":"Công_pháp"},{"Tên":"Giới chỉ trữ vật không gian vảy Ngân Long","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Giới chỉ trữ vật hiếm thấy chứa đựng không gian chi lực của Ngân Long, dung tích rộng lớn lại kèm hiệu quả ổn định khí tức không gian mức độ nhẹ.","Điểm_rơi":"Hành_trang"},{"Tên":"Lời chúc thân hoà nguyên tố Long Thần","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Trạng thái cộng hưởng nguyên tố một sợi do Cổ Nguyệt Na dùng bản nguyên Ngân Long ban xuống, tăng uy năng hồn kỹ nguyên tố thuộc tính chính trong thời gian ngắn.","Điểm_rơi":"Hiệu_ứng_đang_có"}],"Lời mở đầu":"Âm thanh vượt thời đại... Nếu ngươi thực sự nhìn thấy tương lai, hãy nói cho ta biết, hồn thú nhất tộc và nhân loại thực sự chỉ có thể ngươi chết ta sống sao?"},{"Họ_tên":"Vân Minh","部":"Đấu La 3","Thời_điểm":"ngày 15 tháng 10 năm 22644 Đấu La lịch","Bịt_miệng":"Sử Lai Khắc","Hoàn_cảnh":"Các chủ Hải Thần Các Sử Lai Khắc, Chuẩn Thần Kình Thiên Đấu La mạnh nhất đương đại, vừa tiễn Thất Quái đương thời đi quân huấn, vẫn chưa biết âm mưu Thí Thần Pháo.","Tính_cách":"Trầm ổn uy nghiêm, bễ nghễ thiên hạ nhưng trong lòng ôm ấp xích thành, bao che Sử Lai Khắc cùng ái thê Nhã Lỵ, thà gãy chứ không cong.","Muốn_biết":"Phe diều hâu Liên bang, Truyền Linh Tháp cùng Thánh Linh Giáo rốt cuộc đang ngấm ngầm ủ mưu kế hiểm độc gì nhắm vào Sử Lai Khắc.","Điểm_cải_mệnh":"Biết trước tử cục hai quả Thí Thần pháo cấp mười hai tập kích thành vào tháng 06 Đấu La lịch 22645, sớm phá âm mưu để bảo toàn Hải Thần Các và tính mạng.","Lì_xì":[{"Tên":"Kình Thiên Thần Thương Thương Ý Tàn Quyển","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Chí lý thương đạo do đệ nhất chuẩn thần đương thời đích thân hạ bút ngưng ý viết nên, sau khi tham ngộ sát phạt cùng độ sắc bén phá không của binh khí dài sẽ thoát thai hoán cốt.","Điểm_rơi":"Công_pháp"},{"Tên":"Tâm đắc tôi luyện tinh thần Chuẩn Thần","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Bí yếu mài giũa tinh thần lực khi Vân Minh đạp phá Thần Nguyên cảnh, nghiên đọc có thể tinh tiến mạnh Điểm số tinh thần lực và củng cố thức hải.","Điểm_rơi":"Tinh_thần_lực"},{"Tên":"Bí pháp uẩn linh kim loại Thiên rèn","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Tâm pháp ôn dưỡng khí vật cùng đấu khải giai vị cao do Hải Thần Các trân tàng, nâng cao Độ khế hợp khí vật và Cảnh giới Nghề phụ rèn đúc.","Điểm_rơi":"Nghề_phụ"},{"Tên":"Linh diệp Hoàng Kim Cổ Thụ Hải Thần Các","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Chiếc lá biếc dính đượm khí tức sinh mệnh nồng đậm của Hoàng Kim Cổ Thụ, lúc nguy cấp ngậm nuốt có thể chữa thương thần tốc và xua tan xâm thực âm tà.","Điểm_rơi":"Hành_trang"}],"Lời mở đầu":"Các chủ Hải Thần Các Sử Lai Khắc Vân Minh. Các hạ có thể lặng lẽ xuyên thấu thức hải Thần Nguyên của ta, hẳn là phi đồng tầm thường, xin chỉ giáo."},{"Họ_tên":"Vũ Trường Không","部":"Đấu La 3","Thời_điểm":"ngày 10 tháng 07 năm 22635 Đấu La lịch","Bịt_miệng":"Sử Lai Khắc","Hoàn_cảnh":"Sau nỗi đau mất Long Băng thì đến dạy lớp Không Đông Hải, vừa đột phá thất hoàn Hồn Thánh, một mặt nghiêm khắc huấn luyện bọn người Đường Vũ Lân một mặt đóng băng cõi lòng.","Tính_cách":"Lạnh lùng cô ngạo, ngoài lạnh trong nóng, khiết phích tự luật, Cực trí bao che khuyết điểm, nguyện dùng một thân áo trắng che chắn gió tuyết cho đệ tử.","Muốn_biết":"Mấy đứa trẻ lớp Không này có thể thi đỗ Sử Lai Khắc thật sự hay không, năm xưa đầu sỏ sau màn hại chết Long Băng bao giờ mới có thể tự tay chém giết.","Điểm_cải_mệnh":"Thấu suốt trước Động hướng của Truyền Linh Tháp và Thánh Linh Giáo, bảo vệ thiếu niên lớp Không cùng mồi lửa học viện, bước ra khỏi tâm ngục băng giá tự lưu đày bản thân.","Lì_xì":[{"Tên":"Thiên Sương Kiếm Cơ Sở Băng Kiếm Phổ","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Kiếm quyết khoái kiếm lạnh lùng cùng băng ý ngưng phong do Vũ Trường Không đích thân truyền thụ, nghiên tập có thể tăng rõ rệt độ chuẩn xác của kiếm thuật và khống chế chiến trường hệ băng.","Điểm_rơi":"Công_pháp"},{"Tên":"Bản thảo thiết kế đấu khải Nhất tự Thiên Băng","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Bản mẫu thiết kế đấu khải Nhất tự năm xưa Vũ Trường Không tự dùng, cực kỳ thích hợp để học tập thiết kế cơ giáp đấu khải và bố trí pháp trận.","Điểm_rơi":"Nghề_phụ"},{"Tên":"Khăn tay Băng Tâm Thanh Thần","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Khăn lụa trắng trơn thấm đượm khí tức thanh lãnh của Thiên Sương Kiếm, mang theo bên mình có thể định thần giải nhiệt, xoa dịu đôi chút tâm tự xao động.","Điểm_rơi":"Hành_trang"},{"Tên":"Lớp Không Nghiêm Huấn Thể Năng Thực Chiến Lục","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Cương yếu huấn luyện đúc kết tinh tuý dạy học thực chiến của Vũ Trường Không, luyện theo có thể đẩy nhanh mài giũa phối hợp thân pháp và phản ứng lâm chiến.","Điểm_rơi":"Công_pháp"}],"Lời mở đầu":"Khó hiểu. Nếu không có chuyện quan trọng, đừng quấy rầy đặc huấn thực chiến buổi chiều của lớp Không."},{"Họ_tên":"Nguyên Ân Dạ Huy","部":"Đấu La 3","Thời_điểm":"ngày 05 tháng 01 năm 22639 Đấu La lịch","Bịt_miệng":"Sử Lai Khắc","Hoàn_cảnh":"Mới vào làm việc vừa học tại ngoại viện Sử Lai Khắc không lâu, giấu kín bí mật song sinh Thái Thản Cự Viên và Sa Đọa Thiên Sứ, sợ hãi huyết mạch mất khống chế.","Tính_cách":"Lạnh lùng kiềm chế, tự tôn hiếu thắng, trầm ổn bao che khuyết điểm, dùng lớp vỏ cô độc lạnh lùng che giấu nỗi sợ đối với người thân thiết nhất cùng phản phệ huyết mạch.","Muốn_biết":"Phản phệ hắc ám của võ hồn Đoạ Lạc Thiên Sứ có thể triệt để Hoá giải hay không, gia tộc Nguyên Ân bao giờ mới có thể rửa sạch sỉ nhục.","Điểm_cải_mệnh":"Biết trước pháp môn điều hoà song mạch quang ám và phòng bị tai hoạ ngầm của gia tộc, sớm kề vai sát cánh cùng đồng đội phá ma quy tông.","Lì_xì":[{"Tên":"Khoá đá rèn lực gia tộc Thái Thản Cự Viên","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Khí cụ luyện thể trọng lực tổ truyền của gia tộc Thái Thản, mang vác khổ tu hằng ngày có thể nâng cao vững chắc khí lực nhục thân cùng độ cường tráng gân cốt.","Điểm_rơi":"Hành_trang"},{"Tên":"Túi vật liệu rèn tằn tiện học viên làm thêm","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Mấy thỏi Kim loại hiếm Trăm rèn do Nguyên Ân Dạ Huy thắt lưng buộc bụng tích góp được, đủ cho người mới luyện tay hoặc tu sửa binh nhẫn tầm thường.","Điểm_rơi":"Hành_trang"},{"Tên":"Kình pháp áp chế trọng lực Thái Thản","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Pháp môn phát lực chấn động trọng quyền một mạch tương truyền của gia tộc Nguyên Ân, khiến chiêu thức cận chiến cường công kèm theo chấn kích trầm đục phá phòng.","Điểm_rơi":"Công_pháp"},{"Tên":"Tâm Quyết Ám Dực Liễm Tức Kháng Xâm","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Bí pháp tĩnh tâm do Nguyên Ân Dạ Huy ngày đêm áp chế xao động Đoạ Lạc Thiên Sứ mày mò ra, có thể củng cố tâm thần kháng cự tâm ma một cách hữu hiệu.","Điểm_rơi":"Công_pháp"}],"Lời mở đầu":"Nguyên Ân Dạ Huy. Chỉ cần thực sự có thể giúp ta áp chế phản phệ của tầng võ hồn kia, đồ đạc học viên làm thêm tích góp được đều có thể mang ra đổi."},{"Họ_tên":"Lam Hiên Vũ","部":"Đấu La 4","Thời_điểm":"ngày 15 tháng 05 năm 32642 Đấu La lịch","Bịt_miệng":"Sử Lai Khắc","Hoàn_cảnh":"Vừa thi đỗ vào ngoại viện Học viện Sử Lai Khắc không lâu, song huyết mạch Kim Ngân Long Vương trong cơ thể tiêu hao kinh người, vẫn chưa biết lai lịch của cha mẹ ruột.","Tính_cách":"Ôn hoà rạng rỡ, phúc hắc tính toán tỉ mỉ, cực độ bao che khuyết điểm có đảm đương, tuổi còn nhỏ đã bộc lộ khí độ lớp trưởng dẫn đội mưu tính.","Muốn_biết":"Lam Ngân Thảo hoàng kim cùng bạch ngân và huyết mạch thần bí trong cơ thể mình rốt cuộc bắt nguồn Từ đâu, các bạn cùng lớp sau này liệu có thể đều bình an tốt nghiệp.","Điểm_cải_mệnh":"Nhìn rõ trước nguy cơ tinh tế cùng Cục diện Thiên Long Tinh, sớm củng cố song huyết mạch hơn và giúp cha mẹ nuôi cùng cả lớp tránh né hiểm kiếp.","Lì_xì":[{"Tên":"Hộp quà thanh năng lượng dinh dưỡng Thiên La Tinh","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Nhu yếu phẩm cao năng thường bị của Hồn Sư tinh tế, một miếng liền có thể nhanh chóng xoa dịu Tiêu hao thể năng dữ dội cùng đói lả mệt mỏi.","Điểm_rơi":"Hành_trang"},{"Tên":"Sử Lai Khắc Cơ Sở Tinh Tế Chiến Trận Đồ","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Ghi chép vị trí đứng hợp kích tiểu đội cùng kỳ binh dụ địch do Lam Hiên Vũ chỉnh lý, Áp dụng cho chỉ huy đoàn chiến tiểu đội nhiều thời đại.","Điểm_rơi":"Công_pháp"},{"Tên":"Khối sắt Tinh Vẫn bí tàng lớp Cao Năng","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Kim loại hiếm độ thuần cao trong Giải thưởng Khảo hạch lớp Thiếu niên Cao năng Thiên La Tinh, cực kỳ thích hợp cho Nghìn rèn, Linh rèn hoặc luyện chế khí vật tinh lương.","Điểm_rơi":"Hành_trang"},{"Tên":"Dẫn Dắt Cộng Hưởng Yếu Ớt Hơi Thở Kim Ngân Long","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Tinh thạch chứa đựng một sợi vận luật huyết mạch sơ sinh của Long Thần chí cao, thú võ hồn hoặc hồn thú cảm ứng có thể trợ giúp tinh thuần huyết mạch.","Điểm_rơi":"Hiệu_ứng_đang_có"}],"Lời mở đầu":"Chào các vị tiền bối anh chị! Đệ là Lam Hiên Vũ năm nhất Sử Lai Khắc, xin hỏi có phương pháp tu luyện nào vừa rẻ vừa bổ Khí huyết không ạ?"},{"Họ_tên":"Bạch Tú Tú","部":"Đấu La 4","Thời_điểm":"ngày 10 tháng 06 năm 32642 Đấu La lịch","Bịt_miệng":"Sử Lai Khắc","Hoàn_cảnh":"Ma Hồn Đại Bạch Sa trùng tu thành người, lúc này vẫn dùng tên Đống Thiên Thu học tập ở ngoại viện Sử Lai Khắc, dần sinh ra ăn ý với Lam Hiên Vũ.","Tính_cách":"Kiêu ngạo diễm lệ lạnh lùng, miệng cứng lòng mềm, ý muốn chiếm hữu mạnh, biết ơn tất báo, bề ngoài cao lãnh nhưng thực chất lại không chút giữ lại với người mình trân quý.","Muốn_biết":"Ký ức biển băng mơ hồ kiếp trước của mình rốt cuộc là chuyện thế nào, kề vai tu luyện cùng Lam Hiên Vũ liệu có thể phá vỡ gông xiềng huyết mạch.","Điểm_cải_mệnh":"Sớm hiểu rõ Xuất thân Bạch Sa biển băng của bản thân cùng hung hiểm của Thiên Long Tinh, Thâm Hồng Chi Vực trong tương lai, tránh khỏi trọng thương tuyệt cảnh.","Lì_xì":[{"Tên":"Ngọc bội Băng Tâm hàn ngọc biển sâu","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Hàn ngọc ôn nhuận sản sinh Từ biển băng Thiên La Tinh, đeo bên mình có thể làm thanh mát thức hải, tăng tốc độ ngưng tụ hồn lực Thuộc tính băng thuỷ.","Điểm_rơi":"Hành_trang"},{"Tên":"Ghi chép thương ý Ma Sa Phệ Băng","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Kỹ xảo thực chiến dung hội nhuệ khí sát phạt nơi biển băng cùng gai băng xuyên thấu, cường hoá mạnh bộc phát cự ly gần trung hệ băng thuỷ.","Điểm_rơi":"Công_pháp"},{"Tên":"Bí truyền hải tộc Tị Thuỷ Bế Khí Quyết","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Pháp môn lặn ngầm dưới nước và đổi khí bắt nguồn Từ bản năng hải hồn thú, khiến Hồn Sư trên cạn khi ở sông ngòi biển sâu cũng như giẫm trên đất bằng.","Điểm_rơi":"Công_pháp"},{"Tên":"Cực Hàn Băng Triều Ngưng Hồn Lộ","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Dược dịch tu hồn cô đọng hàn khí biển sâu, hệ băng thuỷ hấp thu có thể tôi luyện Tinh thần cùng độ tinh thuần của hồn lực.","Điểm_rơi":"Tinh_thần_lực"}],"Lời mở đầu":"Đống Thiên Thu... Không đúng, sao chỗ này lại hiển thị tên thật xưa kia của ta là Bạch Tú Tú? Ngươi rốt cuộc là ai, sao lại biết được!"},{"Họ_tên":"Tiền Lỗi","部":"Đấu La 4","Thời_điểm":"ngày 18 tháng 07 năm 32642 Đấu La lịch","Bịt_miệng":"Sử Lai Khắc","Hoàn_cảnh":"Thành viên ký túc xá ba ba ba ngoại viện Sử Lai Khắc, võ hồn Triệu Hoán Kim Tiền tam hoàn vẫn phụ thuộc vào vận may, đang sầu não vì kiếm huy hiệu và theo đuổi Lam Mộng Cầm.","Tính_cách":"Tròn trịa lấy lòng, mê tiền biết nhìn hàng, lắm lời sợ khổ, nhưng khi thực sự gặp quan đầu sinh tử lại trượng nghĩa nhất, một bước không lùi.","Muốn_biết":"Võ hồn Triệu Hoán Kim Tiền làm sao mới có thể lắc ra hồn thú hùng mạnh một cách ổn định, cùng với làm sao mới có thể đả động phương tâm Lam Mộng Cầm.","Điểm_cải_mệnh":"Thấu suốt trước cơ duyên Tiến hoá huyết mạch Bỉ Mông cùng kỳ ngộ tinh tế trong tương lai, nhanh chóng trưởng thành thành chỗ dựa đáng tin cậy của Tam Thập Tam Thiên Dực hơn.","Lì_xì":[{"Tên":"Sách mỏng giám bảo cổ tệ Tiền thị","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Yếu quyết giám biệt cổ tệ trân ngoạn Tiền Lỗi học lỏm từ cha, khi đi dạo sạp hàng chợ đen săn đồ hời tìm đồ hiếm rất hiếm khi nhìn lầm.","Điểm_rơi":"Nghề_phụ"},{"Tên":"Thẻ tín dụng mười vạn Đồng liên bang","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Tiền riêng do Tiền Lỗi xoay xở đấu giá hội tích cóp được, quy đổi theo tiền tệ thời đại của phần truyện tương ứng vào Ví tiền (Thần giới/Anh hùng truyện chuyển vào Hành trang).","Điểm_rơi":"Ví_tiền"},{"Tên":"Đèn hồn đạo tích trữ năng lượng tiện lợi tinh tế","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Thiết bị chiếu sáng ánh sáng mạnh thám hiểm tinh tế nhỏ gọn bền bỉ, kèm theo công năng sóng thăm dò yếu ớt, rất thực dụng khi thám hiểm địa huyệt.","Điểm_rơi":"Hành_trang"},{"Tên":"Đồng tiền chúc vận thiên tài Triệu Hoán Kim Tiền","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Đồng tiền cổ may mắn từng được Tiền Lỗi thổi vang hơn trăm lần, mang trên người sẽ tăng nhẹ vận may khi rút thăm, cược quặng hoặc tầm bảo.","Điểm_rơi":"Hành_trang"}],"Lời mở đầu":"Phát tài rồi phát tài rồi! Đại nhóm vượt thời đại vạn năm? Trong tay các bậc tiền bối có đồ cổ hàng hiếm không, tiểu đệ Tiền Lỗi thu giá cao hoặc giúp tiêu thụ!"},{"Họ_tên":"Đường Vũ Cách","部":"Đấu La 4","Thời_điểm":"ngày 22 tháng 03 năm 32643 Đấu La lịch","Bịt_miệng":"Đường Môn","Hoàn_cảnh":"Đích truyền Đường Môn, vừa từ lớp ba ngoại viện hạ xuống lớp thực nghiệm chiến tranh tinh cầu, ngoài lạnh trong cứng, ngầm ôm khúc mắc thân thế với Nguyên Ân Huy Huy.","Tính_cách":"Kiêu ngạo hiếu thắng, hiên ngang quyết đoán, ngoài cứng trong mềm, nghiêm thủ kỷ luật Đường Môn, bao che khuyết điểm thì liều mạng hơn bất kỳ ai.","Muốn_biết":"Rốt cuộc chân tướng vướng mắc thân thế giữa mình và Nguyên Ân Huy Huy là gì, Đại Ngũ Hành Thần Quang làm sao để dung hội quán thông.","Điểm_cải_mệnh":"Hóa giải sớm hiểu lầm khúc mắc với cha đẻ và em trai, tôi luyện tiềm năng Ngũ Hành Kỳ Lân nhanh hơn để đón nhận đại chiến tinh tế.","Lì_xì":[{"Tên":"Hộp mẫu vật quặng khoáng ngũ hành độ tinh khiết cao","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Năm loại kim loại hiếm độ tinh khiết cao được Đường Vũ Cách xếp đủ theo Kim Mộc Thuỷ Hỏa Thổ, cực kỳ thích hợp làm vật liệu tiêu hao cho dung rèn, hồn đạo khí và trận pháp.","Điểm_rơi":"Hành_trang"},{"Tên":"Bản vẽ cải tiến ám khí tinh tế Đường Môn","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Bản vẽ tụ tiễn kiểu mới và ám khí truy tung dung hợp công nghệ hồn đạo hiện đại, tinh tiến đáng kể việc chế tác ám khí và khí vật.","Điểm_rơi":"Nghề_phụ"},{"Tên":"Đại Ngũ Hành Tương Sinh Luân Chuyển Quyết","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Công pháp tinh diệu lưu chuyển tương trợ thuộc tính ngũ hành, tu tập có thể tăng mạnh tính liên tục hồi phục hồn lực và tốc độ chuyển hoá nguyên tố.","Điểm_rơi":"Công_pháp"},{"Tên":"Ngọc phù hộ thân tị tà ngũ hành","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Ngọc bài phòng ngự luyện chế theo đạo lý ngũ hành tương khắc, có thể giảm xóc một lần oanh kích chính diện từ hồn kỹ nguyên tố cường lực cùng đại tầng thứ.","Điểm_rơi":"Hành_trang"}],"Lời mở đầu":"Đường Môn Đường Vũ Cách. Đã cùng thuộc một mạch Đấu La, bớt nói lời vô ích, nếu giải được nghi hoặc ngũ hành cùng chuyện cũ, ắt giữ chữ tín đáp lễ."},{"Họ_tên":"Lam Mộng Cầm","部":"Đấu La 4","Thời_điểm":"ngày 20 tháng 03 năm 32647 Đấu La lịch","Bịt_miệng":"Sử Lai Khắc","Hoàn_cảnh":"Thiếu chủ Bắc Đẩu Băng tộc, tài nữ ngoại viện Sử Lai Khắc, lúc này huyết mạch thiếu hụt của mẹ Lam Băng tái phát nguy kịch, nóng lòng tìm thầy thuốc.","Tính_cách":"Bảo vệ bạn bè, độc mồm độc miệng, ngoài lạnh trong nóng, hiếu thuận trọng tình cảm, ngoài miệng luôn ghét bỏ Tiền Lỗi dông dài nhưng đã sớm lặng lẽ động lòng.","Muốn_biết":"Rốt cuộc nơi nào có thể tìm thấy chí bảo bổ khuyết lỗ hổng huyết mạch của mẹ, không cần trơ mắt nhìn mẹ tàn lụi.","Điểm_cải_mệnh":"Biết trước sinh mệnh bản nguyên của Cây Vĩnh Hằng tại Hải Thần Các có thể cứu chữa triệt để cho mẹ Lam Băng, miễn phải chịu dày vò cả năm và nguy cơ thôi học.","Lì_xì":[{"Tên":"Dây đàn ngọc thanh tâm Băng tộc Bắc Đẩu","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Dây đàn linh vận luyện chế bằng tơ tuyết tằm cực hàn, Hồn Sư hệ âm luật hoặc hệ tinh thần dùng có thể an thần định phách, tăng phúc khống trường sóng âm.","Điểm_rơi":"Hành_trang"},{"Tên":"Cầm phổ ngưng băng Băng Hoàng Chi Vũ","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Cầm ý quần khống quần liệu do Lam Mộng Cầm dung hợp khí tức Ngọc Hoàng Cầm và Băng Thiên Tuyết Nữ ngộ ra, có thể nâng cao năng lực khống chế và phối hợp phụ trợ.","Điểm_rơi":"Công_pháp"},{"Tên":"Một luồng gió trị liệu Phỉ Thuý Thiên Nga","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Một luồng sinh cơ chữa lành được Bích Cơ hồn linh gật đầu ngưng tụ trong bình ngọc, khi trọng thương mở ra có thể nhanh chóng cầm máu nối xương hồi khí.","Điểm_rơi":"Hành_trang"},{"Tên":"Cao tuyết liên trăm năm Băng tộc Cực Bắc","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Linh cao dưỡng nguyên trị thương bí truyền Băng tộc Bắc Đẩu, uống vào giúp ổn định kinh mạch và trục xuất hỏa độc rực cháy phản phệ.","Điểm_rơi":"Hành_trang"}],"Lời mở đầu":"Chỉ cần thật sự có tiền bối biết cách chữa khỏi vết thương ngầm huyết mạch của mẹ ta, đừng nói bí tàng Băng tộc, cái giá nào ta cũng chịu trả!"}]};
+
+const GF_PROMPT_CHAT = "Bạn là công cụ tạo chat nhóm hậu đài của thẻ nhân vật Vũ trụ Đấu La \"Nhóm Chat Xuyên Thời Đại\". Vui lòng căn cứ thông tin dưới đây, tạo cuộc đối thoại thật, biến đổi uy vọng, cập nhật tiết lộ và tiến triển dị thời không của thành viên nhóm xuyên thời đại trong lượt này.\n\n【Định dạng đầu ra bắt buộc】\nChỉ được xuất **một đối tượng JSON thuần hợp lệ**, bắt đầu trực tiếp bằng `{`, kết thúc bằng `}`, nghiêm cấm xuất rào chắn khối code, hàn huyên, giải thích hoặc chữ thừa:\n{\n  \"Tin nhắn\": [\n    {\"Phát ngôn\": \"Tên đầy đủ của thành viên nhóm\", \"Nội dung\": \"Nội dung phát ngôn\", \"Lì xì\": null},\n    {\"Phát ngôn\": \"Tên đầy đủ của thành viên nhóm\", \"Nội dung\": \"Nội dung phát ngôn\", \"Lì xì\": {\"Tên\": \"≤20 chữ\", \"Phẩm giai\": \"Bạch|Hoàng|Tử|Hồng|Kim|Thải\", \"Xuất xứ\": \"Đấu La\", \"Ghi chú\": \"≤60 chữ: hiệu dụng quy đổi Đấu La\", \"Điểm rơi\": \"14 chọn 1 không gồm Bảng\"}}\n  ],\n  \"Biến đổi uy vọng\": 0,\n  \"Cập nhật tiết lộ\": [{\"Thành viên nhóm\": \"Tên đầy đủ của thành viên nhóm\", \"Nội dung\": \"≤40 chữ\", \"Trạng thái\": \"Chờ ứng nghiệm|đã ứng nghiệm|không ứng nghiệm\"}],\n  \"Cập nhật tuyến thế giới\": [{\"Họ tên\": \"Tên đầy đủ của thành viên nhóm\", \"Tuyến thế giới\": \"≤60 chữ\"}]\n}\n\n【Ngữ cảnh đầu vào】\n- Tóm tắt nhân vật chính: {{Tóm_tắt_nhân_vật_chính}}\n- Chính văn gần đây: {{Chính_văn_gần_đây}}\n- Hướng dẫn nguyên tác: {{Hướng_dẫn_nguyên_tác}}\n- Hạt nhân tự sự: {{Hạt_nhân_tự_sự}}\n- Khí vận của nhân vật chính (tham khảo ngoài sàn, thành viên nhóm không thấy): {{Khí_vận}}\n- Khẩu khí của bot trưởng nhóm: {{Khẩu_khí}}\n- Hồ sơ thành viên nhóm đã vào nhóm: {{Thành_viên_nhóm}}\n- Ghi chép chat nhóm gần đây: {{Chat_nhóm_gần_đây}}\n- Danh thiếp nhóm của nhân vật chính: {{Danh_thiếp_nhóm}}\n- Nhân thiết nhân vật chính tự định nghĩa: {{Nhân_thiết}}\n- Uy vọng và mức hiện tại của nhân vật chính: {{Uy_vọng}}\n- Ghi chép tiết lộ hiện có: {{Tiết_lộ}}\n- Lượt này nhân vật chính phát ngôn (nếu để trống thì chủ động sôi nổi/báo cáo tình hình gần đây): {{Nhân_vật_chính_phát_ngôn}}\n\n【Tiêu chuẩn tạo nội dung】\n1. **Ranh giới nhân vật và thông tin biết được**:\n   - `Tin nhắn[]. Phát ngôn` chỉ giới hạn trong **họ tên chuẩn** của nhân vật Đấu La đã vào nhóm trong `{{Thành_viên_nhóm}}` (không dùng biệt danh hoặc hậu tố biến thể), khi phát thông báo nhóm có thể dùng tên bot trưởng nhóm do `{{Khẩu_khí}}` chỉ định; nghiêm cấm phát ngôn thay nhân vật chính, nghiêm cấm đưa vào nhân vật ngoài Đấu La.\n   - Thành viên nhóm nghiêm ngặt dừng ở dị thời không và thời điểm tương ứng của bản thân, khẩu khí kiến thức ăn khớp thời đại và tính cách; tuyệt đối không biết tên thật, vị trí của nhân vật chính cùng từ điều `{{Khí_vận}}` ngoài sàn khấu, chỉ dựa vào `{{Danh_thiếp_nhóm}}`, `{{Nhân_thiết}}` và phát ngôn để suy đoán về nhân vật chính.\n   - Áp dụng thống nhất thuật ngữ chuẩn Đấu La (gọi là nguyên tác, dị thời không, thành viên nhóm, thần vị, hồn hoàn thần cấp, đại tầng thứ, tình ý), tình tiết nhạy cảm chỉ ghi thời điểm và biến cố, tuyệt đối không viết chi tiết.\n2. **Số lượng phát ngôn và tương tác**:\n   - Khi `{{Nhân_vật_chính_phát_ngôn}}` không rỗng thì tạo 2–5 phản hồi, có thể đan xen ngạc nhiên đáp lại xuyên thời đại; khi rỗng thì tạo 2–4 động thái tán gẫu hằng ngày, nghiệm chứng tiết lộ cũ hoặc sau khi cải mệnh quay lại cảm ơn, cầu cứu.\n3. **Định hình thái độ theo 5 mức `{{Uy_vọng}}`**:\n   - `0–19 Không ai đoái hoài`: Nghi ngờ nhân vật chính giả thần giả quỷ, chất vấn lạnh nhạt, hầu như không gửi lì xì quý giá.\n   - `20–39 Mới lộ tài năng`: Thử dò xét nửa tin nửa ngờ, thỉnh thoảng gửi quà tạ lễ bậc Bạch/Hoàng.\n   - `40–59 Có chút danh tiếng`: Dần sinh lòng kính trọng thỉnh giáo, sẵn sàng dâng đồ cất giữ bậc Tử/Hồng.\n   - `60–79 Cao nhân trong nhóm`: Kính cẩn gọi tiền bối, coi chỉ điểm như cọng rơm cứu mạng, sau khi cải mệnh hào phóng tặng bảo vật.\n   - `80–100 Truyền thuyết vạn cổ`: Phong Hào, hung thú cho đến Thần Vương cũng giữ lễ đạo hữu kính sợ hỏi han, sẵn sàng dâng trọng bảo bậc Kim/Thải.\n4. **Uy vọng, tiết lộ và dị thời không**:\n   - `Biến đổi uy vọng` lấy số nguyên từ `-15` đến `15`: Tiết lộ trúng điểm cải mệnh hoặc ứng nghiệm cộng `3–15`; bịa đặt lộ tẩy hoặc không ứng nghiệm trừ `3–15`; hàn huyên hằng ngày ghi `0`.\n   - `Cập nhật tiết lộ` chỉ xuất ra khi có dự đoán mới (`Chờ ứng nghiệm`) hoặc dự đoán cũ được kiểm chứng (`đã ứng nghiệm`/`không ứng nghiệm`), nếu không thì ghi `[]`; `Cập nhật tuyến thế giới` chỉ xuất ra khi dị thời không của thành viên nhóm biến chuyển quỹ đạo thực chất (không đổi tuyến chính), nếu không thì ghi `[]`.\n5. **Thiết luật phát lì xì**:\n   - Cả lượt tối đa 0–1 lì xì, chỉ gửi khi trả trước để thỉnh giáo, cảm ơn hậu hĩnh khi tiết lộ ứng nghiệm hoặc tâm phục khẩu phục; vật phẩm bắt buộc phải là đồ vật Đấu La mà thành viên nhóm đó thật sự lấy ra được ở thời điểm hiện tại, `Xuất xứ` cố định là `\"Đấu La\"`, phẩm giai ăn khớp với gia cảnh và uy vọng.\n   - `Điểm rơi` nghiêm ngặt lấy `Hành trang|Ví tiền|võ hồn|hồn hoàn|hồn cốt|lĩnh vực|Công pháp|Năng lực thiên phú|Hiệu ứng đang có|tinh thần lực|Cấp hồn lực|Nghề phụ|Khí vận|khác` (**nghiêm cấm viết `Bảng`**); nghiêm cấm trực tiếp trao thần vị, nghiêm cấm vượt đại tầng thứ, nghiêm cấm viết tấn giai liên tục.\n";
+/* 金手指 · 外挂变量结构的共用部分（纯函数，不碰宿主；ADR 0008）
+ * 每个金手指脚本用 mvu_zod 的 registerMvuSchema 登记一份自己的结构，只管 stat_data.金手指。斗罗ZOD 一个字不改。
+ * 原理与 源码/叙事核心/结构.js 完全相同：
+ *   - 输出 = 当前变量（命令套上之前那份）＋ 解析过的 金手指
+ *   - 金手指.类型 不是本金手指时原样交回，什么都不认领；主线命令、叙事核心命令都不受影响
+ *   - 仅在命令确实改了 金手指 时认领，不抢占斗罗ZOD 或叙事核心的命令
+ */
+const gfIsPlainObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+
+/** 登记给 registerMvuSchema 的整份结构。gfSchema 是本金手指 stat_data.金手指 的 zod 结构 */
+function gfRootSchema(z, gfType, gfSchema, live) {
+  return z.any().transform((input) => {
+    let now = null;
+    try { now = live(); } catch (_) { now = null; }
+    const base = gfIsPlainObj(now) ? now : {};
+    const g = gfIsPlainObj(input) && gfIsPlainObj(input.Bàn_Tay_Vàng) ? input.Bàn_Tay_Vàng : null;
+    if (!g || g.Loại !== gfType) return { ...base };
+    if (gfIsPlainObj(now) && JSON.stringify(g) === JSON.stringify(now.Bàn_Tay_Vàng)) return { ...base };
+    const r = gfSchema.safeParse(g);
+    return r.success ? { ...base, Bàn_Tay_Vàng: r.data } : { ...base };
+  });
+}
+
+/** 一轮变量更新结束后的把关：类型不能被改走或删掉；本金手指那一块再整理一遍。
+ *  返回 null 表示不用动；否则返回 { value: 新的 金手指, note: 说明 } */
+function guardGf(gfType, gfSchema, after, before) {
+  const was = gfIsPlainObj(before) && gfIsPlainObj(before.Bàn_Tay_Vàng) && before.Bàn_Tay_Vàng.Loại === gfType;
+  const cur = gfIsPlainObj(after) && gfIsPlainObj(after.Bàn_Tay_Vàng) ? after.Bàn_Tay_Vàng : null;
+  const is = !!cur && cur.Loại === gfType;
+  if (was && !is) {
+    return {
+      value: JSON.parse(JSON.stringify(before.Bàn_Tay_Vàng)),
+      note: cur ? `Bàn Tay Vàng.Loại đã được đổi thành "${cur.Loại}”, đã thu hồi` : 'Bàn Tay Vàng bị xoá, đã thu hồi',
+    };
+  }
+  if (!is) return null;
+  const clean = gfDropHoles(cur);
+  const r = gfSchema.safeParse(clean);
+  if (!r.success) return was ? { value: JSON.parse(JSON.stringify(before.Bàn_Tay_Vàng)), note: 'Bàn Tay Vàng bị lỗi, đã hoàn tác về trước lượt này' } : null;
+  return JSON.stringify(r.data) === JSON.stringify(cur) ? null : { value: r.data, note: '' };
+}
+
+/** 删除命令被别的结构认领时，lodash 的 unset 会在数组里留下空洞；整理前先去掉 */
+function gfDropHoles(x) {
+  if (Array.isArray(x)) return x.filter((v) => v !== undefined && v !== null).map(gfDropHoles);
+  if (gfIsPlainObj(x)) {
+    const o = {};
+    for (const [k, v] of Object.entries(x)) if (v !== undefined) o[k] = gfDropHoles(v);
+    return o;
+  }
+  return x;
+}
+
+/** 金手指结构的小零件（zod 4） */
+function gfKit(z) {
+  const pre = (fn, s) => z.preprocess(fn, s);
+  const clampN = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+  const toNum = (v) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v.replace(/[^\d.+-]/gu, '')) : NaN);
+  const clipStr = (s, max) => (max && [...s].length > max * 5 ? [...s].slice(0, max * 5).join('') : s);
+  const int = (def, lo = 0, hi = 99999) => pre((v) => {
+    const n = toNum(v);
+    return Number.isFinite(n) ? clampN(Math.round(n), lo, hi) : def;
+  }, z.number());
+  const num = (def, lo = 0, hi = 100, dec = 2) => pre((v) => {
+    const n = toNum(v);
+    if (!Number.isFinite(n)) return def;
+    const f = Math.pow(10, dec);
+    return Math.round(clampN(n, lo, hi) * f) / f;
+  }, z.number());
+  const bool = (def = false) => pre((v) => (v === true || v === 'true' ? true : v === false || v === 'false' ? false : def), z.boolean());
+  const str = (def = '', max = 0) => pre((v) => {
+    if (v == null || typeof v === 'object') return def;
+    const s = String(v).trim();
+    return s ? clipStr(s, max) : def;
+  }, z.string()).catch(def);
+  const strNull = (def = null, max = 0) => pre((v) => {
+    if (v == null || v === '' || typeof v === 'object') return def;
+    const s = String(v).trim();
+    return s ? clipStr(s, max) : def;
+  }, z.string().nullable()).catch(def);
+  const pick = (list, def) => pre((v) => (v == null || v === '' ? def : ((l, x) => l.includes(x) ? x : l.includes(x.replace(/ /gu, '_')) ? x.replace(/ /gu, '_') : l.includes(x.replace(/_/gu, ' ')) ? x.replace(/_/gu, ' ') : (l.find((y) => y.toLowerCase() === x.toLowerCase().replace(/_/gu, ' ') || y.toLowerCase() === x.toLowerCase().replace(/ /gu, '_')) || x))(list, String(v).trim())), z.enum(list)).catch(def);
+  const pickNull = (list, def = null) => pre((v) => {
+    if (v == null || v === '') return def;
+    const s = String(v).trim();
+    return list.includes(s) ? s : def;
+  }, z.enum(list).nullable()).catch(def);
+  /** 尾留列表（AI 用 /- 追加的新项在末尾，超上限保留最新 max 条） */
+  const list = (shape, max) => pre((v) => {
+    const a = Array.isArray(v) ? v : gfIsPlainObj(v) ? Object.values(v) : [];
+    return a.filter(gfIsPlainObj).slice(-max);
+  }, z.array(typeof shape.parse === 'function' ? shape : z.object(shape)));
+  /** 头留列表（脚本把最新项插在头部，超上限保留前 max 条，如入账记录、最近出货） */
+  const headList = (shape, max) => pre((v) => {
+    const a = Array.isArray(v) ? v : gfIsPlainObj(v) ? Object.values(v) : [];
+    return a.filter(gfIsPlainObj).slice(0, max);
+  }, z.array(typeof shape.parse === 'function' ? shape : z.object(shape)));
+  const strList = (max, itemMax = 24) => pre((v) => {
+    const a = Array.isArray(v) ? v : [];
+    const seen = new Set();
+    const out = [];
+    for (const x of a) {
+      if (x == null || typeof x === 'object') continue;
+      const s = clipStr(String(x).trim(), itemMax);
+      if (s && !seen.has(s)) { seen.add(s); out.push(s); }
+    }
+    return out.slice(0, max);
+  }, z.array(z.string()));
+  const derived = () => pre(() => null, z.any());
+  return { pre, int, num, bool, str, strNull, pick, pickNull, list, headList, strList, derived, clipStr };
+}
+
+/* 金手指 · 通用逻辑（纯函数，不碰宿主、不碰 DOM）
+ * 依赖同一作用域里的：共用/规则.js（dateKey、dayNo、addDays、fmtDate）、共用/气运.js（LUCK_TIERS、luckFits、luckClash、luckIndex）、
+ *   共用/金手指.js（GFS、GF_INFO、GF_DROP_TARGETS、GF_REWARD_SOURCES、GF_REWARD_TIERS、GF_TIER_UP、GF_TASK_CATS、GF_TASK_STATES、gfStrengthBand、gfDefaultTone）、
+ *   金手指/结构.js（gfIsPlainObj、gfKit）。
+ * 负责：
+ *   1. 金手指通用字段（类型、口吻、任务、待入账、入账记录）的 zod 结构与组合器 gfBlockSchema
+ *   2. 通用每轮更新把关 onUpdatedCommon（保护口吻与入账记录、任务进行中 ≤3 与逾期判已失败、神界/英雄钱包转行囊 B7、已入账挪进入账记录含当轮直标已入账 B5）
+ *   3. 奖池掷骰与 10% 改出气运词条（B6 非深蓝过滤面板、B7 神界/英雄钱包转行囊、B8 气运落点跳过替换、审查 B6 附带词条原文），支持传入 rand 便于测试
+ */
+
+function gfRewardSchema(z, K) {
+  const promoShape = z.object({
+    Điều_kiện: K.str('', 40),
+    Tiến_độ: K.str('', 20),
+    Tên_sau_tấn_giai: K.strNull(null, 8),
+    Hiệu_quả_sau_tấn_giai: K.str('', 80),
+  }).nullable().catch(null);
+  const fixShape = z.object({ Điều_kiện: K.str('', 40) }).nullable().catch(null);
+  const doomShape = z.object({
+    Điều_kiện: K.str('', 40),
+    Kiếp_triệu: K.pick(['chưa hiện', 'sắp đến', 'cận kề'], 'chưa hiện'),
+    Kỳ_hạn: K.strNull(null, 24),
+  }).nullable().catch(null);
+  const luckObj = z.object({
+    Phẩm_giai: K.pick(LUCK_TIERS, 'Tử'),
+    Phân_loại: K.pick(['mệnh cách', 'thể chất', 'Huyết_mạch', 'cơ duyên', 'tâm tính'], 'cơ duyên'),
+    Hiệu_quả: K.str('', 80),
+    Cái_giá: K.strNull(null, 60),
+    Trạng_thái: K.pick(['hiệu lực', 'áp chế'], 'hiệu lực'),
+    Tấn_giai: promoShape,
+    Hoá_giải: fixShape,
+    Tử_kiếp: doomShape,
+  });
+  return z.object({
+    Tên: K.str('Phần thưởng chưa rõ', 20),
+    Phẩm_giai: K.pickNull(GF_REWARD_TIERS, null),
+    Nguồn: K.pick(GF_REWARD_SOURCES, 'Nhiệm_vụ'),
+    Xuất_xứ: K.str('斗罗', 16),
+    Ghi_chú: K.str('', 60),
+    Điểm_rơi: K.pick(GF_DROP_TARGETS, 'khác'),
+    Ngày: K.str('', 24),
+    Trạng_thái: K.pick(['Chờ_nhập', 'đã nhập'], 'Chờ_nhập'),
+    Từ_điều: K.pre((v) => (gfIsPlainObj(v) ? v : undefined), luckObj.optional()).catch(undefined),
+  }).transform((r) => {
+    if (!r.Từ_điều) { const o = { ...r }; delete o.Từ_điều; return o; }
+    return r;
+  });
+}
+
+function gfCommonShape(z, K, gfType, tones, opts) {
+  const win = opts && opts.win;
+  const defTone = gfDefaultTone(gfType, tones, win);
+  const seesLuck = opts && typeof opts.Biết_khí_vận === 'boolean' ? opts.Biết_khí_vận : gfSeesLuck(gfType, null, win);
+  const toneSchema = K.pre((v) => (gfIsPlainObj(v) ? v : {}), z.object({
+    Tên_gọi: K.str(defTone.Tên_gọi, 24),
+    Cách_gọi: K.str(defTone.Cách_gọi, 24),
+    Thiết_lập_sẵn: K.strNull(null, 48),
+    Mô_tả: K.str(defTone.Mô_tả, 360),
+  }));
+  const taskSchema = z.object({
+    Tiêu_đề: K.str('Nhiệm vụ chưa đặt tên', 20),
+    Phân_loại: K.pick(GF_TASK_CATS, 'hằng ngày'),
+    Nội_dung: K.str('', 80),
+    Kỳ_hạn: K.str('不限', 24),
+    Phần_thưởng: K.str('', 40),
+    Thất_bại: K.str('không', 40),
+    Trạng_thái: K.pick(GF_TASK_STATES, 'đang tiến hành'),
+  });
+  const logSchema = z.object({
+    Tên: K.str('', 20),
+    Điểm_rơi: K.pick(GF_DROP_TARGETS, 'khác'),
+    Ngày: K.str('', 24),
+  });
+  return {
+    Loại: z.literal(gfType).catch(gfType),
+    Biết_khí_vận: K.bool(seesLuck),
+    Nhắc_nhở: K.str('', 160),
+    Khẩu_khí: toneSchema,
+    Nhiệm_vụ: K.list(taskSchema, 8),
+    Chờ_nhập: K.list(gfRewardSchema(z, K), 20),
+    Sổ_đã_nhập: K.headList(logSchema, 12),
+  };
+}
+
+/** 构造某个金手指的完整 zod 结构：通用字段 + 专属字段（extraShape）+ 可选 finish 派生重算 */
+function gfBlockSchema(z, gfType, extraShape, finish, tones, opts) {
+  const K = gfKit(z);
+  const base = K.pre(
+    (v) => (gfIsPlainObj(v) ? v : {}),
+    z.object({ ...gfCommonShape(z, K, gfType, tones, opts), ...extraShape }),
+  );
+  return typeof finish === 'function' ? base.transform(finish) : base;
+}
+
+/** 从 stat 读取主角等效等级（优先常态，免受临时加成波动影响） */
+function gfHeroEq(stat) {
+  const h = stat && stat.Nhân_vật_chính;
+  if (!h || typeof h !== 'object') return 1;
+  const eq = h.Cấp_tương_đương;
+  if (eq && typeof eq === 'object') {
+    if (Number.isFinite(eq.Thường_thái)) return eq.Thường_thái;
+    if (Number.isFinite(eq.Hiện_tại)) return eq.Hiện_tại;
+  }
+  return Number.isFinite(h.Cấp_hồn_lực) ? h.Cấp_hồn_lực : 1;
+}
+
+/** 从 stat 推断主角类型（给气运词条适用筛查用） */
+function gfHeroType(stat) {
+  const h = stat && stat.Nhân_vật_chính;
+  if (!h || typeof h !== 'object') return 'Hồn Sư nhân loại';
+  if (h.Xuất_thân === 'hồn thú') return 'hồn thú';
+  if ((h.Thần_đồ && h.Thần_đồ.Thần_vị) || h.Thần_giai || (Number(h.Cấp_hồn_lực) >= 100)) return 'Thần_linh';
+  return 'Hồn Sư nhân loại';
+}
+
+/** B7：神界与英雄不流通凡间货币，钱包落点改行囊 */
+function gfFixDropTarget(target, part) {
+  if (target === 'Ví_tiền' && (part === 'Thần giới' || part === 'Anh hùng truyện')) return 'Hành_trang';
+  return target;
+}
+
+/** 追加一条待入账（保留最新 20 条，按 B7 修正落点） */
+function gfPushPending(G, reward, part) {
+  const item = { ...reward, Điểm_rơi: gfFixDropTarget(reward.Điểm_rơi || 'khác', part), Trạng_thái: 'Chờ_nhập' };
+  const list = Array.isArray(G.Chờ_nhập) ? G.Chờ_nhập.slice() : [];
+  list.push(item);
+  G.Chờ_nhập = list.slice(-20);
+  return item;
+}
+
+/** 每轮更新后的通用把关（所有金手指在自己的 onUpdated 之前执行）：
+ *  - 保护口吻、入账记录不被 AI 篡改
+ *  - 任务：进行中上限 3 条（超出不收）；过期还在进行中的改“已失败”
+ *  - 待入账：B7 神界/英雄 钱包→行囊；状态“已入账”的条目（含当轮新增直标已入账 B5）挪入入账记录（最新在前，上限 12） */
+function gfOnUpdatedCommon(gfType, after, before) {
+  const G = after && after.Bàn_Tay_Vàng;
+  if (!G || G.Loại !== gfType) return;
+  const prevG = before && gfIsPlainObj(before.Bàn_Tay_Vàng) && before.Bàn_Tay_Vàng.Loại === gfType ? before.Bàn_Tay_Vàng : null;
+  const part = (after.Thời_không && after.Thời_không.Bộ_hiện_tại) || null;
+  const todayStr = (after.Thời_không && after.Thời_không.Ngày_thế_giới) || '';
+  const todayKey = dateKey(todayStr);
+
+  // 1. 口吻、气运知情与入账记录由玩家面板或脚本写，AI 更新不覆盖
+  if (prevG && gfIsPlainObj(prevG.Khẩu_khí)) G.Khẩu_khí = JSON.parse(JSON.stringify(prevG.Khẩu_khí));
+  if (prevG && typeof prevG.Biết_khí_vận === 'boolean') G.Biết_khí_vận = prevG.Biết_khí_vận;
+  const log = prevG && Array.isArray(prevG.Sổ_đã_nhập) ? JSON.parse(JSON.stringify(prevG.Sổ_đã_nhập)) : (Array.isArray(G.Sổ_đã_nhập) ? G.Sổ_đã_nhập.slice() : []);
+
+  // 2. 任务：保留原有进行中 + 新增进行中至多 3 条，超出不收；到期未完成改已失败
+  const prevActive = new Set((prevG && Array.isArray(prevG.Nhiệm_vụ) ? prevG.Nhiệm_vụ : []).filter((t) => t.Trạng_thái === 'đang tiến hành').map((t) => t.Tiêu_đề));
+  const rawTasks = Array.isArray(G.Nhiệm_vụ) ? G.Nhiệm_vụ : [];
+  let activeCount = 0;
+  // 先统计仍在进行中的旧任务，确保旧任务优先留住，多出的新进行中任务不收
+  const keepFlags = rawTasks.map((t) => {
+    if (t.Trạng_thái !== 'đang tiến hành') return true;
+    if (prevActive.has(t.Tiêu_đề)) { activeCount += 1; return activeCount <= 3; }
+    return null; // 待二遍判定
+  });
+  const tasks = [];
+  for (let i = 0; i < rawTasks.length; i += 1) {
+    let keep = keepFlags[i];
+    if (keep === null) {
+      if (activeCount < 3) { activeCount += 1; keep = true; }
+      else keep = false;
+    }
+    if (!keep) continue;
+    const t = { ...rawTasks[i] };
+    if (t.Trạng_thái === 'đang tiến hành' && t.Kỳ_hạn && t.Kỳ_hạn !== '不限' && todayKey != null) {
+      const dueKey = dateKey(t.Kỳ_hạn);
+      if (dueKey != null && todayKey > dueKey) t.Trạng_thái = 'đã thất bại';
+    }
+    tasks.push(t);
+  }
+  G.Nhiệm_vụ = tasks.slice(-8);
+
+  // 3. 待入账：B7 落点修正 + B5 已入账挪进入账记录
+  const pending = [];
+  for (const r of (Array.isArray(G.Chờ_nhập) ? G.Chờ_nhập : [])) {
+    const fixed = { ...r, Điểm_rơi: gfFixDropTarget(r.Điểm_rơi, part) };
+    if (fixed.Trạng_thái === 'đã nhập') {
+      log.unshift({ Tên: fixed.Tên, Điểm_rơi: fixed.Điểm_rơi, Ngày: fixed.Ngày || todayStr });
+    } else {
+      pending.push(fixed);
+    }
+  }
+  G.Chờ_nhập = pending.slice(-20);
+  G.Sổ_đã_nhập = log.slice(0, 12);
+}
+
+/** 按权重表掷品阶：table = [['彩', 0.5], ['金', 4], ...] */
+function gfRollTable(table, rand = Math.random) {
+  const total = table.reduce((s, [, w]) => s + Math.max(0, w), 0);
+  if (!(total > 0)) return table[table.length - 1][0];
+  let r = rand() * total;
+  for (const [k, w] of table) {
+    r -= Math.max(0, w);
+    if (r < 0) return k;
+  }
+  return table[table.length - 1][0];
+}
+
+/** 从词条库中挑一条同品阶正面气运词条，转成待入账奖励（审查第二段 B6）；无合适词条返回 null */
+function gfPickLuckReward(luckLib, stat, tier, source, today, rand = Math.random) {
+  if (!luckLib || !Array.isArray(luckLib.Từ_điều)) return null;
+  const ownedObj = (stat && stat.Nhân_vật_chính && stat.Nhân_vật_chính.Khí_vận && stat.Nhân_vật_chính.Khí_vận.Từ_điều) || {};
+  const pendingLuck = ((stat && stat.Bàn_Tay_Vàng && stat.Bàn_Tay_Vàng.Chờ_nhập) || [])
+    .filter((r) => r && r.Trạng_thái === 'Chờ_nhập' && r.Điểm_rơi === 'Khí_vận' && r.Từ_điều);
+  const ownedNames = [...new Set(Object.keys(ownedObj).concat(pendingLuck.map((r) => r.Tên)))];
+  if (ownedNames.length >= 9) return null;
+  if (tier === 'Thải') {
+    const rb = Object.values(ownedObj).filter((x) => x && x.Phẩm_giai === 'Thải').length
+      + pendingLuck.filter((r) => r.Phẩm_giai === 'Thải').length;
+    if (rb >= 2) return null;
+  }
+  const heroType = gfHeroType(stat);
+  const cand = luckLib.Từ_điều.filter((e) => e.Phẩm_giai === tier && !isLuckBad(e) && luckFits(e, heroType) && !ownedNames.includes(e.Tên) && !luckClash(luckLib, ownedNames, e));
+  if (!cand.length) return null;
+  const e = cand[Math.floor(rand() * cand.length)];
+  const entry = {
+    Phẩm_giai: e.Phẩm_giai,
+    Phân_loại: e.Phân_loại,
+    Hiệu_quả: e.Hiệu_quả,
+    Cái_giá: e.Cái_giá || null,
+    Trạng_thái: 'hiệu lực',
+    Tấn_giai: e.Phẩm_giai !== 'Thải' && e.Tấn_giai ? {
+      Điều_kiện: e.Tấn_giai.Điều_kiện,
+      Tiến_độ: '',
+      Tên_sau_tấn_giai: e.Tấn_giai.Tên_sau_tấn_giai || null,
+      Hiệu_quả_sau_tấn_giai: e.Tấn_giai.Hiệu_quả_sau_tấn_giai,
+    } : null,
+    Hoá_giải: null,
+    Tử_kiếp: null,
+  };
+  return {
+    Tên: e.Tên,
+    Phẩm_giai: e.Phẩm_giai,
+    Nguồn: source,
+    Xuất_xứ: '斗罗',
+    Ghi_chú: e.简介,
+    Điểm_rơi: 'Khí_vận',
+    Ngày: today || '',
+    Trạng_thái: 'Chờ_nhập',
+    Từ_điều: entry,
+  };
+}
+
+/** 从通用奖池抽一件指定品阶奖品：
+ *  - B6：非深蓝加点过滤落点“面板”
+ *  - 按主角等效等级算强度段（1–5），无命中退回最近强度段
+ *  - B8：抽到紫及以上且原奖品落点不是“气运”时，有 10% 概率改成同品阶气运词条（带 词条 原文，审查第二段 B6）
+ *  - B7：神界与英雄部把“钱包”落点转“行囊” */
+function gfRollPoolReward({ pool, luckLib, stat, gfType, tier, source, rand = Math.random, luckChance = 0.1 }) {
+  const part = (stat && stat.Thời_không && stat.Thời_không.Bộ_hiện_tại) || null;
+  const today = (stat && stat.Thời_không && stat.Thời_không.Ngày_thế_giới) || '';
+  const band = gfStrengthBand(gfHeroEq(stat));
+  const items = (Array.isArray(pool) ? pool : (pool && pool.Giải_thưởng) || []).filter(
+    (x) => x && x.Phẩm_giai === tier && !(gfType !== 'Thâm Lam Cộng Điểm' && x.Điểm_rơi === 'Bảng'),
+  );
+  let cand = items.filter((x) => Array.isArray(x.Bậc_cường_độ) && x.Bậc_cường_độ.includes(band));
+  if (!cand.length && items.length) {
+    // 退回距离当前强度段最近的候选
+    let bestDist = Infinity;
+    for (const x of items) {
+      const segs = Array.isArray(x.Bậc_cường_độ) && x.Bậc_cường_độ.length ? x.Bậc_cường_độ : [band];
+      const dist = Math.min(...segs.map((s) => Math.abs(s - band)));
+      if (dist < bestDist) { bestDist = dist; cand = [x]; }
+      else if (dist === bestDist) cand.push(x);
+    }
+  }
+  const picked = cand.length ? cand[Math.floor(rand() * cand.length)] : null;
+  const highTier = GF_TIER_UP.indexOf(tier) >= GF_TIER_UP.indexOf('Tử');
+  // B8：原奖品落点已是“气运”时跳过 10% 替换，免得叠两次
+  if (highTier && (!picked || picked.Điểm_rơi !== 'Khí_vận') && rand() < luckChance) {
+    const lr = gfPickLuckReward(luckLib, stat, tier, source, today, rand);
+    if (lr) return lr;
+  }
+  if (!picked) {
+    return {
+      Tên: `${tier}Bậc kỳ trân`,
+      Phẩm_giai: tier,
+      Nguồn: source,
+      Xuất_xứ: '斗罗',
+      Ghi_chú: 'Một phần tiếp tế cơ duyên phù hợp với tu vi hiện tại.',
+      Điểm_rơi: 'Hành_trang',
+      Ngày: today,
+      Trạng_thái: 'Chờ_nhập',
+    };
+  }
+  return {
+    Tên: picked.Tên,
+    Phẩm_giai: picked.Phẩm_giai,
+    Nguồn: source,
+    Xuất_xứ: picked.Xuất_xứ || '斗罗',
+    Ghi_chú: picked.Ghi_chú || '',
+    Điểm_rơi: gfFixDropTarget(picked.Điểm_rơi || 'Hành_trang', part),
+    Ngày: today,
+    Trạng_thái: 'Chờ_nhập',
+  };
+}
+
+/** 改口吻（系统页随时可改） */
+function gfApplyTone(G, gfType, payload, win) {
+  if (!G || !payload || typeof payload !== 'object') return { ok: false, why: 'Nội dung khẩu khí không hoàn chỉnh' };
+  const clip = (s, max) => { const t = String(s == null ? '' : s).trim(); return max && [...t].length > max ? [...t].slice(0, max).join('') : t; };
+  const info = gfInfoOf(gfType, win) || {};
+  const Tên_gọi = clip(payload.Tên_gọi, 24) || (G.Khẩu_khí && G.Khẩu_khí.Tên_gọi) || info.Tên_mặc_định || 'Hệ thống';
+  const Cách_gọi = clip(payload.Cách_gọi, 24) || (G.Khẩu_khí && G.Khẩu_khí.Cách_gọi) || info.Cách_gọi_mặc_định || 'Ký chủ';
+  const Thiết_lập_sẵn = clip(payload.Thiết_lập_sẵn, 48) || null;
+  const Mô_tả = clip(payload.Mô_tả, 360);
+  G.Khẩu_khí = { Tên_gọi, Cách_gọi, Thiết_lập_sẵn, Mô_tả };
+  return { ok: true, Khẩu_khí: G.Khẩu_khí };
+}
+
+/** 清理正文消息里的变量更新/思维链/HTML标签，给后台生成做上下文尾巴 */
+function gfRecentProse(env, maxMsgs = 4, maxChars = 12000) {
+  const list = env && typeof env.chat === 'function' ? (env.chat() || []) : [];
+  if (!Array.isArray(list) || !list.length) return '(Chưa có ghi chép chính văn)';
+  const tail = list.filter((m) => m && !m.is_hidden && !m.is_system).slice(-maxMsgs);
+  const cleaned = tail.map((m) => {
+    const raw0 = String(m.mes != null ? m.mes : (m.message != null ? m.message : ''));
+    const body = /<(content|正文)>([\s\S]*?)<\/\1>/iu.exec(raw0);
+    const raw = body ? body[2] : raw0;
+    return raw
+      .replace(/<(zh|ja|imgthink|image|safe-tail|info_block)\b[^>]*>[\s\S]*?<\/\1>/giu, '')
+      .replace(/<(UpdateVariable|update|thinking|think|核心审查|status|StatusPlaceHolderImpl)[^>]*>[\s\S]*?<\/\1>/giu, '')
+      .replace(/```[\s\S]*?```/gu, '')
+      .replace(/<[^>]+>/gu, '')
+      .replace(/\n{2,}/gu, '\n')
+      .trim();
+  }).filter(Boolean).join('\n…\n');
+  if (!cleaned) return '(Chưa có ghi chép chính văn)';
+  return cleaned.length > maxChars ? cleaned.slice(-maxChars).replace(/^[^\n]*\n/u, '') : cleaned;
+}
+
+/** 从当前 stat 和聊天上下文拼出后台生成（未来模拟器 / 跨时代聊天群）的通用占位内容 */
+function gfPromptContext(stat, env) {
+  const h = (stat && stat.Nhân_vật_chính) || {};
+  const t = (stat && stat.Thời_không) || {};
+  const G = (stat && stat.Bàn_Tay_Vàng) || {};
+  const eq = h.Cấp_tương_đương && typeof h.Cấp_tương_đương === 'object' ? (h.Cấp_tương_đương.Hiện_tại ?? h.Cấp_tương_đương.Thường_thái ?? h.Cấp_hồn_lực) : h.Cấp_hồn_lực;
+  const souls = h.Võ_hồn && typeof h.Võ_hồn === 'object' ? Object.keys(h.Võ_hồn).join('、') : '';
+  const present = stat && stat.Nhân_vật && typeof stat.Nhân_vật === 'object'
+    ? Object.entries(stat.Nhân_vật).filter(([, p]) => p && p.Có_mặt).map(([k]) => k)
+    : [];
+  const heroBits = [
+    h.Họ_tên ? `Họ tên:${h.Họ_tên}` : '',
+    t.Bộ_hiện_tại ? `部：${t.Bộ_hiện_tại}` : '',
+    t.Ngày_thế_giới ? `Ngày thế giới:${t.Ngày_thế_giới}` : '',
+    t.Địa_điểm ? `Địa điểm:${t.Địa_điểm}` : '',
+    h.Xuất_thân ? `Xuất thân:${h.Xuất_thân}` : '',
+    eq != null ? `Cấp tương đương:${eq}` : '',
+    h.Cấp_hồn_lực != null ? `Hồn lực:${h.Cấp_hồn_lực} cấp` : '',
+    souls ? `Võ hồn:${souls}` : '',
+    h.Thương_thế && h.Thương_thế !== 'không' ? `Thương thế:${h.Thương_thế}` : '',
+    present.length ? `Nhân vật có mặt:${present.join('、')}` : '',
+  ].filter(Boolean);
+
+  const g0 = stat && stat.Hướng_dẫn_nguyên_tác;
+  const guideBits = [];
+  if (t.Màn_hiện_tại) guideBits.push(`Màn hiện tại:${t.Màn_hiện_tại}`);
+  if (g0 && typeof g0 === 'object') {
+    if (g0.Mốc_hiện_tại) guideBits.push(`Mốc hiện tại:${g0.Mốc_hiện_tại}`);
+    if (g0.Sự_kiện_gần_đây) guideBits.push(`Sự kiện gần đây:${g0.Sự_kiện_gần_đây}`);
+    if (g0.Độ_lệch) guideBits.push(`Độ lệch:${g0.Độ_lệch}`);
+  } else if (typeof g0 === 'string' && g0.trim()) {
+    guideBits.push(g0.trim());
+  }
+
+  const nc = stat && stat.Hạt_nhân_tự_sự;
+  const coreText = nc && typeof nc === 'object' && nc.Hạt_nhân
+    ? `${nc.Hạt_nhân}${nc.Giai_đoạn ? `(Giai đoạn:${nc.Giai_đoạn}）` : ''}`
+    : 'không';
+
+  const luckMap = (h.Khí_vận && h.Khí_vận.Từ_điều && typeof h.Khí_vận.Từ_điều === 'object') ? h.Khí_vận.Từ_điều : {};
+  const luckList = Object.entries(luckMap).map(([nm, e]) => {
+    if (!e || typeof e !== 'object') return nm;
+    const dj = e.Tử_kiếp && e.Tử_kiếp.Kiếp_triệu && e.Tử_kiếp.Kiếp_triệu !== 'chưa hiện' ? `[Tử kiếp:${e.Tử_kiếp.Kiếp_triệu}${e.Tử_kiếp.Kỳ_hạn ? ', kỳ hạn' + e.Tử_kiếp.Kỳ_hạn : ''}］` : '';
+    return `${nm}（${e.Phẩm_giai || ''}·${e.Trạng_thái || 'hiệu lực'}）：${e.Hiệu_quả || ''}${dj}`;
+  });
+
+  const tone = (G.Khẩu_khí && typeof G.Khẩu_khí === 'object') ? G.Khẩu_khí : {};
+  const toneText = `Tên gọi:${tone.Tên_gọi || 'Hệ thống'}; Cách gọi:${tone.Cách_gọi || 'Ký chủ'}${tone.Thiết_lập_sẵn ? `; Thiết lập sẵn:${tone.Thiết_lập_sẵn}` : ''}${tone.Mô_tả ? `; Phong cách:${tone.Mô_tả}` : ''}`;
+
+  return {
+    Tóm_tắt_nhân_vật_chính: heroBits.join('；') || '(Không)',
+    Chính_văn_gần_đây: gfRecentProse(env),
+    Hướng_dẫn_nguyên_tác: guideBits.join('；') || '(Không có mốc nguyên tác cụ thể)',
+    Hạt_nhân_tự_sự: coreText,
+    Khí_vận: luckList.length ? luckList.join('；') : 'không',
+    Khẩu_khí: toneText,
+  };
+}
+
+/** 按键值表替换 {{占位}} */
+function gfFillTemplate(tpl, map) {
+  return String(tpl || '').replace(/\{\{([^{}]+)\}\}/gu, (m, k) => (Object.prototype.hasOwnProperty.call(map, k) ? String(map[k] == null ? '' : map[k]) : m));
+}
+
+/** 严格从后台生成文本中提取单个 JSON 对象（去思维链和代码围栏）；失败返回 null */
+function gfParseJsonObject(raw) {
+  let s = String(raw == null ? '' : raw)
+    .replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/giu, '')
+    .trim();
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/iu.exec(s);
+  if (fenced) s = fenced[1].trim();
+  const a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a < 0 || b <= a) return null;
+  try {
+    const fix = (v) => (Array.isArray(v) ? v.map(fix) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [String(k).trim().replace(/\s+/gu, '_'), fix(x)])) : v);
+    const obj = fix(JSON.parse(s.slice(a, b + 1)));
+    return gfIsPlainObj(obj) ? obj : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/* 金手指 · 跨时代聊天群（变量结构 + 防篡改/自动拉新 + 后台群聊生成 + 红包领取 + B4 提示词注入）
+ * 规则：
+ *   - 完整聊天记录与红包放小手机聊天变量（store.gfChat），不进 MVU；未启用小手机时用本脚本内存兜底
+ *   - 威望 0–100，每次变动夹在 -15..+15，自动算五档（无人问津/初露锋芒/有点名气/群中高人/万古传说）
+ *   - B4 自动拉新：跨部或完成一条聊天群主线任务时从 32 人名单自动拉 1 位未入群群友（上限 8 位）
+ *   - B4 提示词注入：把最近 6 条群消息与未领红包通过 injectPrompts（id: 'dl-gf-chat', depth: 2）注入正文，换聊天或卸载时 uninjectPrompts 清理
+ *   - B6/B7：红包与待入账不含 面板 落点；神界/英雄部 钱包 自动改 行囊
+ */
+const GF_DEF = (() => {
+  const INJECT_ID = 'dl-gf-chat';
+  const ERAS = ['Đấu La 1', 'Đấu La 2', 'Thần giới', 'Anh hùng truyện', 'Đấu La 3', 'Đấu La 4'];
+  const SPOILER_STATES = ['Chờ ứng nghiệm', 'đã ứng nghiệm', 'không ứng nghiệm'];
+  const clip = (s, max) => {
+    const t = String(s == null ? '' : s).trim();
+    return max && [...t].length > max ? [...t].slice(0, max).join('') : t;
+  };
+  // ── Bản Việt (user request 2026-11-26; spliced into GF_DEF of script 0021 by code_patches.mjs, patch gcTime*) ──
+  // Each member lives in their own time-space. Their present day (Thời_điểm_hiện_tại) moves with the protagonist's
+  // world day × the chosen speed (Tốc_độ_thời_gian). The script keeps it; the AI only reads it.
+  // Spoilers carry Hạn_ứng_nghiệm (when the told event should happen in that member's world) and Căn_cứ (why it was
+  // judged so); the prompt gets the list of spoilers whose member has reached that day.
+  const GC_SPEEDS = [1, 10, 30, 365, 3650];
+  const __gcKey = (t) => { try { const k = dateKey(String(t == null ? '' : t)); return Number.isFinite(k) ? k : null; } catch (_) { return null; } };
+  function __gcAdvance(C, todayStr) {
+    if (!C || !Array.isArray(C.Thành_viên_nhóm)) return;
+    const speed = GC_SPEEDS.includes(Number(C.Tốc_độ_thời_gian)) ? Number(C.Tốc_độ_thời_gian) : 1;
+    C.Tốc_độ_thời_gian = speed;
+    const tk = __gcKey(todayStr);
+    for (const f of C.Thành_viên_nhóm) {
+      if (!f) continue;
+      if (!f.Thời_điểm_hiện_tại) f.Thời_điểm_hiện_tại = f.Thời_điểm || '';
+      if (!tk) continue;
+      const mk = __gcKey(f.Mốc_đồng_bộ);
+      if (!mk) { f.Mốc_đồng_bộ = todayStr; continue; }
+      const gone = dayNo(tk) - dayNo(mk);
+      if (gone < 0) f.Mốc_đồng_bộ = todayStr;  // rewound (deleted floors, earlier save): start counting again
+      if (gone <= 0) continue;
+      const ck = __gcKey(f.Thời_điểm_hiện_tại) || __gcKey(f.Thời_điểm);
+      if (ck) f.Thời_điểm_hiện_tại = fmtDate(addDays(ck, gone * speed));
+      f.Mốc_đồng_bộ = todayStr;
+    }
+  }
+  function __gcSpan(days) {
+    if (!(days > 0)) return 'chưa trôi ngày nào';
+    if (days >= 730) return 'khoảng ' + Math.round(days / 365) + ' năm';
+    if (days >= 60) return 'khoảng ' + Math.round(days / 30) + ' tháng';
+    return days + ' ngày';
+  }
+  function __gcTimeRules(C) {
+    const speed = Number(C && C.Tốc_độ_thời_gian) || 1;
+    const fr = ((C && C.Thành_viên_nhóm) || []).filter(Boolean);
+    const byName = new Map(fr.map((f) => [f.Họ_tên, f]));
+    const nowOf = (f) => (f && (f.Thời_điểm_hiện_tại || f.Thời_điểm)) || '';
+    const members = fr.map((f) => {
+      const a = __gcKey(f.Thời_điểm), b = __gcKey(nowOf(f));
+      return '- ' + f.Họ_tên + ' (' + f.部 + '): vào nhóm lúc ' + (f.Thời_điểm || 'không rõ') + '; hiện tại ' + (nowOf(f) || 'không rõ')
+        + ' (đã trôi ' + __gcSpan(a && b ? dayNo(b) - dayNo(a) : 0) + ' trong thế giới của họ)';
+    });
+    const PENDING = SPOILER_STATES[0], DONE = SPOILER_STATES[1], MISS = SPOILER_STATES[2];
+    const pending = ((C && C.Tiết_lộ) || []).filter((s) => s && s.Trạng_thái === PENDING);
+    const due = [], waiting = [], undated = [];
+    for (const s of pending) {
+      const h = __gcKey(s.Hạn_ứng_nghiệm), now = __gcKey(nowOf(byName.get(s.Thành_viên_nhóm)));
+      const line = '- ' + s.Thành_viên_nhóm + ': ' + s.Nội_dung + (s.Hạn_ứng_nghiệm ? ' (hạn ' + s.Hạn_ứng_nghiệm + ')' : '');
+      if (!h) undated.push(line);
+      else if (now && now >= h) due.push(line);
+      else waiting.push(line);
+    }
+    return [
+      '', '',
+      '【Thời gian của thành viên】',
+      'Mỗi thành viên sống trong dị thời không của riêng mình. Nhân vật chính qua 1 ngày thì thế giới của họ trôi ' + speed + ' ngày (tốc độ người chơi chọn). "Vào nhóm lúc" là thời điểm khi họ vào nhóm; "hiện tại" là ngày hôm nay trong thế giới của họ:',
+      members.length ? members.join('\n') : '- (chưa có thành viên)',
+      '- Thành viên chỉ biết những gì đã xảy ra trong thế giới của mình tới ngày "hiện tại". Tuổi, cảnh giới, thân phận, quan hệ và sự kiện họ nhắc tới đều tính theo ngày "hiện tại", không theo ngày vào nhóm.',
+      '- Thời gian đã trôi càng lâu thì thay đổi càng lớn: họ có thể đã đột phá, đổi nơi ở, gặp biến cố, hoặc theo nguyên tác đã chết, thành thần, rời đại lục. Hãy phản ánh đúng các thay đổi đó, trừ khi Tuyến thế giới của họ đã lệch khỏi nguyên tác ở điểm đó. Thành viên đã chết theo nguyên tác mà tuyến thế giới không cứu được thì không còn nhắn tin; bot trưởng nhóm có thể báo tin.',
+      '- Khi thời gian trôi nhiều, thành viên có thể kể lại những gì đã xảy ra trong khoảng đó, đặc biệt là những việc liên quan tới lời tiết lộ của nhân vật chính.',
+      '',
+      '【Suy diễn ứng nghiệm của tiết lộ】',
+      'Với mỗi tiết lộ đang ở trạng thái "' + PENDING + '":',
+      '1. Xác định theo nguyên tác (Hướng dẫn nguyên tác, niên biểu Đấu La) ngày mà sự việc được tiết lộ sẽ xảy ra trong thế giới của thành viên đó. Ghi vào "Hạn ứng nghiệm" (dạng "ngày DD tháng MM năm YYYY Đấu La lịch"; chỉ biết năm thì ghi ngày 01 tháng 01 năm đó). Thật sự không xác định được thì bỏ trống.',
+      '2. Ngày "hiện tại" của thành viên chưa tới hạn: giữ "' + PENDING + '". Thành viên có thể chuẩn bị, nghi ngờ, hoặc hỏi thêm.',
+      '3. Đã tới hoặc qua hạn: suy diễn xem sự việc có thật sự xảy ra hay không, rồi chọn một kết quả:',
+      '   - Tiết lộ đúng nguyên tác, và tuyến thế giới của thành viên chưa lệch ở điểm đó: "' + DONE + '". Thành viên kể lại sự việc đã xảy ra đúng như lời tiết lộ; uy vọng tăng.',
+      '   - Thành viên đã dựa vào lời tiết lộ để hành động, tránh hoặc đổi được sự việc: sự việc không xảy ra như cũ, ghi "' + MISS + '". Đây là cải mệnh thành công, không phải tiết lộ sai: uy vọng tăng mạnh, cập nhật Tuyến thế giới của thành viên, có thể kèm lì xì cảm tạ.',
+      '   - Tiết lộ sai nguyên tác, quá mơ hồ, hoặc mâu thuẫn với bối cảnh của thành viên: "' + MISS + '"; thành viên nghi ngờ hoặc chê trách, uy vọng giảm.',
+      '   - Hiệu ứng cánh bướm: thay đổi trước đó trên tuyến thế giới của thành viên có thể làm sự việc lệch thời điểm hoặc đổi hình thức. Hãy suy diễn hợp lý, nhất quán với các lần trước, không tự mâu thuẫn.',
+      '4. Mỗi mục trong "Cập nhật tiết lộ" ghi thêm hai trường: "Hạn ứng nghiệm" và "Căn cứ" (≤60 chữ: vì sao ứng nghiệm, không ứng nghiệm, hay còn chờ). Tiết lộ mới của nhân vật chính cũng phải có "Hạn ứng nghiệm".',
+      '5. Thành viên nói về kết quả trong nhóm ngay lượt này (kể lại, cảm tạ, trách móc…). Không tự ý phán các tiết lộ chưa tới hạn.',
+      '',
+      'Tiết lộ đã tới hạn, phải phán định trong lượt này:',
+      due.length ? due.join('\n') : '- (không có)',
+      'Tiết lộ chưa có hạn, cần xác định hạn:',
+      undated.length ? undated.join('\n') : '- (không có)',
+      'Tiết lộ chưa tới hạn (giữ nguyên trạng thái):',
+      waiting.length ? waiting.join('\n') : '- (không có)',
+      '',
+      '【Tặng vật phẩm】',
+      'Khi lời của nhân vật chính bắt đầu bằng "[Tặng vật phẩm]", vật phẩm đó đã thật sự rời Hành trang của nhân vật chính và xuyên qua nhóm tới thế giới của thành viên nhận, vào đúng ngày "hiện tại" của người đó:',
+      '- Thành viên nhận được vật thật, nhận xét và phản ứng theo tính cách, thời đại và hiểu biết của mình: vật của thời đại sau có thể lạ lẫm, phải xem xét, thử dùng hoặc nghi ngờ; người đa nghi có thể chưa dám dùng ngay.',
+      '- Hiệu dụng của vật quy đổi theo hệ sức mạnh và hoàn cảnh của thế giới người nhận; không phá giới hạn hồn hoàn, không giúp vượt tầng thứ lớn.',
+      '- Món quà hợp nhu cầu, cứu nguy hoặc giúp cải mệnh: uy vọng tăng 3–10, thành viên có thể đáp lễ bằng lì xì. Quà vô dụng, xúc phạm hoặc gây hại: uy vọng giảm.',
+      '- Nếu món quà làm thay đổi số phận của thành viên, cập nhật Tuyến thế giới của người đó.',
+      '- Vật phẩm không quay về Hành trang của nhân vật chính; muốn gửi lại thứ gì thì chỉ qua lì xì. Các thành viên khác chỉ biết nếu được kể trong nhóm.',
+    ].join('\n');
+  }
+  // Gift from the protagonist's bag (action "Tặng vật phẩm"): checks the item, takes it out of Hành_trang, and returns
+  // the group message that the chat round then answers. The caller writes the floor only when the round succeeds.
+  function __gcGift(payload, stat, C) {
+    const who = String((payload && payload.Thành_viên) || '').trim();
+    const name = String((payload && payload.Vật_phẩm) || '').trim();
+    const f = (C.Thành_viên_nhóm || []).find((x) => x && x.Họ_tên === who);
+    if (!f) return { ok: false, why: 'Không có thành viên này trong nhóm' };
+    const bag = stat && stat.Hành_trang;
+    const it = bag && typeof bag === 'object' && Object.prototype.hasOwnProperty.call(bag, name) ? bag[name] : null;
+    if (!it || typeof it !== 'object') return { ok: false, why: 'Không tìm thấy vật phẩm này trong Hành trang' };
+    const have = Number.isFinite(Number(it.Số_lượng)) && Number(it.Số_lượng) > 0 ? Math.floor(Number(it.Số_lượng)) : 1;
+    const n = Math.max(1, Math.floor(Number(payload && payload.Số_lượng) || 1));
+    if (n > have) return { ok: false, why: 'Hành trang chỉ còn ' + have };
+    if (have - n <= 0) delete bag[name]; else it.Số_lượng = have - n;
+    const desc = [it.Phân_loại, it.Phẩm_cấp, it.Niên_hạn ? it.Niên_hạn + ' năm' : '', it.Ghi_chú].filter(Boolean).join('; ');
+    const note = clip(payload && payload.Lời_nhắn, 400);
+    const text = '[Tặng vật phẩm] Gửi ' + n + ' × ' + name + (desc ? ' (' + desc + ')' : '') + ' cho ' + who + (note ? '. Lời nhắn: ' + note : '');
+    return { ok: true, text, gift: { Thành_viên: who, Vật_phẩm: name, Số_lượng: n } };
+  }
+  const friendsPool = () => (typeof GF_FRIENDS !== 'undefined' && GF_FRIENDS && Array.isArray(GF_FRIENDS.Thành_viên_nhóm) ? GF_FRIENDS.Thành_viên_nhóm : []);
+  const friendMeta = (name) => friendsPool().find((f) => f && f.Họ_tên === name) || null;
+
+  // ── 兜底内存群聊库（当未启用斗罗小手机或离线测试时使用） ──
+  const memByChat = new Map();
+  let lastInjectSig = '';
+  let injected = false;
+  let pendingInvites = [];
+
+  function currentChatId(W) {
+    try {
+      const c = W && W.SillyTavern && W.SillyTavern.getContext && W.SillyTavern.getContext();
+      return String((c && (c.getCurrentChatId ? c.getCurrentChatId() : c.chatId)) || 'default');
+    } catch (_) { return 'default'; }
+  }
+  function blankChat() { return { msgs: [], packets: [], unread: 0, seeded: false }; }
+  function getChat(W) {
+    try {
+      const api = W && W.__DL_PHONE__ && W.__DL_PHONE__.gfChat;
+      if (api && typeof api.get === 'function') {
+        const g = api.get();
+        if (g && typeof g === 'object') return g;
+      }
+    } catch (_) { /* 退回内存 */ }
+    const cid = currentChatId(W);
+    if (!memByChat.has(cid)) memByChat.set(cid, blankChat());
+    return memByChat.get(cid);
+  }
+  function mutateChat(W, fn) {
+    try {
+      const api = W && W.__DL_PHONE__ && W.__DL_PHONE__.gfChat;
+      if (api && typeof api.sync === 'function') {
+        api.sync(fn);
+        return;
+      }
+    } catch (_) { /* 退回内存 */ }
+    const g = getChat(W);
+    fn(g);
+  }
+  function nowHm() {
+    const d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function seedIfNeeded(stat, W) {
+    const G = stat && stat.Bàn_Tay_Vàng;
+    const C = G && G.Nhóm_chat;
+    if (!C || !Array.isArray(C.Thành_viên_nhóm) || !C.Thành_viên_nhóm.length) return;
+    const cur = getChat(W);
+    if (cur.seeded || (cur.msgs && cur.msgs.length)) return;
+    const bot = (G.Khẩu_khí && G.Khẩu_khí.Tên_gọi) || 'Bot_trưởng_nhóm';
+    const today = (stat.Thời_không && stat.Thời_không.Ngày_thế_giới) || '';
+    const hm = nowHm();
+    mutateChat(W, (gc) => {
+      if (gc.seeded || gc.msgs.length) return;
+      gc.seeded = true;
+      let seq = 1;
+      const nid = () => `gc_${Date.now().toString(36)}_${seq++}`;
+      gc.msgs.push({ id: nid(), kind: 'bot', who: bot, text: `Chào mừng 「${C.Danh_thiếp_nhóm || 'Thành viên nhóm bí ẩn'}」 gia nhập 「${C.Tên_nhóm}」. Thành viên nhóm đang online hiện tại:${C.Thành_viên_nhóm.map((f) => f.Họ_tên).join('、')}。`, tm: hm, date: today });
+      for (const f of C.Thành_viên_nhóm) {
+        const meta = friendMeta(f.Họ_tên);
+        if (meta && meta['Lời mở đầu']) {
+          gc.msgs.push({ id: nid(), kind: 'msg', who: f.Họ_tên, era: f.部, text: meta['Lời mở đầu'], tm: hm, date: today });
+        }
+      }
+    });
+  }
+
+  // ── B4 提示词注入：把最近 6 条群消息和未领红包带给正文模型 ──
+  function buildInjectText(stat, W) {
+    const G = stat && stat.Bàn_Tay_Vàng;
+    if (!G || G.Loại !== 'Nhóm Chat Xuyên Thời Đại' || !G.Nhóm_chat) return '';
+    const C = G.Nhóm_chat;
+    const gc = getChat(W);
+    const msgs = (Array.isArray(gc.msgs) ? gc.msgs : [])
+      .filter((m) => m && (m.kind === 'me' || m.kind === 'msg' || m.kind === 'shift'))
+      .slice(-6);
+    const unclaimed = (Array.isArray(gc.packets) ? gc.packets : []).filter((p) => p && !p.Đã_nhận);
+    if (!msgs.length && !unclaimed.length) return '';
+    const lines = [`【Nhóm Chat Xuyên Thời Đại · Động thái gần đây】Tên nhóm 「${C.Tên_nhóm}」，Danh thiếp nhóm của Nhân vật chính「${C.Danh_thiếp_nhóm || 'Chưa đặt'}」(Uy vọng ${C.Uy_vọng} · ${C.Bậc_uy_vọng}). Các thành viên nhóm đều ở dị thời không riêng, không trực tiếp can thiệp tuyến chính; nhân vật chính biết rõ nhưng người đời không hay, chính văn có thể tự nhiên tiếp nối hoặc dùng <群消息> trích lục vài dòng.`];
+    if (msgs.length) {
+      lines.push('Tin nhắn gần đây:');
+      for (const m of msgs) {
+        const tag = m.kind === 'me' ? `${C.Danh_thiếp_nhóm || 'Nhân_vật_chính'}(Nhân vật chính)` : m.kind === 'shift' ? `Tuyến thế giới biến động ·${m.who}` : `${m.who}${m.era ? '·' + m.era : ''}`;
+        lines.push(`- ${tag}：${String(m.text || '').slice(0, 120)}`);
+      }
+    }
+    if (unclaimed.length) {
+      lines.push('Lì xì chưa nhận (cần người chơi bấm nhận mới vào Chờ nhập):');
+      for (const p of unclaimed.slice(0, 4)) {
+        lines.push(`- ${p.Thành_viên_nhóm}：${p.Tên}（${p.Phẩm_giai || 'Bạch'}阶｜${p.Ghi_chú}）`);
+      }
+    }
+    return lines.join('\n');
+  }
+
+  function syncInject(stat, W) {
+    const text = buildInjectText(stat, W);
+    if (text === lastInjectSig) return;
+    try {
+      if (injected && typeof uninjectPrompts === 'function') uninjectPrompts([INJECT_ID]);
+    } catch (_) { /* 尚未注入 */ }
+    injected = false;
+    lastInjectSig = text;
+    if (!text) return;
+    try {
+      if (typeof injectPrompts === 'function') {
+        injectPrompts([{ id: INJECT_ID, position: 'in_chat', depth: 2, role: 'system', content: text, should_scan: false }]);
+        injected = true;
+      }
+    } catch (e) { console.warn('[Bàn Tay Vàng Đấu La · Nhóm Chat Xuyên Thời Đại] Tiêm prompt thất bại', e); }
+  }
+
+  function clearInject() {
+    try {
+      if (injected && typeof uninjectPrompts === 'function') uninjectPrompts([INJECT_ID]);
+    } catch (_) { /* 已撤 */ }
+    injected = false;
+    lastInjectSig = '';
+  }
+
+  // ── 变量结构 ──
+  function schema(z, K, tones) {
+    const friendShape = {
+      Họ_tên: K.str('', 16),
+      部: K.pick(ERAS, 'Đấu La 1'),
+      Thời_điểm: K.str('', 24),
+      Hoàn_cảnh: K.str('', 40),
+      Tuyến_thế_giới: K.str('', 60),
+      Vào_nhóm: K.str('', 24),
+      Thời_điểm_hiện_tại: K.str('', 40),
+      Mốc_đồng_bộ: K.str('', 40),
+    };
+    const spoilerShape = {
+      Thành_viên_nhóm: K.str('', 16),
+      Nội_dung: K.str('', 40),
+      Trạng_thái: K.pick(SPOILER_STATES, 'Chờ ứng nghiệm'),
+      Hạn_ứng_nghiệm: K.str('', 40),
+      Căn_cứ: K.str('', 60),
+    };
+    const chatShape = K.pre((v) => (gfIsPlainObj(v) ? v : {}), z.object({
+      Tên_nhóm: K.str('Vạn Tải Đấu La Thính Đạo Quần', 36),
+      Danh_thiếp_nhóm: K.str('', 36),
+      Nhân_thiết: K.str('', 180),
+      Uy_vọng: K.int(20, 0, 100),
+      Bậc_uy_vọng: K.derived(),
+      Thành_viên_nhóm: K.list(friendShape, 8),
+      Tiết_lộ: K.list(spoilerShape, 12),
+      Tốc_độ_thời_gian: K.int(1, 1, 3650),
+    })).transform((c) => ({ ...c, Bậc_uy_vọng: gfPrestigeTier(c.Uy_vọng) }));
+    return gfBlockSchema(z, 'Nhóm Chat Xuyên Thời Đại', { Nhóm_chat: chatShape }, null, tones);
+  }
+
+  // ── 每轮把关 + B4 自动拉新 ──
+  function pickInvite(existing, preferPart, rand = Math.random) {
+    const have = new Set(existing.map((f) => f && f.Họ_tên));
+    const pool = friendsPool().filter((f) => f && f.Họ_tên && !have.has(f.Họ_tên));
+    if (!pool.length) return null;
+    const same = preferPart ? pool.filter((f) => f.部 === preferPart) : [];
+    const cand = same.length ? same : pool;
+    return cand[Math.floor(rand() * cand.length)];
+  }
+
+  function onUpdated(after, before, opts = {}) {
+    const G = after && after.Bàn_Tay_Vàng;
+    if (!G || G.Loại !== 'Nhóm Chat Xuyên Thời Đại' || !gfIsPlainObj(G.Nhóm_chat)) return;
+    const C = G.Nhóm_chat;
+    const prevG = before && gfIsPlainObj(before.Bàn_Tay_Vàng) && before.Bàn_Tay_Vàng.Loại === 'Nhóm Chat Xuyên Thời Đại' ? before.Bàn_Tay_Vàng : null;
+    const prevC = prevG && gfIsPlainObj(prevG.Nhóm_chat) ? prevG.Nhóm_chat : null;
+    const todayStr = (after.Thời_không && after.Thời_không.Ngày_thế_giới) || '';
+    const part = (after.Thời_không && after.Thời_không.Bộ_hiện_tại) || null;
+
+    // 1. 保护脚本/玩家维护的聊天群字段不被 AI 篡改
+    if (prevC) {
+      C.Tên_nhóm = prevC.Tên_nhóm;
+      C.Danh_thiếp_nhóm = prevC.Danh_thiếp_nhóm;
+      C.Nhân_thiết = prevC.Nhân_thiết;
+      C.Uy_vọng = prevC.Uy_vọng;
+      C.Thành_viên_nhóm = JSON.parse(JSON.stringify(Array.isArray(prevC.Thành_viên_nhóm) ? prevC.Thành_viên_nhóm : []));
+      C.Tiết_lộ = JSON.parse(JSON.stringify(Array.isArray(prevC.Tiết_lộ) ? prevC.Tiết_lộ : []));
+      C.Tốc_độ_thời_gian = prevC.Tốc_độ_thời_gian;
+    }
+
+    // 2. B4 自动拉新：跨部转场或本轮完成主线任务时拉 1 位新群友（上限 8 位）
+    let invites = 0;
+    if (before && before.Thời_không && before.Thời_không.Bộ_hiện_tại && part && before.Thời_không.Bộ_hiện_tại !== part) {
+      invites += 1;
+    }
+    if (prevG) {
+      const prevDoneMain = new Set((Array.isArray(prevG.Nhiệm_vụ) ? prevG.Nhiệm_vụ : [])
+        .filter((t) => t && t.Phân_loại === 'tuyến chính' && t.Trạng_thái === 'đã hoàn thành')
+        .map((t) => t.Tiêu_đề));
+      for (const t of (Array.isArray(G.Nhiệm_vụ) ? G.Nhiệm_vụ : [])) {
+        if (t && t.Phân_loại === 'tuyến chính' && t.Trạng_thái === 'đã hoàn thành' && !prevDoneMain.has(t.Tiêu_đề)) {
+          invites += 1;
+        }
+      }
+    }
+    const rand = typeof opts.rand === 'function' ? opts.rand : Math.random;
+    for (let i = 0; i < invites && C.Thành_viên_nhóm.length < 8; i += 1) {
+      const f = pickInvite(C.Thành_viên_nhóm, part, rand);
+      if (!f) break;
+      const entry = {
+        Họ_tên: f.Họ_tên,
+        部: f.部,
+        Thời_điểm: f.Thời_điểm,
+        Hoàn_cảnh: clip(f.Hoàn_cảnh, 200),
+        Tuyến_thế_giới: 'Đi theo nguyên tác.',
+        Vào_nhóm: todayStr,
+      };
+      C.Thành_viên_nhóm.push(entry);
+      pendingInvites.push({ friend: entry, openLine: f['Lời mở đầu'] || '' });
+    }
+    __gcAdvance(C, todayStr);
+    C.Bậc_uy_vọng = gfPrestigeTier(C.Uy_vọng);
+  }
+
+  // ── 互动操作：发言 / 活跃 / 领红包 ──
+  function sanitizePacket(raw, sender, part, todayStr) {
+    if (!gfIsPlainObj(raw) || !String(raw.Tên || '').trim()) return null;
+    const rawDrop = String(raw.Điểm_rơi || 'Hành_trang').trim().replace(/\s+/gu, '_');
+    const safeDrop = (rawDrop === 'Bảng' || !GF_DROP_TARGETS.includes(rawDrop)) ? 'Hành_trang' : gfFixDropTarget(rawDrop, part);
+    const tier = GF_REWARD_TIERS.includes(raw.Phẩm_giai) ? raw.Phẩm_giai : 'Hoàng';
+    const meta = friendMeta(sender);
+    return {
+      id: `pk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      Thành_viên_nhóm: sender,
+      Phong: (meta && meta.Bịt_miệng) || 'Tán tu',
+      Lời_chúc: clip(raw.Lời_chúc || raw.Ghi_chú || raw.Tên, 120),
+      Tên: clip(raw.Tên, 60),
+      Phẩm_giai: tier,
+      Xuất_xứ: '斗罗',
+      Ghi_chú: clip(raw.Ghi_chú || 'Vật phẩm thành viên nhóm tặng cách không.', 180),
+      Điểm_rơi: safeDrop,
+      Ngày: todayStr,
+      Đã_nhận: false,
+    };
+  }
+
+  async function act(action, payload, stat, env) {
+    const G = stat && stat.Bàn_Tay_Vàng;
+    const C = G && G.Nhóm_chat;
+    if (!C) return { ok: false, why: 'Không tìm thấy dữ liệu Nhóm Chat Xuyên Thời Đại' };
+    const part = (stat.Thời_không && stat.Thời_không.Bộ_hiện_tại) || null;
+    const todayStr = (stat.Thời_không && stat.Thời_không.Ngày_thế_giới) || '';
+    const W = env && env.W;
+
+    if (action === 'Đặt tốc độ thời gian') {
+      const n = Number(payload && payload.Tốc_độ);
+      if (!GC_SPEEDS.includes(n)) return { ok: false, why: 'Tốc độ không hợp lệ' };
+      __gcAdvance(C, todayStr);
+      C.Tốc_độ_thời_gian = n;
+      return { ok: true, Tốc_độ: n };
+    }
+
+    if (action === 'Nhận lì xì') {
+      const gc = getChat(W);
+      let pk = null;
+      if (payload && payload.id && Array.isArray(gc.packets)) {
+        pk = gc.packets.find((p) => p && p.id === payload.id) || null;
+      }
+      if (!pk && payload && gfIsPlainObj(payload.Lì_xì)) pk = payload.Lì_xì;
+      if (!pk) return { ok: false, why: 'Không tìm thấy lì xì này' };
+      if (pk.Đã_nhận) return { ok: false, why: 'Lì xì này đã nhận rồi' };
+      const rawDrop = String(pk.Điểm_rơi || 'Hành_trang').trim().replace(/\s+/gu, '_');
+      const safeDrop = (rawDrop === 'Bảng' || !GF_DROP_TARGETS.includes(rawDrop)) ? 'Hành_trang' : gfFixDropTarget(rawDrop, part);
+      const reward = gfPushPending(G, {
+        Tên: clip(pk.Tên, 60) || 'Lì xì thành viên nhóm',
+        Phẩm_giai: GF_REWARD_TIERS.includes(pk.Phẩm_giai) ? pk.Phẩm_giai : 'Hoàng',
+        Nguồn: 'Lì_xì',
+        Xuất_xứ: '斗罗',
+        Ghi_chú: clip(pk.Ghi_chú, 180),
+        Điểm_rơi: safeDrop,
+        Ngày: todayStr || pk.Ngày || '',
+      }, part);
+      return { ok: true, id: pk.id || null, Phần_thưởng: reward, Thành_viên_nhóm: pk.Thành_viên_nhóm || '' };
+    }
+
+    if (action === 'Tặng vật phẩm') {
+      const g = __gcGift(payload, stat, C);
+      if (!g.ok) return g;
+      const r = await act('Phát_ngôn', { Văn_bản: g.text }, stat, env);
+      return r && r.ok ? { ...r, Quà: g.gift } : r;
+    }
+    if (action !== 'Phát_ngôn' && action !== '活跃') return { ok: false, why: `Thao tác không được hỗ trợ:${action}` };
+    const isSpeak = action === 'Phát_ngôn';
+    const userText = isSpeak ? clip(payload && payload.Văn_bản, 800) : '';
+    const isSpoiler = isSpeak && !!(payload && payload.Tiết_lộ);
+    if (isSpeak && !userText) return { ok: false, why: 'Chưa viết lời muốn nói' };
+
+    const gc = getChat(W);
+    const recentMsgs = (Array.isArray(gc.msgs) ? gc.msgs : [])
+      .filter((m) => m && (m.kind === 'me' || m.kind === 'msg' || m.kind === 'bot' || m.kind === 'shift'))
+      .slice(-10)
+      .map((m) => `${m.kind === 'me' ? (C.Danh_thiếp_nhóm || 'Nhân_vật_chính') : (m.who || 'Hệ thống')}：${m.text}`)
+      .join('\n') || '(Tạm thời không có ghi chép chat nhóm)';
+
+    __gcAdvance(C, todayStr);
+    const friendsText = (C.Thành_viên_nhóm || []).map((f) => {
+      const m = friendMeta(f.Họ_tên) || {};
+      return `${f.Họ_tên}（${f.部}｜${f.Thời_điểm}｜Hoàn cảnh:${f.Hoàn_cảnh}｜Tuyến thế giới:${f.Tuyến_thế_giới}${m.Tính_cách ? '｜Tính cách:' + m.Tính_cách : ''}${m.Muốn_biết ? '｜Muốn biết:' + m.Muốn_biết : ''}${m.Điểm_cải_mệnh ? '｜Điểm cải mệnh:' + m.Điểm_cải_mệnh : ''}）`;
+    }).join('\n') || '(Tạm thời không có thành viên nhóm)';
+
+    const spoilersText = (C.Tiết_lộ || []).length
+      ? C.Tiết_lộ.map((s) => `${s.Thành_viên_nhóm}：${s.Nội_dung}（${s.Trạng_thái}）`).join('；')
+      : 'không';
+
+    const baseCtx = gfPromptContext(stat, env);
+    const tpl = typeof GF_PROMPT_CHAT === 'string' ? GF_PROMPT_CHAT : '';
+    let prompt = gfFillTemplate(tpl, {
+      ...baseCtx,
+      Thành_viên_nhóm: friendsText,
+      Chat_nhóm_gần_đây: recentMsgs,
+      Danh_thiếp_nhóm: C.Danh_thiếp_nhóm || 'Thành viên nhóm bí ẩn',
+      Nhân_thiết: C.Nhân_thiết || '(Chưa đặt)',
+      Uy_vọng: `${C.Uy_vọng}（${C.Bậc_uy_vọng}）`,
+      Tiết_lộ: spoilersText,
+      Nhân_vật_chính_phát_ngôn: isSpeak ? `${isSpoiler ? '【Nhân vật chính đánh dấu tiết lộ】' : ''}${userText}` : '',
+    });
+    prompt += __gcTimeRules(C);
+
+    let res;
+    try {
+      res = await env.generate([
+        { role: 'system', content: prompt },
+        { role: 'user', content: isSpeak ? `Nhân vật chính (${C.Danh_thiếp_nhóm || 'Thành viên nhóm bí ẩn'}) phát ngôn trong nhóm:${userText}` : 'Vui lòng tạo nội dung chủ động sôi nổi trong nhóm hoặc diễn biến tiếp theo của tiết lộ cũ ở lượt này, chỉ xuất một đối tượng JSON hợp lệ.' },
+      ], { tag: 'gf-chat' });
+    } catch (e) {
+      return { ok: false, why: `Hậu đài chat nhóm tạo thất bại hoặc quá thời gian:${(e && e.message) || e}` };
+    }
+
+    const rawText = typeof res === 'string' ? res : (res && res.text) || '';
+    const parsed = gfParseJsonObject(rawText);
+    if (!parsed || !Array.isArray(parsed.Tin_nhắn)) {
+      return { ok: false, why: 'Định dạng chat nhóm trả về không đúng (chưa nhận được mảng tin nhắn JSON), có thể thử lại' };
+    }
+
+    const botName = (G.Khẩu_khí && G.Khẩu_khí.Tên_gọi) || 'Bot_trưởng_nhóm';
+    const __nameKey = (n) => String(n == null ? '' : n).normalize('NFD').replace(/[\u0300-\u036f]/gu, '').replace(/[đĐ]/gu, 'd').replace(/[_\s]+/gu, ' ').trim().toLowerCase();
+    const joinedByName = new Map((C.Thành_viên_nhóm || []).map((f) => [__nameKey(f.Họ_tên), f]));
+    const __byName = joinedByName; const joinedGet = (n) => __byName.get(__nameKey(n));
+    const cleanMsgs = [];
+    let newPacket = null;
+    for (const item of parsed.Tin_nhắn) {
+      if (!gfIsPlainObj(item)) continue;
+      const who = clip(item.Phát_ngôn, 48);
+      const text = clip(item.Nội_dung, 720);
+      if (!who || !text) continue;
+      const isBot = __nameKey(who) === __nameKey(botName) || __nameKey(who) === __nameKey('Bot_trưởng_nhóm');
+      const f = joinedGet(who);
+      if (!isBot && !f) continue; // 拦截未入群/外书人物
+      let pk = null;
+      if (!isBot && !newPacket && item.Lì_xì) {
+        pk = sanitizePacket(item.Lì_xì, who, part, todayStr);
+        if (pk) newPacket = pk;
+      }
+      cleanMsgs.push({
+        kind: isBot ? 'bot' : 'msg',
+        who: isBot ? botName : (f ? f.Họ_tên : who),
+        era: f ? f.部 : '',
+        text,
+        packet: pk,
+      });
+      if (cleanMsgs.length >= 5) break;
+    }
+
+    // 威望变化夹在 -15..15
+    const delta = Math.max(-15, Math.min(15, Math.trunc(Number(parsed.Biến_đổi_uy_vọng) || 0)));
+    C.Uy_vọng = Math.max(0, Math.min(100, (C.Uy_vọng || 0) + delta));
+    C.Bậc_uy_vọng = gfPrestigeTier(C.Uy_vọng);
+
+    // 剧透更新（上限 12）
+    const spList = Array.isArray(C.Tiết_lộ) ? C.Tiết_lộ.slice() : [];
+    const cleanSpoilers = [];
+    let addedPendingSpoiler = false;
+    for (const s of (Array.isArray(parsed.Cập_nhật_tiết_lộ) ? parsed.Cập_nhật_tiết_lộ : [])) {
+      if (!gfIsPlainObj(s)) continue;
+      const who = clip(s.Thành_viên_nhóm, 48);
+      const content = clip(s.Nội_dung, 120);
+      const st = SPOILER_STATES.find((x) => x.toLowerCase() === String(s.Trạng_thái || '').trim().toLowerCase()) || 'Chờ ứng nghiệm';
+      if (!who || !content || !joinedGet(who)) continue;
+      const __old = spList.find((x) => x.Thành_viên_nhóm === who && x.Nội_dung === content) || {};
+      const __extra = { Hạn_ứng_nghiệm: clip(s.Hạn_ứng_nghiệm, 60) || __old.Hạn_ứng_nghiệm || '', Căn_cứ: clip(s.Căn_cứ, 180) || __old.Căn_cứ || '' };
+      const idx = spList.findIndex((x) => x.Thành_viên_nhóm === who && x.Nội_dung === content);
+      if (idx >= 0) spList[idx] = { Thành_viên_nhóm: who, Nội_dung: content, Trạng_thái: st, ...__extra };
+      else {
+        spList.push({ Thành_viên_nhóm: who, Nội_dung: content, Trạng_thái: st, ...__extra });
+        if (st === 'Chờ ứng nghiệm') addedPendingSpoiler = true;
+      }
+      cleanSpoilers.push({ Thành_viên_nhóm: who, Nội_dung: content, Trạng_thái: st, ...__extra });
+    }
+    if (isSpoiler && !addedPendingSpoiler && C.Thành_viên_nhóm.length) {
+      const hitFriend = C.Thành_viên_nhóm.find((f) => userText.includes(f.Họ_tên)) || C.Thành_viên_nhóm[0];
+      const auto = { Thành_viên_nhóm: hitFriend.Họ_tên, Nội_dung: clip(userText.replace(/^@\S+\s*/u, ''), 40), Trạng_thái: 'Chờ ứng nghiệm' };
+      spList.push(auto);
+      cleanSpoilers.push(auto);
+    }
+    C.Tiết_lộ = spList.slice(-12);
+
+    // 世界线更新
+    const cleanShifts = [];
+    for (const w of (Array.isArray(parsed.Cập_nhật_tuyến_thế_giới) ? parsed.Cập_nhật_tuyến_thế_giới : [])) {
+      if (!gfIsPlainObj(w)) continue;
+      const who = clip(w.Họ_tên, 48);
+      const wl = clip(w.Tuyến_thế_giới, 180);
+      const f = joinedGet(who);
+      if (!f || !wl || f.Tuyến_thế_giới === wl) continue;
+      f.Tuyến_thế_giới = wl;
+      cleanShifts.push({ Họ_tên: who, Tuyến_thế_giới: wl });
+    }
+
+    return {
+      ok: true,
+      userText,
+      isSpoiler,
+      Tin_nhắn: cleanMsgs,
+      Biến_đổi_uy_vọng: delta,
+      Uy_vọng: C.Uy_vọng,
+      Bậc_uy_vọng: C.Bậc_uy_vọng,
+      Cập_nhật_tiết_lộ: cleanSpoilers,
+      Cập_nhật_tuyến_thế_giới: cleanShifts,
+      Lì_xì_mới: newPacket,
+      via: (res && res.via) || 'tavern',
+    };
+  }
+
+  function afterAct(action, res, stat, ctx) {
+    if (action === 'Tặng vật phẩm') action = 'Phát_ngôn';
+    const W = ctx && ctx.W;
+    const todayStr = (stat && stat.Thời_không && stat.Thời_không.Ngày_thế_giới) || '';
+    const hm = nowHm();
+    if (action === 'Nhận lì xì') {
+      if (res && res.id) {
+        mutateChat(W, (gc) => {
+          const pk = (gc.packets || []).find((p) => p && p.id === res.id);
+          if (pk) pk.Đã_nhận = true;
+        });
+      }
+      syncInject(stat, W);
+      return;
+    }
+    if (action === 'Phát_ngôn' || action === '活跃') {
+      seedIfNeeded(stat, W);
+      mutateChat(W, (gc) => {
+        gc.seeded = true;
+        let seq = 1;
+        const nid = () => `gc_${Date.now().toString(36)}_${seq++}`;
+        if (action === 'Phát_ngôn' && res.userText) {
+          gc.msgs.push({
+            id: nid(), kind: 'me', who: (stat.Bàn_Tay_Vàng.Nhóm_chat && stat.Bàn_Tay_Vàng.Nhóm_chat.Danh_thiếp_nhóm) || 'Thành viên nhóm bí ẩn',
+            text: res.userText, tm: hm, date: todayStr,
+            spoiler: !!res.isSpoiler, spoilerState: res.isSpoiler ? 'Chờ ứng nghiệm' : null,
+          });
+        }
+        for (const m of (res.Tin_nhắn || [])) {
+          if (m.packet) {
+            gc.packets.unshift(m.packet);
+            if (gc.packets.length > 24) gc.packets.length = 24;
+          }
+          gc.msgs.push({
+            id: nid(), kind: m.kind, who: m.who, era: m.era || '',
+            text: m.text, tm: hm, date: todayStr, packetId: m.packet ? m.packet.id : null,
+          });
+        }
+        for (const sh of (res.Cập_nhật_tuyến_thế_giới || [])) {
+          gc.msgs.push({
+            id: nid(), kind: 'shift', who: sh.Họ_tên, text: sh.Tuyến_thế_giới, tm: hm, date: todayStr,
+          });
+        }
+        if (gc.msgs.length > 200) gc.msgs.splice(0, gc.msgs.length - 200);
+        // 如果小手机聊天群页当前没开着，累计未读
+        try {
+          const openGc = W && W.__DL_PHONE__ && W.__DL_PHONE__.gfChat && typeof W.__DL_PHONE__.gfChat.isVisible === 'function' && W.__DL_PHONE__.gfChat.isVisible();
+          if (!openGc) gc.unread = (gc.unread || 0) + (res.Tin_nhắn || []).length;
+        } catch (_) { /* ignore */ }
+      });
+      syncInject(stat, W);
+    }
+  }
+
+  function onSync(stat, ctx) {
+    const W = ctx && ctx.W;
+    if (!stat || !stat.Bàn_Tay_Vàng || stat.Bàn_Tay_Vàng.Loại !== 'Nhóm Chat Xuyên Thời Đại') {
+      clearInject();
+      return;
+    }
+    seedIfNeeded(stat, W);
+    if (pendingInvites.length) {
+      const list = pendingInvites.splice(0);
+      const bot = (stat.Bàn_Tay_Vàng.Khẩu_khí && stat.Bàn_Tay_Vàng.Khẩu_khí.Tên_gọi) || 'Bot_trưởng_nhóm';
+      const todayStr = (stat.Thời_không && stat.Thời_không.Ngày_thế_giới) || '';
+      const hm = nowHm();
+      mutateChat(W, (gc) => {
+        let seq = 1;
+        const nid = () => `gc_${Date.now().toString(36)}_inv${seq++}`;
+        for (const inv of list) {
+          gc.msgs.push({ id: nid(), kind: 'bot', who: bot, text: `Thành viên nhóm mới 「${inv.friend.Họ_tên}」（${inv.friend.部}) đã gia nhập nhóm!`, tm: hm, date: todayStr });
+          if (inv.openLine) gc.msgs.push({ id: nid(), kind: 'msg', who: inv.friend.Họ_tên, era: inv.friend.部, text: inv.openLine, tm: hm, date: todayStr });
+          gc.unread = (gc.unread || 0) + 1;
+        }
+      });
+    }
+    syncInject(stat, W);
+  }
+
+  function onDestroy() {
+    clearInject();
+  }
+
+  function pageData() {
+    return { friends: friendsPool().map((f) => ({ Họ_tên: f.Họ_tên, 部: f.部, Bịt_miệng: f.Bịt_miệng })) };
+  }
+
+  function bridge({ W }) {
+    return {
+      chatState: () => getChat(W),
+      buildInject: (stat) => buildInjectText(stat, W),
+    };
+  }
+
+  return { schema, onUpdated, act, afterAct, onSync, onDestroy, pageData, bridge };
+})();
+
+const GF_PAGE = "function __vnDate(t) {\n  if (typeof t !== 'string') return t;\n  return t.replace(/(?:ng\\u00e0y\\s*(\\d{1,2})\\s*)?(?:th\\u00e1ng\\s*(\\d{1,2})\\s*)?n\\u0103m\\s*(\\d{1,9})(\\s*tr\\u01b0\\u1edbc)?(\\s*\\u0110\\u1ea5u\\s*La\\s*l\\u1ecbch)?/giu,\n    (m0, d, mo, y, neg, suf) => (suf ? '\\u6597\\u7f57\\u5386' : '') + (neg ? '\\u524d' : '') + y + '\\u5e74'\n      + (mo ? String(mo).padStart(2, '0') + '\\u6708' : '') + (d ? String(d).padStart(2, '0') + '\\u65e5' : ''))\n    .replace(/([\\u5e74\\u6708\\u65e5])\\s*\\u0111\\u1ebfn\\s*(?=\\u524d?\\d)/gu, '$1\\u81f3');\n}\n/* 金手指 · 主页面代码的共用部分（状态栏系统页外壳 + 正文 <系统> 六皮标签）\n * build.py 把 本文件 + 页面/<类型>.js 拼起来，末尾加一句 return DLGF_PAGE_<类型>(GF, INFO, BRIDGE, DLGF_SHARED(GF, INFO, BRIDGE))，\n * 整段由金手指脚本在主页面里用 new Function('GF', 'INFO', 'BRIDGE', 代码) 执行。\n * 视觉红线：无朱砂主色、无大圆角（≤4px）、无 emoji 图标、无远程资源、三档动效（full / reduced→lite / off）+ prefers-reduced-motion。\n */\nfunction DLGF_SHARED(GF, INFO, BRIDGE) {\n  const esc = (s) => String(s == null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\n  const TIER = ['Thải', 'Kim', 'Hồng', 'Tử', 'Hoàng', 'Bạch'];\n  const SYS_KEY = { 'Mô Phỏng Tương Lai': 'sim', 'Thâm Lam Cộng Điểm': 'pts', 'Chư Thiên Đánh Thuê': 'hero', 'Điểm Danh Ký Tên': 'sign', 'Rút Thăm': 'gacha', 'Nhóm Chat Xuyên Thời Đại': 'chat' };\n  const gfOf = (st) => (st && st.Bàn_Tay_Vàng && typeof st.Bàn_Tay_Vàng === 'object' ? st.Bàn_Tay_Vàng : null);\n  const mine = (st) => { const g = gfOf(st); return !!g && g.Loại === GF; };\n\n  function dayNo(s) {\n    const m = /(前)?(\\d{1,9})年(\\d{1,2})月(\\d{1,2})日/u.exec(__vnDate(String(s || '')));\n    if (!m) return null;\n    const y0 = (m[1] ? -1 : 1) * Number(m[2]), mo = Number(m[3]), d = Number(m[4]);\n    const y = y0 - (mo <= 2 ? 1 : 0), era = Math.floor(y / 400), yoe = y - era * 400;\n    const doy = Math.floor((153 * ((mo + 9) % 12) + 2) / 5) + d - 1;\n    return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;\n  }\n  const daysTo = (from, to) => { const a = dayNo(from), b = dayNo(to); return a == null || b == null ? null : b - a; };\n  const short = (s) => { const m = /(\\d{1,2})月(\\d{1,2})日/u.exec(__vnDate(String(s || ''))); return m ? `${m[1].padStart(2, '0')}.${m[2].padStart(2, '0')}` : '—'; };\n  const year = (s) => { const m = /(前)?(\\d{1,9})年/u.exec(__vnDate(String(s || ''))); return m ? (m[1] ? '前' : '') + m[2] : '—'; };\n  const tierIn = (text) => { const t = String(text || ''); const m = /([彩金红紫黄白])阶/u.exec(t) || /(?:[Bb]ậc|[Pp]hẩm|[Gg]iai) (Thải|Kim|Hồng|Tử|Hoàng|Bạch)|(Thải|Kim|Hồng|Tử|Hoàng|Bạch) (?:giai|bậc|phẩm)/u.exec(t); return m ? (({ [String.fromCharCode(0x5f69)]: 'Thải', [String.fromCharCode(0x91d1)]: 'Kim', [String.fromCharCode(0x7ea2)]: 'Hồng', [String.fromCharCode(0x7d2b)]: 'Tử', [String.fromCharCode(0x9ec4)]: 'Hoàng', [String.fromCharCode(0x767d)]: 'Bạch' })[m[1] || m[2]] || m[1] || m[2]) : null; };\n\n  function motionOf(kit) {\n    const raw = (kit && kit.motion) || (document.documentElement.dataset.dlMotion) || 'full';\n    if (raw === 'off') return 'off';\n    try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'off'; } catch (_) { /* ignore */ }\n    return raw === 'reduced' || raw === 'lite' ? 'lite' : 'full';\n  }\n  const still = (kit) => motionOf(kit) !== 'full';\n\n  function frag(html) {\n    const t = document.createElement('template');\n    t.innerHTML = String(html || '').trim();\n    return t.content.firstElementChild;\n  }\n\n  function typeIn(el, text, kit, speed = 26) {\n    if (!el) return;\n    if (el._typing) { clearInterval(el._typing); el._typing = null; }\n    const s = String(text || '');\n    if (still(kit)) { el.innerHTML = `<q>${esc(s)}</q>`; return; }\n    let i = 0;\n    const q = document.createElement('q');\n    const cur = document.createElement('i');\n    cur.className = 'cur';\n    el.replaceChildren(q, cur);\n    el._typing = setInterval(() => {\n      if (!el.isConnected) { clearInterval(el._typing); el._typing = null; return; }\n      i += 1;\n      q.textContent = s.slice(0, i);\n      if (i >= s.length) {\n        clearInterval(el._typing); el._typing = null;\n        setTimeout(() => { if (cur.isConnected) cur.remove(); }, 1600);\n      }\n    }, speed);\n  }\n\n  function roll(el, to, kit, ms = 700) {\n    if (!el) return;\n    let tn = [...el.childNodes].find((n) => n.nodeType === 3);\n    if (!tn) tn = el.insertBefore(document.createTextNode(''), el.firstChild);\n    const from = Number(el.dataset.v != null ? el.dataset.v : parseFloat(tn.textContent)) || 0;\n    el.dataset.v = String(to);\n    if (still(kit) || from === to) { tn.textContent = String(to); return; }\n    const t0 = performance.now();\n    const step = () => {\n      if (!el.isConnected) return;\n      const p = Math.min(1, (performance.now() - t0) / ms);\n      tn.textContent = String(Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3))));\n      if (p < 1) setTimeout(step, 16);\n    };\n    step();\n  }\n\n  function burst(host, x, y, colors, kit, n = 18, spread = 90) {\n    if (still(kit) || !host || !host.isConnected) return;\n    const cols = colors && colors.length ? colors : ['#fff'];\n    for (let i = 0; i < n; i += 1) {\n      const s = document.createElement('i');\n      s.className = 'jp-spark';\n      s.style.left = x + 'px';\n      s.style.top = y + 'px';\n      s.style.setProperty('--c', cols[i % cols.length]);\n      host.appendChild(s);\n      const a = Math.random() * Math.PI * 2;\n      const r = spread * (0.4 + Math.random() * 0.8);\n      if (s.animate) {\n        s.animate([\n          { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },\n          { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) scale(.2)`, opacity: 0 },\n        ], { duration: 700 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.2,1)' }).onfinish = () => s.remove();\n      } else {\n        setTimeout(() => s.remove(), 400);\n      }\n    }\n  }\n\n  function toast(root, msg) {\n    if (!root) return;\n    root.querySelectorAll('.jp-toast').forEach((t) => t.remove());\n    const t = document.createElement('div');\n    t.className = 'jp-toast';\n    t.setAttribute('role', 'status');\n    t.textContent = String(msg || '');\n    root.appendChild(t);\n    setTimeout(() => { if (t.isConnected) t.remove(); }, 2700);\n  }\n\n  const disabled = (kit) => (BRIDGE && typeof BRIDGE.disabled === 'function' ? BRIDGE.disabled(kit) : '');\n  const act = (action, payload, opts) => (BRIDGE && typeof BRIDGE.act === 'function'\n    ? BRIDGE.act(action, payload, opts)\n    : Promise.resolve({ ok: false, why: 'Cầu ghi Bàn Tay Vàng không khả dụng' }));\n  const syncBar = () => { if (BRIDGE && typeof BRIDGE.syncBar === 'function') BRIDGE.syncBar(); };\n\n  function lockBanner(reason) {\n    return reason ? `<div class=\"jp-lock\" role=\"note\">${esc(reason)}</div>` : '';\n  }\n\n  function caveat(extra) {\n    const text = extra || 'Thao tác bảng được ghi vào tầng AI mới nhất; khi tạo lại hoặc trượt sang phải ở tầng này, các thao tác đã thực hiện tại tầng này như điểm danh, Rút Thăm, cộng điểm sẽ bị huỷ bỏ cùng lúc.';\n    return `<p class=\"jp-caveat\">${esc(text)}</p>`;\n  }\n\n  // ── 页头（含随时改口吻入口） ──\n  function head(G, o, kit) {\n    const tone = (G && G.Khẩu_khí) || {};\n    const lock = disabled(kit);\n    return `<header class=\"jp-hd\">\n      <div class=\"jp-mark\" aria-hidden=\"true\">${o.mark || ''}</div>\n      <div class=\"jp-nm\"><b>${esc(tone.Tên_gọi || o.Tên_gọi || INFO.Tên_mặc_định || 'Hệ thống')}</b><span>${esc(G.Loại)}${tone.Thiết_lập_sẵn ? ' · ' + esc(tone.Thiết_lập_sẵn) : ' · Khẩu khí tự định'}</span><button type=\"button\" class=\"jp-tone-btn\" data-tone-toggle ${lock ? 'disabled' : ''}>Đổi khẩu khí</button></div>\n      <div class=\"jp-hs\">${(o.stats || []).map((s) => `<div><b data-k=\"${esc(s.k)}\">${esc(s.v)}${s.u ? `<small>${esc(s.u)}</small>` : ''}</b><span>${esc(s.label)}</span></div>`).join('')}</div>\n      <p class=\"jp-say\" aria-live=\"polite\"></p>\n    </header><div class=\"jp-tone\" data-part=\"tone\" hidden></div>`;\n  }\n\n  function bindToneEditor(root, G, kit) {\n    const btn = root.querySelector('[data-tone-toggle]');\n    const box = root.querySelector('[data-part=\"tone\"]');\n    if (!btn || !box) return;\n    const isChat = G.Loại === 'Nhóm Chat Xuyên Thời Đại' || !!(INFO && INFO.Khẩu_khí_soạn_sẵn === 'Bot_trưởng_nhóm');\n    const presets = Array.isArray(INFO && INFO.Khẩu_khí_soạn_sẵn)\n      ? INFO.Khẩu_khí_soạn_sẵn\n      : ((BRIDGE && BRIDGE.tones && (isChat ? BRIDGE.tones.Bot_trưởng_nhóm : BRIDGE.tones.Hệ_thống)) || []);\n    let open = false;\n    function renderBox() {\n      if (!open) { box.hidden = true; box.replaceChildren(); return; }\n      const tone = G.Khẩu_khí || {};\n      box.hidden = false;\n      box.innerHTML = `<div class=\"jp-tone-in\">\n        <div class=\"jp-tone-row\">\n          <label><span>${isChat ? 'Tên bot' : 'Tên hệ thống'}</span><input type=\"text\" data-tk=\"nm\" maxlength=\"24\" value=\"${esc(tone.Tên_gọi || '')}\"></label>\n          <label><span>Cách gọi${isChat ? ' thành viên nhóm' : ' bạn'}</span><input type=\"text\" data-tk=\"call\" maxlength=\"24\" value=\"${esc(tone.Cách_gọi || '')}\"></label>\n        </div>\n        ${presets.length ? `<div class=\"jp-tone-pre\">${presets.map((p, i) => `<button type=\"button\" data-tp=\"${i}\" aria-pressed=\"${String(tone.Thiết_lập_sẵn === p.Thiết_lập_sẵn)}\">${esc(p.Thiết_lập_sẵn)}</button>`).join('')}</div>` : ''}\n        <label class=\"jp-tone-desc\"><span>Tính cách và cách nói chuyện</span><textarea data-tk=\"desc\" maxlength=\"360\" rows=\"2\">${esc(tone.Mô_tả || '')}</textarea></label>\n        <div class=\"jp-tone-acts\">\n          <button type=\"button\" class=\"jp-btn\" data-tone-cancel>Hủy</button>\n          <button type=\"button\" class=\"jp-btn pri\" data-tone-save>Lưu khẩu khí</button>\n        </div>\n      </div>`;\n      let curPreset = tone.Thiết_lập_sẵn || null;\n      const nmIn = box.querySelector('[data-tk=\"nm\"]');\n      const callIn = box.querySelector('[data-tk=\"call\"]');\n      const descIn = box.querySelector('[data-tk=\"desc\"]');\n      box.querySelectorAll('[data-tp]').forEach((b) => b.addEventListener('click', () => {\n        const p = presets[Number(b.dataset.tp)];\n        if (!p) return;\n        curPreset = p.Thiết_lập_sẵn;\n        nmIn.value = (isChat ? p.Tên_gọi : p.Tự_xưng) || nmIn.value;\n        callIn.value = p.Cách_gọi || callIn.value;\n        descIn.value = p.Mô_tả || '';\n        box.querySelectorAll('[data-tp]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));\n      }));\n      descIn.addEventListener('input', () => {\n        curPreset = null;\n        box.querySelectorAll('[data-tp]').forEach((x) => x.setAttribute('aria-pressed', 'false'));\n      });\n      box.querySelector('[data-tone-cancel]').addEventListener('click', () => { open = false; renderBox(); });\n      box.querySelector('[data-tone-save]').addEventListener('click', async () => {\n        const r = await act('Đổi khẩu khí', { Tên_gọi: nmIn.value, Cách_gọi: callIn.value, Thiết_lập_sẵn: curPreset, Mô_tả: descIn.value });\n        if (!r.ok) { toast(root, r.why || 'Chưa lưu được'); return; }\n        open = false;\n        toast(root, 'Khẩu khí đã cập nhật, có hiệu lực từ chính văn lượt sau');\n      });\n    }\n    btn.addEventListener('click', () => {\n      if (btn.disabled) return;\n      open = !open;\n      renderBox();\n    });\n  }\n\n  // ── 任务 ──\n  function tasks(G, S) {\n    const list = Array.isArray(G.Nhiệm_vụ) ? G.Nhiệm_vụ : [];\n    const on = list.filter((t) => t.Trạng_thái === 'đang tiến hành').length;\n    const today = S && S.Thời_không && S.Thời_không.Ngày_thế_giới;\n    return `<section class=\"jp-sec\" data-part=\"tasks\"><h5 class=\"jp-st\">Nhiệm vụ<em>đang tiến hành ${on}/3</em></h5>\n      ${list.length ? `<div class=\"jp-tks\">${list.map((t) => {\n        const d = t.Kỳ_hạn === '不限' ? null : daysTo(today, t.Kỳ_hạn);\n        const due = t.Kỳ_hạn === '不限' ? 'Không giới hạn kỳ hạn' : d == null ? short(t.Kỳ_hạn) : d < 0 ? 'Đã hết hạn' : d === 0 ? 'Hôm nay hết hạn' : `còn ${d} ngày`;\n        const tier = tierIn(t.Phần_thưởng);\n        return `<article class=\"jp-tk\" data-c=\"${esc(t.Phân_loại)}\" data-s=\"${esc(t.Trạng_thái)}\">\n          <span class=\"jp-tk-k\">${esc(t.Phân_loại)}</span>\n          <div class=\"jp-tk-b\">\n            <div class=\"jp-tk-t\"><b>${esc(t.Tiêu_đề)}</b>${t.Trạng_thái === 'đang tiến hành' ? `<time data-k=\"${d != null && d <= 1 ? 'soon' : ''}\">${esc(due)}</time>` : ''}</div>\n            <p class=\"jp-tk-c\">${esc(t.Nội_dung)}</p>\n            <div class=\"jp-tk-f\"><span class=\"g\"${tier ? ` data-tier=\"${tier}\" style=\"color:var(--c1)\"` : ''}>${esc(t.Phần_thưởng)}</span>${t.Thất_bại && t.Thất_bại !== 'không' ? `<span class=\"l\">${esc(t.Thất_bại)}</span>` : ''}</div>\n          </div>\n          ${t.Trạng_thái !== 'đang tiến hành' ? `<span class=\"jp-tk-stamp\">${t.Trạng_thái === 'đã hoàn thành' ? 'Hoàn thành' : 'Thất bại'}</span>` : ''}\n        </article>`;\n      }).join('')}</div>` : `<p class=\"jp-none\">${esc((G.Khẩu_khí && G.Khẩu_khí.Tên_gọi) || 'Hệ thống')}: chưa phát nhiệm vụ.</p>`}\n    </section>`;\n  }\n\n  // ── 待入账 ──\n  function rewardCard(r, cls = '') {\n    const cross = r.Xuất_xứ && r.Xuất_xứ !== '斗罗';\n    return `<article class=\"jp-rw ${cls}\"${r.Phẩm_giai ? ` data-tier=\"${esc(r.Phẩm_giai)}\"` : ''}>\n      <div class=\"jp-rw-h\">${r.Phẩm_giai ? `<span class=\"jp-rw-t\">${esc(r.Phẩm_giai)}</span>` : ''}<b>${esc(r.Tên)}</b>${cross ? `<span class=\"jp-rw-x\">Liên giới · ${esc(r.Xuất_xứ)}</span>` : ''}</div>\n      ${r.Ghi_chú ? `<p>${esc(r.Ghi_chú)}</p>` : ''}\n      <div class=\"jp-rw-f\"><span class=\"to\">${esc(String(r.Điểm_rơi || 'khác').replace(/_/gu, ' '))}</span><span>${esc(String(r.Nguồn || '').replace(/_/gu, ' '))} · ${short(r.Ngày)}</span>${r.Trạng_thái === 'Chờ_nhập' ? '<span class=\"wait\">Chờ chính văn ghi nhận</span>' : ''}</div>\n    </article>`;\n  }\n\n  function ledger(G, freshCount = 0) {\n    // 待入账按时间追加在末尾，显示时最新排最前\n    const list = (Array.isArray(G.Chờ_nhập) ? G.Chờ_nhập : []).filter((r) => r.Trạng_thái === 'Chờ_nhập').slice().reverse();\n    const log = Array.isArray(G.Sổ_đã_nhập) ? G.Sổ_đã_nhập : [];\n    return `<section class=\"jp-sec\" data-part=\"ledger\"><h5 class=\"jp-st\">Chờ nhập<em>${list.length} món · ghi nhận trong chính văn lượt sau</em></h5>\n      ${list.length ? `<div class=\"jp-lg\">${list.map((r, i) => rewardCard(r, i < freshCount ? 'new' : '')).join('')}</div>` : '<p class=\"jp-none\">Không có thứ gì đang chờ ghi nhận.</p>'}\n      ${log.length ? `<ol class=\"jp-log\">${log.slice(0, 4).map((x) => `<li><b>${esc(x.Tên)}</b><span>→ ${esc(String(x.Điểm_rơi || '').replace(/_/gu, ' '))}</span><time>${short(x.Ngày)}</time></li>`).join('')}</ol>` : ''}\n    </section>`;\n  }\n\n  function swap(root, part, html) {\n    const old = root.querySelector(`[data-part=\"${part}\"]`);\n    const nu = frag(html);\n    if (old && nu) old.replaceWith(nu);\n    return nu;\n  }\n\n  function dockMark(sys, iconPath, inner, k, title, kit, tab) {\n    const el = frag(`<button type=\"button\" class=\"jp-dk\" data-sys=\"${esc(sys)}\" data-k=\"${esc(k || '')}\" title=\"${esc(title || '')}\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"square\" aria-hidden=\"true\">${iconPath}</svg>${inner}</button>`);\n    if (kit && typeof kit.open === 'function' && tab) el.addEventListener('click', () => kit.open(tab));\n    return el;\n  }\n\n  // ── 正文块头解析（契约 §3） ──\n  const BLOCK_META_KEYS = new Set(['Phân_loại', 'Tiêu_đề', 'Nhân_vật', 'Xuất_xứ', 'Giai_đoạn']);\n  function parseBlock(inner) {\n    const lines = String(inner == null ? '' : inner).replace(/^\\n+|\\n+$/gu, '').split('\\n');\n    const meta = {};\n    let i = 0;\n    for (; i < lines.length; i += 1) {\n      const m = /^\\s*([^｜|\\n]{1,24}?)\\s*[｜|](.*)$/u.exec(lines[i]);\n      const k = m && ((x) => { const t = x.trim(); for (const [zh, vi] of [[String.fromCharCode(0x7c7b, 0x522b), 'Phân_loại'], [String.fromCharCode(0x6807, 0x9898), 'Tiêu_đề'], [String.fromCharCode(0x4eba, 0x7269), 'Nhân_vật'], [String.fromCharCode(0x51fa, 0x5904), 'Xuất_xứ'], [String.fromCharCode(0x9636, 0x6bb5), '']]) if (t === zh) return vi || zh; const u = t.replace(/ /gu, '_').toLowerCase(); return [...BLOCK_META_KEYS].find((y) => y.toLowerCase() === u) || t; })(m[1]);\n      if (!m || !BLOCK_META_KEYS.has(k)) break;\n      meta[k] = m[2].trim();\n    }\n    return { meta, body: lines.slice(i).join('\\n').trim() };\n  }\n\n  // ── 正文 <系统> 块渲染器（六个金手指共用，按 金手指.类型 换皮） ──\n  const systemBlock = {\n    render(seg, kit) {\n      const { meta, body } = parseBlock(seg.inner);\n      const st = kit && kit.env && kit.env.stat;\n      const G = (st && st.Bàn_Tay_Vàng) || { Loại: GF, Khẩu_khí: { Tên_gọi: INFO.Tên_mặc_định } };\n      const key = (INFO && INFO.key) || SYS_KEY[G.Loại] || 'sim';\n      const tone = G.Khẩu_khí || {};\n      const cat = meta.Phân_loại || 'Gợi_ý';\n      const t = kit && typeof kit.playAt === 'function' ? kit.playAt() : null;\n      const attrs = {\n        class: 'sx qt-sx' + (t != null ? ' in' : ''),\n        'data-sys': key,\n        'data-cat': cat,\n        style: t != null ? { '--gf-t': `-${t.toFixed(2)}s` } : null,\n      };\n      const lines = body ? body.split('\\n').filter((l) => l.trim()) : [];\n      return kit.h('section', attrs,\n        kit.h('div', { class: 'sx-hd' },\n          kit.h('span', { class: 'sx-ding', text: key === 'chat' ? 'Thông báo nhóm' : 'Ting!' }),\n          kit.h('span', { class: 'sx-nm', text: tone.Tên_gọi || G.Loại || 'Hệ thống' }),\n          kit.h('span', { class: 'sx-k', text: cat })),\n        meta.Tiêu_đề ? kit.h('h5', { class: 'qt-sx-t', text: meta.Tiêu_đề }) : null,\n        lines.map((l) => kit.h('p', { class: 'sx-line' }, kit.sub ? kit.sub(l) : l)));\n    },\n  };\n\n  // ── 共用样式（自带 @property --qa、品阶色、系统色、关键帧、.jp 外壳与 <系统> 六皮） ──\n  const CSS = `\n@property --qa{syntax:'<angle>';inherits:false;initial-value:0deg}\n@keyframes qyHue{to{--qa:360deg}}\n@keyframes qyShine{0%{background-position:130% 0}55%,100%{background-position:-130% 0}}\n@keyframes sxBlink{50%{opacity:0}}\n@keyframes sxIn{from{opacity:0;transform:translateY(8px)}}\n@keyframes sxScan{to{top:110%}}\n@keyframes sxGlitch{0%{opacity:0;clip-path:inset(40% 0 52% 0);transform:translateX(-6px)}20%{opacity:1;clip-path:inset(10% 0 70% 0);transform:translateX(5px)}40%{clip-path:inset(60% 0 10% 0);transform:translateX(-3px)}60%{clip-path:inset(0 0 30% 0)}80%,100%{clip-path:inset(0);transform:none}}\n@keyframes sxFlowY{to{background-position:0 14px}}\n@keyframes sxRoll{from{transform:translateY(70%);opacity:0}}\n@keyframes sxTurn{to{transform:rotate(405deg)}}\n@keyframes sxStamp{0%{transform:rotate(-10deg) scale(2.4);opacity:0}60%{transform:rotate(-10deg) scale(.92);opacity:1}100%{transform:rotate(-10deg) scale(1)}}\n@keyframes sxSweep{40%,100%{transform:translateX(100%)}}\n@keyframes jpRise{from{opacity:0;transform:translateY(10px)}}\n@keyframes jpPulse{50%{opacity:.2}}\n@keyframes jpDrop{0%{opacity:0;transform:translateY(-16px) scale(1.04);filter:brightness(2.2)}60%{opacity:1}100%{filter:none}}\n@keyframes jpToast{0%{opacity:0;transform:translate(-50%,10px)}12%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-6px)}}\n@keyframes jpSpin{to{transform:rotate(360deg)}}\n\n:is(.jp,.jp-dk,.sx)[data-sys=\"sim\"]{--s1:#5FE3F0;--s2:#04141c;--sg:rgba(95,227,240,.45);--s3:#FF4D6A}\n:is(.jp,.jp-dk,.sx)[data-sys=\"pts\"]{--s1:#4C9BFF;--s2:#030b1c;--sg:rgba(76,155,255,.45);--s3:#9FF3FF}\n:is(.jp,.jp-dk,.sx)[data-sys=\"hero\"]{--s1:#B994FF;--s2:#0b0718;--sg:rgba(185,148,255,.45);--s3:#FFD36B}\n:is(.jp,.jp-dk,.sx)[data-sys=\"sign\"]{--s1:#E6B562;--s2:#140c04;--sg:rgba(230,181,98,.45);--s3:#FFF0C2}\n:is(.jp,.jp-dk,.sx)[data-sys=\"gacha\"]{--s1:#FFB341;--s2:#0d0a12;--sg:rgba(255,179,65,.42);--s3:#D96BFF}\n:is(.jp,.jp-dk,.sx)[data-sys=\"chat\"]{--s1:#7CF5C8;--s2:#061412;--sg:rgba(124,245,200,.4);--s3:#D8C39A}\n${INFO && INFO.key && !SYS_KEY[GF] && Array.isArray(INFO.Màu_sắc) ? `:is(.jp,.jp-dk,.sx)[data-sys=\"${String(INFO.key).replace(/[^a-z0-9-]/g, '')}\"]{--s1:${INFO.Màu_sắc[0] || '#5FE3F0'};--s2:${INFO.Màu_sắc[1] || '#04141c'};--sg:color-mix(in srgb,${INFO.Màu_sắc[0] || '#5FE3F0'} 45%,transparent);--s3:${INFO.Màu_sắc[2] || '#FFD36B'}}` : ''}\n\n#dl-root .jp [data-tier=\"白\"]{--c1:#F4F1EA;--c2:#A9A291;--cg:rgba(244,241,234,.28)}\n#dl-root .jp [data-tier=\"黄\"]{--c1:#F2D46B;--c2:#C08A17;--cg:rgba(242,212,107,.36)}\n#dl-root .jp [data-tier=\"紫\"]{--c1:#C3A2F2;--c2:#4E2585;--cg:rgba(176,138,224,.44)}\n#dl-root .jp [data-tier=\"红\"]{--c1:#F0565E;--c2:#7A111B;--cg:rgba(224,71,79,.5)}\n#dl-root .jp [data-tier=\"金\"]{--c1:#F6D877;--c2:#B8891F;--cg:rgba(240,207,106,.55)}\n#dl-root .jp [data-tier=\"彩\"]{--c1:#FFE45C;--c2:#6C7BFF;--cg:rgba(255,228,92,.45)}\n#dl-root .jp [data-tier=\"厄\"]{--c1:#A49FB1;--c2:#0A090D;--cg:rgba(0,0,0,.9)}\n#dl-root .jp [data-tier=\"绝\"]{--c1:#E0263B;--c2:#060509;--cg:rgba(150,10,26,.6)}\n\n#dl-root .jp{--tx:#E8ECF2;--tx2:#A9B0BF;--tx3:#687084;--ln:color-mix(in srgb,var(--s1) 16%,transparent);--ln2:color-mix(in srgb,var(--s1) 32%,transparent);--ok:#7BE0A6;--bad:#FF7A86;--warn:#FFC15A;--serif:\"Noto Serif SC\",\"Source Han Serif SC\",\"Songti SC\",\"STSong\",\"SimSun\",serif;--sans:\"Noto Sans SC\",system-ui,-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;--mono:\"JetBrains Mono\",\"Cascadia Mono\",Consolas,ui-monospace,monospace;--ease:cubic-bezier(.2,.7,.2,1);--snap:cubic-bezier(.7,0,.2,1);container:jp/inline-size;position:relative;isolation:isolate;min-height:100%;color:var(--tx);background:var(--s2);font:13.5px/1.65 var(--sans);overflow-x:clip;border:1px solid var(--ln)}\n#dl-root .jp *,#dl-root .jp *::before,#dl-root .jp *::after{box-sizing:border-box}\n#dl-root .jp button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}\n#dl-root .jp :focus-visible{outline:1px solid var(--s1);outline-offset:2px}\n#dl-root .jp p{margin:0}#dl-root .jp h4,#dl-root .jp h5{margin:0}\n#dl-root .jp-in>*{animation:jpRise .55s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}\n\n#dl-root .jp-lock{padding:8px 16px;font:600 12px/1.5 var(--sans);color:var(--warn);background:rgba(255,193,90,.09);border-bottom:1px solid rgba(255,193,90,.28)}\n#dl-root .jp-caveat{padding:10px 20px 14px;font:11.5px/1.55 var(--sans);color:var(--tx3);border-top:1px solid var(--ln)}\n\n#dl-root .jp-hd{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:18px 20px 16px;border-bottom:1px solid var(--ln);overflow:hidden}\n#dl-root .jp-hd::before{content:\"\";position:absolute;inset:0;z-index:-1;background:radial-gradient(80% 140% at 0% 0%,color-mix(in srgb,var(--s1) 18%,transparent),transparent 60%)}\n#dl-root .jp-mark{grid-row:span 2;width:54px;height:54px;color:var(--s1);filter:drop-shadow(0 0 10px var(--sg))}\n#dl-root .jp-mark svg{width:100%;height:100%;overflow:visible}\n#dl-root .jp-nm{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;min-width:0}\n#dl-root .jp-nm b{font:900 22px/1.1 var(--serif);letter-spacing:.16em;color:#fff;text-shadow:0 0 18px var(--sg)}\n#dl-root .jp-nm span{font:600 10.5px/1 var(--mono);letter-spacing:.2em;color:color-mix(in srgb,var(--s1) 75%,#fff)}\n#dl-root .jp .jp-tone-btn{padding:2px 8px;font:600 11px/1.5 var(--sans);color:var(--s1);border:1px solid var(--ln2);background:color-mix(in srgb,var(--s1) 8%,transparent)}\n#dl-root .jp .jp-tone-btn:hover:not([disabled]){border-color:var(--s1)}\n#dl-root .jp .jp-tone-btn[disabled]{opacity:.38;cursor:not-allowed}\n#dl-root .jp-say{grid-column:2/4;min-height:1.65em;color:var(--tx2);font-size:13px}\n#dl-root .jp-say q{quotes:\"「\" \"」\";color:var(--tx)}\n#dl-root .jp-say .cur{display:inline-block;width:.45em;height:1em;margin-left:2px;vertical-align:-.12em;background:var(--s1);animation:sxBlink 1s steps(1) infinite}\n#dl-root .jp-hs{grid-row:1;grid-column:3;display:flex;gap:18px}\n#dl-root .jp-hs div{text-align:right}\n#dl-root .jp-hs b{display:block;font:700 22px/1 var(--mono);color:var(--s1);text-shadow:0 0 12px var(--sg);font-variant-numeric:tabular-nums}\n#dl-root .jp-hs b small{font-size:12px;color:var(--tx3);margin-left:2px}\n#dl-root .jp-hs span{font:600 10px/1.9 var(--mono);letter-spacing:.2em;color:var(--tx3)}\n\n#dl-root .jp-tone{padding:12px 20px 14px;background:rgba(0,0,0,.32);border-bottom:1px solid var(--ln)}\n#dl-root .jp-tone-in{display:flex;flex-direction:column;gap:10px}\n#dl-root .jp-tone-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}\n#dl-root .jp-tone label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--tx2)}\n#dl-root .jp-tone input,#dl-root .jp-tone textarea{width:100%;padding:7px 10px;font:13px/1.5 var(--sans);color:var(--tx);background:#05060a;border:1px solid var(--ln2);outline:none;border-radius:0}\n#dl-root .jp-tone input:focus,#dl-root .jp-tone textarea:focus{border-color:var(--s1)}\n#dl-root .jp-tone-pre{display:flex;flex-wrap:wrap;gap:6px}\n#dl-root .jp .jp-tone-pre button{padding:4px 10px;font:600 12px/1.4 var(--serif);color:var(--tx2);border:1px solid var(--ln2);background:rgba(255,255,255,.02)}\n#dl-root .jp .jp-tone-pre button[aria-pressed=\"true\"]{color:var(--s2);background:var(--s1);border-color:var(--s1)}\n#dl-root .jp-tone-acts{display:flex;justify-content:flex-end;gap:8px}\n#dl-root .jp .jp-tone-acts .jp-btn{min-height:34px;padding:0 14px;font-size:12px}\n\n#dl-root .jp-sec{position:relative;padding:16px 20px}\n#dl-root .jp-sec+.jp-sec{border-top:1px solid var(--ln)}\n#dl-root .jp-st{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:700 11px/1 var(--mono);letter-spacing:.3em;color:color-mix(in srgb,var(--s1) 80%,#fff)}\n#dl-root .jp-st::before{content:\"\";width:14px;height:2px;background:var(--s1);box-shadow:0 0 6px var(--s1)}\n#dl-root .jp-st::after{content:\"\";flex:1;height:1px;background:linear-gradient(90deg,var(--ln2),transparent)}\n#dl-root .jp-st em{order:2;font-style:normal;font-weight:500;letter-spacing:.12em;color:var(--tx3)}\n#dl-root .jp-none{color:var(--tx3);font-size:12.5px}\n\n#dl-root .jp .jp-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;font:700 13px/1 var(--serif);letter-spacing:.2em;color:var(--s1);border:1px solid var(--ln2);background:color-mix(in srgb,var(--s1) 6%,transparent);clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);transition:background .25s,border-color .25s,color .25s,transform .15s}\n#dl-root .jp .jp-btn:hover:not([disabled]){border-color:var(--s1);background:color-mix(in srgb,var(--s1) 14%,transparent)}\n#dl-root .jp .jp-btn:active:not([disabled]){transform:translateY(1px)}\n#dl-root .jp .jp-btn.pri{color:var(--s2);background:linear-gradient(100deg,color-mix(in srgb,var(--s1) 80%,#fff),var(--s1));border-color:transparent;box-shadow:0 0 18px var(--sg)}\n#dl-root .jp .jp-btn[disabled]{opacity:.38;cursor:not-allowed;filter:saturate(.3)}\n#dl-root .jp .jp-btn svg{width:15px;height:15px}\n#dl-root .jp .jp-seg{display:inline-flex;border:1px solid var(--ln2)}\n#dl-root .jp .jp-seg button{padding:7px 14px;font:600 12px/1 var(--serif);letter-spacing:.16em;color:var(--tx2);transition:background .25s,color .25s}\n#dl-root .jp .jp-seg button[aria-pressed=\"true\"]{color:var(--s2);background:var(--s1)}\n#dl-root .jp-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;font:600 11px/1.5 var(--mono);letter-spacing:.06em;color:var(--tx2);border:1px solid var(--ln2)}\n#dl-root .jp-chip[data-tier]{color:var(--c1);border-color:color-mix(in srgb,var(--c1) 45%,transparent);background:color-mix(in srgb,var(--c1) 8%,transparent)}\n\n#dl-root .jp-tks{display:grid;gap:8px}\n#dl-root .jp-tk{--kc:var(--tx3);position:relative;display:grid;grid-template-columns:26px minmax(0,1fr);background:rgba(255,255,255,.025);border:1px solid var(--ln);overflow:hidden;transition:border-color .3s,background .3s}\n#dl-root .jp-tk[data-c=\"tuyến chính\"]{--kc:var(--s1)}\n#dl-root .jp-tk[data-c=\"đột phát\"]{--kc:#FF9A3D}\n#dl-root .jp-tk:hover{border-color:var(--ln2);background:rgba(255,255,255,.04)}\n#dl-root .jp-tk-k{display:grid;place-items:center;writing-mode:vertical-rl;font:800 11px/1 var(--serif);letter-spacing:.4em;color:var(--s2);background:var(--kc)}\n#dl-root .jp-tk[data-c=\"hằng ngày\"] .jp-tk-k{color:var(--tx2);background:rgba(255,255,255,.06)}\n#dl-root .jp-tk[data-c=\"đột phát\"] .jp-tk-k{background:repeating-linear-gradient(-45deg,#FF9A3D 0 6px,#E07A1C 6px 12px)}\n#dl-root .jp-tk-b{padding:9px 12px 10px;min-width:0}\n#dl-root .jp-tk-t{display:flex;align-items:baseline;gap:10px}\n#dl-root .jp-tk-t b{font:700 14px/1.4 var(--serif);letter-spacing:.06em}\n#dl-root .jp-tk-t time{margin-left:auto;flex:none;font:600 11px/1 var(--mono);color:var(--tx3)}\n#dl-root .jp-tk-t time[data-k=\"soon\"]{color:var(--warn)}\n#dl-root .jp-tk-c{margin-top:3px;color:var(--tx2);font-size:12.5px}\n#dl-root .jp-tk-f{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:7px;font-size:11.5px;color:var(--tx3)}\n#dl-root .jp-tk-f .g{color:var(--tx)}#dl-root .jp-tk-f .g::before{content:\"奖 \";color:var(--kc);font-family:var(--mono)}\n#dl-root .jp-tk-f .l::before{content:\"罚 \";color:var(--bad);font-family:var(--mono)}\n#dl-root .jp-tk[data-s=\"đã hoàn thành\"],#dl-root .jp-tk[data-s=\"đã thất bại\"]{opacity:.55}\n#dl-root .jp-tk[data-s=\"đã hoàn thành\"] .jp-tk-t b{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--ok) 70%,transparent)}\n#dl-root .jp-tk[data-s=\"đã thất bại\"] .jp-tk-t b{text-decoration:line-through;text-decoration-color:var(--bad)}\n#dl-root .jp-tk-stamp{position:absolute;right:12px;bottom:6px;padding:1px 6px;font:900 13px/1.3 var(--serif);letter-spacing:.3em;border:2px solid;transform:rotate(-8deg);opacity:.9}\n#dl-root .jp-tk[data-s=\"đã hoàn thành\"] .jp-tk-stamp{color:var(--ok)}#dl-root .jp-tk[data-s=\"đã thất bại\"] .jp-tk-stamp{color:var(--bad)}\n\n#dl-root .jp-lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}\n#dl-root .jp-rw{position:relative;padding:10px 12px 10px 15px;border:1px solid color-mix(in srgb,var(--c1,#888) 30%,transparent);background:linear-gradient(100deg,color-mix(in srgb,var(--c1,#888) 13%,transparent),transparent 70%),rgba(0,0,0,.25);overflow:hidden}\n#dl-root .jp-rw::before{content:\"\";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c1,#888);box-shadow:0 0 10px var(--c1,#888)}\n#dl-root .jp-rw[data-tier=\"彩\"]::before{background:linear-gradient(180deg,#FF5A5F,#FFE45C,#5FD88A,#3FC1F0,#D96BFF)}\n#dl-root .jp-rw[data-tier=\"金\"]::after,#dl-root .jp-rw[data-tier=\"彩\"]::after{content:\"\";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,rgba(255,240,190,.16) 50%,transparent 60%);background-size:250% 100%;animation:qyShine 4.4s var(--ease) infinite;pointer-events:none}\n#dl-root .jp-rw-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}\n#dl-root .jp-rw-h b{font:700 14.5px/1.35 var(--serif);color:#fff}\n#dl-root .jp-rw-t{flex:none;padding:1px 5px;font:800 10.5px/1.4 var(--mono);color:#0b0c10;background:var(--c1,#888)}\n#dl-root .jp-rw[data-tier=\"彩\"] .jp-rw-t{background:linear-gradient(90deg,#FF5A5F,#FFE45C,#3FC1F0,#D96BFF)}\n#dl-root .jp-rw-x{margin-left:auto;flex:none;padding:1px 6px;font:700 10.5px/1.4 var(--mono);letter-spacing:.08em;color:var(--s3);border:1px solid color-mix(in srgb,var(--s3) 55%,transparent);text-shadow:0 0 6px var(--s3)}\n#dl-root .jp-rw p{margin-top:4px;color:var(--tx2);font-size:12px}\n#dl-root .jp-rw-f{display:flex;align-items:center;gap:10px;margin-top:7px;font:600 10.5px/1 var(--mono);color:var(--tx3);letter-spacing:.06em;flex-wrap:wrap}\n#dl-root .jp-rw-f .to{color:var(--tx)}#dl-root .jp-rw-f .to::before{content:\"→ \";color:var(--c1,#888)}\n#dl-root .jp-rw-f .wait{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:var(--warn)}\n#dl-root .jp-rw-f .wait::before{content:\"\";width:5px;height:5px;background:var(--warn);animation:jpPulse 1.4s ease-in-out infinite}\n#dl-root .jp-rw.new{animation:jpDrop .7s var(--snap) both}\n#dl-root .jp-log{display:grid;gap:2px;margin-top:10px;padding:0;margin-bottom:0;font-size:12px;color:var(--tx3)}\n#dl-root .jp-log li{display:flex;gap:10px;list-style:none}\n#dl-root .jp-log b{font-weight:500;color:var(--tx2)}#dl-root .jp-log time{margin-left:auto;font-family:var(--mono)}\n\n#dl-root .jp-toast{position:absolute;left:50%;bottom:14px;z-index:30;max-width:calc(100% - 32px);padding:9px 16px;font:600 13px/1.4 var(--serif);letter-spacing:.06em;color:var(--s2);background:var(--s1);box-shadow:0 0 24px var(--sg);transform:translateX(-50%);animation:jpToast 2.6s var(--ease) both;pointer-events:none}\n#dl-root .jp-spark{position:absolute;z-index:25;width:4px;height:4px;background:var(--c,#fff);box-shadow:0 0 6px var(--c,#fff);pointer-events:none}\n\n#dl-root .jp-dk{display:inline-flex;align-items:center;gap:5px;padding:2px 6px;font:700 12px/1 ui-monospace,Consolas,monospace;color:var(--s1);font-variant-numeric:tabular-nums;background:transparent;border:0;cursor:pointer;white-space:nowrap}\n#dl-root .jp-dk svg{width:15px;height:15px;flex:none;filter:drop-shadow(0 0 4px var(--sg))}\n#dl-root .jp-dk small{font-weight:500;color:var(--dl-ink3,#7a8090)}\n#dl-root .jp-dk[data-k=\"dim\"]{color:var(--dl-ink3,#7a8090)}\n#dl-root .jp-dk[data-k=\"hot\"] svg{animation:jpPulse 1.6s ease-in-out infinite}\n#dl-root .jp-dk .dot{width:6px;height:6px;background:var(--s3);box-shadow:0 0 6px var(--s3)}\n\n/* ── 正文 <系统> 标签六套皮肤 ── */\n[data-dlp-theme] .sx{position:relative;max-width:560px;margin:16px auto;padding:14px 18px 16px;font:14.5px/1.75 var(--dlp-sans,system-ui,sans-serif);color:#E8ECF2;background:var(--s2);border:1px solid color-mix(in srgb,var(--s1) 45%,transparent);isolation:isolate;overflow:hidden;--dlp-on:#E8ECF2;--dlp-on2:#A9B0BF}\n[data-dlp-theme] .sx-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}\n[data-dlp-theme] .sx-ding{font:900 15px/1 var(--dlp-serif,serif);letter-spacing:.3em;color:var(--s1)}\n[data-dlp-theme] .sx-nm{font:700 13px/1 var(--dlp-serif,serif);letter-spacing:.2em;color:#fff}\n[data-dlp-theme] .sx-k{margin-left:auto;padding:4px 8px;font:600 11px/1 ui-monospace,Consolas,monospace;letter-spacing:.2em;color:var(--s2);background:var(--s1)}\n[data-dlp-theme] .qt-sx-t{margin:0 0 4px;font:800 15px/1.4 var(--dlp-serif,serif);letter-spacing:.1em;color:#fff}\n[data-dlp-theme] .qt-sx[data-cat=\"警告\"] .sx-k{background:#FF7A86!important;color:#1a0508!important}\n[data-dlp-theme] .qt-sx[data-cat=\"任务失败\"] .sx-k{background:#6f7689!important;color:#fff!important}\n[data-dlp-theme] .sx-line{margin:4px 0 0;min-height:1.5em}\n[data-dlp-theme] .sx.in{animation:sxIn .7s var(--gf-t,0s) cubic-bezier(.7,0,.2,1) both}\n[data-dlp-theme] .sx[data-sys=\"sim\"]{background:linear-gradient(180deg,rgba(8,40,52,.9),rgba(3,16,22,.94)),var(--s2);border-color:rgba(95,227,240,.55);box-shadow:0 0 24px rgba(95,227,240,.16),inset 0 0 30px rgba(95,227,240,.08)}\n[data-dlp-theme] .sx[data-sys=\"sim\"]::before{content:\"\";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(0deg,rgba(95,227,240,.06) 0 1px,transparent 1px 3px)}\n[data-dlp-theme] .sx[data-sys=\"sim\"]::after{content:\"\";position:absolute;left:0;right:0;top:-30%;height:30%;background:linear-gradient(180deg,transparent,rgba(95,227,240,.14),transparent);animation:sxScan 3.2s linear infinite;pointer-events:none}\n[data-dlp-theme] .sx[data-sys=\"sim\"] .sx-nm::before{content:\"◇ \";color:var(--s1)}\n[data-dlp-theme] .sx[data-sys=\"sim\"].in{animation:sxGlitch .6s var(--gf-t,0s) steps(6) both}\n[data-dlp-theme] .sx[data-sys=\"pts\"]{padding-left:26px;background:linear-gradient(100deg,rgba(10,36,84,.95),rgba(3,11,28,.96));border-color:rgba(76,155,255,.5);font-family:ui-monospace,Consolas,monospace;font-size:13.5px}\n[data-dlp-theme] .sx[data-sys=\"pts\"]::before{content:\"\";position:absolute;left:9px;top:12px;bottom:12px;width:4px;background:repeating-linear-gradient(180deg,var(--s1) 0 3px,transparent 3px 7px);opacity:.7;animation:sxFlowY 1.2s linear infinite}\n[data-dlp-theme] .sx[data-sys=\"pts\"] .sx-ding{font-family:ui-monospace,Consolas,monospace;letter-spacing:.1em}\n[data-dlp-theme] .sx[data-sys=\"hero\"]{background:radial-gradient(60% 90% at 85% 0%,rgba(185,148,255,.28),transparent 70%),radial-gradient(1px 1px at 20% 30%,#fff8,transparent),radial-gradient(1px 1px at 70% 60%,#fff6,transparent),radial-gradient(1px 1px at 40% 80%,#fff7,transparent),linear-gradient(180deg,#120b26,#07040f);border:1px solid rgba(255,211,107,.45);border-top:2px solid var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"hero\"] .sx-ding{color:var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"hero\"] .sx-k{background:linear-gradient(90deg,var(--s3),var(--s1))}\n[data-dlp-theme] .sx[data-sys=\"hero\"]::after{content:\"\";position:absolute;right:-40px;top:-40px;width:120px;height:120px;border:1px solid rgba(255,211,107,.25);transform:rotate(45deg);box-shadow:0 0 0 10px rgba(185,148,255,.06),0 0 0 22px rgba(185,148,255,.04);animation:sxTurn 18s linear infinite;z-index:-1}\n[data-dlp-theme] .sx[data-sys=\"sign\"]{background:linear-gradient(135deg,rgba(230,181,98,.10),transparent 40%),linear-gradient(180deg,#24160a,#130b04);border:1px solid #8a6328;box-shadow:inset 0 0 0 3px #130b04,inset 0 0 0 4px rgba(230,181,98,.5)}\n[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-ding,[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-nm{color:var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-k{color:#2a1808;background:linear-gradient(180deg,#F4D28E,#B9852F)}\n[data-dlp-theme] .sx[data-sys=\"sign\"]::after{content:\"签\";position:absolute;right:14px;bottom:10px;z-index:-1;display:grid;place-items:center;width:46px;height:46px;font:900 26px/1 var(--dlp-serif,serif);color:rgba(230,181,98,.22);border:2px solid rgba(230,181,98,.22);transform:rotate(-10deg)}\n[data-dlp-theme] .sx[data-sys=\"sign\"].in::after{animation:sxStamp .7s .25s cubic-bezier(.7,0,.2,1) both}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]{padding-top:18px;background:linear-gradient(180deg,#1a1222,#0b0810);border-color:rgba(255,179,65,.4)}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]::before{content:\"\";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#F4F1EA 0 16.6%,#F2D46B 0 33.3%,#C3A2F2 0 50%,#F0565E 0 66.6%,#F6D877 0 83.3%,transparent 0),conic-gradient(from var(--qa,0deg),#FF5A5F,#FFE45C,#3FC1F0,#D96BFF,#FF5A5F);animation:qyHue 4s linear infinite}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]::after{content:\"\";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,transparent 35%,rgba(255,236,190,.12),transparent 65%);transform:translateX(-100%);animation:sxSweep 3.4s cubic-bezier(.2,.7,.2,1) infinite}\n[data-dlp-theme] .sx[data-sys=\"chat\"]{background:linear-gradient(180deg,#0c201d,#061210);border-color:rgba(124,245,200,.4);border-left:3px solid var(--s1)}\n[data-dlp-theme] .sx[data-sys=\"chat\"] .sx-ding{font-size:13px;letter-spacing:.1em}\n\n@container jp (max-width:560px){\n  #dl-root .jp-hd{grid-template-columns:auto minmax(0,1fr);padding:14px 16px 12px}\n  #dl-root .jp-hs{grid-column:1/-1;grid-row:auto;justify-content:flex-start;gap:22px;padding-top:6px}\n  #dl-root .jp-hs div{text-align:left}\n  #dl-root .jp-say{grid-column:1/-1}\n  #dl-root .jp-mark{width:44px;height:44px;grid-row:span 1}\n  #dl-root .jp-nm b{font-size:19px}\n  #dl-root .jp-sec{padding:14px 16px}\n  #dl-root .jp-lg{grid-template-columns:1fr}\n  #dl-root .jp-st{flex-wrap:wrap;row-gap:5px;white-space:nowrap}\n  #dl-root .jp-st em{order:3;flex:1 0 100%;padding-left:24px;font-size:10px;letter-spacing:.06em;white-space:normal}\n  #dl-root .jp-tone-row{grid-template-columns:1fr}\n}\n#dl-root[data-motion=\"off\"] .jp *,#dl-root[data-motion=\"off\"] .jp *::before,#dl-root[data-motion=\"off\"] .jp *::after,#dl-root[data-motion=\"off\"] .jp-dk svg,[data-dlp-motion=\"off\"] .sx,[data-dlp-motion=\"off\"] .sx *,[data-dlp-motion=\"off\"] .sx::before,[data-dlp-motion=\"off\"] .sx::after{animation:none!important;transition:none!important}\n#dl-root[data-motion=\"reduced\"] .jp-rw::after,#dl-root[data-motion=\"reduced\"] .jp-say .cur,#dl-root[data-motion=\"reduced\"] .jp-dk[data-k=\"hot\"] svg,[data-dlp-motion=\"reduced\"] .sx::before,[data-dlp-motion=\"reduced\"] .sx::after{animation:none!important}\n@media (prefers-reduced-motion:reduce){#dl-root .jp *,#dl-root .jp *::before,#dl-root .jp *::after,#dl-root .jp-dk svg,[data-dlp-theme] .sx,[data-dlp-theme] .sx *,[data-dlp-theme] .sx::before,[data-dlp-theme] .sx::after{animation:none!important;transition:none!important}}\n`;\n\n  return {\n    GF, INFO, BRIDGE, CSS, TIER, esc, gfOf, mine, dayNo, daysTo, short, year, tierIn,\n    motionOf, still, frag, typeIn, roll, burst, toast, disabled, act, syncBar,\n    lockBanner, caveat, head, bindToneEditor, tasks, rewardCard, ledger, swap, dockMark,\n    parseBlock, systemBlock,\n  };\n}\n\n/* 金手指 · 跨时代聊天群 · 状态栏系统页 + <系统> 与 <群消息> 正文标签 */\nfunction DLGF_PAGE_跨时代聊天群(GF, INFO, BRIDGE, U) {\n  const iconPath = '<path d=\"M4 5h16v11H9l-5 4z\"/><path d=\"M8 9.5h8M8 12.5h5\"/>';\n  const mark = `<svg viewBox=\"-30 -30 60 60\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\">\n    <path d=\"M-22-18h34v24h-18l-10 8v-8h-6z\"/><path d=\"M-6-6h34v24h-6v8l-10-8h-18z\" opacity=\".55\"/>\n    <circle cx=\"-12\" cy=\"-6\" r=\"1.6\" fill=\"currentColor\"/><circle cx=\"-5\" cy=\"-6\" r=\"1.6\" fill=\"currentColor\"/><circle cx=\"2\" cy=\"-6\" r=\"1.6\" fill=\"currentColor\"/>\n  </svg>`;\n  const ERA = { 'Đấu La 1': 'Giấy da dê', 'Đấu La 2': 'Khắc văn hồn đạo', 'Thần giới': 'Thần giới', 'Anh hùng truyện': 'Thần giới', 'Đấu La 3': 'Toàn tức', 'Đấu La 4': 'Tinh hạm' };\n  const SEAL = {\n    'Võ Hồn Điện': { c1: '#F2CE6B', c2: '#2a1838', svg: '<path d=\"M0-13v26M-5-7h10\" stroke-width=\"2\"/><path d=\"M-3-4C-10-8-14-4-15 2c4-2 7-2 9 0M3-4C10-8 14-4 15 2c-4-2-7-2-9 0\" stroke-width=\"1.3\"/>' },\n    'Sử Lai Khắc': { c1: '#7CF5C8', c2: '#0c2a22', svg: Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * Math.PI * 2 - Math.PI / 2; return `<circle cx=\"${(Math.cos(a) * 9).toFixed(1)}\" cy=\"${(Math.sin(a) * 9).toFixed(1)}\" r=\"2.2\" fill=\"currentColor\" stroke=\"none\"/>`; }).join('') + '<circle r=\"4\" stroke-width=\"1.4\"/>' },\n    'Đường Môn': { c1: '#9FB4FF', c2: '#141a33', svg: '<path d=\"M0-13L3-3 13 0 3 3 0 13-3 3-13 0-3-3Z\" stroke-width=\"1.3\"/><circle r=\"2.2\" fill=\"currentColor\" stroke=\"none\"/>' },\n    'Hoàng thất Thiên Đấu': { c1: '#E8C670', c2: '#241c0d', svg: '<path d=\"M-11 8L-13-5-5 1 0-10 5 1 13-5 11 8Z\" stroke-width=\"1.4\"/><path d=\"M-11 11h22\" stroke-width=\"1.4\"/>' },\n    'Hoàng thất Tinh La': { c1: '#D8B4E2', c2: '#201228', svg: '<polygon points=\"0,-13 4,-4 13,-4 6,2 9,12 0,6 -9,12 -6,2 -13,-4 -4,-4\" stroke-width=\"1.3\"/>' },\n    'Truyền Linh Tháp': { c1: '#6FE8F5', c2: '#0b242c', svg: '<path d=\"M0-13L8-3H-8Z M-10 3H10 M-7 3L-9 11H9L7 3\" stroke-width=\"1.4\"/>' },\n    'Bản Thể Tông': { c1: '#F0A868', c2: '#29170b', svg: '<polygon points=\"0,-13 11,-6 11,6 0,13 -11,6 -11,-6\" stroke-width=\"1.5\"/><circle r=\"4\" stroke-width=\"1.4\"/>' },\n    'Thánh Linh Giáo': { c1: '#C98AE8', c2: '#1f0e29', svg: '<path d=\"M6-11A12 12 0 1 0 6 11A9 9 0 1 1 6-11Z\" stroke-width=\"1.4\"/><circle cx=\"-4\" cy=\"0\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/>' },\n    'Thần giới': { c1: '#F5DF8E', c2: '#1e1a0c', svg: '<circle r=\"6\" stroke-width=\"1.4\"/><path d=\"M0-14v4M0 10v4M-14 0h4M10 0h4M-10-10l3 3M7 7l3 3M10-10l-3 3M-7 7l-3 3\" stroke-width=\"1.3\"/>' },\n    'Tán tu': { c1: '#C8C2B0', c2: '#1d1c19', svg: '<path d=\"M-11 4a5 5 0 0 1 1-10 6 6 0 0 1 11-1 4 4 0 0 1 1 8H-11Z\" stroke-width=\"1.4\"/>' },\n  };\n\n  function chatState() {\n    try {\n      if (BRIDGE && BRIDGE.extra && typeof BRIDGE.extra.chatState === 'function') {\n        const s = BRIDGE.extra.chatState();\n        if (s && typeof s === 'object') return s;\n      }\n    } catch (_) { /* ignore */ }\n    return { msgs: [], packets: [], unread: 0 };\n  }\n\n  function friendSeal(name) {\n    const list = (BRIDGE && BRIDGE.data && BRIDGE.data.friends) || [];\n    const hit = list.find((f) => f && f.Họ_tên === name);\n    return (hit && hit.Bịt_miệng) || 'Tán tu';\n  }\n\n  function overviewHtml(C, G, unread) {\n    const tick = [20, 40, 60, 80];\n    return `<section class=\"jp-sec ch-ov\" data-part=\"ov\">\n      <div class=\"ch-gp\"><span class=\"ch-gp-k\">Nhóm</span><b>${U.esc(C.Tên_nhóm)}</b><button type=\"button\" class=\"jp-btn pri ch-open\">Mở chat nhóm${unread ? `<i class=\"ch-badge\">${unread}</i>` : ''}</button></div>\n      <div class=\"ch-me\"><span class=\"ch-me-k\">Danh thiếp nhóm của bạn</span><b>${U.esc(C.Danh_thiếp_nhóm || 'Chưa đặt danh thiếp')}</b><p>${U.esc(C.Nhân_thiết || 'Tạm thời chưa viết nhân thiết.')}</p></div>\n      <div class=\"ch-pr\"><div class=\"ch-pr-h\"><span>Uy vọng</span><b data-k=\"pr\">${C.Uy_vọng}</b><em>${U.esc(C.Bậc_uy_vọng)}</em></div>\n        <div class=\"ch-pr-bar\" style=\"--p:${C.Uy_vọng}%\"><i></i>${tick.map((t) => `<s style=\"left:${t}%\"></s>`).join('')}</div>\n        <p>Tiết lộ ứng nghiệm tăng uy vọng, không ứng nghiệm thì giảm uy vọng; một lần tối đa ±15. Bot trưởng nhóm:${U.esc((G.Khẩu_khí && G.Khẩu_khí.Tên_gọi) || 'Bot trưởng nhóm')}（${U.esc((G.Khẩu_khí && G.Khẩu_khí.Thiết_lập_sẵn) || 'tuỳ chỉnh')}）</p></div>\n    </section>`;\n  }\n\n  function packetsHtml(packets, lock) {\n    const list = Array.isArray(packets) ? packets : [];\n    return `<section class=\"jp-sec\" data-part=\"pk\"><h5 class=\"jp-st\">Lì xì<em>Bấm mở mới vào Chờ nhập · Đồ vật Đấu La mà thành viên nhóm thực sự lấy ra được lúc đó</em></h5>\n      ${list.length ? `<div class=\"ch-pk\">${list.map((p) => {\n        const s = SEAL[p.Phong] || SEAL[friendSeal(p.Thành_viên_nhóm)] || SEAL['Tán tu'];\n        const done = !!p.Đã_nhận;\n        return `<button type=\"button\" class=\"ch-env${done ? ' open' : ''}\" data-pk-id=\"${U.esc(p.id)}\" style=\"--e1:${s.c1};--e2:${s.c2}\" ${done || lock ? 'disabled' : ''} aria-label=\"${done ? 'Đã nhận' : 'Nhận'} ${U.esc(p.Thành_viên_nhóm)} - Lì xì\">\n          <span class=\"ch-env-body\"><span class=\"ch-env-from\">${U.esc(p.Thành_viên_nhóm)}</span><span class=\"ch-env-msg\">${U.esc(p.Lời_chúc || p.Ghi_chú)}</span></span>\n          <span class=\"ch-env-flap\"></span>\n          <span class=\"ch-env-seal\"><svg viewBox=\"-16 -16 32 32\" fill=\"none\" stroke=\"currentColor\">${s.svg}</svg></span>\n          <span class=\"ch-env-in\" data-tier=\"${U.esc(p.Phẩm_giai || 'Hoàng')}\"><i>${U.esc(p.Phẩm_giai || 'Hoàng')}</i><b>${U.esc(p.Tên)}</b></span>\n          <span class=\"ch-env-st\">${done ? 'Đã nhận' : 'Nhận'}</span>\n        </button>`;\n      }).join('')}</div>` : '<p class=\"jp-none\">Trong nhóm tạm thời chưa có ai phát lì xì. Mở nhóm chat trong điện thoại để trò chuyện cùng mọi người nhé.</p>'}</section>`;\n  }\n\n  function friendsHtml(C) {\n    const list = Array.isArray(C.Thành_viên_nhóm) ? C.Thành_viên_nhóm : [];\n    return `<section class=\"jp-sec\" data-part=\"fr\"><h5 class=\"jp-st\">Thành viên nhóm<em>${list.length}/8 · Mỗi khi qua một phần hoặc hoàn thành tuyến chính kéo 1 người</em></h5>\n      <div class=\"ch-fr\">${list.map((f) => {\n        const moved = f.Tuyến_thế_giới && f.Tuyến_thế_giới !== 'Đi theo nguyên tác.' && f.Tuyến_thế_giới !== 'Đi theo nguyên tác';\n        return `<article class=\"ch-f\" data-era=\"${U.esc(f.部)}\"${moved ? ' data-moved=\"1\"' : ''}>\n          <i class=\"ch-f-tx\" aria-hidden=\"true\"></i>\n          <header><b>${U.esc(f.Họ_tên)}</b><span>${U.esc(f.部)} · ${U.esc(ERA[f.部] || '')}</span></header>\n          <p class=\"ch-f-t\">năm ${U.esc(U.year(f.Thời_điểm))} Đấu La lịch</p>\n          <p class=\"ch-f-s\">${U.esc(f.Hoàn_cảnh)}</p>\n          <p class=\"ch-f-w\"><span>${moved ? 'Tuyến thế giới đã lệch' : 'Tuyến thế giới'}</span>${U.esc(f.Tuyến_thế_giới)}</p>\n        </article>`;\n      }).join('')}</div></section>`;\n  }\n\n  function spoilersHtml(C) {\n    const list = Array.isArray(C.Tiết_lộ) ? C.Tiết_lộ : [];\n    return `<section class=\"jp-sec\" data-part=\"sp\"><h5 class=\"jp-st\">Sổ tiết lộ<em>${list.length}/12</em></h5>\n      ${list.length ? `<ol class=\"ch-sp\">${list.map((s) => `<li data-s=\"${U.esc(s.Trạng_thái)}\"><b>${U.esc(s.Thành_viên_nhóm)}</b><p>${U.esc(s.Nội_dung)}</p><span>${U.esc(s.Trạng_thái)}</span></li>`).join('')}</ol>` : '<p class=\"jp-none\">Chưa từng tiết lộ.</p>'}</section>`;\n  }\n\n  function say(G, packets) {\n    const C = G.Nhóm_chat, c = (G.Khẩu_khí && G.Khẩu_khí.Cách_gọi) || 'Các thành viên nhóm';\n    const n = (packets || []).filter((p) => p && !p.Đã_nhận).length;\n    return n ? `${c}, trong nhóm có ${n} lì xì chưa nhận.` : `${c}, 「${C.Tên_nhóm}」hôm nay cũng rất náo nhiệt.`;\n  }\n\n  function page(stat, kit) {\n    const G = U.gfOf(stat);\n    if (!G || !G.Nhóm_chat) return U.frag('<div class=\"jp\" data-sys=\"chat\"><p class=\"jp-none\">Tầng hiện tại không có dữ liệu Nhóm Chat Xuyên Thời Đại.</p></div>');\n    const C = G.Nhóm_chat, lock = U.disabled(kit);\n    const gc = chatState();\n    const unread = Number(gc.unread) || 0;\n    const packets = Array.isArray(gc.packets) ? gc.packets : [];\n    const el = U.frag(`<div class=\"jp jp-in\" data-sys=\"chat\">\n      ${U.head(G, { mark, stats: [{ k: 'n', v: (C.Thành_viên_nhóm || []).length, u: '/8', label: 'Thành viên nhóm' }, { k: 'un', v: unread, label: 'Chưa xem' }] }, kit)}\n      ${U.lockBanner(lock)}\n      ${overviewHtml(C, G, unread)}\n      ${packetsHtml(packets, lock)}\n      ${friendsHtml(C)}\n      ${spoilersHtml(C)}\n      ${U.tasks(G, stat)}\n      ${U.ledger(G)}\n      ${U.caveat('Ghi chép chat nhóm lưu trong dữ liệu đoạn chat này của điện thoại Đấu La; việc nhận lì xì, uy vọng, tiết lộ và thay đổi thành viên nhóm được ghi vào tầng AI mới nhất, khi tạo lại hoặc trượt phải tầng đó thì biến động của các biến số này sẽ đồng loạt bị thu hồi.')}\n    </div>`);\n    [...el.children].forEach((c, i) => c.style.setProperty('--i', i));\n    U.bindToneEditor(el, G, kit);\n\n    el.addEventListener('click', async (e) => {\n      if (e.target.closest('.ch-open')) {\n        const ok = BRIDGE && typeof BRIDGE.openPhone === 'function' && BRIDGE.openPhone('gfchat');\n        if (!ok) U.toast(el, 'Vui lòng bật tập lệnh \"Điện thoại Đấu La\" trước để mở Nhóm Chat Xuyên Thời Đại');\n        return;\n      }\n      const envBtn = e.target.closest('.ch-env');\n      if (!envBtn || envBtn.disabled || lock) return;\n      envBtn.disabled = true;\n      const res = await U.act('Nhận lì xì', { id: envBtn.dataset.pkId }, { deferRefresh: true });\n      if (!res || !res.ok) {\n        envBtn.disabled = false;\n        U.toast(el, (res && res.why) || 'Nhận thất bại');\n        return;\n      }\n      envBtn.classList.add('open');\n      const stEl = envBtn.querySelector('.ch-env-st');\n      if (stEl) stEl.textContent = 'Đã nhận';\n      if (!U.still(kit)) {\n        const h = el.getBoundingClientRect(), b = envBtn.getBoundingClientRect();\n        U.burst(el, b.left - h.left + b.width / 2, b.top - h.top + 20, [getComputedStyle(envBtn).getPropertyValue('--e1').trim(), '#fff'], kit, 18, 86);\n      }\n      if (res.stat && res.stat.Bàn_Tay_Vàng) {\n        G.Chờ_nhập = res.stat.Bàn_Tay_Vàng.Chờ_nhập;\n        G.Sổ_đã_nhập = res.stat.Bàn_Tay_Vàng.Sổ_đã_nhập;\n      }\n      setTimeout(() => {\n        if (!el.isConnected) return;\n        const old = el.querySelector('[data-part=\"ledger\"]');\n        const nu = U.frag(U.ledger(G));\n        if (old && nu) old.replaceWith(nu);\n        U.syncBar();\n      }, U.still(kit) ? 0 : 750);\n      U.toast(el, `Nhận được「${res.Phần_thưởng.Tên}」，đã vào Chờ nhập`);\n      U.typeIn(el.querySelector('.jp-say'), `${(G.Khẩu_khí && G.Khẩu_khí.Cách_gọi) || 'Các thành viên nhóm'}，${res.Thành_viên_nhóm || 'Thành_viên_nhóm'}lì xì đã thu vào Chờ nhập.`, kit);\n    });\n    setTimeout(() => U.typeIn(el.querySelector('.jp-say'), say(G, packets), kit), 160);\n    return el;\n  }\n\n  function dock(stat, kit) {\n    const G = U.gfOf(stat);\n    if (!G || !G.Nhóm_chat) return null;\n    const gc = chatState();\n    const unread = Number(gc.unread) || 0;\n    const pkCount = (Array.isArray(gc.packets) ? gc.packets : []).filter((p) => p && !p.Đã_nhận).length;\n    const hot = unread > 0 || pkCount > 0;\n    return U.dockMark('chat', iconPath, `${unread || ''}${hot ? '<i class=\"dot\"></i>' : ''}`, hot ? 'hot' : 'dim',\n      `Nhóm Chat Xuyên Thời Đại · Chưa đọc ${unread}${pkCount ? ` · ${pkCount} lì xì` : ''}`, kit, INFO.Tab);\n  }\n\n  // ── 正文块：<群消息> ──\n  const groupMsgBlock = {\n    render(seg, kit) {\n      const st = (kit && ((kit.env && kit.env.stat) || kit.stat || kit.S)) || {};\n      const C = (st.Bàn_Tay_Vàng && st.Bàn_Tay_Vàng.Nhóm_chat) || { Thành_viên_nhóm: [], Tên_nhóm: 'Nhóm Chat Xuyên Thời Đại', Danh_thiếp_nhóm: '' };\n      const lines = String((seg && seg.inner) || '').split('\\n').map((l) => l.trim()).filter(Boolean);\n      const friends = Array.isArray(C.Thành_viên_nhóm) ? C.Thành_viên_nhóm : [];\n      const eraOf = (n) => {\n        const hit = friends.find((f) => f && f.Họ_tên === n);\n        if (hit && hit.部) return hit.部;\n        const m = ((BRIDGE && BRIDGE.data && BRIDGE.data.friends) || []).find((f) => f && f.Họ_tên === n);\n        return (m && m.部) || '';\n      };\n      return U.frag(`<section class=\"qt-chat\">\n        <header><i aria-hidden=\"true\"></i><b>${U.esc(C.Tên_nhóm || 'Nhóm Chat Xuyên Thời Đại')}</b><span>${lines.length} tin</span></header>\n        ${lines.map((l) => {\n          const [whoRaw, ...rest] = l.split(/[｜|]/u);\n          const who = String(whoRaw || '').trim();\n          const said = rest.join('｜').trim();\n          const me = Boolean(C.Danh_thiếp_nhóm && who === C.Danh_thiếp_nhóm) || who === 'Danh thiếp nhóm của nhân vật chính';\n          const era = me ? '' : eraOf(who);\n          const pk = /^\\[(?:红包|[Ll]ì[ _]xì)\\]/u.exec(said);\n          const sealObj = SEAL[friendSeal(who)] || SEAL['Tán tu'];\n          return `<div class=\"qt-msg${me ? ' me' : ''}\" data-era=\"${U.esc(era)}\">\n            <span class=\"who\">${U.esc(who)}${era ? `<small>${U.esc(era)}</small>` : ''}</span>\n            ${pk\n              ? `<span class=\"pk\" style=\"--e1:${sealObj.c1};--e2:${sealObj.c2}\"><i aria-hidden=\"true\"></i><b>${U.esc(said.replace(/^\\[(?:红包|[Ll]ì[ _]xì)\\]\\s*/u, ''))}</b><small>Lì xì · Đi tới trang hệ thống hoặc điện thoại để nhận</small></span>`\n              : `<span class=\"bb\">${U.esc(said)}</span>`}\n          </div>`;\n        }).join('')}\n      </section>`);\n    },\n  };\n\n  const pageCss = `\n#dl-root .jp[data-sys=\"chat\"]{background:radial-gradient(70% 50% at 0% 0%,rgba(124,245,200,.10),transparent 60%),linear-gradient(180deg,#081816,#040b0a)}\n#dl-root .ch-ov{display:grid;grid-template-columns:1.1fr 1fr;gap:14px 24px}\n#dl-root .ch-gp{grid-column:1/-1;display:flex;align-items:center;gap:12px}\n#dl-root .ch-gp-k{display:grid;place-items:center;flex:none;min-width:30px;height:30px;padding:0 7px;font:900 13px/1 var(--serif);color:#061412;background:#7CF5C8;box-shadow:0 0 14px rgba(124,245,200,.5)}\n#dl-root .ch-gp b{font:900 22px/1.1 var(--serif);letter-spacing:.14em;color:#fff}\n#dl-root .ch-open{margin-left:auto}\n#dl-root .ch-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:4px;padding:0 4px;font:700 11px/1 var(--mono);font-style:normal;background:#D8C39A;color:#1a140a}\n#dl-root .ch-me{padding:10px 12px;border:1px solid var(--ln2);background:rgba(124,245,200,.04)}\n#dl-root .ch-me-k{font:600 10px/1 var(--mono);letter-spacing:.24em;color:var(--tx3)}\n#dl-root .ch-me b{display:block;margin-top:4px;font:800 16px/1.3 var(--serif);color:#7CF5C8}\n#dl-root .ch-me p{margin-top:4px;font-size:12.5px;color:var(--tx2)}\n#dl-root .ch-pr-h{display:flex;align-items:baseline;gap:10px}\n#dl-root .ch-pr-h span{font:600 10px/1 var(--mono);letter-spacing:.24em;color:var(--tx3)}\n#dl-root .ch-pr-h b{font:800 30px/1 var(--mono);color:#7CF5C8;text-shadow:0 0 14px rgba(124,245,200,.5)}\n#dl-root .ch-pr-h em{font:700 13px/1 var(--serif);font-style:normal;letter-spacing:.2em;color:#D8C39A}\n#dl-root .ch-pr-bar{position:relative;height:8px;margin:10px 0 8px;background:rgba(255,255,255,.06)}\n#dl-root .ch-pr-bar i{position:absolute;left:0;top:0;bottom:0;width:var(--p);background:linear-gradient(90deg,#2a7a62,#7CF5C8);box-shadow:0 0 10px rgba(124,245,200,.5)}\n#dl-root .ch-pr-bar s{position:absolute;top:-3px;bottom:-3px;width:1px;background:rgba(255,255,255,.25)}\n#dl-root .ch-pr p{font-size:11.5px;color:var(--tx3)}\n#dl-root .ch-fr{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}\n#dl-root .ch-f{position:relative;isolation:isolate;padding:12px 14px;min-height:150px;border:1px solid rgba(255,255,255,.1);overflow:hidden}\n#dl-root .ch-f-tx{position:absolute;inset:0;z-index:-1}\n#dl-root .ch-f header{display:flex;align-items:baseline;justify-content:space-between;gap:8px}\n#dl-root .ch-f header b{font:900 17px/1.2 var(--serif);letter-spacing:.02em}\n#dl-root .ch-f header span{font:600 10px/1.3 var(--mono);letter-spacing:0;text-align:right}\n#dl-root .ch-f-t{margin-top:2px;font:600 11px/1.4 var(--mono)}\n#dl-root .ch-f-s{margin-top:6px;font-size:12.5px;line-height:1.6}\n#dl-root .ch-f-w{margin-top:8px;padding-top:6px;font-size:12px;line-height:1.55;border-top:1px dashed}\n#dl-root .ch-f-w span{display:block;font:700 10px/1.6 var(--mono);letter-spacing:.04em}\n#dl-root .ch-f[data-era=\"Đấu La 1\"]{color:#3b2a14;border-color:#8a6a3a}\n#dl-root .ch-f[data-era=\"Đấu La 1\"] .ch-f-tx{background:radial-gradient(120% 80% at 20% 10%,#efe0bd,#d8bf8c 70%,#b89458);box-shadow:inset 0 0 24px rgba(90,60,20,.45)}\n#dl-root .ch-f[data-era=\"Đấu La 1\"] header span,#dl-root .ch-f[data-era=\"Đấu La 1\"] .ch-f-t{color:#7a5a2a}#dl-root .ch-f[data-era=\"Đấu La 1\"] .ch-f-w{border-color:rgba(90,60,20,.35)}\n#dl-root .ch-f[data-era=\"Đấu La 2\"]{color:#d8e2ea;border-color:#5a6a78}\n#dl-root .ch-f[data-era=\"Đấu La 2\"] .ch-f-tx{background:repeating-linear-gradient(90deg,transparent 0 22px,rgba(150,200,240,.08) 22px 23px),repeating-linear-gradient(0deg,transparent 0 22px,rgba(150,200,240,.06) 22px 23px),linear-gradient(160deg,#3a4652,#1a2028)}\n#dl-root .ch-f[data-era=\"Đấu La 2\"] .ch-f-tx::after{content:\"\";position:absolute;right:8px;top:8px;width:46px;height:46px;border:1px solid rgba(150,200,240,.3);border-radius:50%;box-shadow:inset 0 0 0 6px rgba(26,32,40,.9),inset 0 0 0 7px rgba(150,200,240,.25)}\n#dl-root .ch-f[data-era=\"Đấu La 2\"] header span,#dl-root .ch-f[data-era=\"Đấu La 2\"] .ch-f-t{color:#8fb8d8}#dl-root .ch-f[data-era=\"Đấu La 2\"] .ch-f-w{border-color:rgba(150,200,240,.3)}\n#dl-root .ch-f[data-era=\"Thần giới\"],#dl-root .ch-f[data-era=\"Anh hùng truyện\"]{color:#f5ebd0;border-color:rgba(245,223,142,.48)}\n#dl-root .ch-f[data-era=\"Thần giới\"] .ch-f-tx,#dl-root .ch-f[data-era=\"Anh hùng truyện\"] .ch-f-tx{background:radial-gradient(80% 70% at 80% 10%,rgba(245,223,142,.2),transparent 65%),linear-gradient(160deg,#262014,#0e0b06)}\n#dl-root .ch-f[data-era=\"Thần giới\"] header span,#dl-root .ch-f[data-era=\"Thần giới\"] .ch-f-t,#dl-root .ch-f[data-era=\"Anh hùng truyện\"] header span,#dl-root .ch-f[data-era=\"Anh hùng truyện\"] .ch-f-t{color:#F5DF8E}\n#dl-root .ch-f[data-era=\"Thần giới\"] .ch-f-w,#dl-root .ch-f[data-era=\"Anh hùng truyện\"] .ch-f-w{border-color:rgba(245,223,142,.32)}\n#dl-root .ch-f[data-era=\"Đấu La 3\"]{color:#dffaff;border-color:rgba(95,227,240,.5)}\n#dl-root .ch-f[data-era=\"Đấu La 3\"] .ch-f-tx{background:repeating-linear-gradient(0deg,rgba(95,227,240,.07) 0 1px,transparent 1px 3px),linear-gradient(160deg,rgba(20,70,90,.8),rgba(4,20,28,.95))}\n#dl-root .ch-f[data-era=\"Đấu La 3\"] .ch-f-tx::after{content:\"\";position:absolute;left:0;right:0;height:40%;top:-40%;background:linear-gradient(180deg,transparent,rgba(95,227,240,.14),transparent);animation:sxScan 4s linear infinite}\n#dl-root .ch-f[data-era=\"Đấu La 3\"] header span,#dl-root .ch-f[data-era=\"Đấu La 3\"] .ch-f-t{color:#5FE3F0}#dl-root .ch-f[data-era=\"Đấu La 3\"] .ch-f-w{border-color:rgba(95,227,240,.3)}\n#dl-root .ch-f[data-era=\"Đấu La 4\"]{color:#e6e9ff;border-color:rgba(140,150,255,.45)}\n#dl-root .ch-f[data-era=\"Đấu La 4\"] .ch-f-tx{background:radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 20%,#fff9,transparent),radial-gradient(1px 1px at 50% 80%,#fffa,transparent),linear-gradient(115deg,transparent 60%,rgba(140,150,255,.18) 61%,transparent 62%),linear-gradient(160deg,#141a3a,#05060f)}\n#dl-root .ch-f[data-era=\"Đấu La 4\"] header span,#dl-root .ch-f[data-era=\"Đấu La 4\"] .ch-f-t{color:#9aa4ff}#dl-root .ch-f[data-era=\"Đấu La 4\"] .ch-f-w{border-color:rgba(140,150,255,.3)}\n#dl-root .ch-f[data-moved] .ch-f-w span{color:#FF9A6B}\n#dl-root .ch-f[data-era=\"Đấu La 1\"][data-moved] .ch-f-w span{color:#a8401c}\n#dl-root .ch-f[data-moved]::after{content:\"\";position:absolute;left:0;right:0;bottom:0;height:2px;background:repeating-linear-gradient(90deg,#FF9A6B 0 6px,transparent 6px 10px);animation:chShift 1.2s linear infinite}\n@keyframes chShift{to{background-position:10px 0}}\n#dl-root .ch-sp{display:grid;gap:5px;margin:0;padding:0;list-style:none}\n#dl-root .ch-sp li{display:grid;grid-template-columns:70px 1fr auto;gap:12px;align-items:center;padding:7px 10px;background:rgba(255,255,255,.025);border-left:2px solid var(--sc,#888)}\n#dl-root .ch-sp li[data-s=\"Chờ ứng nghiệm\"]{--sc:#FFC15A}#dl-root .ch-sp li[data-s=\"đã ứng nghiệm\"]{--sc:#7BE0A6}#dl-root .ch-sp li[data-s=\"không ứng nghiệm\"]{--sc:#6f7689}\n#dl-root .ch-sp b{font:700 13px var(--serif);color:#fff}#dl-root .ch-sp p{font-size:12.5px;color:var(--tx2)}\n#dl-root .ch-sp span{padding:2px 7px;font:800 11px/1.4 var(--serif);letter-spacing:.16em;color:var(--sc);border:1.5px solid var(--sc);transform:rotate(-4deg)}\n#dl-root .ch-sp li[data-s=\"không ứng nghiệm\"] p{text-decoration:line-through;text-decoration-color:#6f7689}\n#dl-root .ch-pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}\n#dl-root .ch-env{position:relative;height:150px;padding:0;text-align:left;perspective:600px;overflow:visible}\n#dl-root .ch-env-body{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:12px 14px;background:linear-gradient(170deg,var(--e2),#060608);border:1px solid color-mix(in srgb,var(--e1) 55%,transparent);box-shadow:inset 0 0 0 3px #060608,inset 0 0 0 4px color-mix(in srgb,var(--e1) 30%,transparent)}\n#dl-root .ch-env-from{font:900 16px/1.2 var(--serif);color:var(--e1)}\n#dl-root .ch-env-msg{margin-top:3px;font-size:12px;line-height:1.5;color:var(--tx2)}\n#dl-root .ch-env-flap{position:absolute;left:0;right:0;top:0;height:62px;z-index:2;background:linear-gradient(180deg,color-mix(in srgb,var(--e2) 70%,#000),var(--e2));clip-path:polygon(0 0,100% 0,100% 30%,50% 100%,0 30%);border-top:1px solid var(--e1);transform-origin:50% 0;transition:transform .6s cubic-bezier(.2,.7,.2,1)}\n#dl-root .ch-env-seal{position:absolute;left:50%;top:44px;z-index:3;display:grid;place-items:center;width:38px;height:38px;margin-left:-19px;color:var(--e2);background:radial-gradient(circle at 35% 30%,#fff8,transparent 50%),var(--e1);border-radius:50%;box-shadow:0 0 0 3px color-mix(in srgb,var(--e1) 40%,transparent),0 0 16px var(--e1);transition:transform .5s,opacity .5s}\n#dl-root .ch-env-seal svg{width:26px;height:26px}\n#dl-root .ch-env:not(.open):hover .ch-env-seal{transform:scale(1.08) rotate(-8deg)}\n#dl-root .ch-env-in{position:absolute;left:12px;right:12px;top:14px;z-index:1;display:flex;flex-direction:column;gap:2px;padding:8px 10px;background:#0b0b10;border:1px solid var(--c1);box-shadow:0 0 14px var(--cg);opacity:0;transform:translateY(20px);transition:transform .7s .25s cubic-bezier(.2,.7,.2,1),opacity .4s .25s}\n#dl-root .ch-env-in i{font:800 10px/1 var(--mono);font-style:normal;color:var(--c1)}\n#dl-root .ch-env-in b{font:700 13px/1.35 var(--serif);color:#fff}\n#dl-root .ch-env-st{position:absolute;right:10px;bottom:10px;z-index:3;font:700 11px/1 var(--mono);letter-spacing:.2em;color:var(--e1)}\n#dl-root .ch-env.open .ch-env-flap{transform:rotateX(180deg);opacity:.18}\n#dl-root .ch-env.open .ch-env-seal{opacity:0;transform:translateY(-10px) scale(.5)}\n#dl-root .ch-env.open .ch-env-in{opacity:1;transform:none;z-index:3}\n#dl-root .ch-env.open .ch-env-st{color:var(--tx3)}\n/* 正文块 <群消息> */\n.qt-chat{margin:18px auto;max-width:540px;padding:12px 14px 14px;background:linear-gradient(180deg,#0c201d,#061210);border:1px solid rgba(124,245,200,.3);font-family:\"Noto Sans SC\",\"Microsoft YaHei\",sans-serif}\n.qt-chat header{display:flex;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(124,245,200,.15)}\n.qt-chat header i{width:8px;height:8px;background:#7CF5C8;box-shadow:0 0 8px #7CF5C8;transform:rotate(45deg)}\n.qt-chat header b{font:800 14px/1 \"Noto Serif SC\",\"Songti SC\",serif;letter-spacing:.14em;color:#fff}\n.qt-chat header span{margin-left:auto;font:600 11px/1 Consolas,monospace;color:#6aa894}\n.qt-msg{display:flex;flex-direction:column;align-items:flex-start;margin-top:8px}\n.qt-msg.me{align-items:flex-end}\n.qt-msg .who{margin-bottom:3px;font:600 11.5px/1 sans-serif;color:#8fb8ab}\n.qt-msg .who small{margin-left:6px;font:600 10px Consolas,monospace;color:#5c7d73}\n.qt-msg .bb{max-width:86%;padding:7px 11px;font-size:14px;line-height:1.6;color:#1f1a12;background:#e6dcc6;border:1px solid rgba(0,0,0,.2);word-break:break-word}\n.qt-msg[data-era=\"Đấu La 1\"] .bb{background:radial-gradient(120% 100% at 20% 10%,#f2e4c2,#d9c08e);color:#3b2a14}\n.qt-msg[data-era=\"Đấu La 2\"] .bb{background:linear-gradient(160deg,#46525e,#232a33);color:#dfe8ef;border-color:#6a7a88}\n.qt-msg[data-era=\"Thần giới\"] .bb,.qt-msg[data-era=\"Anh hùng truyện\"] .bb{background:linear-gradient(160deg,#2a2314,#120e07);color:#f5ebd0;border-color:rgba(245,223,142,.48)}\n.qt-msg[data-era=\"Đấu La 3\"] .bb{background:linear-gradient(160deg,rgba(30,90,110,.85),rgba(6,26,34,.95));color:#dffaff;border-color:rgba(95,227,240,.5);box-shadow:0 0 10px rgba(95,227,240,.2)}\n.qt-msg[data-era=\"Đấu La 4\"] .bb{background:linear-gradient(160deg,#1b2250,#090b1c);color:#e6e9ff;border-color:rgba(140,150,255,.5)}\n.qt-msg.me .bb{color:#061412;background:#7CF5C8;border-color:transparent}\n.qt-msg .pk{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;min-width:220px;max-width:92%;padding:9px 12px;background:linear-gradient(160deg,var(--e2,#2a1838),#0d0812);border:1px solid var(--e1,#D8C39A);box-shadow:inset 0 0 0 3px #0d0812,inset 0 0 0 4px color-mix(in srgb,var(--e1,#D8C39A) 35%,transparent)}\n.qt-msg .pk i{grid-row:span 2;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8,transparent 50%),var(--e1,#D8C39A);box-shadow:0 0 10px var(--e1,#D8C39A)}\n.qt-msg .pk b{font:700 13px/1.4 \"Noto Serif SC\",\"Songti SC\",serif;color:#fff}\n.qt-msg .pk small{font:500 10.5px/1.3 Consolas,monospace;color:var(--e1,#D8C39A)}\n@container jp (max-width:560px){\n#dl-root .ch-ov{grid-template-columns:1fr}\n#dl-root .ch-gp b{font-size:18px}\n#dl-root .ch-fr,#dl-root .ch-pk{grid-template-columns:1fr}\n#dl-root .ch-sp li{grid-template-columns:1fr auto;gap:2px 10px}#dl-root .ch-sp p{grid-column:1/-1;grid-row:2}\n}\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ch-f-tx::after,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ch-f[data-moved]::after{animation:none!important}\n@media (prefers-reduced-motion:reduce){#dl-root .ch-f-tx::after,#dl-root .ch-f[data-moved]::after{animation:none!important}}\n`;\n\n  return {\n    css: U.CSS + pageCss,\n    blocks: { Hệ_thống: U.systemBlock, Tin_nhắn_nhóm: groupMsgBlock },\n    bar: { tab: INFO.Tab, iconPath, when: U.mine, page, dock },\n  };\n}\n\nreturn DLGF_PAGE_跨时代聊天群(GF, INFO, BRIDGE, DLGF_SHARED(GF, INFO, BRIDGE));";
+/* 斗罗金手指·<类型>（酒馆助手脚本，模块方式加载）
+ * build.py 在本段之前注入：
+ *   import registerMvuSchema、GF（本金手指类型名）、共用/规则.js、共用/气运.js（+按需 气运词条库.js）、
+ *   共用/金手指.js、共用/金手指数据/口吻预设.js（+按需奖池/名单等）、
+ *   金手指/结构.js、金手指/通用.js、金手指/类型/<类型>.js（GF_DEF）、GF_PAGE（主页面代码，字符串）。
+ * 六个金手指脚本一直开着，但只有“自己的”聊天才有动作（设计决定 §24、ADR 0008）：
+ *   变量：结构一直登记着，只认 金手指.类型 等于本类型的数据，所以开局落笔写进去的那一刻就能接住；
+ *         每轮更新结束再把关一次（类型不能改走或删掉，通用任务/待入账/入账记录校验，再交给 GF_DEF.onUpdated）。
+ *   写入：前端面板的互动操作统一走本脚本的 act()，直接写最新 AI 楼层的 stat_data.金手指（D4）。
+ *         查看历史快照、AI 生成中、已结局时一律拒绝写入。
+ *   显示：当前聊天的金手指是本类型时，把块标签和状态栏页签登记到主页面，否则撤掉。
+ *   世界书：金手指条目的开关由斗罗剧情窗口与开局统一写，这里不碰世界书。
+ */
+const NAME = `Bàn Tay Vàng Đấu La ·${GF}`;
+const W = (() => { try { if (window.parent && window.parent !== window && window.parent.document) return window.parent; } catch (_) { /* 跨域时退回本窗口 */ } return window; })();
+const D = W.document;
+const GLOBAL = '__DL_GF_' + GF + '__';
+const EVENTS = {
+  CHAT_CHANGED: 'chat_id_changed', MESSAGE_RECEIVED: 'message_received', MESSAGE_SENT: 'message_sent', MESSAGE_SWIPED: 'message_swiped',
+  MESSAGE_EDITED: 'message_edited', MESSAGE_UPDATED: 'message_updated', MESSAGE_DELETED: 'message_deleted',
+  GENERATION_STARTED: 'generation_started', GENERATION_ENDED: 'generation_ended', GENERATION_STOPPED: 'generation_stopped',
+};
+const OPENING_KEY = 'Mở đầu Đấu La';
+
+const stops = [];
+function listen(name, fn) {
+  if (!name) return;
+  try {
+    const r = eventOn(name, fn);
+    stops.push(typeof r === 'function' ? r : r && typeof r.stop === 'function' ? () => r.stop() : () => {});
+  } catch (e) { console.warn(`[${NAME}] Lắng nghe ${name} thất bại`, e); }
+}
+const on = (key, fn) => listen((window.tavern_events || W.tavern_events || {})[key] || EVENTS[key], fn);
+
+// ───────── 变量结构 ─────────
+const gfSchema = GF_DEF.schema(z, gfKit(z), typeof GF_TONES !== 'undefined' ? GF_TONES : null);
+let liveVars = null;
+const rootSchema = gfRootSchema(z, GF, gfSchema, () => (liveVars && liveVars.stat_data) || null);
+function registerSchema() {
+  try { window.registerVariableSchema = undefined; } catch (_) { /* 只影响变量管理器显示 */ }
+  listen('mag_variable_initialized', (vars) => { liveVars = vars; });
+  listen('mag_command_parsed_for_zod', (vars) => { liveVars = vars; });
+  registerMvuSchema(rootSchema);
+  listen('mag_variable_initialized', () => { liveVars = null; });
+  listen('mag_command_parsed_for_zod', () => { liveVars = null; });
+}
+
+function guard(vars, before) {
+  const after = vars && vars.stat_data;
+  if (!after || typeof after !== 'object') return;
+  const beforeStat = before && before.stat_data;
+  const r = guardGf(GF, gfSchema, after, beforeStat);
+  if (r) {
+    after.Bàn_Tay_Vàng = r.value;
+    if (r.note) console.warn(`[${NAME}] ${r.note}`);
+  }
+  if (after.Bàn_Tay_Vàng && after.Bàn_Tay_Vàng.Loại === GF) {
+    const keep = JSON.parse(JSON.stringify(after.Bàn_Tay_Vàng));
+    try {
+      gfOnUpdatedCommon(GF, after, beforeStat);
+      if (typeof GF_DEF.onUpdated === 'function') GF_DEF.onUpdated(after, beforeStat);
+      const r2 = gfSchema.safeParse(after.Bàn_Tay_Vàng);
+      after.Bàn_Tay_Vàng = r2.success ? r2.data : keep;
+    } catch (e) {
+      after.Bàn_Tay_Vàng = keep;
+      console.error(`[${NAME}] Xử lý cập nhật Bàn Tay Vàng bị lỗi, biến giữ nguyên như cũ`, e);
+    }
+  }
+}
+
+// ───────── 读/写最新 AI 楼层变量（D4） ─────────
+const ctx = () => { try { return W.SillyTavern && W.SillyTavern.getContext ? W.SillyTavern.getContext() : null; } catch (_) { return null; } };
+const mvu = () => window.Mvu || W.Mvu || null;
+function openingRecord() {
+  try { const v = getVariables({ type: 'chat' }); const r = v && v[OPENING_KEY]; return r && typeof r === 'object' ? r : null; } catch (_) { return null; }
+}
+function latestAiFloor() {
+  const c = ctx(), list = c && Array.isArray(c.chat) ? c.chat : [];
+  for (let i = list.length - 1; i >= 0; i -= 1) {
+    const m = list[i];
+    if (!m || m.is_user || m.is_system) continue;
+    try {
+      const M = mvu();
+      const v = M && typeof M.getMvuData === 'function'
+        ? M.getMvuData({ type: 'message', message_id: i })
+        : getVariables({ type: 'message', message_id: i });
+      if (v && v.stat_data && typeof v.stat_data === 'object' && Object.keys(v.stat_data).length) {
+        return { floor: i, data: v, stat: v.stat_data };
+      }
+    } catch (_) { /* 这一层没有变量 */ }
+  }
+  return null;
+}
+function latestStat() {
+  const hit = latestAiFloor();
+  return hit ? hit.stat : null;
+}
+const active = () => chatGf(openingRecord(), latestStat()) === GF;
+
+function disabledReason(kit) {
+  if (kit && kit.floor != null) return 'Đang xem ảnh chụp lịch sử, hãy chuyển về tầng mới nhất rồi mới thao tác';
+  try {
+    if (W.DLStatusBar && W.DLStatusBar.state && W.DLStatusBar.state.floor != null) return 'Đang xem ảnh chụp lịch sử, hãy chuyển về tầng mới nhất rồi mới thao tác';
+  } catch (_) { /* 无状态栏 */ }
+  if (D && D.body && D.body.dataset && D.body.dataset.generating === 'true') return 'AI đang tạo, chờ viết xong lượt này rồi mới thao tác';
+  if (D && D.documentElement && D.documentElement.hasAttribute('data-dlc-ended')) return 'Ván này đã kết thúc, không thao tác nữa';
+  return '';
+}
+
+async function writeFloor(floor, data) {
+  const M = mvu();
+  if (M && typeof M.replaceMvuData === 'function') {
+    await M.replaceMvuData(data, { type: 'message', message_id: floor });
+    return;
+  }
+  if (typeof replaceVariables === 'function') {
+    await replaceVariables(data, { type: 'message', message_id: floor });
+    return;
+  }
+  throw new Error('Không tìm thấy Mvu.replaceMvuData hoặc replaceVariables');
+}
+
+function syncBar() {
+  try { if (W.__DL_BAR__ && typeof W.__DL_BAR__.refresh === 'function') W.__DL_BAR__.refresh(0); } catch (_) { /* 状态栏未挂载 */ }
+}
+
+/** 后台生成桥（D5）：优先借用斗罗小手机的接口配置，未启用小手机时退回酒馆主模型 generateRaw */
+async function backgroundGenerate(messages, opts = {}) {
+  try {
+    const ph = W.__DL_PHONE__;
+    if (ph && typeof ph.generate === 'function') {
+      return await ph.generate(messages, opts);
+    }
+  } catch (e) {
+    if (e && e.fromPhoneApi) throw e;
+  }
+  if (typeof generateRaw === 'function') {
+    const out = await generateRaw({
+      ordered_prompts: messages,
+      should_stream: false,
+      ...(opts.max_tokens ? { max_tokens: opts.max_tokens } : {}),
+    });
+    return { text: String(out || ''), via: 'tavern' };
+  }
+  throw new Error('Môi trường hiện tại không có giao diện tạo hậu đài khả dụng (vừa chưa bật điện thoại Đấu La, vừa không tìm thấy generateRaw)');
+}
+
+let writing = false;
+async function act(action, payload, opts = {}) {
+  if (destroyed) return { ok: false, why: 'Script Bàn Tay Vàng đã gỡ cài đặt' };
+  if (!active()) return { ok: false, why: 'Phiên hiện tại chưa bật Bàn Tay Vàng này' };
+  const why = disabledReason();
+  if (why) return { ok: false, why };
+  if (writing) return { ok: false, why: 'Thao tác lần trước vẫn đang ghi, chờ một chút' };
+  const hit = latestAiFloor();
+  if (!hit || !hit.stat || !hit.stat.Bàn_Tay_Vàng || hit.stat.Bàn_Tay_Vàng.Loại !== GF) {
+    return { ok: false, why: 'Trong tầng AI mới nhất không tìm thấy biến Bàn Tay Vàng hiện tại' };
+  }
+  writing = true;
+  try {
+    const next = JSON.parse(JSON.stringify(hit.data));
+    const stat = next.stat_data;
+    let res;
+    if (action === 'Đổi khẩu khí') {
+      res = gfApplyTone(stat.Bàn_Tay_Vàng, GF, payload);
+    } else if (typeof GF_DEF.act === 'function') {
+      res = await GF_DEF.act(action, payload || {}, stat, {
+        generate: backgroundGenerate,
+        chat: () => { const c = ctx(); return c && Array.isArray(c.chat) ? c.chat : []; },
+        record: openingRecord,
+        W, D,
+      });
+    } else {
+      res = { ok: false, why: `Thao tác không được hỗ trợ:${action}` };
+    }
+    if (!res || !res.ok) return res || { ok: false, why: 'Thao tác chưa có hiệu lực' };
+    const parsed = gfSchema.safeParse(stat.Bàn_Tay_Vàng);
+    if (!parsed.success) return { ok: false, why: 'Kết quả ghi chưa qua kiểm tra cấu trúc' };
+    stat.Bàn_Tay_Vàng = parsed.data;
+    await writeFloor(hit.floor, next);
+    if (typeof GF_DEF.afterAct === 'function') {
+      try { GF_DEF.afterAct(action, res, stat, { W, D, floor: hit.floor }); } catch (e) { console.warn(`[${NAME}] Lỗi đồng bộ sau khi ghi`, e); }
+    }
+    if (!opts.deferRefresh) syncBar();
+    return { ...res, ok: true, stat, floor: hit.floor };
+  } catch (e) {
+    console.error(`[${NAME}] Thao tác ${action} thất bại`, e);
+    return { ok: false, why: `Thao tác thất bại:${(e && e.message) || e}` };
+  } finally {
+    writing = false;
+  }
+}
+
+// ───────── 主页面：块标签、状态栏页签 ─────────
+let mounted = null;
+function registry(key) {
+  const m = W[key];
+  if (m && typeof m.get === 'function' && typeof m.set === 'function') return m;
+  return (W[key] = new W.Map());
+}
+const changed = () => { try { W.dispatchEvent(new W.Event('dl-ext-changed')); } catch (_) { /* 主页面已关 */ } };
+
+function makeBridge() {
+  return {
+    act,
+    syncBar,
+    disabled: disabledReason,
+    tones: typeof GF_TONES !== 'undefined' ? GF_TONES : null,
+    data: typeof GF_DEF.pageData === 'function' ? GF_DEF.pageData() : null,
+    extra: typeof GF_DEF.bridge === 'function' ? GF_DEF.bridge({ W, D, latestStat, syncBar }) : null,
+    openPhone(app, opts) {
+      try {
+        if (W.__DL_PHONE__ && typeof W.__DL_PHONE__.openApp === 'function') { W.__DL_PHONE__.openApp(app, opts); return true; }
+        if (W.DLPhone && typeof W.DLPhone.open === 'function') { W.DLPhone.open(); return true; }
+      } catch (e) { console.warn(`[${NAME}] Mở điện thoại thất bại`, e); }
+      return false;
+    },
+    hasPhoneApi() { return !!(W.__DL_PHONE__ && typeof W.__DL_PHONE__.generate === 'function'); },
+  };
+}
+
+function mount() {
+  const spec = new W.Function('GF', 'INFO', 'BRIDGE', GF_PAGE)(GF, GF_INFO[GF], makeBridge()) || {};
+  const style = D.createElement('style');
+  style.id = 'dl-gf-style-' + GF;
+  style.textContent = spec.css || '';
+  const old = D.getElementById(style.id);
+  if (old) old.remove();
+  D.head.appendChild(style);
+  const blocks = registry('__DL_PROSE_BLOCKS__'), bar = registry('__DL_BAR_EXT__');
+  const tags = [];
+  for (const [tag, r] of Object.entries(spec.blocks || {})) { blocks.set(tag, r); tags.push([tag, r]); }
+  if (spec.bar) bar.set('gf:' + GF, spec.bar);
+  mounted = { spec, tags, style };
+  changed();
+}
+
+function apply(stat, spec) {
+  const sp = spec || (mounted && mounted.spec);
+  if (sp && typeof sp.apply === 'function') {
+    try { sp.apply(stat, D); } catch (e) { console.error(`[${NAME}] Trạng thái trang chưa được cập nhật`, e); }
+  }
+  if (typeof GF_DEF.onSync === 'function') {
+    try { GF_DEF.onSync(stat, { mounted: !!mounted, W, D }); } catch (e) { console.warn(`[${NAME}] Lỗi hook đồng bộ`, e); }
+  }
+}
+
+function unmount() {
+  if (!mounted) return;
+  const { spec, tags, style } = mounted;
+  mounted = null;
+  apply(null, spec);
+  try {
+    const blocks = W.__DL_PROSE_BLOCKS__, bar = W.__DL_BAR_EXT__;
+    for (const [tag, r] of tags) if (blocks && blocks.get(tag) === r) blocks.delete(tag);
+    if (bar && bar.get('gf:' + GF) === spec.bar) bar.delete('gf:' + GF);
+    style.remove();
+  } catch (_) { /* 主页面已关 */ }
+  changed();
+}
+
+let timer = 0;
+function refresh() {
+  W.clearTimeout(timer);
+  timer = W.setTimeout(() => {
+    if (destroyed) return;
+    const want = active();
+    if (want && !mounted) mount();
+    else if (!want && mounted) unmount();
+    const stat = mounted ? latestStat() : null;
+    apply(stat);
+  }, 120);
+}
+
+// ───────── 启动与收尾 ─────────
+let destroyed = false;
+function destroy() {
+  if (destroyed) return;
+  destroyed = true;
+  W.clearTimeout(timer);
+  for (const s of stops.splice(0)) { try { s(); } catch (_) { /* 已注销 */ } }
+  if (typeof GF_DEF.onDestroy === 'function') {
+    try { GF_DEF.onDestroy({ W, D }); } catch (_) { /* 已清理 */ }
+  }
+  unmount();
+  try { if (W[GLOBAL] && W[GLOBAL].destroy === destroy) delete W[GLOBAL]; } catch (_) { /* 主页面已关 */ }
+}
+function start() {
+  try { if (W[GLOBAL] && typeof W[GLOBAL].destroy === 'function') W[GLOBAL].destroy(); } catch (_) { /* 旧实例已失效 */ }
+  W[GLOBAL] = {
+    destroy, refresh, act,
+    status: () => ({ Bàn_Tay_Vàng: GF, Phiên_hiện_tại: chatGf(openingRecord(), latestStat()), Đang_hiển_thị: !!mounted }),
+  };
+  registerSchema();
+  for (const k of Object.keys(EVENTS)) on(k, () => {
+    refresh();
+    if ((k === 'GENERATION_STARTED' || k === 'GENERATION_STOPPED') && mounted) {
+      W.setTimeout(() => {
+        try {
+          const sb = W.DLStatusBar;
+          if (sb && sb.state && sb.state.open && sb.state.page === (GF_INFO[GF] && GF_INFO[GF].Tab)) sb.render();
+        } catch (_) { /* 无状态栏 */ }
+      }, 60);
+    }
+  });
+  Promise.resolve(typeof waitGlobalInitialized === 'function' ? waitGlobalInitialized('Mvu') : null).then(() => {
+    const M = window.Mvu || W.Mvu;
+    if (destroyed || !M || !M.events) return;
+    listen(M.events.VARIABLE_UPDATE_ENDED, (vars, before) => { guard(vars, before); refresh(); });
+  }, () => {});
+  const onGfChatEvt = () => {
+    if (destroyed || !mounted) return;
+    const stat = latestStat();
+    apply(stat);
+    syncBar();
+  };
+  if (GF === 'Nhóm Chat Xuyên Thời Đại') {
+    try { W.addEventListener('dl-gfchat-changed', onGfChatEvt); stops.push(() => W.removeEventListener('dl-gfchat-changed', onGfChatEvt)); } catch (_) { /* ignore */ }
+  }
+  refresh();
+}
+$(() => {
+  try {
+    start();
+    window.addEventListener('pagehide', destroy, { once: true });
+  } catch (e) { console.error(`[${NAME}] Khởi động thất bại`, e); }
+});
+// 斗罗远程正文结束
