@@ -1,4 +1,4 @@
-// 斗罗远程正文 story-window.js 1.0.2
+// 斗罗远程正文 story-window.js 1.0.3
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -1274,7 +1274,7 @@ function parseActText(text) { const __ACTLBL = { 'Bối cảnh': 'Cảnh', 'Cả
   return out;
 }
 
-const DL_BOOK = {"repo": "TheZackNova/ST-DLDL", "major": 1, "min": "1.0.2", "cdns": ["https://testingcf.jsdelivr.net/gh/", "https://cdn.jsdelivr.net/gh/", "https://fastly.jsdelivr.net/gh/"], "channels": ["https://testingcf.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://cdn.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://fastly.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://raw.githubusercontent.com/TheZackNova/ST-DLDL/main/channels.json"], "wait": 4000};
+const DL_BOOK = {"repo": "TheZackNova/ST-DLDL", "major": 1, "min": "1.0.3", "cdns": ["https://testingcf.jsdelivr.net/gh/", "https://cdn.jsdelivr.net/gh/", "https://fastly.jsdelivr.net/gh/"], "channels": ["https://testingcf.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://cdn.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://fastly.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://raw.githubusercontent.com/TheZackNova/ST-DLDL/main/channels.json"], "wait": 4000};
 /* 斗罗世界书：远程安装与更新（设计见 变量系统/远程世界书/设计.md）
  * 卡里可以不带世界书（轻量版），开局页或剧情窗口面板从 jsDelivr 下载整本，按酒馆自己“导入卡内世界书”的三步写进去：
  *   convertCharacterBook → saveWorldInfo(名, 数据, true) → updateWorldInfoList（都在 SillyTavern.getContext() 里）。
@@ -1333,7 +1333,13 @@ function bookState({ has, data, manifest, error }) {
   }
   const label = stamp ? stamp.Nhãn || stamp['Phiên bản sách'] : 'Phiên bản không xác định';
   if (!manifest) return { Trạng_thái: 'Không tra được', 可开局: true, 文字: `Worldbook ${label}: Không tra được có bản mới hay không ${error ? `（${error}）` : ''}, không ảnh hưởng khởi đầu.`, 动作: null, 戳: stamp };
-  if (stamp && stamp['Phiên bản sách'] === manifest['Phiên bản sách']) return { Trạng_thái: 'Mới nhất', 可开局: true, 文字: `Worldbook ${label}, đã là mới nhất.`, 动作: null, 戳: stamp };
+  if (stamp && (stamp['Phiên bản sách'] === manifest['Phiên bản sách'] || ((a, b) => {
+    const p = (s) => { const x = String(s || '').split('.').map(Number); return x.length === 3 && x.every((n) => Number.isInteger(n) && n >= 0) ? x : null; };
+    const A = p(a), B = p(b);
+    if (!A || !B) return false;
+    for (let i = 0; i < 3; i += 1) if (A[i] !== B[i]) return A[i] > B[i];
+    return false;
+  })(stamp.Nhãn, manifest.Nhãn))) return { Trạng_thái: 'Mới nhất', 可开局: true, 文字: `Worldbook ${label}, đã là mới nhất.`, 动作: null, 戳: stamp };
   return {
     Trạng_thái: 'Có phiên bản mới', 可开局: true, 戳: stamp, 动作: '更新',
     文字: stamp ? `Worldbook có bản mới ${manifest.Nhãn}(Hiện tại là ${label}): Cập nhật sẽ giữ lại các mục bạn đã sửa.` : `Worldbook có bản mới ${manifest.Nhãn} (quyển hiện tại không có dấu phiên bản, được nhập từ thẻ cũ): cập nhật sẽ giữ các mục không nhận ra.`,
