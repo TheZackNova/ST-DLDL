@@ -1,0 +1,994 @@
+// 斗罗远程正文 gf-wanjieluntan.js 1.0.2
+// ── boot.js ──
+// Đoạn khởi động chính thức của cổng mở rộng Bàn Tay Vàng (chép nguyên văn từ hướng dẫn tạo mod).
+import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
+
+const W = (() => { try { return window.parent && window.parent !== window && window.parent.document ? window.parent : window; } catch { return window; } })();
+function registerDLExt(type, def) {
+  const payload = { type, def, scriptWin: window, registerMvuSchema };
+  if (W.DLExt && typeof W.DLExt.register === 'function') return W.DLExt.register(payload);
+  (W.__DL_EXT_QUEUE__ || (W.__DL_EXT_QUEUE__ = [])).push(payload);
+}
+
+// ── seed.js ──
+const { SEED_POSTS, pickSeed } = (() => {
+// Kho bài khởi đầu của Vạn Giới Diễn Đàn: lúc tạo biến chưa gọi được AI, nên ba bài đầu bốc từ đây.
+// Nhân vật Đấu La là bản nguyên tác song song (mốc tuỳ ý, kể cả tương lai: Tương_lai = true).
+const SEED_POSTS = [
+  { Mã: 's01', Tác_giả: 'Uchiha Itachi', Xuất_xứ: 'Naruto', Tiêu_đề: 'Mắt ngày càng mờ, có cách nào giữ thị lực?', Nội_dung: 'Dùng đồng thuật quá nhiều, mắt tôi mờ dần. Tôi không muốn cấy mắt của người khác. Có loại thuốc hay phương pháp tu luyện nào dưỡng mắt không?', Cần: 'Đan dược hoặc linh thảo dưỡng mắt', Thưởng: 15 },
+  { Mã: 's02', Tác_giả: 'Tiêu Viêm', Xuất_xứ: 'Đấu Phá Thương Khung', Tiêu_đề: 'Thu phục dị hoả mà không bị thiêu cháy kinh mạch', Nội_dung: 'Sắp thu phục một loại dị hoả mới, lần trước suýt chết. Có ai biết cách làm mát kinh mạch hoặc vật hộ thể chịu lửa không?', Cần: 'Vật phẩm thuộc tính băng hoặc hộ thể', Thưởng: 20 },
+  { Mã: 's03', Tác_giả: 'Monkey D. Luffy', Xuất_xứ: 'One Piece', Tiêu_đề: 'Đói quá, thế giới các bạn có món gì ngon?', Nội_dung: 'Sanji nấu ngon nhất nhưng tôi muốn thử thịt của thế giới khác! Thịt quái thú gì ăn được và to nhất?', Cần: 'Thịt hồn thú hoặc món ăn lạ', Thưởng: 5 },
+  { Mã: 's04', Tác_giả: 'Hàn Lập', Xuất_xứ: 'Phàm Nhân Tu Tiên', Tiêu_đề: 'Đổi pháp bảo phòng thân lấy linh dược', Nội_dung: 'Tại hạ có vài lá phù phòng ngự, muốn đổi linh dược trên trăm năm tuổi. Đạo hữu nào có thì nhắn, giá cả dễ bàn.', Cần: 'Linh thảo trên trăm năm', Thưởng: 10 },
+  { Mã: 's05', Tác_giả: 'Satoru Gojo', Xuất_xứ: 'Chú Thuật Hồi Chiến', Tiêu_đề: 'Học trò yếu quá, dạy sao cho nhanh?', Nội_dung: 'Học trò của tôi tiến bộ chậm. Thế giới các bạn rèn người mới thế nào để vừa nhanh vừa không chết?', Cần: 'Lời khuyên huấn luyện', Thưởng: 10 },
+  { Mã: 's06', Tác_giả: 'Ainz Ooal Gown', Xuất_xứ: 'Overlord', Tiêu_đề: 'Thuộc hạ quá trung thành, phải làm sao?', Nội_dung: 'Thuộc hạ hiểu sai mọi câu tôi nói thành mưu kế vĩ đại. Làm thủ lĩnh mà không lộ là mình không biết gì, có bí quyết không?', Cần: 'Lời khuyên lãnh đạo', Thưởng: 15 },
+  { Mã: 's07', Tác_giả: 'Rimuru Tempest', Xuất_xứ: 'Chuyển Sinh Thành Slime', Tiêu_đề: 'Tìm đặc sản các thế giới để mở chợ', Nội_dung: 'Thành phố của tôi muốn mở chợ giao thương vạn giới. Thế giới của bạn có đặc sản gì đáng bán? Tôi trả bằng sản phẩm của Tempest.', Cần: 'Đặc sản, khoáng thạch, dược liệu', Thưởng: 10 },
+  { Mã: 's08', Tác_giả: 'Lâm Động', Xuất_xứ: 'Vũ Động Càn Khôn', Tiêu_đề: 'Phù văn khắc lên binh khí bị nứt', Nội_dung: 'Khắc phù văn nhiều tầng lên đao, tới tầng thứ năm thì thân đao nứt. Do vật liệu hay do tay nghề?', Cần: 'Kim loại hiếm hoặc lời khuyên luyện khí', Thưởng: 10 },
+  { Mã: 's09', Tác_giả: 'Kirito', Xuất_xứ: 'Sword Art Online', Tiêu_đề: 'Song kiếm có đáng luyện không?', Nội_dung: 'Tôi dùng hai kiếm nhưng hay bị chê là phô trương. Ở thế giới các bạn, người luyện song binh có mạnh hơn không?', Cần: 'Lời khuyên chiến đấu', Thưởng: 5 },
+  { Mã: 's10', Tác_giả: 'Edward Elric', Xuất_xứ: 'Giả Kim Thuật Sư', Tiêu_đề: 'Có cách nào lấy lại thân thể mà không cần đá giả kim?', Nội_dung: 'Em trai tôi mất cả thân thể. Thế giới nào có thuật tái tạo thân thể mà không đòi giá bằng mạng người? Tôi sẵn sàng đổi bất cứ thứ gì.', Cần: 'Thuật hoặc vật phẩm tái tạo thân thể', Thưởng: 30 },
+  { Mã: 's11', Tác_giả: 'Tanjiro Kamado', Xuất_xứ: 'Thanh Gươm Diệt Quỷ', Tiêu_đề: 'Thuốc giúp quỷ trở lại thành người', Nội_dung: 'Em gái tôi bị biến thành quỷ. Thế giới các bạn có thuốc hay hồn kỹ nào trị được không? Tôi sẽ cảm tạ hết lòng.', Cần: 'Dược liệu giải độc, thanh tẩy', Thưởng: 25 },
+  { Mã: 's12', Tác_giả: 'Thạch Hạo', Xuất_xứ: 'Thế Giới Hoàn Mỹ', Tiêu_đề: 'Xương chí tôn bị đào, căn cơ có hồi lại được?', Nội_dung: 'Từ nhỏ bị đào mất xương chí tôn, tôi tự tu luyện lại từ đầu. Thế giới các bạn có pháp môn nào bù đắp căn cơ không?', Cần: 'Công pháp rèn thể hoặc xương thú quý', Thưởng: 20 },
+  { Mã: 's13', Tác_giả: 'Anya Forger', Xuất_xứ: 'Spy x Family', Tiêu_đề: 'Làm sao học giỏi mà không cần học?', Nội_dung: 'Bố bắt Anya học để được ngôi sao. Thế giới các anh chị có bùa thông minh không? Anya đổi đậu phộng.', Cần: 'Vật tăng trí nhớ, tinh thần', Thưởng: 5 },
+  { Mã: 's14', Tác_giả: 'Vương Lâm', Xuất_xứ: 'Tiên Nghịch', Tiêu_đề: 'Mượn đường thông tin về cấm chế cổ', Nội_dung: 'Gặp một cấm chế thượng cổ, phá mãi không xong. Đạo hữu thế giới nào am hiểu trận pháp, xin chỉ giáo một hai.', Cần: 'Lời khuyên trận pháp', Thưởng: 15 },
+  { Mã: 's15', Tác_giả: 'Saitama', Xuất_xứ: 'One Punch Man', Tiêu_đề: 'Mạnh quá nên chán, có đối thủ nào không?', Nội_dung: 'Đánh ai cũng một đấm là xong. Thế giới các bạn có ai chịu được hai đấm không? Tiện thì cho tôi biết siêu thị nào đang giảm giá.', Cần: 'Thông tin cường giả', Thưởng: 5 },
+  { Mã: 's16', Tác_giả: 'Diệp Phàm', Xuất_xứ: 'Già Thiên', Tiêu_đề: 'Thu mua nguyên liệu luyện đan cấp cao', Nội_dung: 'Cần dược liệu khí huyết dồi dào để luyện đan đột phá. Có thể trả bằng nguyên thạch hoặc bí thuật.', Cần: 'Dược liệu khí huyết', Thưởng: 15 },
+  { Mã: 's17', Tác_giả: 'Eren Yeager', Xuất_xứ: 'Đại Chiến Titan', Tiêu_đề: 'Biết trước tương lai có thay đổi được không?', Nội_dung: 'Tôi thấy được tương lai, nhưng càng cố tránh thì nó càng đến. Ở thế giới các bạn, người biết trước số mệnh có ai thay đổi được không?', Cần: 'Lời khuyên', Thưởng: 20 },
+  { Mã: 's18', Tác_giả: 'Mục Trần', Xuất_xứ: 'Đại Chúa Tể', Tiêu_đề: 'Linh trận phòng hộ cho tông môn nhỏ', Nội_dung: 'Tông môn mới dựng, linh trận còn mỏng. Ai có kinh nghiệm xây trận hộ sơn với ít tài nguyên?', Cần: 'Lời khuyên hoặc vật liệu trận pháp', Thưởng: 15 },
+  { Mã: 's19', Tác_giả: 'Ichigo Kurosaki', Xuất_xứ: 'Bleach', Tiêu_đề: 'Linh lực tràn ra ngoài, điều khiển kiểu gì?', Nội_dung: 'Linh lực của tôi lớn nhưng không kiềm được, ai đứng gần cũng khó chịu. Có cách nào thu liễm hơi thở không?', Cần: 'Công pháp thu liễm khí tức', Thưởng: 10 },
+  { Mã: 's20', Tác_giả: 'Tần Mục', Xuất_xứ: 'Mục Thần Ký', Tiêu_đề: 'Đổi sách y thuật lấy kiếm pháp', Nội_dung: 'Có vài cuốn y thuật thôn Tàn Lão, muốn đổi lấy kiếm pháp hoặc thân pháp hay. Thành ý nhắn tin.', Cần: 'Kiếm pháp, thân pháp', Thưởng: 10 },
+  { Mã: 's21', Tác_giả: 'Đường Tam', Xuất_xứ: 'Đấu La 1 · nguyên tác · Đường Tam 6 tuổi', Tiêu_đề: 'Lam Ngân Thảo thật sự là phế võ hồn sao?', Nội_dung: 'Mọi người nói Lam Ngân Thảo là phế võ hồn, nhưng ta cảm thấy nó không đơn giản. Có ai biết cách khai thác một võ hồn bị coi thường không?', Cần: 'Lời khuyên tu luyện võ hồn thực vật', Thưởng: 10, Tương_lai: false },
+  { Mã: 's22', Tác_giả: 'Tiểu Vũ', Xuất_xứ: 'Đấu La 1 · nguyên tác · Học viện Sử Lai Khắc', Tiêu_đề: 'Hồn thú hoá hình sống giữa loài người có an toàn không?', Nội_dung: 'Hỏi giùm một người bạn: nếu một hồn thú mười vạn năm hoá hình sống giữa loài người, làm sao để không bị phát hiện?', Cần: 'Vật phẩm che giấu khí tức', Thưởng: 20, Tương_lai: false },
+  { Mã: 's23', Tác_giả: 'Hoắc Vũ Hạo', Xuất_xứ: 'Đấu La 2 · nguyên tác · Vũ Hạo 12 tuổi', Tiêu_đề: 'Tinh thần lực mạnh nhưng hồn lực yếu, tu luyện sao?', Nội_dung: 'Hồn lực bẩm sinh của tôi chỉ có cấp 1, nhưng tinh thần lực rất mạnh. Có ai cùng cảnh ngộ chia sẻ cách tu luyện không?', Cần: 'Đan dược tăng hồn lực', Thưởng: 15, Tương_lai: true },
+  { Mã: 's24', Tác_giả: 'Đường Vũ Lân', Xuất_xứ: 'Đấu La 3 · nguyên tác · Vũ Lân 15 tuổi', Tiêu_đề: 'Huyết mạch Kim Long Vương phong ấn, phá từng tầng có đau không?', Nội_dung: 'Mỗi lần phá một tầng phong ấn huyết mạch là một lần chịu đựng. Ai có vật phẩm làm dịu kinh mạch, ta đổi kim loại rèn đúc.', Cần: 'Vật phẩm ổn định huyết mạch', Thưởng: 20, Tương_lai: true },
+  { Mã: 's25', Tác_giả: 'Đái Mộc Bạch', Xuất_xứ: 'Đấu La 1 · nguyên tác · Học viện Sử Lai Khắc', Tiêu_đề: 'Võ hồn dung hợp kỹ với vị hôn thê', Nội_dung: 'Ta và Chu Trúc Thanh luyện võ hồn dung hợp kỹ mãi chưa thành. Bí quyết là ở độ ăn ý hay ở tu vi?', Cần: 'Lời khuyên phối hợp', Thưởng: 10, Tương_lai: false },
+  { Mã: 's26', Tác_giả: 'Lam Hiên Vũ', Xuất_xứ: 'Đấu La 4 · nguyên tác · Hiên Vũ 10 tuổi', Tiêu_đề: 'Song sinh Lam Ngân Thảo có gì đặc biệt?', Nội_dung: 'Tay trái ta Lam Ngân Thảo màu bạc, tay phải màu vàng. Thầy nói là phế võ hồn song sinh. Có ai từng gặp chưa?', Cần: 'Thông tin về võ hồn song sinh', Thưởng: 15, Tương_lai: true },
+  { Mã: 's27', Tác_giả: 'Ninh Vinh Vinh', Xuất_xứ: 'Đấu La 1 · nguyên tác · Thất Bảo Lưu Ly Tông', Tiêu_đề: 'Muốn mạnh lên mà không chỉ làm phụ trợ', Nội_dung: 'Ai cũng bảo hệ phụ trợ chỉ cần đứng sau. Ta muốn tự bảo vệ mình. Có vật phẩm phòng thân nào hợp với người hồn lực thấp?', Cần: 'Vật phẩm phòng thân', Thưởng: 15, Tương_lai: false },
+  { Mã: 's28', Tác_giả: 'Đường Tam', Xuất_xứ: 'Thần giới · nguyên tác · Hải Thần kiêm Tu La Thần', Tiêu_đề: 'Lời khuyên cho người mới bước lên con đường thành thần', Nội_dung: 'Thấy nhiều tiểu bối hỏi về thần khảo. Ta kể chút kinh nghiệm: thần khảo thử tâm hơn thử sức. Ai còn thắc mắc cứ hỏi.', Cần: '', Thưởng: 0, Tương_lai: true },
+  { Mã: 's29', Tác_giả: 'Bỉ Bỉ Đông', Xuất_xứ: 'Đấu La 1 · nguyên tác · Giáo hoàng Võ Hồn Điện', Tiêu_đề: 'Thu mua hồn cốt thượng hạng', Nội_dung: 'Võ Hồn Điện thu mua hồn cốt mười vạn năm trở lên, giá cao. Không hỏi nguồn gốc.', Cần: 'Hồn cốt mười vạn năm', Thưởng: 40, Tương_lai: false },
+  { Mã: 's30', Tác_giả: 'Vương Đông Nhi', Xuất_xứ: 'Đấu La 2 · nguyên tác · Học viện Sử Lai Khắc', Tiêu_đề: 'Giấu thân phận lâu ngày có nên nói ra?', Nội_dung: 'Ta giấu thân phận thật với một người rất quan trọng. Nói ra thì sợ mất, không nói thì day dứt. Mọi người nghĩ sao?', Cần: 'Lời khuyên', Thưởng: 10, Tương_lai: true },
+  { Mã: 's31', Tác_giả: 'Bulma', Xuất_xứ: 'Bảy Viên Ngọc Rồng', Tiêu_đề: 'Tìm ngọc rồng ở thế giới khác', Nội_dung: 'Ngọc rồng của tôi bị rơi qua khe không gian. Thế giới các bạn có thấy viên ngọc màu cam có sao bên trong không?', Cần: 'Thông tin hoặc vật lạ', Thưởng: 10 },
+  { Mã: 's32', Tác_giả: 'Ninh Khuyết', Xuất_xứ: 'Tương Dạ', Tiêu_đề: 'Bán bùa chữ, đổi lấy vũ khí cung tên', Nội_dung: 'Viết được bùa chữ trừ tà, muốn đổi cung tốt. Ai có cung quý thì nhắn.', Cần: 'Cung tên', Thưởng: 10 },
+];
+
+/** Bốc n bài khác nhau từ kho; cùng một rand thì cùng kết quả. */
+function pickSeed(rand, n = 3) {
+  const pool = SEED_POSTS.slice();
+  const out = [];
+  while (out.length < n && pool.length) {
+    const p = pool.splice(Math.floor(rand() * pool.length), 1)[0];
+    out.push({ ...p });
+  }
+  return out;
+}
+return { SEED_POSTS, pickSeed };
+})();
+
+// ── economy.js ──
+const { GF_ID, START, LIMITS, TIERS, PRICE, COST_POST, GOOD, BAD, SHOP_EVERY, COST_SHOP, QUEUE_MAX, TRADE_MAX, econ, reserved, committed, enqueue, cancel } = (() => {
+// Kinh tế điểm và hàng chờ của Vạn Giới Diễn Đàn (hàm thuần, không đụng tới máy chủ).
+const GF_ID = 'Vạn Giới Diễn Đàn';
+const START = 50;
+const LIMITS = { Bài_đăng: 30, Trả_lời: 12, Trao_đổi: 8, Lời_chào: 6, Cửa_hàng: 6, Chờ_xử_lý: 20, Tóm_tắt_gần: 6 };
+const TIERS = ['Thải', 'Kim', 'Hồng', 'Tử', 'Hoàng', 'Bạch'];
+const PRICE = { Bạch: 30, Hoàng: 60, Tử: 120, Hồng: 250, Kim: 500, Thải: 1000 };
+const COST_POST = 20;
+const GOOD = 10;
+const BAD = 3;
+const SHOP_EVERY = 3;
+const COST_SHOP = 15;
+const QUEUE_MAX = 20;
+const TRADE_MAX = 8;
+const clone = (v) => JSON.parse(JSON.stringify(v));
+
+/** Hằng số kinh tế, có thể ghi đè từ cài đặt (cfg.kinh_tế). */
+function econ(cfg) {
+  const o = (cfg && cfg.kinh_tế) || {};
+  const n = (v, d) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.round(Number(v)) : d);
+  return { COST_POST: n(o.COST_POST, COST_POST), GOOD: n(o.GOOD, GOOD), BAD: n(o.BAD, BAD), SHOP_EVERY: Math.max(1, n(o.SHOP_EVERY, SHOP_EVERY)), COST_SHOP: n(o.COST_SHOP, COST_SHOP), PRICE: { ...PRICE, ...(o.PRICE || {}) } };
+}
+
+const bagCount = (stat, name) => {
+  const it = stat && stat.Hành_trang && stat.Hành_trang[name];
+  if (!it) return 0;
+  const n = Number(it.Số_lượng);
+  return Number.isFinite(n) ? n : 1;
+};
+
+/** Vật phẩm đang được các việc trong hàng chờ giữ chỗ: { tên: số lượng }. */
+function reserved(F) {
+  const out = {};
+  for (const j of (F && F.Chờ_xử_lý) || []) {
+    const d = j.Dữ_liệu || {};
+    let name = null, n = 0;
+    if (j.Loại === 'trả lời' && d.Kèm && d.Kèm.Tên) { name = d.Kèm.Tên; n = Number(d.Kèm.Số_lượng) || 1; }
+    if (j.Loại === 'treo đồ' && d.Vật_phẩm) { name = d.Vật_phẩm; n = Number(d.Số_lượng) || 1; }
+    if (name) out[name] = (out[name] || 0) + n;
+  }
+  return out;
+}
+
+/** Điểm đã hứa chi cho các việc trong hàng chờ (đăng bài, mua). */
+function committed(F, cfg) {
+  const e = econ(cfg);
+  let sum = 0;
+  for (const j of (F && F.Chờ_xử_lý) || []) {
+    const d = j.Dữ_liệu || {};
+    if (j.Loại === 'đăng bài') sum += e.COST_POST + (Number(d.Thưởng) || 0);
+    if (j.Loại === 'mua') { const w = ((F.Cửa_hàng) || []).find((x) => x.Mã === d.Mã_hàng); sum += w ? Number(w.Giá) || 0 : 0; }
+    if (j.Loại === 'yêu cầu hàng') sum += e.COST_SHOP;
+  }
+  return sum;
+}
+
+let seq = 0;
+const newCode = () => 'q' + Date.now().toString(36) + (seq++).toString(36);
+
+/** Kiểm một thao tác tại chỗ rồi thêm vào hàng chờ. Không sửa F hay stat; trả bản F mới. */
+function enqueue(F, loại, dữ_liệu, stat, cfg) {
+  const e = econ(cfg);
+  const q = (F && F.Chờ_xử_lý) || [];
+  const d = dữ_liệu || {};
+  const no = (why) => ({ ok: false, why });
+  if (q.length >= QUEUE_MAX) return no(`Hàng chờ đã đủ ${QUEUE_MAX} việc, hãy xử lý trước.`);
+  const free = (F.Điểm || 0) - committed(F, cfg);
+  const held = reserved(F);
+  const haveItem = (name, n) => {
+    if (!name) return 'Chưa chọn vật phẩm.';
+    const left = bagCount(stat, name) - (held[name] || 0);
+    if (left < n) return `Hành trang không đủ "${name}" (còn trống ${Math.max(0, left)}, cần ${n}).`;
+    return '';
+  };
+  if (loại === 'trả lời') {
+    if (!(F.Bài_đăng || []).some((p) => p.Mã === d.Mã_bài)) return no('Bài đăng không còn trên diễn đàn.');
+    if (!String(d.Nội_dung || '').trim()) return no('Câu trả lời đang trống.');
+    if (d.Kèm && d.Kèm.Tên) { const w = haveItem(d.Kèm.Tên, Math.max(1, Number(d.Kèm.Số_lượng) || 1)); if (w) return no(w); }
+  } else if (loại === 'đăng bài') {
+    if (!String(d.Tiêu_đề || '').trim() || !String(d.Nội_dung || '').trim()) return no('Bài đăng cần tiêu đề và nội dung.');
+    const cost = e.COST_POST + (Number(d.Thưởng) || 0);
+    if (free < cost) return no(`Không đủ điểm: đăng bài cần ${cost} điểm, còn dùng được ${Math.max(0, free)}.`);
+  } else if (loại === 'treo đồ') {
+    if ((F.Trao_đổi || []).filter((t) => t.Trạng_thái === 'đang treo').length >= TRADE_MAX) return no(`Đã treo đủ ${TRADE_MAX} món.`);
+    const w = haveItem(d.Vật_phẩm, Math.max(1, Number(d.Số_lượng) || 1)); if (w) return no(w);
+  } else if (loại === 'mua') {
+    const ware = (F.Cửa_hàng || []).find((x) => x.Mã === d.Mã_hàng);
+    if (!ware) return no('Món hàng không còn bày bán.');
+    const queued = q.filter((j) => j.Loại === 'mua' && j.Dữ_liệu && j.Dữ_liệu.Mã_hàng === ware.Mã).length;
+    if ((ware.Còn || 0) <= queued) return no(`"${ware.Tên}" đã hết hàng.`);
+    if (free < (ware.Giá || 0)) return no(`Không đủ điểm: "${ware.Tên}" giá ${ware.Giá}, còn dùng được ${Math.max(0, free)}.`);
+  } else if (loại === 'yêu cầu hàng') {
+    if (!String(d.Nội_dung || '').trim()) return no('Yêu cầu cửa hàng đang trống.');
+    if (q.some((j) => j.Loại === 'yêu cầu hàng')) return no('Đã có một yêu cầu cửa hàng đang chờ xử lý.');
+    if (free < e.COST_SHOP) return no(`Không đủ điểm: yêu cầu cửa hàng cần ${e.COST_SHOP} điểm, còn dùng được ${Math.max(0, free)}.`);
+  } else if (loại === 'nhận đổi' || loại === 'gỡ đồ') {
+    const t = (F.Trao_đổi || []).find((x) => x.Mã === d.Mã_treo && x.Trạng_thái === 'đang treo');
+    if (!t) return no('Món treo không còn.');
+    if (loại === 'nhận đổi' && !(t.Lời_chào || []).some((o) => o.Mã === d.Mã_lời_chào)) return no('Lời chào đổi không còn.');
+  } else {
+    return no(`Thao tác không rõ: ${loại}`);
+  }
+  const F2 = clone(F);
+  F2.Chờ_xử_lý = [...q.map(clone), { Mã: newCode(), Loại: loại, Dữ_liệu: clone(d), Lúc: (cfg && cfg.now) || '' }];
+  return { ok: true, F2 };
+}
+
+/** Bỏ một việc khỏi hàng chờ. */
+function cancel(F, mã) {
+  const F2 = clone(F);
+  F2.Chờ_xử_lý = (F2.Chờ_xử_lý || []).filter((j) => j.Mã !== mã);
+  return F2;
+}
+return { GF_ID, START, LIMITS, TIERS, PRICE, COST_POST, GOOD, BAD, SHOP_EVERY, COST_SHOP, QUEUE_MAX, TRADE_MAX, econ, reserved, committed, enqueue, cancel };
+})();
+
+// ── process.js ──
+const { LEVEL_CAP, RESULT_KEYS, capItem, parseResult, buildPrompt, settle } = (() => {
+// Xử lý theo lô của Vạn Giới Diễn Đàn: dựng prompt, đọc JSON AI trả về, kết toán (hàm thuần).
+
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const str = (v, max) => { const s = v == null ? '' : String(v).trim(); return max && [...s].length > max ? [...s].slice(0, max).join('') : s; };
+let seq = 0;
+const code = (p) => p + Date.now().toString(36) + (seq++).toString(36);
+
+const LEVEL_CAP = 'Thần Vương cấp 150';
+const RESULT_KEYS = ['đánh_giá', 'trả_lời_mới', 'lời_chào_đổi', 'bài_mới', 'cửa_hàng', 'tóm_tắt'];
+
+/** Món đồ từ AI → dạng chuẩn, hoặc null nếu vượt mức trần (thần vị, cấp trên 150). */
+function capItem(it) {
+  if (!isObj(it)) return null;
+  const g = (a, b) => (it[a] != null ? it[a] : it[b]);
+  const name = str(g('tên', 'Tên'), 60);
+  if (!name) return null;
+  const effect = str(g('hiệu_quả', 'Hiệu_quả'), 160);
+  const text = name + ' ' + effect + ' ' + str(g('giới_hạn', 'Giới_hạn'), 80);
+  if (/thần vị|thành thần|phong thần|ban thần|thần cách/iu.test(text)) return null;
+  for (const m of text.matchAll(/cấp\s*(\d{3,})/giu)) if (Number(m[1]) > 150) return null;
+  const tier = str(g('phẩm_giai', 'Phẩm_giai'), 8);
+  return {
+    Tên: name, Phẩm_giai: TIERS.includes(tier) ? tier : 'Bạch', Xuất_xứ: str(g('xuất_xứ', 'Xuất_xứ'), 60),
+    Hiệu_quả: effect, Giới_hạn: str(g('giới_hạn', 'Giới_hạn'), 80), Số_lượng: Math.max(1, Math.round(Number(g('số_lượng', 'Số_lượng')) || 1)),
+  };
+}
+
+/** Lấy khối JSON đầu tiên trong câu trả lời của AI (chịu được ```json và chữ thừa). */
+function parseResult(text) {
+  const s = String(text || '');
+  const a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a < 0 || b <= a) return { ok: false, why: 'AI không trả về JSON' };
+  let j;
+  try { j = JSON.parse(s.slice(a, b + 1)); } catch (e) { return { ok: false, why: 'JSON của AI hỏng: ' + e.message }; }
+  if (!isObj(j)) return { ok: false, why: 'JSON của AI không phải đối tượng' };
+  const list = (k) => (Array.isArray(j[k]) ? j[k].filter(isObj) : []);
+  return {
+    ok: true,
+    data: {
+      đánh_giá: list('đánh_giá').filter((x) => ['tốt', 'xấu'].includes(x.kết_quả)),
+      trả_lời_mới: list('trả_lời_mới'), lời_chào_đổi: list('lời_chào_đổi'), bài_mới: list('bài_mới'),
+      cửa_hàng: Array.isArray(j.cửa_hàng) ? j.cửa_hàng.filter(isObj) : null, tóm_tắt: str(j.tóm_tắt, 300),
+    },
+  };
+}
+
+const shopRequest = (F) => (F.Chờ_xử_lý || []).find((j) => j.Loại === 'yêu cầu hàng') || null;
+const dueShop = (F, cfg) => ((F.Số_lần_xử_lý || 0) + 1) % econ(cfg).SHOP_EVERY === 0 || !(F.Cửa_hàng || []).length;
+const willRefreshShop = (F, cfg) => dueShop(F, cfg) || !!shopRequest(F);
+
+/** Prompt cho một lần xử lý: [system, user]. tone = Bàn_Tay_Vàng.Khẩu_khí. */
+function buildPrompt(F, stat, tone, cfg) {
+  const T = (stat && stat.Thời_không) || {};
+  const q = F.Chờ_xử_lý || [];
+  const touched = new Set(q.map((j) => j.Dữ_liệu && j.Dữ_liệu.Mã_bài).filter(Boolean));
+  for (const p of F.Bài_đăng || []) if (p.Của_tôi) touched.add(p.Mã);
+  const posts = (F.Bài_đăng || []).map((p) => (touched.has(p.Mã)
+    ? `[${p.Mã}] ${p.Tác_giả} (${p.Xuất_xứ})${p.Của_tôi ? ' · BÀI CỦA NGƯỜI CHƠI' : ''}: ${p.Tiêu_đề}\n  ${p.Nội_dung}\n  Cần: ${p.Cần || '—'} · Thưởng: ${p.Thưởng || 0}\n`
+      + (p.Trả_lời || []).map((r) => `  - ${r.Tác_giả}${r.Của_tôi ? ' (người chơi)' : ''}: ${r.Nội_dung}`).join('\n')
+    : `[${p.Mã}] ${p.Tác_giả} (${p.Xuất_xứ}): ${p.Tiêu_đề}`)).join('\n');
+  const trades = (F.Trao_đổi || []).filter((t) => t.Trạng_thái === 'đang treo')
+    .map((t) => `[${t.Mã}] treo ${t.Số_lượng} × ${t.Vật_phẩm}, muốn đổi: ${t.Muốn_đổi || 'tuỳ'}`).join('\n');
+  const jobs = q.map((j) => `[${j.Mã}] ${j.Loại}: ${JSON.stringify(j.Dữ_liệu)}`).join('\n');
+  const shop = willRefreshShop(F, cfg);
+  const sys = [
+    `Bạn vận hành "${F.Tên_diễn_đàn}", một diễn đàn liên thông chư thiên vạn giới kiểu Reddit. Trợ lý diễn đàn tự xưng "${(tone && tone.Tên_gọi) || 'Quản Lý Vạn Giới'}", gọi người chơi là "${(tone && tone.Cách_gọi) || 'Đạo hữu'}", giọng điệu: ${(tone && tone.Mô_tả) || 'mực thước'}.`,
+    `Người chơi có ID "${F.ID}", là nhân vật chính đang ở ${T.Bộ_hiện_tại || 'Đấu La'}, ${T.Ngày_thế_giới || ''}.`,
+    'Người đăng bài: nhân vật của tiểu thuyết, anime, game khác, đúng tính cách tác phẩm gốc; và nhân vật Đấu La là bản nguyên tác song song ở mốc tuỳ ý (kể cả tương lai), ghi rõ phần và mốc trong xuất_xứ, ví dụ "Đấu La 3 · nguyên tác · Vũ Lân 15 tuổi". Họ không biết thế giới của người chơi.',
+    `Mọi vật phẩm đưa cho người chơi khi về tay được bản địa hoá theo hệ Đấu La (hồn cốt, đan dược, tiên thảo, hồn đạo khí…), ghi hiệu quả và giới hạn rõ ràng; mức trần tuyệt đối ${LEVEL_CAP}; không ban thần vị. Đồ càng mạnh càng hiếm.`,
+    'Đánh giá câu trả lời của người chơi công bằng theo độ hữu ích với người hỏi: "tốt" hoặc "xấu", kèm một câu phản hồi của chủ bài.',
+    'Chỉ trả về MỘT khối JSON, không giải thích, theo mẫu:',
+    '{"đánh_giá":[{"mã_hàng_đợi":"…","kết_quả":"tốt|xấu","lời":"…"}],'
+      + '"trả_lời_mới":[{"mã_bài":"…","tác_giả":"…","xuất_xứ":"…","nội_dung":"…","kèm":null|{"tên":"…","phẩm_giai":"Bạch|Hoàng|Tử|Hồng|Kim|Thải","hiệu_quả":"…","giới_hạn":"…"}}],'
+      + '"lời_chào_đổi":[{"mã_treo":"…","tác_giả":"…","xuất_xứ":"…","đưa_ra":{"tên":"…","phẩm_giai":"…","hiệu_quả":"…","giới_hạn":"…"},"lời":"…"}],'
+      + '"bài_mới":[{"tác_giả":"…","xuất_xứ":"…","tiêu_đề":"…","nội_dung":"…","cần":"…","thưởng":0}],'
+      + '"cửa_hàng":null|[{"tên":"…","xuất_xứ":"…","phẩm_giai":"…","hiệu_quả":"…","giới_hạn":"…"}],'
+      + '"tóm_tắt":"≤ 3 câu, những gì người chơi vừa trải qua trên diễn đàn"}',
+  ].join('\n');
+  const user = [
+    `Bài đăng hiện có:\n${posts || '(chưa có)'}`,
+    `Đồ người chơi đang treo đổi:\n${trades || '(không có)'}`,
+    `Hàng chờ của người chơi (xử lý tất cả):\n${jobs || '(trống)'}`,
+    'Việc cần làm: đánh giá mọi việc "trả lời" trong hàng chờ (theo mã_hàng_đợi); viết 1–3 câu trả lời cho mỗi bài của người chơi (có thể kèm đồ đúng thứ họ cần); 0–2 lời chào đổi cho mỗi món đang treo; 2–3 bài mới của người khác.',
+    shop ? 'Lượt này làm mới cửa_hàng: 6 món, đủ các phẩm giai, đồ Kim / Thải hiếm.'
+      + (shopRequest(F) ? ` Người chơi yêu cầu cửa hàng: "${str((shopRequest(F).Dữ_liệu || {}).Nội_dung, 200)}" — ít nhất 4 món đúng yêu cầu này (vẫn bản địa hoá Đấu La, vẫn mức trần, phẩm giai hợp lý chứ không chiều theo yêu cầu vượt trần).` : '')
+      : 'Lượt này giữ cửa_hàng = null.',
+  ].join('\n\n');
+  return [{ role: 'system', content: sys }, { role: 'user', content: user }];
+}
+
+const reward = (it) => ({
+  Tên: it.Tên, Phẩm_giai: it.Phẩm_giai, Nguồn: 'Diễn_đàn', Xuất_xứ: it.Xuất_xứ || 'Vạn Giới Diễn Đàn',
+  Ghi_chú: [it.Hiệu_quả, it.Giới_hạn ? 'Giới hạn: ' + it.Giới_hạn : '', '(đã bản địa hoá theo Đấu La)'].filter(Boolean).join(' '),
+  Điểm_rơi: 'Hành_trang',
+});
+const bagCount = (bag, name) => { const it = bag && bag[name]; if (!it) return 0; const n = Number(it.Số_lượng); return Number.isFinite(n) ? n : 1; };
+const tail = (a, n) => a.slice(-n);
+
+/** Kết toán một lần xử lý. Không sửa đầu vào. */
+function settle(F, stat, data, now, cfg) {
+  const e = econ(cfg);
+  const F2 = clone(F);
+  const bag = clone((stat && stat.Hành_trang) || {});
+  const removeFromBag = [], rewards = [], notes = [], kept = [];
+  const give = (name, n) => {
+    if (bagCount(bag, name) < n) return false;
+    bag[name] = { ...bag[name], Số_lượng: bagCount(bag, name) - n };
+    const r = removeFromBag.find((x) => x.tên === name);
+    if (r) r.số_lượng += n; else removeFromBag.push({ tên: name, số_lượng: n });
+    return true;
+  };
+  const rated = new Map((data.đánh_giá || []).map((x) => [x.mã_hàng_đợi, x]));
+  const newShop = Array.isArray(data.cửa_hàng) ? data.cửa_hàng.map(capItem).filter(Boolean) : [];
+  let byRequest = false;
+  const post = (m) => (F2.Bài_đăng || []).find((p) => p.Mã === m);
+  for (const j of F2.Chờ_xử_lý || []) {
+    const d = j.Dữ_liệu || {};
+    if (j.Loại === 'trả lời') {
+      const p = post(d.Mã_bài);
+      const r = rated.get(j.Mã);
+      if (!p) { notes.push(`Bài "${d.Mã_bài}" đã trôi khỏi diễn đàn, câu trả lời bị huỷ.`); continue; }
+      if (!r) { kept.push(j); continue; }
+      const att = d.Kèm && d.Kèm.Tên ? { Tên: str(d.Kèm.Tên, 60), Số_lượng: Math.max(1, Number(d.Kèm.Số_lượng) || 1) } : null;
+      if (att && !give(att.Tên, att.Số_lượng)) { notes.push(`Không còn đủ "${att.Tên}" trong hành trang, câu trả lời gửi ${p.Tác_giả} bị huỷ.`); continue; }
+      p.Trả_lời = tail([...(p.Trả_lời || []), { Mã: code('r'), Tác_giả: F2.ID, Xuất_xứ: 'Đấu La', Nội_dung: str(d.Nội_dung, 400),
+        Kèm: att ? { ...att, Phẩm_giai: 'Bạch', Xuất_xứ: 'Đấu La', Hiệu_quả: '', Giới_hạn: '' } : null, Đánh_giá: r.kết_quả, Của_tôi: true },
+      ...(r.lời ? [{ Mã: code('r'), Tác_giả: p.Tác_giả, Xuất_xứ: p.Xuất_xứ, Nội_dung: str(r.lời, 400), Kèm: null, Đánh_giá: null, Của_tôi: false }] : [])], LIMITS.Trả_lời);
+      if (r.kết_quả === 'tốt') { F2.Điểm += e.GOOD + (Number(p.Thưởng) || 0); F2.Tốt += 1; } else { F2.Điểm = Math.max(0, F2.Điểm - e.BAD); F2.Xấu += 1; }
+    } else if (j.Loại === 'đăng bài') {
+      const cost = e.COST_POST + (Number(d.Thưởng) || 0);
+      if (F2.Điểm < cost) { notes.push(`Không đủ ${cost} điểm, bài "${str(d.Tiêu_đề, 40)}" chưa được đăng.`); continue; }
+      F2.Điểm -= cost;
+      F2.Bài_đăng = tail([...(F2.Bài_đăng || []), { Mã: code('b'), Tác_giả: F2.ID, Xuất_xứ: 'Đấu La', Tiêu_đề: str(d.Tiêu_đề, 80), Nội_dung: str(d.Nội_dung, 600),
+        Cần: str(d.Cần, 80), Thưởng: Number(d.Thưởng) || 0, Của_tôi: true, Ngày: now || '', Trả_lời: [] }], LIMITS.Bài_đăng);
+    } else if (j.Loại === 'mua') {
+      const w = (F2.Cửa_hàng || []).find((x) => x.Mã === d.Mã_hàng);
+      if (!w || (w.Còn || 0) <= 0) { notes.push('Món hàng đã hết trước khi kịp mua.'); continue; }
+      if (F2.Điểm < (w.Giá || 0)) { notes.push(`Không đủ điểm mua "${w.Tên}".`); continue; }
+      F2.Điểm -= w.Giá || 0; w.Còn -= 1;
+      const it = capItem(w); if (it) rewards.push(reward(it));
+    } else if (j.Loại === 'yêu cầu hàng') {
+      if (!newShop.length) { kept.push(j); continue; }
+      if (F2.Điểm < e.COST_SHOP) { notes.push(`Không đủ ${e.COST_SHOP} điểm, yêu cầu cửa hàng bị huỷ.`); continue; }
+      F2.Điểm -= e.COST_SHOP; byRequest = true;
+    } else if (j.Loại === 'treo đồ') {
+      const n = Math.max(1, Number(d.Số_lượng) || 1);
+      if (bagCount(bag, d.Vật_phẩm) < n) { notes.push(`Không còn đủ "${d.Vật_phẩm}" để treo đổi.`); continue; }
+      F2.Trao_đổi = tail([...(F2.Trao_đổi || []), { Mã: code('t'), Vật_phẩm: str(d.Vật_phẩm, 60), Số_lượng: n, Muốn_đổi: str(d.Muốn_đổi, 80), Lời_chào: [], Trạng_thái: 'đang treo' }], LIMITS.Trao_đổi);
+    } else if (j.Loại === 'nhận đổi' || j.Loại === 'gỡ đồ') {
+      const t = (F2.Trao_đổi || []).find((x) => x.Mã === d.Mã_treo && x.Trạng_thái === 'đang treo');
+      if (!t) { notes.push('Món treo không còn.'); continue; }
+      if (j.Loại === 'gỡ đồ') { t.Trạng_thái = 'đã gỡ'; continue; }
+      const o = (t.Lời_chào || []).find((x) => x.Mã === d.Mã_lời_chào);
+      const it = o && capItem(o.Đưa_ra);
+      if (!it) { notes.push('Lời chào đổi không còn hợp lệ.'); continue; }
+      if (!give(t.Vật_phẩm, t.Số_lượng)) { notes.push(`Không còn đủ "${t.Vật_phẩm}" để đổi.`); continue; }
+      t.Trạng_thái = 'đã đổi';
+      rewards.push(reward(it));
+    }
+  }
+  // what the AI wrote for other users
+  for (const r of data.trả_lời_mới || []) {
+    const p = post(r.mã_bài);
+    if (!p) continue;
+    const it = r.kèm ? capItem({ xuất_xứ: r.xuất_xứ, ...r.kèm }) : null;
+    p.Trả_lời = tail([...(p.Trả_lời || []), { Mã: code('r'), Tác_giả: str(r.tác_giả, 40), Xuất_xứ: str(r.xuất_xứ, 60), Nội_dung: str(r.nội_dung, 400), Kèm: it, Đánh_giá: null, Của_tôi: false }], LIMITS.Trả_lời);
+    if (it && p.Của_tôi) rewards.push(reward(it));
+  }
+  for (const o of data.lời_chào_đổi || []) {
+    const t = (F2.Trao_đổi || []).find((x) => x.Mã === o.mã_treo && x.Trạng_thái === 'đang treo');
+    const it = t && capItem({ xuất_xứ: o.xuất_xứ, ...(o.đưa_ra || {}) });
+    if (it) t.Lời_chào = tail([...(t.Lời_chào || []), { Mã: code('o'), Tác_giả: str(o.tác_giả, 40), Xuất_xứ: str(o.xuất_xứ, 60), Đưa_ra: it, Lời: str(o.lời, 200) }], LIMITS.Lời_chào);
+  }
+  for (const b of data.bài_mới || []) {
+    if (!str(b.tiêu_đề)) continue;
+    F2.Bài_đăng = tail([...(F2.Bài_đăng || []), { Mã: code('b'), Tác_giả: str(b.tác_giả, 40), Xuất_xứ: str(b.xuất_xứ, 60), Tiêu_đề: str(b.tiêu_đề, 80),
+      Nội_dung: str(b.nội_dung, 600), Cần: str(b.cần, 80), Thưởng: Math.max(0, Math.min(1000, Math.round(Number(b.thưởng) || 0))), Của_tôi: false, Ngày: now || '', Trả_lời: [] }], LIMITS.Bài_đăng);
+  }
+  if (newShop.length && (dueShop(F, cfg) || byRequest)) {
+    F2.Cửa_hàng = newShop.slice(0, LIMITS.Cửa_hàng)
+      .map((it) => ({ Mã: code('w'), Tên: it.Tên, Xuất_xứ: it.Xuất_xứ, Phẩm_giai: it.Phẩm_giai, Giá: e.PRICE[it.Phẩm_giai] || e.PRICE.Bạch, Hiệu_quả: it.Hiệu_quả, Giới_hạn: it.Giới_hạn, Còn: 1 }));
+  }
+  F2.Chờ_xử_lý = kept;
+  F2.Số_lần_xử_lý = (F2.Số_lần_xử_lý || 0) + 1;
+  const summary = [...(data.tóm_tắt ? [data.tóm_tắt] : []), ...notes];
+  F2.Tóm_tắt_gần = [...summary, ...(F2.Tóm_tắt_gần || [])].slice(0, LIMITS.Tóm_tắt_gần);
+  return { F2, removeFromBag, rewards, summary, kept };
+}
+return { LEVEL_CAP, RESULT_KEYS, capItem, parseResult, buildPrompt, settle };
+})();
+
+// ── host.js ──
+const { SETTINGS_KEY, INJECT_ID, setEnv, DEFAULT_SETTINGS, loadSettings, saveSettings, callAI, listModels, act, autoTick, bindAct, runAct, onRound, syncInject } = (() => {
+// Nối máy chủ của Vạn Giới Diễn Đàn: hành động người chơi, gọi AI (API riêng hoặc của SillyTavern),
+// tự xử lý theo tầng khi trang rảnh, chèn tóm tắt diễn đàn vào prompt chính văn.
+
+const SETTINGS_KEY = 'Diễn đàn · cài đặt';
+const INJECT_ID = 'dl-gf-forum';
+const HOSTWIN = () => { try { return typeof W !== 'undefined' ? W : window.parent; } catch (_) { return null; } };
+
+// Phụ thuộc bên ngoài, gom một chỗ để test thay được.
+const ENV = {
+  fetch: (...a) => fetch(...a),
+  getVars: () => (typeof getVariables === 'function' ? getVariables({ type: 'script' }) || {} : {}),
+  setVars: (o) => (typeof insertOrAssignVariables === 'function' ? insertOrAssignVariables(o, { type: 'script' }) : null),
+  inject: (p) => (typeof injectPrompts === 'function' ? injectPrompts(p) : null),
+  uninject: (ids) => (typeof uninjectPrompts === 'function' ? uninjectPrompts(ids) : null),
+  busy: () => {
+    for (const get of [() => document, () => HOSTWIN().document]) {
+      try { const d = get(); if (d && d.body && d.body.dataset && d.body.dataset.generating === 'true') return true; } catch (_) { /* khác origin */ }
+    }
+    return false;
+  },
+  setTimeout: (fn, ms) => setTimeout(fn, ms),
+};
+function setEnv(o) { Object.assign(ENV, o); }
+
+const DEFAULT_SETTINGS = { api: 'tavern', url: '', key: '', model: '', mỗi_n_tầng: 3, max_tokens: 2400, kinh_tế: {} };
+function loadSettings() {
+  let v = {};
+  try { v = (ENV.getVars() || {})[SETTINGS_KEY] || {}; } catch (_) { v = {}; }
+  const n = Number(v.mỗi_n_tầng);
+  return { ...DEFAULT_SETTINGS, ...v, mỗi_n_tầng: Number.isFinite(n) && n >= 0 ? Math.round(n) : DEFAULT_SETTINGS.mỗi_n_tầng };
+}
+async function saveSettings(patch) {
+  const next = { ...loadSettings(), ...patch };
+  await ENV.setVars({ [SETTINGS_KEY]: next });
+  return next;
+}
+
+/** Gọi AI: 'tavern' = qua thẻ (API điện thoại hoặc generateRaw), 'custom' = endpoint OpenAI-compatible. Không bao giờ ghi log key. */
+async function callAI(messages, cfg, helpers) {
+  const c = cfg || {};
+  if (c.api === 'custom') {
+    if (!c.url || !c.model) throw new Error('Chưa điền URL hoặc model của API riêng (tab Cài đặt).');
+    const base = String(c.url).trim().replace(/\/+$/, '');
+    const url = /\/chat\/completions$/.test(base) ? base : base + '/chat/completions';
+    const r = await ENV.fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(c.key ? { Authorization: 'Bearer ' + c.key } : {}) },
+      body: JSON.stringify({ model: c.model, messages, max_tokens: c.max_tokens || 2400, temperature: 0.9 }),
+    });
+    if (!r.ok) throw new Error('API riêng trả lỗi HTTP ' + r.status);
+    const j = await r.json();
+    const text = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+    if (typeof text !== 'string') throw new Error('API riêng không trả nội dung');
+    return text;
+  }
+  if (!helpers || typeof helpers.backgroundGenerate !== 'function') throw new Error('Thẻ không có kênh gọi AI chạy nền');
+  return String(await helpers.backgroundGenerate(messages, { max_tokens: c.max_tokens || 2400 }));
+}
+
+/** Danh sách model của API riêng (GET <base>/models, kiểu OpenAI). Trả mảng id đã sắp xếp; lỗi thì ném Error. */
+async function listModels(cfg) {
+  const c = cfg || {};
+  const base = String(c.url || '').trim().replace(/\/+$/, '').replace(/\/chat\/completions$/, '');
+  if (!base) throw new Error('Chưa điền URL của API riêng.');
+  const r = await ENV.fetch(base + '/models', { method: 'GET', headers: c.key ? { Authorization: 'Bearer ' + c.key } : {} });
+  if (!r.ok) throw new Error('Lấy danh sách model thất bại: HTTP ' + r.status);
+  const j = await r.json();
+  const arr = Array.isArray(j) ? j : (j && Array.isArray(j.data) ? j.data : (j && Array.isArray(j.models) ? j.models : []));
+  const ids = arr.map((m) => (typeof m === 'string' ? m : m && (m.id || m.name))).filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim());
+  return [...new Set(ids)].sort().slice(0, 500);
+}
+
+function takeFromBag(stat, list) {
+  const bag = stat.Hành_trang || (stat.Hành_trang = {});
+  for (const { tên, số_lượng } of list) {
+    const it = bag[tên];
+    if (!it) continue;
+    const left = (Number.isFinite(Number(it.Số_lượng)) ? Number(it.Số_lượng) : 1) - số_lượng;
+    if (left > 0) it.Số_lượng = left; else delete bag[tên];
+  }
+}
+
+let processing = false;
+/** Hành động của người chơi (cổng mở rộng gọi với helpers của thẻ). */
+async function act(action, payload, helpers) {
+  const p = payload || {};
+  const G = helpers.gfData || {};
+  const F = G.Diễn_đàn || {};
+  const cfg = loadSettings();
+  if (action === 'Thêm việc') {
+    const r = enqueue(F, p.loại, p.dữ_liệu, helpers.stat, { ...cfg, now: helpers.today() });
+    if (!r.ok) return r;
+    helpers.updateGf({ Diễn_đàn: r.F2 });
+    return { ok: true };
+  }
+  if (action === 'Huỷ việc') { helpers.updateGf({ Diễn_đàn: cancel(F, p.mã) }); return { ok: true }; }
+  if (action === 'Đặt mốc') { helpers.updateGf({ Diễn_đàn: { ...F, Tầng_xử_lý: Number(p.floor) } }); return { ok: true }; }
+  if (action === 'Sửa hồ sơ') {
+    const s = (v, n) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : '');
+    helpers.updateGf({ Diễn_đàn: { ...F, Tên_diễn_đàn: s(p.Tên_diễn_đàn, 60) || F.Tên_diễn_đàn, ID: s(p.ID, 40) || F.ID } });
+    return { ok: true };
+  }
+  if (action !== 'Xử lý') return { ok: false, why: `Thao tác không rõ: ${action}` };
+  if (processing) return { ok: false, why: 'Đang xử lý, chờ lượt này xong.' };
+  processing = true;
+  try {
+    const text = await callAI(buildPrompt(F, helpers.stat, G.Khẩu_khí, cfg), cfg, helpers);
+    const pr = parseResult(text);
+    if (!pr.ok) return { ok: false, why: pr.why };
+    const S = settle(F, helpers.stat, pr.data, helpers.today(), cfg);
+    takeFromBag(helpers.stat, S.removeFromBag);
+    for (const r of S.rewards) helpers.addPendingReward(r);
+    helpers.updateGf({ Diễn_đàn: { ...S.F2, Tầng_xử_lý: p.floor != null ? Number(p.floor) : F.Tầng_xử_lý } });
+    return { ok: true, summary: S.summary, rewards: S.rewards.length };
+  } catch (e) {
+    return { ok: false, why: 'Gọi AI thất bại: ' + ((e && e.message) || e) };
+  } finally {
+    processing = false;
+  }
+}
+
+let wait = null;
+/**
+ * Tự xử lý theo tầng. F = khối Diễn_đàn hiện tại, run(floor) chạy act('Xử lý', { floor }).
+ * Trả: 'off' | 'reset' (chưa có mốc / tầng bị xoá: đặt mốc lại) | 'wait' | 'pending' | 'scheduled'.
+ */
+function autoTick(floor, F, cfg, run) {
+  const n = Number(cfg && cfg.mỗi_n_tầng) || 0;
+  if (n <= 0) return 'off';
+  const last = Number(F && F.Tầng_xử_lý);
+  if (!Number.isFinite(last) || last < 0 || last > floor) return 'reset';
+  if (floor - last < n) return 'wait';
+  if (wait) return 'pending';
+  let calm = 0;
+  const tick = () => {
+    wait = null;
+    calm = ENV.busy() ? 0 : calm + 1;
+    if (calm < 2) { wait = ENV.setTimeout(tick, 1000); return; }
+    run(floor);
+  };
+  wait = ENV.setTimeout(tick, 1500);
+  return 'scheduled';
+}
+
+// act do thẻ đưa cho page(); dùng cho việc tự động và cửa sổ nổi (cùng đường ghi an toàn vào tầng AI mới nhất)
+let ACT = null;
+function bindAct(fn) { if (typeof fn === 'function') ACT = fn; }
+function runAct(action, payload) { return ACT ? ACT(action, payload) : Promise.resolve({ ok: false, why: 'Thanh trạng thái chưa sẵn sàng, mở thanh trạng thái một lần rồi thử lại.' }); }
+ENV.floor = () => {
+  try { if (typeof getLastMessageId === 'function') return getLastMessageId(); } catch (_) { /* cũ */ }
+  try { const c = HOSTWIN().SillyTavern.getContext(); return c.chat.length - 1; } catch (_) { return -1; }
+};
+
+/** Sau mỗi lượt cập nhật biến (def.onUpdated): chèn prompt, đặt mốc hoặc hẹn xử lý tự động. */
+function onRound(stat) {
+  syncInject(stat);
+  const G = stat && stat.Bàn_Tay_Vàng;
+  if (!G || G.Loại !== GF_ID || !ACT) return;
+  const floor = Number(ENV.floor());
+  if (!Number.isFinite(floor) || floor < 0) return;
+  const st = autoTick(floor, G.Diễn_đàn || {}, loadSettings(), (f) => runAct('Xử lý', { floor: f }));
+  if (st === 'reset') runAct('Đặt mốc', { floor });
+}
+
+let injected = false;
+/** Chèn tóm tắt diễn đàn + đồ chờ nhập từ diễn đàn vào prompt chính văn; gỡ khi không phải Bàn Tay Vàng này. */
+function syncInject(stat) {
+  const G = stat && stat.Bàn_Tay_Vàng;
+  if (!G || G.Loại !== GF_ID) {
+    if (injected) { try { ENV.uninject([INJECT_ID]); } catch (_) { /* chưa chèn */ } injected = false; }
+    return;
+  }
+  const F = G.Diễn_đàn || {};
+  const pend = (G.Chờ_nhập || []).filter((x) => x && x.Nguồn === 'Diễn_đàn' && x.Trạng_thái === 'Chờ_nhập').map((x) => x.Tên);
+  const lines = [`【${F.Tên_diễn_đàn || GF_ID}】 Nhân vật chính (ID "${F.ID || ''}") vừa trải qua trên diễn đàn:`,
+    ...(F.Tóm_tắt_gần || []).slice(0, 3).map((s) => '- ' + s)];
+  if (pend.length) lines.push('Đồ từ diễn đàn đang chờ nhập (viết cảnh nhận rồi ghi vào biến): ' + pend.join(', ') + '.');
+  if (lines.length < 2) { if (injected) { ENV.uninject([INJECT_ID]); injected = false; } return; }
+  try {
+    if (injected) ENV.uninject([INJECT_ID]);
+    ENV.inject([{ id: INJECT_ID, position: 'in_chat', depth: 2, role: 'system', content: lines.join('\n'), should_scan: false }]);
+    injected = true;
+  } catch (e) { console.warn('[Vạn Giới Diễn Đàn] chèn prompt thất bại', e && e.message); }
+}
+return { SETTINGS_KEY, INJECT_ID, setEnv, DEFAULT_SETTINGS, loadSettings, saveSettings, callAI, listModels, act, autoTick, bindAct, runAct, onRound, syncInject };
+})();
+
+// ── ui.js ──
+const { TABS, itemsAvailable, windowHtml, currentStat, readStat, ensureStat, noteStat, quickProcess, placeFab, mountWindow, openWindow, page } = (() => {
+// Giao diện Vạn Giới Diễn Đàn: cửa sổ nổi (nút nổi, kéo được, vừa khung nhìn điện thoại) và tab trên thanh trạng thái.
+// windowHtml / itemsAvailable là hàm thuần (test Node); phần DOM chỉ dựng khung và chuyển nút bấm thành act().
+
+const FORUM_CSS = (() => { try { return "#dlf-root{--fa:#7FB2FF;--fb:#0B1222;--fc:#131c33;--fl:rgba(127,178,255,.28);--ft:#dfe8ff;--fm:#8fa3c9;font:14px/1.5 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;color:var(--ft)}\n#dlf-root[data-on=\"0\"]{display:none}\n#dlf-root *{box-sizing:border-box}\n#dlf-root .dlf-fab{position:fixed;left:14px;bottom:96px;touch-action:none;user-select:none;z-index:31010;width:46px;height:46px;border-radius:50%;border:1px solid var(--fa);background:var(--fb);color:var(--fa);font-size:22px;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.45)}\n#dlf-root .dlf-panel{position:fixed;z-index:31011;width:min(560px,calc(100vw - 16px));max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);display:flex;flex-direction:column;background:var(--fb);border:1px solid var(--fl);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.55);overflow:hidden}\n#dlf-root .dlf-panel[hidden]{display:none}\n#dlf-root .dlf-hd{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--fc);cursor:move;user-select:none;touch-action:none}\n#dlf-root .dlf-hd b{font-size:15px;color:var(--fa)}\n#dlf-root .dlf-hd span{flex:1;color:var(--fm);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#dlf-root .dlf-x{background:none;border:0;color:var(--fm);font-size:16px;cursor:pointer}\n#dlf-root .dlf-tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--fl);flex:none;scrollbar-width:none}\n#dlf-root .dlf-tabs::-webkit-scrollbar{display:none}\n#dlf-root .dlf-tabs button{flex:none;padding:8px 11px;background:none;border:0;border-bottom:2px solid transparent;color:var(--fm);cursor:pointer;font:inherit;font-size:13px}\n#dlf-root .dlf-tabs button[aria-selected=\"true\"]{color:var(--fa);border-bottom-color:var(--fa)}\n#dlf-root .dlf-body{flex:1;overflow-y:auto;padding:10px 12px;min-height:120px}\n#dlf-root ul{list-style:none;margin:0;padding:0}\n#dlf-root .dlf-posts>li{margin:0 0 6px}\n#dlf-root .dlf-post{display:block;width:100%;text-align:left;padding:8px 10px;background:var(--fc);border:1px solid var(--fl);border-radius:8px;color:inherit;font:inherit;cursor:pointer}\n#dlf-root .dlf-post b{display:block;color:var(--ft)}\n#dlf-root .dlf-post small,#dlf-root small{color:var(--fm);font-size:12px}\n#dlf-root .dlf-post span{display:block;color:var(--fm);font-size:12px}\n#dlf-root .dlf-post.open{cursor:default}\n#dlf-root .dlf-post.open h4{margin:0 0 2px;font-size:16px}\n#dlf-root .dlf-need{color:#ffd27f}\n#dlf-root .dlf-replies>li{border-left:2px solid var(--fl);padding:4px 8px;margin:6px 0}\n#dlf-root .dlf-replies>li.me{border-left-color:var(--fa)}\n#dlf-root .dlf-replies p{margin:2px 0}\n#dlf-root em[data-r=\"tốt\"]{color:#7fe0a3;font-style:normal;font-size:12px}\n#dlf-root em[data-r=\"xấu\"]{color:#ff8f8f;font-style:normal;font-size:12px}\n#dlf-root .dlf-item{display:inline-block;margin-top:2px;padding:1px 6px;border-radius:6px;border:1px solid var(--fl);font-size:12px}\n#dlf-root [data-t=\"Thải\"]{border-color:#e7a6ff}#dlf-root [data-t=\"Kim\"]{border-color:#ffd166}#dlf-root [data-t=\"Hồng\"]{border-color:#ff7b7b}\n#dlf-root [data-t=\"Tử\"]{border-color:#b48cff}#dlf-root [data-t=\"Hoàng\"]{border-color:#ffe08a}\n#dlf-root .dlf-compose{display:flex;flex-direction:column;gap:6px;margin:8px 0;padding:8px;background:var(--fc);border-radius:8px}\n#dlf-root .dlf-compose label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--fm)}\n#dlf-root input,#dlf-root textarea,#dlf-root select{width:100%;min-width:0;padding:6px 8px;background:#0e1730;color:var(--ft);border:1px solid var(--fl);border-radius:6px;font:inherit}\n#dlf-root input[type=\"number\"]{width:72px}\n#dlf-root .dlf-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}\n#dlf-root .dlf-row select{flex:1 1 160px}\n#dlf-root .dlf-btn{padding:6px 12px;border-radius:8px;border:1px solid var(--fl);background:#14203d;color:var(--ft);cursor:pointer;font:inherit;font-size:13px}\n#dlf-root .dlf-btn.pri{background:var(--fa);color:#0b1222;border-color:var(--fa);font-weight:600}\n#dlf-root .dlf-btn[disabled]{opacity:.5;cursor:default}\n#dlf-root .dlf-link{background:none;border:0;color:var(--fa);cursor:pointer;font:inherit;font-size:12px;padding:0 4px}\n#dlf-root .dlf-queue>li,#dlf-root .dlf-trades>li,#dlf-root .dlf-shop>li,#dlf-root .dlf-recent>li{padding:6px 8px;margin:0 0 6px;background:var(--fc);border-radius:8px;border:1px solid var(--fl)}\n#dlf-root .dlf-trades ul>li{margin:4px 0 0 8px}\n#dlf-root .dlf-shop p{margin:2px 0;font-size:13px}\n#dlf-root .dlf-shop span{color:#ffd27f;font-size:12px;margin-right:8px}\n#dlf-root .dlf-stats{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0}\n#dlf-root .dlf-stats dt{color:var(--fm)}#dlf-root .dlf-stats dd{margin:0}\n#dlf-root .dlf-note{color:var(--fm);font-size:12px;margin:4px 0 8px}\n#dlf-root .dlf-empty{color:var(--fm);font-style:italic;background:none!important;border:0!important}\n#dlf-root .dlf-msg{margin:0;padding:6px 12px;border-top:1px solid var(--fl);color:#ffd27f;font-size:12px}\n#dlf-root h5{margin:10px 0 4px;color:var(--fm);font-weight:600}\n@media (max-width:480px){#dlf-root .dlf-panel{width:calc(100vw - 8px)}#dlf-root .dlf-tabs button{padding:8px 8px;font-size:12px}}\n"; } catch (_) { return ''; } })(); // ghép: mod_dien_dan_vi.py thay bằng ui.css
+const TABS = ['Bài đăng', 'Chờ xử lý', 'Trao đổi', 'Cửa hàng', 'Hồ sơ', 'Cài đặt'];
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const JOB_LABEL = { 'trả lời': 'Trả lời', 'đăng bài': 'Đăng bài', 'treo đồ': 'Treo đổi', mua: 'Mua', 'nhận đổi': 'Nhận đổi', 'gỡ đồ': 'Gỡ đồ', 'yêu cầu hàng': 'Yêu cầu hàng' };
+
+/** Vật phẩm trong hành trang còn dùng được (trừ phần các việc chờ đang giữ chỗ). */
+function itemsAvailable(F, stat) {
+  const held = reserved(F);
+  const out = [];
+  for (const [tên, it] of Object.entries((stat && stat.Hành_trang) || {})) {
+    const n = Number.isFinite(Number(it && it.Số_lượng)) ? Number(it.Số_lượng) : 1;
+    const còn = n - (held[tên] || 0);
+    if (còn > 0) out.push({ tên, còn });
+  }
+  return out;
+}
+
+const itemPicker = (F, stat, name) => `<select data-f="${name}"><option value="">(không kèm vật phẩm)</option>${itemsAvailable(F, stat)
+  .map((x) => `<option value="${esc(x.tên)}">${esc(x.tên)} (còn ${x.còn})</option>`).join('')}</select><input data-f="${name}-n" type="number" min="1" value="1" aria-label="Số lượng">`;
+const itemLine = (k) => (k && k.Tên ? `<span class="dlf-item" data-t="${esc(k.Phẩm_giai)}">${esc(k.Tên)}${k.Số_lượng > 1 ? ' ×' + k.Số_lượng : ''}${k.Hiệu_quả ? ` · ${esc(k.Hiệu_quả)}` : ''}${k.Giới_hạn ? ` · Giới hạn: ${esc(k.Giới_hạn)}` : ''}</span>` : '');
+
+function postsTab(F, stat, ui) {
+  const p = ui.post && (F.Bài_đăng || []).find((x) => x.Mã === ui.post);
+  if (p) {
+    return `<button type="button" class="dlf-link" data-act="back">‹ Danh sách</button>
+      <article class="dlf-post open"><h4>${esc(p.Tiêu_đề)}</h4><small>${esc(p.Tác_giả)} · ${esc(p.Xuất_xứ)}${p.Thưởng ? ` · thưởng ${p.Thưởng} điểm` : ''}</small>
+      <p>${esc(p.Nội_dung)}</p>${p.Cần ? `<p class="dlf-need">Cần: ${esc(p.Cần)}</p>` : ''}
+      <ul class="dlf-replies">${(p.Trả_lời || []).map((r) => `<li class="${r.Của_tôi ? 'me' : ''}"><b>${esc(r.Tác_giả)}</b>${r.Xuất_xứ ? ` <small>${esc(r.Xuất_xứ)}</small>` : ''}${r.Đánh_giá ? ` <em data-r="${esc(r.Đánh_giá)}">${r.Đánh_giá === 'tốt' ? '▲ được khen' : '▼ bị chê'}</em>` : ''}<p>${esc(r.Nội_dung)}</p>${itemLine(r.Kèm)}</li>`).join('') || '<li class="dlf-empty">Chưa có trả lời.</li>'}</ul>
+      ${p.Của_tôi ? '<p class="dlf-note">Bài của bạn: người khác sẽ trả lời ở lần xử lý tới.</p>' : `<div class="dlf-compose"><textarea data-f="reply" rows="3" maxlength="1200" placeholder="Viết câu trả lời, lời khuyên…"></textarea>
+      <div class="dlf-row">${itemPicker(F, stat, 'att')}<button type="button" class="dlf-btn pri" data-act="reply" data-id="${esc(p.Mã)}">Gửi vào hàng chờ</button></div></div>`}
+      </article>`;
+  }
+  const e = econ(ui.cfg);
+  const list = (F.Bài_đăng || []).slice().reverse();
+  return `<div class="dlf-row"><button type="button" class="dlf-btn" data-act="compose">✎ Đăng bài (−${e.COST_POST} điểm)</button></div>
+    ${ui.compose ? `<div class="dlf-compose"><input data-f="title" maxlength="160" placeholder="Tiêu đề"><textarea data-f="body" rows="4" maxlength="1800" placeholder="Nội dung bài đăng"></textarea>
+      <input data-f="need" maxlength="160" placeholder="Cần gì (vật phẩm, lời khuyên…), có thể bỏ trống"><label>Treo thưởng thêm <input data-f="bounty" type="number" min="0" value="0"> điểm</label>
+      <button type="button" class="dlf-btn pri" data-act="post">Đưa bài vào hàng chờ</button></div>` : ''}
+    <ul class="dlf-posts">${list.map((x) => `<li><button type="button" class="dlf-post" data-act="open" data-id="${esc(x.Mã)}"><b>${esc(x.Tiêu_đề)}</b>
+      <small>${esc(x.Tác_giả)} · ${esc(x.Xuất_xứ)}${x.Của_tôi ? ' · bài của bạn' : ''}</small><span>💬 ${(x.Trả_lời || []).length}${x.Cần ? ' · cần: ' + esc(x.Cần) : ''}${x.Thưởng ? ' · +' + x.Thưởng : ''}</span></button></li>`).join('') || '<li class="dlf-empty">Diễn đàn còn vắng.</li>'}</ul>`;
+}
+
+function queueTab(F, ui) {
+  const q = F.Chờ_xử_lý || [];
+  const desc = (j) => {
+    const d = j.Dữ_liệu || {};
+    const post = (F.Bài_đăng || []).find((p) => p.Mã === d.Mã_bài);
+    const ware = (F.Cửa_hàng || []).find((w) => w.Mã === d.Mã_hàng);
+    const tr = (F.Trao_đổi || []).find((t) => t.Mã === d.Mã_treo);
+    if (j.Loại === 'trả lời') return `“${esc(d.Nội_dung)}” → ${esc(post ? post.Tiêu_đề : d.Mã_bài)}${d.Kèm && d.Kèm.Tên ? ` · kèm ${esc(d.Kèm.Tên)} ×${d.Kèm.Số_lượng || 1}` : ''}`;
+    if (j.Loại === 'đăng bài') return `${esc(d.Tiêu_đề)}${d.Thưởng ? ` · thưởng ${d.Thưởng}` : ''}`;
+    if (j.Loại === 'yêu cầu hàng') return `“${esc(d.Nội_dung)}”`;
+    if (j.Loại === 'mua') return ware ? `${esc(ware.Tên)} · ${ware.Giá} điểm` : esc(d.Mã_hàng);
+    if (j.Loại === 'treo đồ') return `${esc(d.Vật_phẩm)} ×${d.Số_lượng || 1} · muốn đổi ${esc(d.Muốn_đổi || 'tuỳ')}`;
+    return esc(tr ? tr.Vật_phẩm : d.Mã_treo);
+  };
+  return `<p class="dlf-note">Các việc dưới đây được xử lý cùng lúc ở lần gọi AI kế tiếp (tự động sau mỗi ${ui.cfg && ui.cfg.mỗi_n_tầng != null ? ui.cfg.mỗi_n_tầng : 3} tầng, hoặc bấm Xử lý nhanh).</p>
+    <ul class="dlf-queue">${q.map((j) => `<li><b>${esc(JOB_LABEL[j.Loại] || j.Loại)}</b> ${desc(j)} <button type="button" class="dlf-link" data-act="cancel" data-id="${esc(j.Mã)}">Huỷ</button></li>`).join('') || '<li class="dlf-empty">Không có việc chờ.</li>'}</ul>
+    <button type="button" class="dlf-btn pri" data-act="quick"${ui.busy ? ' disabled' : ''}>${ui.busy ? 'Đang xử lý…' : '⚡ Xử lý nhanh'}</button>`;
+}
+
+function tradeTab(F, stat) {
+  const live = (F.Trao_đổi || []).filter((t) => t.Trạng_thái === 'đang treo');
+  return `<div class="dlf-compose"><div class="dlf-row">${itemPicker(F, stat, 'trade')}</div><input data-f="want" maxlength="160" placeholder="Muốn đổi lấy gì">
+    <button type="button" class="dlf-btn" data-act="list">Treo đổi (miễn phí)</button></div>
+    <ul class="dlf-trades">${live.map((t) => `<li><b>${esc(t.Vật_phẩm)} ×${t.Số_lượng}</b> · muốn đổi ${esc(t.Muốn_đổi || 'tuỳ')} <button type="button" class="dlf-link" data-act="unlist" data-id="${esc(t.Mã)}">Gỡ</button>
+      <ul>${(t.Lời_chào || []).map((o) => `<li>${esc(o.Tác_giả)} <small>${esc(o.Xuất_xứ)}</small>: ${itemLine(o.Đưa_ra)} <i>${esc(o.Lời)}</i> <button type="button" class="dlf-btn" data-act="accept" data-id="${esc(t.Mã)}" data-o="${esc(o.Mã)}">Nhận đổi</button></li>`).join('') || '<li class="dlf-empty">Chưa có lời chào đổi.</li>'}</ul></li>`).join('') || '<li class="dlf-empty">Chưa treo món nào.</li>'}</ul>`;
+}
+
+function shopTab(F, ui) {
+  const e = econ(ui.cfg);
+  const left = e.SHOP_EVERY - ((F.Số_lần_xử_lý || 0) % e.SHOP_EVERY);
+  const pend = (F.Chờ_xử_lý || []).find((j) => j.Loại === 'yêu cầu hàng');
+  return `<p class="dlf-note">Đồ dị giới về tay sẽ hoá thành vật Đấu La tương ứng (trần Thần Vương cấp 150). Làm mới sau ${left} lần xử lý.</p>
+    ${pend ? `<p class="dlf-note">Đang chờ xử lý yêu cầu nhập hàng: “${esc((pend.Dữ_liệu || {}).Nội_dung)}” (huỷ ở tab Chờ xử lý).</p>` : `<div class="dlf-compose"><label>Yêu cầu nhập hàng <textarea data-f="shopreq" maxlength="200" rows="2" placeholder="Ví dụ: đan dược hệ hoả, hồn cốt tay trái, đồ hồi tinh thần lực…"></textarea></label>
+      <div class="dlf-row"><button type="button" class="dlf-btn" data-act="shopreq">Gửi yêu cầu (−${e.COST_SHOP} điểm)</button><small>Lần xử lý kế tiếp, cửa hàng bày lại theo yêu cầu; chỉ trừ điểm khi đã bày hàng mới.</small></div></div>`}
+    <ul class="dlf-shop">${(F.Cửa_hàng || []).map((w) => `<li data-t="${esc(w.Phẩm_giai)}"><b>${esc(w.Tên)}</b> <small>${esc(w.Xuất_xứ)} · ${esc(w.Phẩm_giai)}</small>
+      <p>${esc(w.Hiệu_quả)}${w.Giới_hạn ? ` · Giới hạn: ${esc(w.Giới_hạn)}` : ''}</p><span>${w.Giá} điểm · còn ${w.Còn}</span>
+      <button type="button" class="dlf-btn" data-act="buy" data-id="${esc(w.Mã)}"${w.Còn > 0 ? '' : ' disabled'}>Mua</button></li>`).join('') || '<li class="dlf-empty">Cửa hàng sẽ bày hàng ở lần xử lý đầu tiên.</li>'}</ul>`;
+}
+
+function profileTab(F) {
+  return `<div class="dlf-compose"><label>Tên diễn đàn <input data-f="fname" maxlength="60" value="${esc(F.Tên_diễn_đàn)}"></label>
+    <label>ID của bạn <input data-f="fid" maxlength="40" value="${esc(F.ID)}"></label><button type="button" class="dlf-btn" data-act="profile">Lưu</button></div>
+    <dl class="dlf-stats"><dt>Điểm</dt><dd>${F.Điểm || 0}</dd><dt>Được khen</dt><dd>${F.Tốt || 0}</dd><dt>Bị chê</dt><dd>${F.Xấu || 0}</dd><dt>Đã xử lý</dt><dd>${F.Số_lần_xử_lý || 0} lần</dd></dl>
+    <h5>Gần đây</h5><ul class="dlf-recent">${(F.Tóm_tắt_gần || []).map((s) => `<li>${esc(s)}</li>`).join('') || '<li class="dlf-empty">Chưa có gì.</li>'}</ul>`;
+}
+
+function settingsTab(cfg) {
+  const c = cfg || {};
+  return `<div class="dlf-compose"><label>Gọi AI qua <select data-f="api"><option value="tavern"${c.api !== 'custom' ? ' selected' : ''}>API của SillyTavern / Điện thoại</option><option value="custom"${c.api === 'custom' ? ' selected' : ''}>API riêng (OpenAI-compatible)</option></select></label>
+    <label>URL <input data-f="url" value="${esc(c.url || '')}" placeholder="https://…/v1"></label>
+    <label>Key <input data-f="key" type="password" autocomplete="off" placeholder="${c.key ? 'Đã lưu (để trống nếu không đổi)' : 'sk-…'}"></label>
+    <label>Model <input data-f="model" value="${esc(c.model || '')}"></label>
+    <div class="dlf-row"><button type="button" class="dlf-btn" data-act="models">Lấy danh sách model</button><div data-slot="models" style="flex:1 1 160px;min-width:0"></div></div>
+    <label>Tự xử lý sau mỗi <input data-f="every" type="number" min="0" value="${c.mỗi_n_tầng != null ? c.mỗi_n_tầng : 3}"> tầng (0 = tắt)</label>
+    <button type="button" class="dlf-btn pri" data-act="save">Lưu cài đặt</button></div>`;
+}
+
+/** HTML của cửa sổ (thuần). ui = { tab, post, compose, busy, cfg }. */
+function windowHtml(F, stat, ui, cfg) {
+  const u = { ...(ui || {}), cfg: cfg || (ui && ui.cfg) || {} };
+  const tab = TABS.includes(u.tab) ? u.tab : TABS[0];
+  const body = tab === 'Bài đăng' ? postsTab(F, stat, u) : tab === 'Chờ xử lý' ? queueTab(F, u) : tab === 'Trao đổi' ? tradeTab(F, stat)
+    : tab === 'Cửa hàng' ? shopTab(F, u) : tab === 'Hồ sơ' ? profileTab(F) : settingsTab(u.cfg);
+  const n = (F.Chờ_xử_lý || []).length;
+  return `<header class="dlf-hd" data-drag><b>${esc(F.Tên_diễn_đàn || GF_ID)}</b><span>${esc(F.ID)} · ${F.Điểm || 0} điểm</span><button type="button" class="dlf-x" data-act="close" aria-label="Đóng">✕</button></header>
+    <nav class="dlf-tabs" role="tablist">${TABS.map((t) => `<button type="button" role="tab" data-tab="${t}" aria-selected="${t === tab}">${t}${t === 'Chờ xử lý' && n ? ` (${n})` : ''}</button>`).join('')}</nav>
+    <div class="dlf-body" data-pane="${tab}">${body}</div>${u.msg ? `<p class="dlf-msg">${esc(u.msg)}</p>` : ''}`;
+}
+
+// ── trạng thái và DOM ──
+let STAT = null;
+const UI = { tab: 'Bài đăng', post: null, compose: false, busy: false, msg: '' };
+const forumOf = (s) => (s && s.Bàn_Tay_Vàng && s.Bàn_Tay_Vàng.Loại === GF_ID && s.Bàn_Tay_Vàng.Diễn_đàn) || null;
+const currentStat = () => STAT;
+/** Biến tầng mới nhất có khối Bàn Tay Vàng (đọc thẳng biến chat, không cần trang thanh trạng thái); không có thì null. */
+function readStat() {
+  try {
+    if (typeof getVariables !== 'function' || typeof getLastMessageId !== 'function') return null;
+    const last = Number(getLastMessageId());
+    for (let id = last; Number.isFinite(id) && id >= 0 && id > last - 30; id -= 1) {
+      const v = getVariables({ type: 'message', message_id: id });
+      if (v && v.stat_data && v.stat_data.Bàn_Tay_Vàng) return v.stat_data;
+    }
+  } catch (_) { /* chưa có chat */ }
+  return null;
+}
+/** Nạp biến khi cửa sổ chưa có (hoặc ép đọc lại). */
+function ensureStat(force) {
+  if (force || !forumOf(STAT)) { const s = readStat(); if (s) STAT = s; }
+  return STAT;
+}
+/** Sau mỗi lượt cập nhật biến (def.onUpdated). */
+function noteStat(stat) {
+  if (!stat || typeof stat !== 'object') return;
+  STAT = stat;
+  render();
+}
+
+/** Xử lý nhanh: một lần mỗi lúc. */
+async function quickProcess() {
+  if (UI.busy) return { ok: false, why: 'Đang xử lý' };
+  UI.busy = true; render();
+  try {
+    const floor = (() => { try { return typeof getLastMessageId === 'function' ? getLastMessageId() : undefined; } catch (_) { return undefined; } })();
+    const r = await runAct('Xử lý', floor != null ? { floor } : {});
+    if (r && r.stat) STAT = r.stat;
+    UI.msg = r && r.ok ? 'Đã xử lý xong.' : (r && r.why) || 'Xử lý thất bại.';
+    return r;
+  } finally { UI.busy = false; render(); }
+}
+
+function hostDoc() { try { return (typeof W !== 'undefined' ? W : window.parent).document; } catch (_) { return null; } }
+let root = null;
+function render() {
+  if (!root) return;
+  const F = forumOf(STAT);
+  root.dataset.on = F ? '1' : '0';
+  const panel = root.querySelector('.dlf-panel');
+  if (!F || !panel || panel.hidden) return;
+  panel.innerHTML = windowHtml(F, STAT, UI, loadSettings());
+}
+const val = (sel) => { const el = root.querySelector(`[data-f="${sel}"]`); return el ? el.value : ''; };
+async function doAct(action, payload) {
+  const r = await runAct(action, payload);
+  if (r && r.stat) STAT = r.stat;
+  UI.msg = r && r.ok ? '' : (r && r.why) || 'Thao tác thất bại.';
+  render();
+  return r;
+}
+async function onClick(e) {
+  const b = e.target.closest('[data-act],button[data-tab]');
+  if (!b || !root.contains(b)) return;
+  const a = b.dataset.act;
+  if (!a && b.dataset.tab) { UI.tab = b.dataset.tab; UI.post = null; UI.msg = ''; render(); return; }
+  const id = b.dataset.id;
+  const item = (k) => { const t = val(k); return t ? { Tên: t, Số_lượng: Math.max(1, Number(val(k + '-n')) || 1) } : null; };
+  if (a === 'close') { root.querySelector('.dlf-panel').hidden = true; return; }
+  if (a === 'open') { UI.post = id; render(); return; }
+  if (a === 'back') { UI.post = null; render(); return; }
+  if (a === 'compose') { UI.compose = !UI.compose; render(); return; }
+  if (a === 'quick') { quickProcess(); return; }
+  if (a === 'reply') { const at = item('att'); await doAct('Thêm việc', { loại: 'trả lời', dữ_liệu: { Mã_bài: id, Nội_dung: val('reply'), ...(at ? { Kèm: at } : {}) } }); return; }
+  if (a === 'post') { if ((await doAct('Thêm việc', { loại: 'đăng bài', dữ_liệu: { Tiêu_đề: val('title'), Nội_dung: val('body'), Cần: val('need'), Thưởng: Number(val('bounty')) || 0 } })).ok) { UI.compose = false; render(); } return; }
+  if (a === 'list') { const it = item('trade'); await doAct('Thêm việc', { loại: 'treo đồ', dữ_liệu: { Vật_phẩm: it && it.Tên, Số_lượng: it ? it.Số_lượng : 1, Muốn_đổi: val('want') } }); return; }
+  if (a === 'unlist') { await doAct('Thêm việc', { loại: 'gỡ đồ', dữ_liệu: { Mã_treo: id } }); return; }
+  if (a === 'accept') { await doAct('Thêm việc', { loại: 'nhận đổi', dữ_liệu: { Mã_treo: id, Mã_lời_chào: b.dataset.o } }); return; }
+  if (a === 'shopreq') { await doAct('Thêm việc', { loại: 'yêu cầu hàng', dữ_liệu: { Nội_dung: val('shopreq').trim() } }); return; }
+  if (a === 'buy') { await doAct('Thêm việc', { loại: 'mua', dữ_liệu: { Mã_hàng: id } }); return; }
+  if (a === 'cancel') { await doAct('Huỷ việc', { mã: id }); return; }
+  if (a === 'profile') { await doAct('Sửa hồ sơ', { Tên_diễn_đàn: val('fname'), ID: val('fid') }); return; }
+  if (a === 'models') {
+    const slot = root.querySelector('[data-slot="models"]');
+    if (!slot) return;
+    b.disabled = true; slot.textContent = 'Đang lấy…';
+    try {
+      const saved = loadSettings();
+      const ids = await listModels({ url: val('url') || saved.url, key: val('key') || saved.key });
+      if (!ids.length) { slot.textContent = 'API không trả model nào.'; return; }
+      const cur = val('model');
+      slot.innerHTML = `<select data-f="model-pick" aria-label="Chọn model"><option value="">— chọn model (${ids.length}) —</option>${ids.map((m) => `<option value="${esc(m)}"${m === cur ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select>`;
+    } catch (err) { slot.textContent = (err && err.message) || 'Lấy danh sách model thất bại.'; } finally { b.disabled = false; }
+    return;
+  }
+  if (a === 'save') {
+    const key = val('key');
+    await saveSettings({ api: val('api') === 'custom' ? 'custom' : 'tavern', url: val('url').trim(), model: val('model').trim(), mỗi_n_tầng: Math.max(0, Math.round(Number(val('every')) || 0)), ...(key ? { key } : {}) });
+    UI.msg = 'Đã lưu cài đặt.'; render();
+  }
+}
+
+// kéo thả + giữ trong khung nhìn thực (cách cửa sổ Tu hành làm)
+const POS_KEY = 'dl-forum-pos-v1';
+const FAB_KEY = 'dl-forum-fab-v1';
+/** Vị trí nút nổi: chỗ đã lưu kéo vào trong khung nhìn; thiếu / hỏng thì góc trái dưới (left 14, cách đáy 96). */
+function placeFab(saved, vw, vh, size) {
+  const ok = saved && Number.isFinite(Number(saved.x)) && Number.isFinite(Number(saved.y)) && saved.x !== null && saved.y !== null;
+  const x = ok ? Number(saved.x) : 14, y = ok ? Number(saved.y) : vh - 96 - size;
+  return { x: Math.max(4, Math.min(vw - size - 4, x)), y: Math.max(4, Math.min(vh - size - 4, y)) };
+}
+function viewport(win) { const v = win.visualViewport; return v && v.height > 0 ? [v.width, v.height] : [win.innerWidth, win.innerHeight]; }
+function clampXY(win, x, y, w, h) { const [vw, vh] = viewport(win); return [Math.max(4, Math.min(vw - w - 4, x)), Math.max(4, Math.min(vh - h - 4, y))]; }
+function fit(win) {
+  const panel = root.querySelector('.dlf-panel');
+  if (!panel || panel.hidden) return;
+  const [vw, vh] = viewport(win);
+  panel.style.maxHeight = (vh - 16) + 'px'; panel.style.maxWidth = (vw - 16) + 'px';
+  const r = panel.getBoundingClientRect();
+  let pos = {}; try { pos = JSON.parse(win.localStorage.getItem(POS_KEY) || '{}') || {}; } catch (_) { pos = {}; }
+  const [x, y] = clampXY(win, pos.x != null ? pos.x : (vw - r.width) / 2, pos.y != null ? pos.y : (vh - r.height) / 2, r.width, r.height);
+  panel.style.left = x + 'px'; panel.style.top = y + 'px';
+}
+function drag(win, handle, el, onEnd) { // chỉ bắt đầu kéo từ phần tử [data-drag] (thanh tiêu đề)
+  handle.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || !e.target.closest('[data-drag]') || e.target.closest('button,select,input,textarea')) return;
+    const r = el.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY;
+    let moved = false;
+    const mv = (ev) => { const dx = ev.clientX - x0, dy = ev.clientY - y0; if (!moved && Math.hypot(dx, dy) < 5) return; moved = true;
+      const [x, y] = clampXY(win, r.left + dx, r.top + dy, r.width, r.height); el.style.left = x + 'px'; el.style.top = y + 'px'; };
+    const up = () => { win.removeEventListener('pointermove', mv); win.removeEventListener('pointerup', up); if (moved) onEnd(el.getBoundingClientRect()); };
+    win.addEventListener('pointermove', mv); win.addEventListener('pointerup', up);
+  });
+}
+function mountWindow() {
+  const doc = hostDoc();
+  if (!doc || root) return;
+  const old = doc.getElementById('dlf-root'); if (old) old.remove();
+  const win = doc.defaultView;
+  root = doc.createElement('div');
+  root.id = 'dlf-root';
+  root.innerHTML = `<style>${FORUM_CSS}</style><button type="button" class="dlf-fab" aria-label="Mở Vạn Giới Diễn Đàn" title="Vạn Giới Diễn Đàn">🜲</button><section class="dlf-panel" role="dialog" aria-label="Vạn Giới Diễn Đàn" hidden></section>`;
+  doc.body.appendChild(root);
+  const fab = root.querySelector('.dlf-fab'), panel = root.querySelector('.dlf-panel');
+  const fabSaved = () => { try { return JSON.parse(win.localStorage.getItem(FAB_KEY) || 'null'); } catch (_) { return null; } };
+  const putFab = (spot) => { const [vw, vh] = viewport(win); const p = placeFab(spot, vw, vh, fab.offsetWidth || 46); fab.style.left = p.x + 'px'; fab.style.top = p.y + 'px'; fab.style.bottom = 'auto'; return p; };
+  putFab(fabSaved());
+  let fabMoved = false;
+  fab.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const r = fab.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY;
+    fabMoved = false;
+    try { fab.setPointerCapture(e.pointerId); } catch (_) { /* cũ */ }
+    const mv = (ev) => { const dx = ev.clientX - x0, dy = ev.clientY - y0; if (!fabMoved && Math.hypot(dx, dy) < 6) return; fabMoved = true; ev.preventDefault(); putFab({ x: r.left + dx, y: r.top + dy }); };
+    const up = () => {
+      fab.removeEventListener('pointermove', mv); fab.removeEventListener('pointerup', up); fab.removeEventListener('pointercancel', up);
+      if (fabMoved) { const q = fab.getBoundingClientRect(); try { win.localStorage.setItem(FAB_KEY, JSON.stringify({ x: q.left, y: q.top })); } catch (_) { /* riêng tư */ } }
+    };
+    fab.addEventListener('pointermove', mv); fab.addEventListener('pointerup', up); fab.addEventListener('pointercancel', up);
+  });
+  fab.addEventListener('click', () => { if (fabMoved) { fabMoved = false; return; } panel.hidden = !panel.hidden; if (!panel.hidden) ensureStat(true); render(); fit(win); });
+  panel.addEventListener('change', (e) => { const s = e.target.closest('[data-f="model-pick"]'); if (s && s.value) { const m = root.querySelector('[data-f="model"]'); if (m) m.value = s.value; } });
+  panel.addEventListener('click', onClick);
+  drag(win, panel, panel, (r) => { try { win.localStorage.setItem(POS_KEY, JSON.stringify({ x: r.left, y: r.top })); } catch (_) { /* riêng tư */ } });
+  root.addEventListener('keydown', (e) => { if (e.key === 'Escape') panel.hidden = true; });
+  const onResize = () => { fit(win); putFab(fabSaved()); };
+  win.addEventListener('resize', onResize);
+  if (win.visualViewport) win.visualViewport.addEventListener('resize', onResize);
+  window.addEventListener('pagehide', () => { try { root.remove(); } catch (_) { /* đã gỡ */ } root = null; win.removeEventListener('resize', onResize); });
+  ensureStat();
+  render();
+}
+function openWindow() { if (!root) mountWindow(); const p = root && root.querySelector('.dlf-panel'); if (p) { p.hidden = false; ensureStat(true); render(); fit(hostDoc().defaultView); } }
+
+/** Trang thanh trạng thái (cổng mở rộng gọi). */
+function page({ INFO, shared, act }) {
+  bindAct(act);
+  try { mountWindow(); } catch (e) { console.warn('[Vạn Giới Diễn Đàn] dựng cửa sổ thất bại', e && e.message); }
+  try { if (typeof eventOnButton === 'function') eventOnButton('Diễn đàn', () => openWindow()); } catch (_) { /* cũ */ }
+  const ICON = 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5';
+  return {
+    css: '#dl-root .jp[data-sys="forum"]{--s1:#7FB2FF;--s2:#0B1222} [data-dlp-theme] .sx[data-sys="forum"]{background:#0B1222;border-color:rgba(127,178,255,.5)}',
+    bar: {
+      tab: INFO.Tab,
+      iconPath: ICON,
+      page(stat, kit) {
+        STAT = stat; render();
+        const G = (stat && stat.Bàn_Tay_Vàng) || {};
+        const F = G.Diễn_đàn || {};
+        const el = shared.frag(`<div class="jp jp-in" data-sys="forum" data-motion="${shared.motionOf(kit)}">
+          ${shared.head(G, { mark: '<svg viewBox="-24 -24 48 48" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="-16" y="-13" width="32" height="22" rx="3"/><path d="M-8 9l-6 8M-9 -4h18M-9 2h11"/></svg>', stats: [{ k: 'pts', v: F.Điểm || 0, u: 'điểm', label: 'Điểm diễn đàn' }, { k: 'q', v: (F.Chờ_xử_lý || []).length, u: 'việc', label: 'Chờ xử lý' }] }, kit)}
+          ${shared.lockBanner(kit && kit.floor != null ? 'Đang xem ảnh chụp lịch sử' : '')}
+          <section class="jp-sec"><h5 class="jp-st">${shared.esc(F.Tên_diễn_đàn || GF_ID)} · ID ${shared.esc(F.ID || '')}</h5>
+            <p>${(F.Tóm_tắt_gần || []).slice(0, 2).map((s) => shared.esc(s)).join('<br>') || 'Chưa có hoạt động.'}</p>
+            <button type="button" class="jp-btn pri" data-open>Mở diễn đàn</button> <button type="button" class="jp-btn" data-quick>⚡ Xử lý nhanh</button></section>
+          ${shared.tasks(G, stat)}${shared.ledger(G)}${shared.caveat()}</div>`);
+        shared.bindToneEditor(el, G, kit);
+        el.querySelector('[data-open]')?.addEventListener('click', () => openWindow());
+        el.querySelector('[data-quick]')?.addEventListener('click', async () => { const r = await quickProcess(); if (r && !r.ok) shared.toast(el, r.why); });
+        return el;
+      },
+      dock(stat, kit) {
+        const F = (stat && stat.Bàn_Tay_Vàng && stat.Bàn_Tay_Vàng.Diễn_đàn) || {};
+        const n = (F.Chờ_xử_lý || []).length;
+        return shared.dockMark('forum', ICON, `${F.Điểm || 0}<small>điểm</small>`, n ? 'hot' : 'dim', n ? `${n} việc chờ xử lý` : 'Vạn Giới Diễn Đàn', kit, INFO.Tab);
+      },
+    },
+  };
+}
+return { TABS, itemsAvailable, windowHtml, currentStat, readStat, ensureStat, noteStat, quickProcess, placeFab, mountWindow, openWindow, page };
+})();
+
+// ── def.js ──
+const { def } = (() => {
+// Định nghĩa Bàn Tay Vàng "Vạn Giới Diễn Đàn" cho cổng mở rộng registerDLExt('gf', def).
+
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
+function forumSchema(z, K) {
+  const item = K.pre((v) => (isObj(v) ? v : null), z.object({
+    Tên: K.str('', 60), Số_lượng: K.int(1, 1, 9999), Phẩm_giai: K.pick(TIERS, 'Bạch'), Xuất_xứ: K.str('', 60),
+    Hiệu_quả: K.str('', 160), Giới_hạn: K.str('', 80),
+  }).nullable()).catch(null);
+  const reply = z.object({
+    Mã: K.str('', 16), Tác_giả: K.str('', 40), Xuất_xứ: K.str('', 60), Nội_dung: K.str('', 400), Kèm: item,
+    Đánh_giá: K.pickNull(['tốt', 'xấu'], null), Của_tôi: K.bool(false),
+  });
+  const post = z.object({
+    Mã: K.str('', 16), Tác_giả: K.str('', 40), Xuất_xứ: K.str('', 60), Tiêu_đề: K.str('', 80), Nội_dung: K.str('', 600),
+    Cần: K.str('', 80), Thưởng: K.int(0, 0, 1000), Của_tôi: K.bool(false), Ngày: K.str('', 40), Trả_lời: K.list(reply, LIMITS.Trả_lời),
+  });
+  const offer = z.object({ Mã: K.str('', 16), Tác_giả: K.str('', 40), Xuất_xứ: K.str('', 60), Đưa_ra: item, Lời: K.str('', 200) });
+  const trade = z.object({
+    Mã: K.str('', 16), Vật_phẩm: K.str('', 60), Số_lượng: K.int(1, 1, 9999), Muốn_đổi: K.str('', 80),
+    Lời_chào: K.list(offer, LIMITS.Lời_chào), Trạng_thái: K.pick(['đang treo', 'đã đổi', 'đã gỡ'], 'đang treo'),
+  });
+  const ware = z.object({
+    Mã: K.str('', 16), Tên: K.str('', 60), Xuất_xứ: K.str('', 60), Phẩm_giai: K.pick(TIERS, 'Bạch'), Giá: K.int(0, 0, 99999),
+    Hiệu_quả: K.str('', 160), Giới_hạn: K.str('', 80), Còn: K.int(1, 0, 99),
+  });
+  const job = z.object({
+    Mã: K.str('', 16), Loại: K.pick(['trả lời', 'đăng bài', 'treo đồ', 'mua', 'nhận đổi', 'gỡ đồ', 'yêu cầu hàng'], 'trả lời'),
+    Dữ_liệu: K.pre((v) => (isObj(v) ? v : {}), z.record(z.string(), z.any())), Lúc: K.str('', 40),
+  });
+  return K.pre((v) => (isObj(v) ? v : {}), z.object({
+    Tên_diễn_đàn: K.str(GF_ID, 60), ID: K.str('Khách vãng lai', 40),
+    Điểm: K.int(START, 0, 999999), Tốt: K.int(0, 0, 99999), Xấu: K.int(0, 0, 99999),
+    Bài_đăng: K.list(post, LIMITS.Bài_đăng), Trao_đổi: K.list(trade, LIMITS.Trao_đổi), Cửa_hàng: K.list(ware, LIMITS.Cửa_hàng),
+    Chờ_xử_lý: K.list(job, LIMITS.Chờ_xử_lý), Số_lần_xử_lý: K.int(0, 0, 999999), Tầng_xử_lý: K.int(-1, -1, 9999999),
+    Tóm_tắt_gần: K.strList(LIMITS.Tóm_tắt_gần, 200),
+  }));
+}
+
+function heroName(draft) {
+  const d = draft || {};
+  const n = d.Loại === 'Nhân vật nguyên tác' ? d.Thân_phận_nguyên_tác : d.Họ_tên;
+  return typeof n === 'string' && n.trim() ? n.trim().slice(0, 40) : 'Khách vãng lai';
+}
+
+const def = {
+  id: GF_ID,
+  key: 'forum',
+  Biển: 'Diễn Đàn',
+  Tab: 'Diễn Đàn',
+  Tên_mặc_định: 'Quản Lý Vạn Giới',
+  Cách_gọi_mặc_định: 'Đạo hữu',
+  Khẩu_hiệu: 'Một bài đăng, vạn giới hồi âm',
+  Ghi_chú: 'Diễn đàn liên thông chư thiên vạn giới: nhân vật tiểu thuyết, anime, game và cả Đấu La nguyên tác đăng bài hỏi đáp, trao đổi vật phẩm. Trả lời hay được điểm, điểm dùng để đăng bài và mua đồ; đồ dị giới về tay sẽ hoá thành vật Đấu La.',
+  Biết_khí_vận: false,
+  Màu_sắc: ['#7FB2FF', '#0B1222'],
+  Khẩu_khí_soạn_sẵn: [
+    { Thiết_lập_sẵn: 'Quản trị viên nghiêm túc', Tự_xưng: 'Quản Lý Vạn Giới', Cách_gọi: 'Đạo hữu', Mô_tả: 'Giọng quản trị viên diễn đàn mực thước, nhắc nội quy, thông báo gọn gàng, không đùa cợt.' },
+    { Thiết_lập_sẵn: 'Mod hóng hớt', Tự_xưng: 'Tiểu Mod', Cách_gọi: 'Bạn hiền', Mô_tả: 'Mod nhiều chuyện, thích hóng drama giữa các thế giới, hay chen bình luận vui, thả biểu cảm.' },
+    { Thiết_lập_sẵn: 'Thiên đạo lạnh lùng', Tự_xưng: 'Vạn Giới Thiên Thư', Cách_gọi: 'Kẻ được chọn', Mô_tả: 'Giọng một ý chí cổ xưa vô cảm, chỉ thông báo nhân quả và giao dịch, câu ngắn, trang trọng.' },
+  ],
+  Trường_mở_đầu: [
+    { khoá: 'Tên_diễn_đàn', nhãn: 'Tên diễn đàn', mặc_định: GF_ID, tối_đa: 60 },
+    { khoá: 'ID', nhãn: 'ID diễn đàn của bạn', gợi_ý: 'Bỏ trống thì dùng tên nhân vật chính', tối_đa: 40 },
+  ],
+  Khối_ban_đầu(draft, _base, date, rand) {
+    const own = (draft && draft.Trường_riêng && draft.Trường_riêng[GF_ID]) || {};
+    const pick = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : '');
+    const posts = pickSeed(typeof rand === 'function' ? rand : Math.random, 3)
+      .map(({ Tương_lai, ...p }) => ({ ...p, Của_tôi: false, Ngày: date || '', Trả_lời: [] }));
+    return {
+      Diễn_đàn: {
+        Tên_diễn_đàn: pick(own.Tên_diễn_đàn, 60) || GF_ID, ID: pick(own.ID, 40) || heroName(draft),
+        Điểm: START, Tốt: 0, Xấu: 0, Bài_đăng: posts, Trao_đổi: [], Cửa_hàng: [], Chờ_xử_lý: [],
+        Số_lần_xử_lý: 0, Tầng_xử_lý: -1, Tóm_tắt_gần: [],
+      },
+    };
+  },
+  schema(z, K) {
+    return z.object({ Diễn_đàn: forumSchema(z, K) });
+  },
+  remind(G) {
+    const F = (G && G.Diễn_đàn) || {};
+    const n = (F.Chờ_xử_lý || []).length;
+    const s = `${F.Tên_diễn_đàn || GF_ID}: ${F.Điểm != null ? F.Điểm : START} điểm, ${n} việc chờ xử lý. Đồ nhận từ diễn đàn đã bản địa hoá theo Đấu La, trần Thần Vương cấp 150.`;
+    return [...s].slice(0, 160).join('');
+  },
+  onUpdated(_G, after) {
+    noteStat(after);
+    onRound(after);
+  },
+  act,
+  page,
+};
+return { def };
+})();
+
+// ── register.js ──
+// Đăng ký với thẻ (luôn đứng cuối khi ghép).
+registerDLExt('gf', def);
+// 斗罗远程正文结束

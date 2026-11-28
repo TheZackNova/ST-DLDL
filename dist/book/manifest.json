@@ -1,10 +1,10 @@
 {
  "名": "Vũ trụ Đấu La",
- "Phiên bản sách": "7c8025b90ebc",
- "Nhãn": "1.0.1",
- "条数": 1403,
- "字节": 35771657,
- "传输字节": 9680173,
+ "Phiên bản sách": "059dd7340b8b",
+ "Nhãn": "1.0.2",
+ "条数": 1405,
+ "字节": 35778863,
+ "传输字节": 9681943,
  "分片": [
   {
    "文件": "part-01.json",
@@ -50,9 +50,9 @@
   },
   {
    "文件": "part-08.json",
-   "条数": 175,
-   "字节": 935185,
-   "h53": "1c3b13498214b1"
+   "条数": 177,
+   "字节": 942391,
+   "h53": "0bc6df1994ef70"
   }
  ],
  "Bản gốc đã biết": {
@@ -4261,6 +4261,12 @@
   ],
   "[mvu_update]Sổ tu hành chu thiên · Ghi chép hiệu quả công pháp": [
    "19ffb9da80e009"
+  ],
+  "Bàn Tay Vàng·Vạn Giới Diễn Đàn·Thiết lập": [
+   "0b89ccfa421cad"
+  ],
+  "[mvu_update]Bàn Tay Vàng·Vạn Giới Diễn Đàn·Quy tắc cập nhật biến": [
+   "0b3d8e97615e7e"
   ]
  }
 }

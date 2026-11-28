@@ -1,4 +1,4 @@
-// 斗罗远程正文 zod.js 1.0.1
+// 斗罗远程正文 zod.js 1.0.2
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -2830,7 +2830,7 @@ const GF_DROP_TARGETS = Object.freeze([
   'Hành_trang', 'Ví_tiền', 'Võ_hồn', 'Hồn_hoàn', 'Hồn_cốt', 'Lĩnh_vực', 'Công_pháp', 'Năng_lực_thiên_phú',
   'Hiệu_ứng_đang_có', 'Tinh_thần_lực', 'Cấp_hồn_lực', 'Nghề_phụ', 'Khí_vận', 'Bảng', 'khác',
 ]);
-const GF_REWARD_SOURCES = Object.freeze(['Điểm_danh', 'Rút Thăm', 'Cộng_điểm', 'Nhiệm_vụ', 'Lì_xì', 'Đánh_thuê', 'Suy_diễn']);
+const GF_REWARD_SOURCES = Object.freeze(['Điểm_danh', 'Rút Thăm', 'Cộng_điểm', 'Nhiệm_vụ', 'Lì_xì', 'Đánh_thuê', 'Suy_diễn', 'Diễn_đàn']);
 const GF_REWARD_TIERS = Object.freeze(['Thải', 'Kim', 'Hồng', 'Tử', 'Hoàng', 'Bạch']);
 const GF_TIER_UP = Object.freeze(['Bạch', 'Hoàng', 'Tử', 'Hồng', 'Kim', 'Thải']);
 const GF_TASK_CATS = Object.freeze(['tuyến chính', 'hằng ngày', 'đột phát']);
@@ -8107,6 +8107,19 @@ function createDLExtHost(hostDeps) {
       Cánh_cửa: sanitizeSvg(raw.Cánh_cửa),
       Khe_cửa: sanitizeSvg(raw.Khe_cửa),
       Xưởng: true,
+      Trường_mở_đầu: (() => {
+        const seen = new Set(); const out = [];
+        for (const f of Array.isArray(raw.Trường_mở_đầu) ? raw.Trường_mở_đầu : []) {
+          if (!f || typeof f !== 'object' || typeof f.khoá !== 'string' || typeof f.nhãn !== 'string') continue;
+          const k = f.khoá.trim(); const nh = f.nhãn.trim();
+          if (!k || !nh || k.length > 40 || k.split(' ').length > 1 || seen.has(k) || ['__proto__', 'constructor', 'prototype'].includes(k)) continue;
+          const max = Math.max(1, Math.min(200, Math.floor(Number(f.tối_đa)) || 40));
+          seen.add(k);
+          out.push({ khoá: k, nhãn: nh.slice(0, 40), gợi_ý: typeof f.gợi_ý === 'string' ? f.gợi_ý.slice(0, 80) : '', tối_đa: max, mặc_định: typeof f.mặc_định === 'string' ? f.mặc_định.slice(0, max) : '' });
+          if (out.length >= 4) break;
+        }
+        return out;
+      })(),
     };
     return { ok: true, id, def };
   }
