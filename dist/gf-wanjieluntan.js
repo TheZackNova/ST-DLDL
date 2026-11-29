@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-wanjieluntan.js 1.0.4
+// 斗罗远程正文 gf-wanjieluntan.js 1.0.5
 // ── boot.js ──
 // Đoạn khởi động chính thức của cổng mở rộng Bàn Tay Vàng (chép nguyên văn từ hướng dẫn tạo mod).
 import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
@@ -678,7 +678,7 @@ function syncInject(stat) {
   if (pend.length) {
     lines.push('【Vật phẩm diễn đàn vừa xuyên giới tới · BẮT BUỘC xử lý ngay trong lượt trả lời này】');
     for (const { x, i } of pend) lines.push(`- ${x.Tên}${x.Phẩm_giai ? `（${x.Phẩm_giai}）` : ''}: ${x.Ghi_chú || ''}\n  JSONPatch: thêm /Hành_trang/${x.Tên} {"Phân_loại":"…","Số_lượng":1,"Ghi_chú":"…"} (đã có thì cộng Số_lượng); replace /Bàn_Tay_Vàng/Chờ_nhập/${i}/Trạng_thái thành "đã nhập".`);
-    lines.push('Viết cảnh vật phẩm hiển hoá trước mặt nhân vật chính và xuất khung thông báo:\n<系统>\nPhân loại｜Phần thưởng vào sổ\nTiêu đề｜Vật phẩm diễn đàn tới tay\nLời trợ lý diễn đàn đúng giọng điệu, nêu tên vật phẩm.\n</系统>');
+    lines.push('Viết cảnh vật phẩm hiển hoá trước mặt nhân vật chính và, bên trong <content>, trên các dòng riêng, không bọc khối mã, xuất khung thông báo:\n<系统>\nPhân loại｜Nhập phần thưởng\nTiêu đề｜Vật phẩm diễn đàn tới tay\nLời trợ lý diễn đàn đúng giọng điệu, nêu tên vật phẩm.\n</系统>');
   }
   if (lines.length < 2) { if (injected) { ENV.uninject([INJECT_ID]); injected = false; } return; }
   try {
