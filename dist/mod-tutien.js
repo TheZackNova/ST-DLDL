@@ -1,4 +1,4 @@
-// 斗罗远程正文 mod-tutien.js 1.0.6
+// 斗罗远程正文 mod-tutien.js 1.0.7
 (() => {
 "use strict";
 function makeTrainingTypes(z) {

@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-wanjieluntan.js 1.0.6
+// 斗罗远程正文 gf-wanjieluntan.js 1.0.7
 // ── boot.js ──
 // Đoạn khởi động chính thức của cổng mở rộng Bàn Tay Vàng (chép nguyên văn từ hướng dẫn tạo mod).
 import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
@@ -176,7 +176,7 @@ return { GF_ID, START, LIMITS, TIERS, PRICE, COST_POST, GOOD, BAD, SHOP_EVERY, C
 })();
 
 // ── process.js ──
-const { LEVEL_CAP, TEXT, RESULT_KEYS, capItem, parseResult, buildShopPrompt, restock, buildPrompt, dealNow, deliverPending, settle } = (() => {
+const { LEVEL_CAP, TEXT, RESULT_KEYS, capItem, parseResult, buildShopPrompt, restock, buildPrompt, dealNow, claimGift, deliverPending, settle } = (() => {
 // Xử lý theo lô của Vạn Giới Diễn Đàn: dựng prompt, đọc JSON AI trả về, kết toán (hàm thuần).
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -350,6 +350,20 @@ function dealNow(F, stat, loại, dữ_liệu, cfg) {
   return { ok: true, F2, rewards, removeFromBag };
 }
 
+/** Bấm "Nhận" món người khác đính kèm dưới bài không phải của mình (bài của mình thì kết toán tự đưa vào). */
+function claimGift(F, postId, replyId) {
+  const F2 = clone(F);
+  const p = (F2.Bài_đăng || []).find((x) => x.Mã === postId);
+  const r = p && !p.Của_tôi && (p.Trả_lời || []).find((x) => x.Mã === replyId);
+  if (!r || r.Của_tôi || !r.Kèm) return { ok: false, why: 'Không có món nào để nhận ở đây.' };
+  if (r.Đã_nhận) return { ok: false, why: 'Món này đã nhận rồi.' };
+  const it = capItem(r.Kèm);
+  if (!it) return { ok: false, why: `"${r.Kèm.Tên}" vượt mức trần, không nhận được.` };
+  r.Đã_nhận = true;
+  F2.Tóm_tắt_gần = [`Đã nhận "${it.Tên}" do ${r.Tác_giả} gửi.`, ...(F2.Tóm_tắt_gần || [])].slice(0, LIMITS.Tóm_tắt_gần);
+  return { ok: true, F2, rewards: [reward(it)], removeFromBag: [] };
+}
+
 /**
  * Lưới an toàn sau mỗi lượt cập nhật biến: đồ diễn đàn đã chờ nhập từ trước lượt này mà chính văn không đưa vào
  * Hành_trang thì script đưa vào (sửa thẳng `after`). Trả danh sách tên đã đưa.
@@ -461,7 +475,7 @@ function settle(F, stat, data, now, cfg) {
   F2.Tóm_tắt_gần = [...summary, ...(F2.Tóm_tắt_gần || [])].slice(0, LIMITS.Tóm_tắt_gần);
   return { F2, removeFromBag, rewards, summary, kept };
 }
-return { LEVEL_CAP, TEXT, RESULT_KEYS, capItem, parseResult, buildShopPrompt, restock, buildPrompt, dealNow, deliverPending, settle };
+return { LEVEL_CAP, TEXT, RESULT_KEYS, capItem, parseResult, buildShopPrompt, restock, buildPrompt, dealNow, claimGift, deliverPending, settle };
 })();
 
 // ── host.js ──
@@ -562,8 +576,11 @@ async function act(action, payload, helpers) {
   const G = helpers.gfData || {};
   const F = G.Diễn_đàn || {};
   const cfg = loadSettings();
-  if (action === 'Thêm việc' && (p.loại === 'mua' || p.loại === 'nhận đổi')) { // làm ngay, như nhận lì xì
-    const r = dealNow(F, helpers.stat, p.loại, p.dữ_liệu, { ...cfg, now: helpers.today() });
+  const deal = action === 'Thêm việc' && (p.loại === 'mua' || p.loại === 'nhận đổi');
+  if (deal || action === 'Nhận quà') { // làm ngay, như nhận lì xì
+    // lượt xử lý đang chạy sẽ ghi đè khối Diễn_đàn khi xong: làm bây giờ thì mất dấu đã nhận / đã trừ điểm
+    if (processing) return { ok: false, why: 'Đang xử lý, chờ lượt này xong.' };
+    const r = deal ? dealNow(F, helpers.stat, p.loại, p.dữ_liệu, { ...cfg, now: helpers.today() }) : claimGift(F, p.mã_bài, p.mã_trả_lời);
     if (!r.ok) return r;
     takeFromBag(helpers.stat, r.removeFromBag);
     for (const x of r.rewards) helpers.addPendingReward(x);
@@ -723,13 +740,17 @@ const itemPicker = (F, stat, name) => `<select data-f="${name}"><option value=""
 const followBtn = (p) => `<button type="button" class="dlf-btn dlf-follow" data-act="follow" data-id="${esc(p.Mã)}" data-on="${p.Theo_dõi ? 1 : 0}" aria-pressed="${p.Theo_dõi ? 'true' : 'false'}">${p.Theo_dõi ? '★ Đang theo dõi' : '☆ Theo dõi'}</button>`;
 const itemLine = (k) => (k && k.Tên ? `<span class="dlf-item" data-t="${esc(k.Phẩm_giai)}">${esc(k.Tên)}${k.Số_lượng > 1 ? ' ×' + k.Số_lượng : ''}${k.Hiệu_quả ? ` · ${esc(k.Hiệu_quả)}` : ''}${k.Giới_hạn ? ` · Giới hạn: ${esc(k.Giới_hạn)}` : ''}</span>` : '');
 
+const claimBtn = (p, r) => (p.Của_tôi || r.Của_tôi || !(r.Kèm && r.Kèm.Tên) ? ''
+  : r.Đã_nhận ? ' <small class="dlf-got">✔ Đã nhận</small>'
+    : ` <button type="button" class="dlf-btn" data-act="claim" data-id="${esc(p.Mã)}" data-r="${esc(r.Mã)}">Nhận</button>`);
+
 function postsTab(F, stat, ui) {
   const p = ui.post && (F.Bài_đăng || []).find((x) => x.Mã === ui.post);
   if (p) {
     return `<button type="button" class="dlf-link" data-act="back">‹ Danh sách</button>
       <article class="dlf-post open"><h4>${esc(p.Tiêu_đề)}</h4><small>${esc(p.Tác_giả)} · ${esc(p.Xuất_xứ)}${p.Thưởng ? ` · thưởng ${p.Thưởng} điểm` : ''}</small>
       <p>${esc(p.Nội_dung)}</p>${p.Cần ? `<p class="dlf-need">Cần: ${esc(p.Cần)}</p>` : ''}${followBtn(p)}
-      <ul class="dlf-replies">${(p.Trả_lời || []).map((r) => `<li class="${r.Của_tôi ? 'me' : ''}"><b>${esc(r.Tác_giả)}</b>${r.Xuất_xứ ? ` <small>${esc(r.Xuất_xứ)}</small>` : ''}${r.Đánh_giá ? ` <em data-r="${esc(r.Đánh_giá)}">${r.Đánh_giá === 'tốt' ? '▲ được khen' : '▼ bị chê'}</em>` : ''}<p>${esc(r.Nội_dung)}</p>${itemLine(r.Kèm)}</li>`).join('') || '<li class="dlf-empty">Chưa có trả lời.</li>'}</ul>
+      <ul class="dlf-replies">${(p.Trả_lời || []).map((r) => `<li class="${r.Của_tôi ? 'me' : ''}"><b>${esc(r.Tác_giả)}</b>${r.Xuất_xứ ? ` <small>${esc(r.Xuất_xứ)}</small>` : ''}${r.Đánh_giá ? ` <em data-r="${esc(r.Đánh_giá)}">${r.Đánh_giá === 'tốt' ? '▲ được khen' : '▼ bị chê'}</em>` : ''}<p>${esc(r.Nội_dung)}</p>${itemLine(r.Kèm)}${claimBtn(p, r)}</li>`).join('') || '<li class="dlf-empty">Chưa có trả lời.</li>'}</ul>
       ${p.Của_tôi ? '<p class="dlf-note">Bài của bạn: người khác sẽ trả lời ở lần xử lý tới.</p>' : `<div class="dlf-compose"><textarea data-f="reply" rows="3" maxlength="1500" placeholder="Viết câu trả lời, lời khuyên…"></textarea>
       <div class="dlf-row">${itemPicker(F, stat, 'att')}<button type="button" class="dlf-btn pri" data-act="reply" data-id="${esc(p.Mã)}">Gửi vào hàng chờ</button></div></div>`}
       </article>`;
@@ -901,6 +922,9 @@ async function onClick(e) {
   if (a === 'list') { const it = item('trade'); await doAct('Thêm việc', { loại: 'treo đồ', dữ_liệu: { Vật_phẩm: it && it.Tên, Số_lượng: it ? it.Số_lượng : 1, Muốn_đổi: val('want') } }); return; }
   if (a === 'unlist') { await doAct('Thêm việc', { loại: 'gỡ đồ', dữ_liệu: { Mã_treo: id } }); return; }
   if (a === 'accept') { const r = await doAct('Thêm việc', { loại: 'nhận đổi', dữ_liệu: { Mã_treo: id, Mã_lời_chào: b.dataset.o } });
+    if (r && r.ok) { UI.msg = `Đã nhận ${(r.names || []).join(', ')}: xem tab Vật phẩm, đồ sẽ hiển hoá trong chính văn lượt sau.`; render(); }
+    return; }
+  if (a === 'claim') { const r = await doAct('Nhận quà', { mã_bài: id, mã_trả_lời: b.dataset.r });
     if (r && r.ok) { UI.msg = `Đã nhận ${(r.names || []).join(', ')}: xem tab Vật phẩm, đồ sẽ hiển hoá trong chính văn lượt sau.`; render(); }
     return; }
   if (a === 'follow') { await doAct('Theo dõi', { mã: id, bật: b.dataset.on !== '1' }); return; }
@@ -1075,7 +1099,7 @@ function forumSchema(z, K) {
   }).nullable()).catch(null);
   const reply = z.object({
     Mã: K.str('', 16), Tác_giả: K.str('', 40), Xuất_xứ: K.str('', 60), Nội_dung: K.str('', 400), Kèm: item,
-    Đánh_giá: K.pickNull(['tốt', 'xấu'], null), Của_tôi: K.bool(false),
+    Đánh_giá: K.pickNull(['tốt', 'xấu'], null), Của_tôi: K.bool(false), Đã_nhận: K.bool(false),
   });
   // Theo_dõi thiếu (save cũ): bài của người chơi hoặc bài họ đã trả lời coi như đang theo dõi
   const followDefault = (v) => (isObj(v) && typeof v.Theo_dõi !== 'boolean'
