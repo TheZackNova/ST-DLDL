@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-wanjieluntan.js 1.0.3
+// 斗罗远程正文 gf-wanjieluntan.js 1.0.4
 // ── boot.js ──
 // Đoạn khởi động chính thức của cổng mở rộng Bàn Tay Vàng (chép nguyên văn từ hướng dẫn tạo mod).
 import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
@@ -114,7 +114,6 @@ function committed(F, cfg) {
     const d = j.Dữ_liệu || {};
     if (j.Loại === 'đăng bài') sum += e.COST_POST + (Number(d.Thưởng) || 0);
     if (j.Loại === 'mua') { const w = ((F.Cửa_hàng) || []).find((x) => x.Mã === d.Mã_hàng); sum += w ? Number(w.Giá) || 0 : 0; }
-    if (j.Loại === 'yêu cầu hàng') sum += e.COST_SHOP;
   }
   return sum;
 }
@@ -154,10 +153,6 @@ function enqueue(F, loại, dữ_liệu, stat, cfg) {
     const queued = q.filter((j) => j.Loại === 'mua' && j.Dữ_liệu && j.Dữ_liệu.Mã_hàng === ware.Mã).length;
     if ((ware.Còn || 0) <= queued) return no(`"${ware.Tên}" đã hết hàng.`);
     if (free < (ware.Giá || 0)) return no(`Không đủ điểm: "${ware.Tên}" giá ${ware.Giá}, còn dùng được ${Math.max(0, free)}.`);
-  } else if (loại === 'yêu cầu hàng') {
-    if (!String(d.Nội_dung || '').trim()) return no('Yêu cầu cửa hàng đang trống.');
-    if (q.some((j) => j.Loại === 'yêu cầu hàng')) return no('Đã có một yêu cầu cửa hàng đang chờ xử lý.');
-    if (free < e.COST_SHOP) return no(`Không đủ điểm: yêu cầu cửa hàng cần ${e.COST_SHOP} điểm, còn dùng được ${Math.max(0, free)}.`);
   } else if (loại === 'nhận đổi' || loại === 'gỡ đồ') {
     const t = (F.Trao_đổi || []).find((x) => x.Mã === d.Mã_treo && x.Trạng_thái === 'đang treo');
     if (!t) return no('Món treo không còn.');
@@ -167,6 +162,7 @@ function enqueue(F, loại, dữ_liệu, stat, cfg) {
   }
   const F2 = clone(F);
   F2.Chờ_xử_lý = [...q.map(clone), { Mã: newCode(), Loại: loại, Dữ_liệu: clone(d), Lúc: (cfg && cfg.now) || '' }];
+  if (loại === 'trả lời') for (const p of F2.Bài_đăng || []) if (p.Mã === d.Mã_bài) p.Theo_dõi = true;
   return { ok: true, F2 };
 }
 
@@ -180,7 +176,7 @@ return { GF_ID, START, LIMITS, TIERS, PRICE, COST_POST, GOOD, BAD, SHOP_EVERY, C
 })();
 
 // ── process.js ──
-const { LEVEL_CAP, RESULT_KEYS, capItem, parseResult, buildPrompt, settle } = (() => {
+const { LEVEL_CAP, TEXT, RESULT_KEYS, capItem, parseResult, buildShopPrompt, restock, buildPrompt, dealNow, deliverPending, settle } = (() => {
 // Xử lý theo lô của Vạn Giới Diễn Đàn: dựng prompt, đọc JSON AI trả về, kết toán (hàm thuần).
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -190,22 +186,24 @@ let seq = 0;
 const code = (p) => p + Date.now().toString(36) + (seq++).toString(36);
 
 const LEVEL_CAP = 'Thần Vương cấp 150';
+// Giới hạn chữ (tiếng Việt dài hơn bản Trung nhiều lần); schema trong def.js phải chứa đủ (K.str nhân 5).
+const TEXT = { tên: 120, xuất_xứ: 150, tác_giả: 100, tiêu_đề: 300, cần: 300, bài: 2000, trả_lời: 1500, đồ: 120, hiệu_quả: 500, giới_hạn: 300, lời: 500, tóm_tắt: 600 };
 const RESULT_KEYS = ['đánh_giá', 'trả_lời_mới', 'lời_chào_đổi', 'bài_mới', 'cửa_hàng', 'tóm_tắt'];
 
 /** Món đồ từ AI → dạng chuẩn, hoặc null nếu vượt mức trần (thần vị, cấp trên 150). */
 function capItem(it) {
   if (!isObj(it)) return null;
   const g = (a, b) => (it[a] != null ? it[a] : it[b]);
-  const name = str(g('tên', 'Tên'), 60);
+  const name = str(g('tên', 'Tên'), TEXT.đồ);
   if (!name) return null;
-  const effect = str(g('hiệu_quả', 'Hiệu_quả'), 160);
-  const text = name + ' ' + effect + ' ' + str(g('giới_hạn', 'Giới_hạn'), 80);
+  const effect = str(g('hiệu_quả', 'Hiệu_quả'), TEXT.hiệu_quả);
+  const text = name + ' ' + effect + ' ' + str(g('giới_hạn', 'Giới_hạn'), TEXT.giới_hạn);
   if (/thần vị|thành thần|phong thần|ban thần|thần cách/iu.test(text)) return null;
   for (const m of text.matchAll(/cấp\s*(\d{3,})/giu)) if (Number(m[1]) > 150) return null;
   const tier = str(g('phẩm_giai', 'Phẩm_giai'), 8);
   return {
-    Tên: name, Phẩm_giai: TIERS.includes(tier) ? tier : 'Bạch', Xuất_xứ: str(g('xuất_xứ', 'Xuất_xứ'), 60),
-    Hiệu_quả: effect, Giới_hạn: str(g('giới_hạn', 'Giới_hạn'), 80), Số_lượng: Math.max(1, Math.round(Number(g('số_lượng', 'Số_lượng')) || 1)),
+    Tên: name, Phẩm_giai: TIERS.includes(tier) ? tier : 'Bạch', Xuất_xứ: str(g('xuất_xứ', 'Xuất_xứ'), TEXT.xuất_xứ),
+    Hiệu_quả: effect, Giới_hạn: str(g('giới_hạn', 'Giới_hạn'), TEXT.giới_hạn), Số_lượng: Math.max(1, Math.round(Number(g('số_lượng', 'Số_lượng')) || 1)),
   };
 }
 
@@ -223,22 +221,53 @@ function parseResult(text) {
     data: {
       đánh_giá: list('đánh_giá').filter((x) => ['tốt', 'xấu'].includes(x.kết_quả)),
       trả_lời_mới: list('trả_lời_mới'), lời_chào_đổi: list('lời_chào_đổi'), bài_mới: list('bài_mới'),
-      cửa_hàng: Array.isArray(j.cửa_hàng) ? j.cửa_hàng.filter(isObj) : null, tóm_tắt: str(j.tóm_tắt, 300),
+      cửa_hàng: Array.isArray(j.cửa_hàng) ? j.cửa_hàng.filter(isObj) : null, tóm_tắt: str(j.tóm_tắt, TEXT.tóm_tắt),
     },
   };
 }
 
-const shopRequest = (F) => (F.Chờ_xử_lý || []).find((j) => j.Loại === 'yêu cầu hàng') || null;
-const dueShop = (F, cfg) => ((F.Số_lần_xử_lý || 0) + 1) % econ(cfg).SHOP_EVERY === 0 || !(F.Cửa_hàng || []).length;
-const willRefreshShop = (F, cfg) => dueShop(F, cfg) || !!shopRequest(F);
+const willRefreshShop = (F, cfg) => ((F.Số_lần_xử_lý || 0) + 1) % econ(cfg).SHOP_EVERY === 0 || (!(F.Số_lần_xử_lý || 0) && !(F.Cửa_hàng || []).length);
+const answeredNow = (F) => new Set((F.Chờ_xử_lý || []).filter((j) => j.Loại === 'trả lời').map((j) => j.Dữ_liệu && j.Dữ_liệu.Mã_bài));
+/** Bài còn lại sau một lần xử lý: đang theo dõi, hoặc vừa được người chơi trả lời ở lượt này. */
+const survives = (p, answered) => !!p.Theo_dõi || answered.has(p.Mã);
+const wareList = (list, cfg) => list.map(capItem).filter(Boolean).slice(0, LIMITS.Cửa_hàng)
+  .map((it) => ({ Mã: code('w'), Tên: it.Tên, Xuất_xứ: it.Xuất_xứ, Phẩm_giai: it.Phẩm_giai, Giá: econ(cfg).PRICE[it.Phẩm_giai] || econ(cfg).PRICE.Bạch, Hiệu_quả: it.Hiệu_quả, Giới_hạn: it.Giới_hạn, Còn: 1 }));
+const WARE_JSON = '{"tên":"…","xuất_xứ":"…","phẩm_giai":"Bạch|Hoàng|Tử|Hồng|Kim|Thải","hiệu_quả":"…","giới_hạn":"…"}';
+const localRule = () => `Mọi vật phẩm đưa cho người chơi khi về tay được bản địa hoá theo hệ Đấu La (hồn cốt, đan dược, tiên thảo, hồn đạo khí…), ghi hiệu quả và giới hạn rõ ràng; mức trần tuyệt đối ${LEVEL_CAP}; không ban thần vị. Đồ càng mạnh càng hiếm.`;
+
+/** Prompt riêng cho ô "Yêu cầu nhập hàng": chỉ xin cửa hàng. */
+function buildShopPrompt(F, stat, request) {
+  const T = (stat && stat.Thời_không) || {};
+  return [{ role: 'system', content: [
+    `Bạn là người bày hàng của "${F.Tên_diễn_đàn}", diễn đàn liên thông chư thiên vạn giới. Hàng đến từ các tiểu thuyết, anime, game. Người chơi đang ở ${T.Bộ_hiện_tại || 'Đấu La'}.`,
+    localRule(),
+    `Chỉ trả về MỘT khối JSON, không giải thích: {"cửa_hàng":[${WARE_JSON}]}`,
+  ].join('\n') }, { role: 'user', content: `Bày 6 món. Người chơi yêu cầu: "${str(request, 600)}" — ít nhất 4 món đúng yêu cầu này (vẫn bản địa hoá Đấu La, vẫn mức trần, phẩm giai hợp lý chứ không chiều theo yêu cầu vượt trần).` }];
+}
+
+/** Bày lại kệ theo yêu cầu. Món đang chờ mua được giữ. Trả { ok, F2 } hoặc { ok:false, why }; không sửa đầu vào. */
+function restock(F, data, request, cfg) {
+  const e = econ(cfg);
+  const fresh = wareList((data && data.cửa_hàng) || [], cfg);
+  if (!fresh.length) return { ok: false, why: 'AI không bày món nào, chưa trừ điểm. Thử lại.' };
+  const wanted = new Set((F.Chờ_xử_lý || []).filter((j) => j.Loại === 'mua').map((j) => j.Dữ_liệu && j.Dữ_liệu.Mã_hàng));
+  const held = (F.Cửa_hàng || []).filter((w) => wanted.has(w.Mã)).slice(0, LIMITS.Cửa_hàng);
+  const F2 = clone(F);
+  F2.Cửa_hàng = [...fresh.slice(0, LIMITS.Cửa_hàng - held.length), ...clone(held)];
+  F2.Điểm = Math.max(0, (F2.Điểm || 0) - e.COST_SHOP);
+  F2.Tóm_tắt_gần = [`Cửa hàng bày lại theo yêu cầu “${str(request, 80)}” (−${e.COST_SHOP} điểm).`, ...(F2.Tóm_tắt_gần || [])].slice(0, LIMITS.Tóm_tắt_gần);
+  return { ok: true, F2 };
+}
 
 /** Prompt cho một lần xử lý: [system, user]. tone = Bàn_Tay_Vàng.Khẩu_khí. */
 function buildPrompt(F, stat, tone, cfg) {
   const T = (stat && stat.Thời_không) || {};
-  const q = F.Chờ_xử_lý || [];
+  const q = (F.Chờ_xử_lý || []).filter((j) => j.Loại !== 'yêu cầu hàng');
+  const answered = answeredNow(F);
   const touched = new Set(q.map((j) => j.Dữ_liệu && j.Dữ_liệu.Mã_bài).filter(Boolean));
   for (const p of F.Bài_đăng || []) if (p.Của_tôi) touched.add(p.Mã);
-  const posts = (F.Bài_đăng || []).map((p) => (touched.has(p.Mã)
+  for (const p of F.Bài_đăng || []) if (p.Theo_dõi) touched.add(p.Mã);
+  const posts = (F.Bài_đăng || []).filter((p) => survives(p, answered)).map((p) => (touched.has(p.Mã)
     ? `[${p.Mã}] ${p.Tác_giả} (${p.Xuất_xứ})${p.Của_tôi ? ' · BÀI CỦA NGƯỜI CHƠI' : ''}: ${p.Tiêu_đề}\n  ${p.Nội_dung}\n  Cần: ${p.Cần || '—'} · Thưởng: ${p.Thưởng || 0}\n`
       + (p.Trả_lời || []).map((r) => `  - ${r.Tác_giả}${r.Của_tôi ? ' (người chơi)' : ''}: ${r.Nội_dung}`).join('\n')
     : `[${p.Mã}] ${p.Tác_giả} (${p.Xuất_xứ}): ${p.Tiêu_đề}`)).join('\n');
@@ -250,7 +279,7 @@ function buildPrompt(F, stat, tone, cfg) {
     `Bạn vận hành "${F.Tên_diễn_đàn}", một diễn đàn liên thông chư thiên vạn giới kiểu Reddit. Trợ lý diễn đàn tự xưng "${(tone && tone.Tên_gọi) || 'Quản Lý Vạn Giới'}", gọi người chơi là "${(tone && tone.Cách_gọi) || 'Đạo hữu'}", giọng điệu: ${(tone && tone.Mô_tả) || 'mực thước'}.`,
     `Người chơi có ID "${F.ID}", là nhân vật chính đang ở ${T.Bộ_hiện_tại || 'Đấu La'}, ${T.Ngày_thế_giới || ''}.`,
     'Người đăng bài: nhân vật của tiểu thuyết, anime, game khác, đúng tính cách tác phẩm gốc; và nhân vật Đấu La là bản nguyên tác song song ở mốc tuỳ ý (kể cả tương lai), ghi rõ phần và mốc trong xuất_xứ, ví dụ "Đấu La 3 · nguyên tác · Vũ Lân 15 tuổi". Họ không biết thế giới của người chơi.',
-    `Mọi vật phẩm đưa cho người chơi khi về tay được bản địa hoá theo hệ Đấu La (hồn cốt, đan dược, tiên thảo, hồn đạo khí…), ghi hiệu quả và giới hạn rõ ràng; mức trần tuyệt đối ${LEVEL_CAP}; không ban thần vị. Đồ càng mạnh càng hiếm.`,
+    localRule(),
     'Đánh giá câu trả lời của người chơi công bằng theo độ hữu ích với người hỏi: "tốt" hoặc "xấu", kèm một câu phản hồi của chủ bài.',
     'Chỉ trả về MỘT khối JSON, không giải thích, theo mẫu:',
     '{"đánh_giá":[{"mã_hàng_đợi":"…","kết_quả":"tốt|xấu","lời":"…"}],'
@@ -264,10 +293,8 @@ function buildPrompt(F, stat, tone, cfg) {
     `Bài đăng hiện có:\n${posts || '(chưa có)'}`,
     `Đồ người chơi đang treo đổi:\n${trades || '(không có)'}`,
     `Hàng chờ của người chơi (xử lý tất cả):\n${jobs || '(trống)'}`,
-    'Việc cần làm: đánh giá mọi việc "trả lời" trong hàng chờ (theo mã_hàng_đợi); viết 1–3 câu trả lời cho mỗi bài của người chơi (có thể kèm đồ đúng thứ họ cần); 0–2 lời chào đổi cho mỗi món đang treo; 2–3 bài mới của người khác.',
-    shop ? 'Lượt này làm mới cửa_hàng: 6 món, đủ các phẩm giai, đồ Kim / Thải hiếm.'
-      + (shopRequest(F) ? ` Người chơi yêu cầu cửa hàng: "${str((shopRequest(F).Dữ_liệu || {}).Nội_dung, 200)}" — ít nhất 4 món đúng yêu cầu này (vẫn bản địa hoá Đấu La, vẫn mức trần, phẩm giai hợp lý chứ không chiều theo yêu cầu vượt trần).` : '')
-      : 'Lượt này giữ cửa_hàng = null.',
+    'Việc cần làm: đánh giá mọi việc "trả lời" trong hàng chờ (theo mã_hàng_đợi); viết 1–3 câu trả lời cho mỗi bài của người chơi (có thể kèm đồ đúng thứ họ cần); 0–2 lời chào đổi cho mỗi món đang treo; với bài người chơi đang theo dõi (không phải của họ) có thể thêm 0–1 trả lời mới; 3–4 bài mới của người khác (các bài không được theo dõi sẽ bị xoá).',
+    shop ? 'Lượt này làm mới cửa_hàng: 6 món, đủ các phẩm giai, đồ Kim / Thải hiếm.' : 'Lượt này giữ cửa_hàng = null.',
   ].join('\n\n');
   return [{ role: 'system', content: sys }, { role: 'user', content: user }];
 }
@@ -279,6 +306,78 @@ const reward = (it) => ({
 });
 const bagCount = (bag, name) => { const it = bag && bag[name]; if (!it) return 0; const n = Number(it.Số_lượng); return Number.isFinite(n) ? n : 1; };
 const tail = (a, n) => a.slice(-n);
+
+/** Một lần mua hoặc nhận đổi (script tính chắc chắn, không cần AI). Sửa F2; không được thì ghi lý do vào notes. */
+function takeDeal(F2, j, { give, rewards, notes }) {
+  const d = j.Dữ_liệu || {};
+  if (j.Loại === 'mua') {
+    const w = (F2.Cửa_hàng || []).find((x) => x.Mã === d.Mã_hàng);
+    if (!w || (w.Còn || 0) <= 0) { notes.push('Món hàng đã hết trước khi kịp mua.'); return; }
+    if (F2.Điểm < (w.Giá || 0)) { notes.push(`Không đủ điểm mua "${w.Tên}".`); return; }
+    const it = capItem(w);
+    if (!it) { notes.push(`"${w.Tên}" vượt mức trần, không mua được.`); return; }
+    F2.Điểm -= w.Giá || 0; w.Còn -= 1;
+    if (w.Còn <= 0) F2.Cửa_hàng = F2.Cửa_hàng.filter((x) => x !== w);
+    rewards.push(reward(it));
+    return;
+  }
+  const t = (F2.Trao_đổi || []).find((x) => x.Mã === d.Mã_treo && x.Trạng_thái === 'đang treo');
+  if (!t) { notes.push('Món treo không còn.'); return; }
+  const o = (t.Lời_chào || []).find((x) => x.Mã === d.Mã_lời_chào);
+  const it = o && capItem(o.Đưa_ra);
+  if (!it) { notes.push('Lời chào đổi không còn hợp lệ.'); return; }
+  if (!give(t.Vật_phẩm, t.Số_lượng)) { notes.push(`Không còn đủ "${t.Vật_phẩm}" để đổi.`); return; }
+  t.Trạng_thái = 'đã đổi';
+  rewards.push(reward(it));
+}
+
+/** Mua / nhận đổi làm ngay khi bấm (như nhận lì xì). Trả { ok, F2, rewards, removeFromBag } hoặc { ok:false, why }. */
+function dealNow(F, stat, loại, dữ_liệu, cfg) {
+  const r = enqueue(F, loại, dữ_liệu, stat, cfg); // cùng phép kiểm tại chỗ như hàng chờ
+  if (!r.ok) return r;
+  const F2 = r.F2;
+  const job = F2.Chờ_xử_lý.pop();
+  const held = reserved(F2);
+  const removeFromBag = [], rewards = [], notes = [];
+  const give = (name, n) => {
+    if (bagCount(stat && stat.Hành_trang, name) - (held[name] || 0) < n) return false;
+    removeFromBag.push({ tên: name, số_lượng: n });
+    return true;
+  };
+  takeDeal(F2, job, { give, rewards, notes });
+  if (!rewards.length) return { ok: false, why: notes[0] || 'Không thực hiện được.' };
+  F2.Tóm_tắt_gần = [`${loại === 'mua' ? 'Đã mua' : 'Đã đổi được'} "${rewards[0].Tên}" trên diễn đàn.`, ...(F2.Tóm_tắt_gần || [])].slice(0, LIMITS.Tóm_tắt_gần);
+  return { ok: true, F2, rewards, removeFromBag };
+}
+
+/**
+ * Lưới an toàn sau mỗi lượt cập nhật biến: đồ diễn đàn đã chờ nhập từ trước lượt này mà chính văn không đưa vào
+ * Hành_trang thì script đưa vào (sửa thẳng `after`). Trả danh sách tên đã đưa.
+ */
+function deliverPending(after, before) {
+  const waiting = (((before || {}).Bàn_Tay_Vàng || {}).Chờ_nhập || []).filter((x) => x && x.Nguồn === 'Diễn_đàn' && x.Trạng_thái === 'Chờ_nhập');
+  const G = (after || {}).Bàn_Tay_Vàng;
+  if (!waiting.length || !G) return [];
+  const oldBag = before.Hành_trang || {};
+  const bag = after.Hành_trang || (after.Hành_trang = {});
+  const gained = Object.fromEntries(Object.keys(bag).map((n) => [n, bagCount(bag, n) - bagCount(oldBag, n)]).filter(([, v]) => v > 0));
+  const anyGain = Object.keys(gained).length > 0;
+  const list = Array.isArray(G.Chờ_nhập) ? G.Chờ_nhập : [];
+  const used = new Set(), out = [];
+  for (const w of waiting) {
+    const idx = list.findIndex((x, i) => !used.has(i) && x && x.Tên === w.Tên && x.Ghi_chú === w.Ghi_chú && x.Nguồn === 'Diễn_đàn');
+    if (idx >= 0) used.add(idx);
+    const still = idx >= 0 && list[idx].Trạng_thái === 'Chờ_nhập';
+    if (gained[w.Tên] > 0) gained[w.Tên] -= 1; // chính văn đã ghi
+    else if (still || !anyGain) {
+      const cur = bag[w.Tên];
+      bag[w.Tên] = cur ? { ...cur, Số_lượng: bagCount(bag, w.Tên) + 1 } : { Phân_loại: 'vật phẩm diễn đàn', Số_lượng: 1, Ghi_chú: w.Ghi_chú || '' };
+      out.push(w.Tên);
+    }
+    if (still) list[idx].Trạng_thái = 'đã nhập';
+  }
+  return out;
+}
 
 /** Kết toán một lần xử lý. Không sửa đầu vào. */
 function settle(F, stat, data, now, cfg) {
@@ -294,8 +393,8 @@ function settle(F, stat, data, now, cfg) {
     return true;
   };
   const rated = new Map((data.đánh_giá || []).map((x) => [x.mã_hàng_đợi, x]));
-  const newShop = Array.isArray(data.cửa_hàng) ? data.cửa_hàng.map(capItem).filter(Boolean) : [];
-  let byRequest = false;
+  const answered = answeredNow(F);
+  const mine = new Set();
   const post = (m) => (F2.Bài_đăng || []).find((p) => p.Mã === m);
   for (const j of F2.Chờ_xử_lý || []) {
     const d = j.Dữ_liệu || {};
@@ -306,63 +405,55 @@ function settle(F, stat, data, now, cfg) {
       if (!r) { kept.push(j); continue; }
       const att = d.Kèm && d.Kèm.Tên ? { Tên: str(d.Kèm.Tên, 60), Số_lượng: Math.max(1, Number(d.Kèm.Số_lượng) || 1) } : null;
       if (att && !give(att.Tên, att.Số_lượng)) { notes.push(`Không còn đủ "${att.Tên}" trong hành trang, câu trả lời gửi ${p.Tác_giả} bị huỷ.`); continue; }
-      p.Trả_lời = tail([...(p.Trả_lời || []), { Mã: code('r'), Tác_giả: F2.ID, Xuất_xứ: 'Đấu La', Nội_dung: str(d.Nội_dung, 400),
+      p.Trả_lời = tail([...(p.Trả_lời || []), { Mã: code('r'), Tác_giả: F2.ID, Xuất_xứ: 'Đấu La', Nội_dung: str(d.Nội_dung, TEXT.trả_lời),
         Kèm: att ? { ...att, Phẩm_giai: 'Bạch', Xuất_xứ: 'Đấu La', Hiệu_quả: '', Giới_hạn: '' } : null, Đánh_giá: r.kết_quả, Của_tôi: true },
-      ...(r.lời ? [{ Mã: code('r'), Tác_giả: p.Tác_giả, Xuất_xứ: p.Xuất_xứ, Nội_dung: str(r.lời, 400), Kèm: null, Đánh_giá: null, Của_tôi: false }] : [])], LIMITS.Trả_lời);
+      ...(r.lời ? [{ Mã: code('r'), Tác_giả: p.Tác_giả, Xuất_xứ: p.Xuất_xứ, Nội_dung: str(r.lời, TEXT.trả_lời), Kèm: null, Đánh_giá: null, Của_tôi: false }] : [])], LIMITS.Trả_lời);
       if (r.kết_quả === 'tốt') { F2.Điểm += e.GOOD + (Number(p.Thưởng) || 0); F2.Tốt += 1; } else { F2.Điểm = Math.max(0, F2.Điểm - e.BAD); F2.Xấu += 1; }
     } else if (j.Loại === 'đăng bài') {
       const cost = e.COST_POST + (Number(d.Thưởng) || 0);
       if (F2.Điểm < cost) { notes.push(`Không đủ ${cost} điểm, bài "${str(d.Tiêu_đề, 40)}" chưa được đăng.`); continue; }
       F2.Điểm -= cost;
-      F2.Bài_đăng = tail([...(F2.Bài_đăng || []), { Mã: code('b'), Tác_giả: F2.ID, Xuất_xứ: 'Đấu La', Tiêu_đề: str(d.Tiêu_đề, 80), Nội_dung: str(d.Nội_dung, 600),
-        Cần: str(d.Cần, 80), Thưởng: Number(d.Thưởng) || 0, Của_tôi: true, Ngày: now || '', Trả_lời: [] }], LIMITS.Bài_đăng);
+      const id = code('b'); mine.add(id);
+      F2.Bài_đăng = tail([...(F2.Bài_đăng || []), { Mã: id, Tác_giả: F2.ID, Xuất_xứ: 'Đấu La', Tiêu_đề: str(d.Tiêu_đề, TEXT.tiêu_đề), Nội_dung: str(d.Nội_dung, TEXT.bài),
+        Cần: str(d.Cần, TEXT.cần), Thưởng: Number(d.Thưởng) || 0, Của_tôi: true, Theo_dõi: true, Ngày: now || '', Trả_lời: [] }], LIMITS.Bài_đăng);
+    } else if (j.Loại === 'yêu cầu hàng') { // hàng chờ của bản 1.0.2
+      notes.push('Yêu cầu nhập hàng giờ gửi thẳng ở tab Cửa hàng; việc cũ trong hàng chờ đã bỏ (chưa trừ điểm).');
     } else if (j.Loại === 'mua') {
-      const w = (F2.Cửa_hàng || []).find((x) => x.Mã === d.Mã_hàng);
-      if (!w || (w.Còn || 0) <= 0) { notes.push('Món hàng đã hết trước khi kịp mua.'); continue; }
-      if (F2.Điểm < (w.Giá || 0)) { notes.push(`Không đủ điểm mua "${w.Tên}".`); continue; }
-      F2.Điểm -= w.Giá || 0; w.Còn -= 1;
-      const it = capItem(w); if (it) rewards.push(reward(it));
-    } else if (j.Loại === 'yêu cầu hàng') {
-      if (!newShop.length) { kept.push(j); continue; }
-      if (F2.Điểm < e.COST_SHOP) { notes.push(`Không đủ ${e.COST_SHOP} điểm, yêu cầu cửa hàng bị huỷ.`); continue; }
-      F2.Điểm -= e.COST_SHOP; byRequest = true;
+      takeDeal(F2, j, { give, rewards, notes });
     } else if (j.Loại === 'treo đồ') {
       const n = Math.max(1, Number(d.Số_lượng) || 1);
       if (bagCount(bag, d.Vật_phẩm) < n) { notes.push(`Không còn đủ "${d.Vật_phẩm}" để treo đổi.`); continue; }
-      F2.Trao_đổi = tail([...(F2.Trao_đổi || []), { Mã: code('t'), Vật_phẩm: str(d.Vật_phẩm, 60), Số_lượng: n, Muốn_đổi: str(d.Muốn_đổi, 80), Lời_chào: [], Trạng_thái: 'đang treo' }], LIMITS.Trao_đổi);
-    } else if (j.Loại === 'nhận đổi' || j.Loại === 'gỡ đồ') {
+      F2.Trao_đổi = tail([...(F2.Trao_đổi || []), { Mã: code('t'), Vật_phẩm: str(d.Vật_phẩm, TEXT.đồ), Số_lượng: n, Muốn_đổi: str(d.Muốn_đổi, TEXT.cần), Lời_chào: [], Trạng_thái: 'đang treo' }], LIMITS.Trao_đổi);
+    } else if (j.Loại === 'nhận đổi') {
+      takeDeal(F2, j, { give, rewards, notes });
+    } else if (j.Loại === 'gỡ đồ') {
       const t = (F2.Trao_đổi || []).find((x) => x.Mã === d.Mã_treo && x.Trạng_thái === 'đang treo');
       if (!t) { notes.push('Món treo không còn.'); continue; }
-      if (j.Loại === 'gỡ đồ') { t.Trạng_thái = 'đã gỡ'; continue; }
-      const o = (t.Lời_chào || []).find((x) => x.Mã === d.Mã_lời_chào);
-      const it = o && capItem(o.Đưa_ra);
-      if (!it) { notes.push('Lời chào đổi không còn hợp lệ.'); continue; }
-      if (!give(t.Vật_phẩm, t.Số_lượng)) { notes.push(`Không còn đủ "${t.Vật_phẩm}" để đổi.`); continue; }
-      t.Trạng_thái = 'đã đổi';
-      rewards.push(reward(it));
+      t.Trạng_thái = 'đã gỡ';
     }
   }
+  // bài không theo dõi bị xoá ở mỗi lần xử lý (trước khi thêm bài mới)
+  F2.Bài_đăng = (F2.Bài_đăng || []).filter((p) => mine.has(p.Mã) || survives(p, answered));
   // what the AI wrote for other users
   for (const r of data.trả_lời_mới || []) {
     const p = post(r.mã_bài);
     if (!p) continue;
     const it = r.kèm ? capItem({ xuất_xứ: r.xuất_xứ, ...r.kèm }) : null;
-    p.Trả_lời = tail([...(p.Trả_lời || []), { Mã: code('r'), Tác_giả: str(r.tác_giả, 40), Xuất_xứ: str(r.xuất_xứ, 60), Nội_dung: str(r.nội_dung, 400), Kèm: it, Đánh_giá: null, Của_tôi: false }], LIMITS.Trả_lời);
+    p.Trả_lời = tail([...(p.Trả_lời || []), { Mã: code('r'), Tác_giả: str(r.tác_giả, TEXT.tác_giả), Xuất_xứ: str(r.xuất_xứ, TEXT.xuất_xứ), Nội_dung: str(r.nội_dung, TEXT.trả_lời), Kèm: it, Đánh_giá: null, Của_tôi: false }], LIMITS.Trả_lời);
     if (it && p.Của_tôi) rewards.push(reward(it));
   }
   for (const o of data.lời_chào_đổi || []) {
     const t = (F2.Trao_đổi || []).find((x) => x.Mã === o.mã_treo && x.Trạng_thái === 'đang treo');
     const it = t && capItem({ xuất_xứ: o.xuất_xứ, ...(o.đưa_ra || {}) });
-    if (it) t.Lời_chào = tail([...(t.Lời_chào || []), { Mã: code('o'), Tác_giả: str(o.tác_giả, 40), Xuất_xứ: str(o.xuất_xứ, 60), Đưa_ra: it, Lời: str(o.lời, 200) }], LIMITS.Lời_chào);
+    if (it) t.Lời_chào = tail([...(t.Lời_chào || []), { Mã: code('o'), Tác_giả: str(o.tác_giả, TEXT.tác_giả), Xuất_xứ: str(o.xuất_xứ, TEXT.xuất_xứ), Đưa_ra: it, Lời: str(o.lời, TEXT.lời) }], LIMITS.Lời_chào);
   }
   for (const b of data.bài_mới || []) {
     if (!str(b.tiêu_đề)) continue;
-    F2.Bài_đăng = tail([...(F2.Bài_đăng || []), { Mã: code('b'), Tác_giả: str(b.tác_giả, 40), Xuất_xứ: str(b.xuất_xứ, 60), Tiêu_đề: str(b.tiêu_đề, 80),
-      Nội_dung: str(b.nội_dung, 600), Cần: str(b.cần, 80), Thưởng: Math.max(0, Math.min(1000, Math.round(Number(b.thưởng) || 0))), Của_tôi: false, Ngày: now || '', Trả_lời: [] }], LIMITS.Bài_đăng);
+    F2.Bài_đăng = tail([...(F2.Bài_đăng || []), { Mã: code('b'), Tác_giả: str(b.tác_giả, TEXT.tác_giả), Xuất_xứ: str(b.xuất_xứ, TEXT.xuất_xứ), Tiêu_đề: str(b.tiêu_đề, TEXT.tiêu_đề),
+      Nội_dung: str(b.nội_dung, TEXT.bài), Cần: str(b.cần, TEXT.cần), Thưởng: Math.max(0, Math.min(1000, Math.round(Number(b.thưởng) || 0))), Của_tôi: false, Theo_dõi: false, Ngày: now || '', Trả_lời: [] }], LIMITS.Bài_đăng);
   }
-  if (newShop.length && (dueShop(F, cfg) || byRequest)) {
-    F2.Cửa_hàng = newShop.slice(0, LIMITS.Cửa_hàng)
-      .map((it) => ({ Mã: code('w'), Tên: it.Tên, Xuất_xứ: it.Xuất_xứ, Phẩm_giai: it.Phẩm_giai, Giá: e.PRICE[it.Phẩm_giai] || e.PRICE.Bạch, Hiệu_quả: it.Hiệu_quả, Giới_hạn: it.Giới_hạn, Còn: 1 }));
+  if (Array.isArray(data.cửa_hàng) && data.cửa_hàng.length && willRefreshShop(F, cfg)) {
+    F2.Cửa_hàng = wareList(data.cửa_hàng, cfg);
   }
   F2.Chờ_xử_lý = kept;
   F2.Số_lần_xử_lý = (F2.Số_lần_xử_lý || 0) + 1;
@@ -370,7 +461,7 @@ function settle(F, stat, data, now, cfg) {
   F2.Tóm_tắt_gần = [...summary, ...(F2.Tóm_tắt_gần || [])].slice(0, LIMITS.Tóm_tắt_gần);
   return { F2, removeFromBag, rewards, summary, kept };
 }
-return { LEVEL_CAP, RESULT_KEYS, capItem, parseResult, buildPrompt, settle };
+return { LEVEL_CAP, TEXT, RESULT_KEYS, capItem, parseResult, buildShopPrompt, restock, buildPrompt, dealNow, deliverPending, settle };
 })();
 
 // ── host.js ──
@@ -399,11 +490,12 @@ const ENV = {
 };
 function setEnv(o) { Object.assign(ENV, o); }
 
-const DEFAULT_SETTINGS = { api: 'tavern', url: '', key: '', model: '', mỗi_n_tầng: 3, max_tokens: 2400, kinh_tế: {} };
+const DEFAULT_SETTINGS = { api: 'tavern', url: '', key: '', model: '', mỗi_n_tầng: 3, max_tokens: 8000, kinh_tế: {} };
 function loadSettings() {
   let v = {};
   try { v = (ENV.getVars() || {})[SETTINGS_KEY] || {}; } catch (_) { v = {}; }
   const n = Number(v.mỗi_n_tầng);
+  if (v.max_tokens === 2400) v = { ...v, max_tokens: DEFAULT_SETTINGS.max_tokens }; // mặc định cũ, cắt cụt câu trả lời dài
   return { ...DEFAULT_SETTINGS, ...v, mỗi_n_tầng: Number.isFinite(n) && n >= 0 ? Math.round(n) : DEFAULT_SETTINGS.mỗi_n_tầng };
 }
 async function saveSettings(patch) {
@@ -422,7 +514,7 @@ async function callAI(messages, cfg, helpers) {
     const r = await ENV.fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(c.key ? { Authorization: 'Bearer ' + c.key } : {}) },
-      body: JSON.stringify({ model: c.model, messages, max_tokens: c.max_tokens || 2400, temperature: 0.9 }),
+      body: JSON.stringify({ model: c.model, messages, max_tokens: c.max_tokens || DEFAULT_SETTINGS.max_tokens, temperature: 0.9 }),
     });
     if (!r.ok) throw new Error('API riêng trả lỗi HTTP ' + r.status);
     const j = await r.json();
@@ -431,7 +523,7 @@ async function callAI(messages, cfg, helpers) {
     return text;
   }
   if (!helpers || typeof helpers.backgroundGenerate !== 'function') throw new Error('Thẻ không có kênh gọi AI chạy nền');
-  return String(await helpers.backgroundGenerate(messages, { max_tokens: c.max_tokens || 2400 }));
+  return String(await helpers.backgroundGenerate(messages, { max_tokens: c.max_tokens || DEFAULT_SETTINGS.max_tokens }));
 }
 
 /** Danh sách model của API riêng (GET <base>/models, kiểu OpenAI). Trả mảng id đã sắp xếp; lỗi thì ném Error. */
@@ -464,6 +556,15 @@ async function act(action, payload, helpers) {
   const G = helpers.gfData || {};
   const F = G.Diễn_đàn || {};
   const cfg = loadSettings();
+  if (action === 'Thêm việc' && (p.loại === 'mua' || p.loại === 'nhận đổi')) { // làm ngay, như nhận lì xì
+    const r = dealNow(F, helpers.stat, p.loại, p.dữ_liệu, { ...cfg, now: helpers.today() });
+    if (!r.ok) return r;
+    takeFromBag(helpers.stat, r.removeFromBag);
+    for (const x of r.rewards) helpers.addPendingReward(x);
+    helpers.updateGf({ Diễn_đàn: r.F2 });
+    syncInject(helpers.stat);
+    return { ok: true, delivered: true, names: r.rewards.map((x) => x.Tên) };
+  }
   if (action === 'Thêm việc') {
     const r = enqueue(F, p.loại, p.dữ_liệu, helpers.stat, { ...cfg, now: helpers.today() });
     if (!r.ok) return r;
@@ -477,6 +578,28 @@ async function act(action, payload, helpers) {
     helpers.updateGf({ Diễn_đàn: { ...F, Tên_diễn_đàn: s(p.Tên_diễn_đàn, 60) || F.Tên_diễn_đàn, ID: s(p.ID, 40) || F.ID } });
     return { ok: true };
   }
+  if (action === 'Theo dõi') {
+    helpers.updateGf({ Diễn_đàn: { ...F, Bài_đăng: (F.Bài_đăng || []).map((x) => (x.Mã === p.mã ? { ...x, Theo_dõi: !!p.bật } : x)) } });
+    return { ok: true };
+  }
+  if (action === 'Nhập hàng') {
+    const request = String(p.Nội_dung || '').trim();
+    if (!request) return { ok: false, why: 'Yêu cầu cửa hàng đang trống.' };
+    const cost = econ(cfg).COST_SHOP, free = (F.Điểm || 0) - committed(F, cfg);
+    if (free < cost) return { ok: false, why: `Không đủ điểm: yêu cầu cửa hàng cần ${cost} điểm, còn dùng được ${Math.max(0, free)}.` };
+    if (processing) return { ok: false, why: 'Đang xử lý, chờ lượt này xong.' };
+    processing = true;
+    try {
+      const pr = parseResult(await callAI(buildShopPrompt(F, helpers.stat, request), cfg, helpers));
+      if (!pr.ok) return { ok: false, why: pr.why };
+      const R = restock(F, pr.data, request, cfg);
+      if (!R.ok) return R;
+      helpers.updateGf({ Diễn_đàn: R.F2 });
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, why: 'Gọi AI thất bại: ' + ((e && e.message) || e) };
+    } finally { processing = false; }
+  }
   if (action !== 'Xử lý') return { ok: false, why: `Thao tác không rõ: ${action}` };
   if (processing) return { ok: false, why: 'Đang xử lý, chờ lượt này xong.' };
   processing = true;
@@ -488,6 +611,7 @@ async function act(action, payload, helpers) {
     takeFromBag(helpers.stat, S.removeFromBag);
     for (const r of S.rewards) helpers.addPendingReward(r);
     helpers.updateGf({ Diễn_đàn: { ...S.F2, Tầng_xử_lý: p.floor != null ? Number(p.floor) : F.Tầng_xử_lý } });
+    syncInject(helpers.stat);
     return { ok: true, summary: S.summary, rewards: S.rewards.length };
   } catch (e) {
     return { ok: false, why: 'Gọi AI thất bại: ' + ((e && e.message) || e) };
@@ -548,10 +672,14 @@ function syncInject(stat) {
     return;
   }
   const F = G.Diễn_đàn || {};
-  const pend = (G.Chờ_nhập || []).filter((x) => x && x.Nguồn === 'Diễn_đàn' && x.Trạng_thái === 'Chờ_nhập').map((x) => x.Tên);
+  const pend = (G.Chờ_nhập || []).map((x, i) => ({ x, i })).filter(({ x }) => x && x.Nguồn === 'Diễn_đàn' && x.Trạng_thái === 'Chờ_nhập');
   const lines = [`【${F.Tên_diễn_đàn || GF_ID}】 Nhân vật chính (ID "${F.ID || ''}") vừa trải qua trên diễn đàn:`,
     ...(F.Tóm_tắt_gần || []).slice(0, 3).map((s) => '- ' + s)];
-  if (pend.length) lines.push('Đồ từ diễn đàn đang chờ nhập (viết cảnh nhận rồi ghi vào biến): ' + pend.join(', ') + '.');
+  if (pend.length) {
+    lines.push('【Vật phẩm diễn đàn vừa xuyên giới tới · BẮT BUỘC xử lý ngay trong lượt trả lời này】');
+    for (const { x, i } of pend) lines.push(`- ${x.Tên}${x.Phẩm_giai ? `（${x.Phẩm_giai}）` : ''}: ${x.Ghi_chú || ''}\n  JSONPatch: thêm /Hành_trang/${x.Tên} {"Phân_loại":"…","Số_lượng":1,"Ghi_chú":"…"} (đã có thì cộng Số_lượng); replace /Bàn_Tay_Vàng/Chờ_nhập/${i}/Trạng_thái thành "đã nhập".`);
+    lines.push('Viết cảnh vật phẩm hiển hoá trước mặt nhân vật chính và xuất khung thông báo:\n<系统>\nPhân loại｜Phần thưởng vào sổ\nTiêu đề｜Vật phẩm diễn đàn tới tay\nLời trợ lý diễn đàn đúng giọng điệu, nêu tên vật phẩm.\n</系统>');
+  }
   if (lines.length < 2) { if (injected) { ENV.uninject([INJECT_ID]); injected = false; } return; }
   try {
     if (injected) ENV.uninject([INJECT_ID]);
@@ -563,12 +691,12 @@ return { SETTINGS_KEY, INJECT_ID, setEnv, DEFAULT_SETTINGS, loadSettings, saveSe
 })();
 
 // ── ui.js ──
-const { TABS, itemsAvailable, windowHtml, currentStat, readStat, ensureStat, noteStat, quickProcess, placeFab, mountWindow, openWindow, page } = (() => {
+const { TABS, itemsAvailable, waitingItems, windowHtml, currentStat, readStat, ensureStat, noteStat, quickProcess, placeFab, mountWindow, openWindow, page } = (() => {
 // Giao diện Vạn Giới Diễn Đàn: cửa sổ nổi (nút nổi, kéo được, vừa khung nhìn điện thoại) và tab trên thanh trạng thái.
 // windowHtml / itemsAvailable là hàm thuần (test Node); phần DOM chỉ dựng khung và chuyển nút bấm thành act().
 
-const FORUM_CSS = (() => { try { return "#dlf-root{--fa:#7FB2FF;--fb:#0B1222;--fc:#131c33;--fl:rgba(127,178,255,.28);--ft:#dfe8ff;--fm:#8fa3c9;font:14px/1.5 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;color:var(--ft)}\n#dlf-root[data-on=\"0\"]{display:none}\n#dlf-root *{box-sizing:border-box}\n#dlf-root .dlf-fab{position:fixed;left:14px;bottom:96px;touch-action:none;user-select:none;z-index:31010;width:46px;height:46px;border-radius:50%;border:1px solid var(--fa);background:var(--fb);color:var(--fa);font-size:22px;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.45)}\n#dlf-root .dlf-panel{position:fixed;z-index:31011;width:min(560px,calc(100vw - 16px));max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);display:flex;flex-direction:column;background:var(--fb);border:1px solid var(--fl);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.55);overflow:hidden}\n#dlf-root .dlf-panel[hidden]{display:none}\n#dlf-root .dlf-hd{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--fc);cursor:move;user-select:none;touch-action:none}\n#dlf-root .dlf-hd b{font-size:15px;color:var(--fa)}\n#dlf-root .dlf-hd span{flex:1;color:var(--fm);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#dlf-root .dlf-x{background:none;border:0;color:var(--fm);font-size:16px;cursor:pointer}\n#dlf-root .dlf-tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--fl);flex:none;scrollbar-width:none}\n#dlf-root .dlf-tabs::-webkit-scrollbar{display:none}\n#dlf-root .dlf-tabs button{flex:none;padding:8px 11px;background:none;border:0;border-bottom:2px solid transparent;color:var(--fm);cursor:pointer;font:inherit;font-size:13px}\n#dlf-root .dlf-tabs button[aria-selected=\"true\"]{color:var(--fa);border-bottom-color:var(--fa)}\n#dlf-root .dlf-body{flex:1;overflow-y:auto;padding:10px 12px;min-height:120px}\n#dlf-root ul{list-style:none;margin:0;padding:0}\n#dlf-root .dlf-posts>li{margin:0 0 6px}\n#dlf-root .dlf-post{display:block;width:100%;text-align:left;padding:8px 10px;background:var(--fc);border:1px solid var(--fl);border-radius:8px;color:inherit;font:inherit;cursor:pointer}\n#dlf-root .dlf-post b{display:block;color:var(--ft)}\n#dlf-root .dlf-post small,#dlf-root small{color:var(--fm);font-size:12px}\n#dlf-root .dlf-post span{display:block;color:var(--fm);font-size:12px}\n#dlf-root .dlf-post.open{cursor:default}\n#dlf-root .dlf-post.open h4{margin:0 0 2px;font-size:16px}\n#dlf-root .dlf-need{color:#ffd27f}\n#dlf-root .dlf-replies>li{border-left:2px solid var(--fl);padding:4px 8px;margin:6px 0}\n#dlf-root .dlf-replies>li.me{border-left-color:var(--fa)}\n#dlf-root .dlf-replies p{margin:2px 0}\n#dlf-root em[data-r=\"tốt\"]{color:#7fe0a3;font-style:normal;font-size:12px}\n#dlf-root em[data-r=\"xấu\"]{color:#ff8f8f;font-style:normal;font-size:12px}\n#dlf-root .dlf-item{display:inline-block;margin-top:2px;padding:1px 6px;border-radius:6px;border:1px solid var(--fl);font-size:12px}\n#dlf-root [data-t=\"Thải\"]{border-color:#e7a6ff}#dlf-root [data-t=\"Kim\"]{border-color:#ffd166}#dlf-root [data-t=\"Hồng\"]{border-color:#ff7b7b}\n#dlf-root [data-t=\"Tử\"]{border-color:#b48cff}#dlf-root [data-t=\"Hoàng\"]{border-color:#ffe08a}\n#dlf-root .dlf-compose{display:flex;flex-direction:column;gap:6px;margin:8px 0;padding:8px;background:var(--fc);border-radius:8px}\n#dlf-root .dlf-compose label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--fm)}\n#dlf-root input,#dlf-root textarea,#dlf-root select{width:100%;min-width:0;padding:6px 8px;background:#0e1730;color:var(--ft);border:1px solid var(--fl);border-radius:6px;font:inherit}\n#dlf-root input[type=\"number\"]{width:72px}\n#dlf-root .dlf-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}\n#dlf-root .dlf-row select{flex:1 1 160px}\n#dlf-root .dlf-btn{padding:6px 12px;border-radius:8px;border:1px solid var(--fl);background:#14203d;color:var(--ft);cursor:pointer;font:inherit;font-size:13px}\n#dlf-root .dlf-btn.pri{background:var(--fa);color:#0b1222;border-color:var(--fa);font-weight:600}\n#dlf-root .dlf-btn[disabled]{opacity:.5;cursor:default}\n#dlf-root .dlf-link{background:none;border:0;color:var(--fa);cursor:pointer;font:inherit;font-size:12px;padding:0 4px}\n#dlf-root .dlf-queue>li,#dlf-root .dlf-trades>li,#dlf-root .dlf-shop>li,#dlf-root .dlf-recent>li{padding:6px 8px;margin:0 0 6px;background:var(--fc);border-radius:8px;border:1px solid var(--fl)}\n#dlf-root .dlf-trades ul>li{margin:4px 0 0 8px}\n#dlf-root .dlf-shop p{margin:2px 0;font-size:13px}\n#dlf-root .dlf-shop span{color:#ffd27f;font-size:12px;margin-right:8px}\n#dlf-root .dlf-stats{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0}\n#dlf-root .dlf-stats dt{color:var(--fm)}#dlf-root .dlf-stats dd{margin:0}\n#dlf-root .dlf-note{color:var(--fm);font-size:12px;margin:4px 0 8px}\n#dlf-root .dlf-empty{color:var(--fm);font-style:italic;background:none!important;border:0!important}\n#dlf-root .dlf-msg{margin:0;padding:6px 12px;border-top:1px solid var(--fl);color:#ffd27f;font-size:12px}\n#dlf-root h5{margin:10px 0 4px;color:var(--fm);font-weight:600}\n@media (max-width:480px){#dlf-root .dlf-panel{width:calc(100vw - 8px)}#dlf-root .dlf-tabs button{padding:8px 8px;font-size:12px}}\n"; } catch (_) { return ''; } })(); // ghép: mod_dien_dan_vi.py thay bằng ui.css
-const TABS = ['Bài đăng', 'Chờ xử lý', 'Trao đổi', 'Cửa hàng', 'Hồ sơ', 'Cài đặt'];
+const FORUM_CSS = (() => { try { return "#dlf-root{--fa:#7FB2FF;--fb:#0B1222;--fc:#131c33;--fl:rgba(127,178,255,.28);--ft:#dfe8ff;--fm:#8fa3c9;font:14px/1.5 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;color:var(--ft)}\n#dlf-root[data-on=\"0\"]{display:none}\n#dlf-root *{box-sizing:border-box}\n#dlf-root .dlf-fab{position:fixed;left:14px;bottom:96px;touch-action:none;user-select:none;z-index:31010;width:46px;height:46px;border-radius:50%;border:1px solid var(--fa);background:var(--fb);color:var(--fa);font-size:22px;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.45)}\n#dlf-root .dlf-panel{position:fixed;z-index:31011;width:min(560px,calc(100vw - 16px));max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);display:flex;flex-direction:column;background:var(--fb);border:1px solid var(--fl);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.55);overflow:hidden}\n#dlf-root .dlf-panel[hidden]{display:none}\n#dlf-root .dlf-hd{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--fc);cursor:move;user-select:none;touch-action:none}\n#dlf-root .dlf-hd b{font-size:15px;color:var(--fa)}\n#dlf-root .dlf-hd span{flex:1;color:var(--fm);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#dlf-root .dlf-x{background:none;border:0;color:var(--fm);font-size:16px;cursor:pointer}\n#dlf-root .dlf-tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--fl);flex:none;scrollbar-width:none}\n#dlf-root .dlf-tabs::-webkit-scrollbar{display:none}\n#dlf-root .dlf-tabs button{flex:none;padding:8px 11px;background:none;border:0;border-bottom:2px solid transparent;color:var(--fm);cursor:pointer;font:inherit;font-size:13px}\n#dlf-root .dlf-tabs button[aria-selected=\"true\"]{color:var(--fa);border-bottom-color:var(--fa)}\n#dlf-root .dlf-body{flex:1;overflow-y:auto;padding:10px 12px;min-height:120px}\n#dlf-root ul{list-style:none;margin:0;padding:0}\n#dlf-root .dlf-posts>li{margin:0 0 6px}\n#dlf-root .dlf-post{display:block;width:100%;text-align:left;padding:8px 10px;background:var(--fc);border:1px solid var(--fl);border-radius:8px;color:inherit;font:inherit;cursor:pointer}\n#dlf-root .dlf-post b{display:block;color:var(--ft)}\n#dlf-root .dlf-post small,#dlf-root small{color:var(--fm);font-size:12px}\n#dlf-root .dlf-post span{display:block;color:var(--fm);font-size:12px}\n#dlf-root .dlf-post.open{cursor:default}\n#dlf-root .dlf-post.open h4{margin:0 0 2px;font-size:16px}\n#dlf-root .dlf-need{color:#ffd27f}\n#dlf-root .dlf-replies>li{border-left:2px solid var(--fl);padding:4px 8px;margin:6px 0}\n#dlf-root .dlf-replies>li.me{border-left-color:var(--fa)}\n#dlf-root .dlf-replies p{margin:2px 0}\n#dlf-root em[data-r=\"tốt\"]{color:#7fe0a3;font-style:normal;font-size:12px}\n#dlf-root em[data-r=\"xấu\"]{color:#ff8f8f;font-style:normal;font-size:12px}\n#dlf-root .dlf-item{display:inline-block;margin-top:2px;padding:1px 6px;border-radius:6px;border:1px solid var(--fl);font-size:12px}\n#dlf-root [data-t=\"Thải\"]{border-color:#e7a6ff}#dlf-root [data-t=\"Kim\"]{border-color:#ffd166}#dlf-root [data-t=\"Hồng\"]{border-color:#ff7b7b}\n#dlf-root [data-t=\"Tử\"]{border-color:#b48cff}#dlf-root [data-t=\"Hoàng\"]{border-color:#ffe08a}\n#dlf-root .dlf-compose{display:flex;flex-direction:column;gap:6px;margin:8px 0;padding:8px;background:var(--fc);border-radius:8px}\n#dlf-root .dlf-compose label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--fm)}\n#dlf-root input,#dlf-root textarea,#dlf-root select{width:100%;min-width:0;padding:6px 8px;background:#0e1730;color:var(--ft);border:1px solid var(--fl);border-radius:6px;font:inherit}\n#dlf-root input[type=\"number\"]{width:72px}\n#dlf-root .dlf-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}\n#dlf-root .dlf-row select{flex:1 1 160px}\n#dlf-root .dlf-btn{padding:6px 12px;border-radius:8px;border:1px solid var(--fl);background:#14203d;color:var(--ft);cursor:pointer;font:inherit;font-size:13px}\n#dlf-root .dlf-btn.pri{background:var(--fa);color:#0b1222;border-color:var(--fa);font-weight:600}\n#dlf-root .dlf-btn[disabled]{opacity:.5;cursor:default}\n#dlf-root .dlf-link{background:none;border:0;color:var(--fa);cursor:pointer;font:inherit;font-size:12px;padding:0 4px}\n#dlf-root .dlf-queue>li,#dlf-root .dlf-trades>li,#dlf-root .dlf-shop>li,#dlf-root .dlf-recent>li{padding:6px 8px;margin:0 0 6px;background:var(--fc);border-radius:8px;border:1px solid var(--fl)}\n#dlf-root .dlf-trades ul>li{margin:4px 0 0 8px}\n#dlf-root .dlf-shop p{margin:2px 0;font-size:13px}\n#dlf-root .dlf-shop span{color:#ffd27f;font-size:12px;margin-right:8px}\n#dlf-root .dlf-stats{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0}\n#dlf-root .dlf-stats dt{color:var(--fm)}#dlf-root .dlf-stats dd{margin:0}\n#dlf-root .dlf-note{color:var(--fm);font-size:12px;margin:4px 0 8px}\n#dlf-root .dlf-empty{color:var(--fm);font-style:italic;background:none!important;border:0!important}\n#dlf-root .dlf-msg{margin:0;padding:6px 12px;border-top:1px solid var(--fl);color:#ffd27f;font-size:12px}\n#dlf-root h5{margin:10px 0 4px;color:var(--fm);font-weight:600}\n@media (max-width:480px){#dlf-root .dlf-panel{width:calc(100vw - 8px)}#dlf-root .dlf-tabs button{padding:8px 8px;font-size:12px}}\n#dlf-root .dlf-follow{margin-top:4px;padding:3px 9px;font-size:12px}\n#dlf-root .dlf-follow[data-on=\"1\"]{color:#ffd27f;border-color:#ffd27f}\n#dlf-root{overflow-wrap:anywhere}\n"; } catch (_) { return ''; } })(); // ghép: mod_dien_dan_vi.py thay bằng ui.css
+const TABS = ['Bài đăng', 'Chờ xử lý', 'Vật phẩm', 'Trao đổi', 'Cửa hàng', 'Hồ sơ', 'Cài đặt'];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const JOB_LABEL = { 'trả lời': 'Trả lời', 'đăng bài': 'Đăng bài', 'treo đồ': 'Treo đổi', mua: 'Mua', 'nhận đổi': 'Nhận đổi', 'gỡ đồ': 'Gỡ đồ', 'yêu cầu hàng': 'Yêu cầu hàng' };
 
@@ -586,6 +714,7 @@ function itemsAvailable(F, stat) {
 
 const itemPicker = (F, stat, name) => `<select data-f="${name}"><option value="">(không kèm vật phẩm)</option>${itemsAvailable(F, stat)
   .map((x) => `<option value="${esc(x.tên)}">${esc(x.tên)} (còn ${x.còn})</option>`).join('')}</select><input data-f="${name}-n" type="number" min="1" value="1" aria-label="Số lượng">`;
+const followBtn = (p) => `<button type="button" class="dlf-btn dlf-follow" data-act="follow" data-id="${esc(p.Mã)}" data-on="${p.Theo_dõi ? 1 : 0}" aria-pressed="${p.Theo_dõi ? 'true' : 'false'}">${p.Theo_dõi ? '★ Đang theo dõi' : '☆ Theo dõi'}</button>`;
 const itemLine = (k) => (k && k.Tên ? `<span class="dlf-item" data-t="${esc(k.Phẩm_giai)}">${esc(k.Tên)}${k.Số_lượng > 1 ? ' ×' + k.Số_lượng : ''}${k.Hiệu_quả ? ` · ${esc(k.Hiệu_quả)}` : ''}${k.Giới_hạn ? ` · Giới hạn: ${esc(k.Giới_hạn)}` : ''}</span>` : '');
 
 function postsTab(F, stat, ui) {
@@ -593,20 +722,21 @@ function postsTab(F, stat, ui) {
   if (p) {
     return `<button type="button" class="dlf-link" data-act="back">‹ Danh sách</button>
       <article class="dlf-post open"><h4>${esc(p.Tiêu_đề)}</h4><small>${esc(p.Tác_giả)} · ${esc(p.Xuất_xứ)}${p.Thưởng ? ` · thưởng ${p.Thưởng} điểm` : ''}</small>
-      <p>${esc(p.Nội_dung)}</p>${p.Cần ? `<p class="dlf-need">Cần: ${esc(p.Cần)}</p>` : ''}
+      <p>${esc(p.Nội_dung)}</p>${p.Cần ? `<p class="dlf-need">Cần: ${esc(p.Cần)}</p>` : ''}${followBtn(p)}
       <ul class="dlf-replies">${(p.Trả_lời || []).map((r) => `<li class="${r.Của_tôi ? 'me' : ''}"><b>${esc(r.Tác_giả)}</b>${r.Xuất_xứ ? ` <small>${esc(r.Xuất_xứ)}</small>` : ''}${r.Đánh_giá ? ` <em data-r="${esc(r.Đánh_giá)}">${r.Đánh_giá === 'tốt' ? '▲ được khen' : '▼ bị chê'}</em>` : ''}<p>${esc(r.Nội_dung)}</p>${itemLine(r.Kèm)}</li>`).join('') || '<li class="dlf-empty">Chưa có trả lời.</li>'}</ul>
-      ${p.Của_tôi ? '<p class="dlf-note">Bài của bạn: người khác sẽ trả lời ở lần xử lý tới.</p>' : `<div class="dlf-compose"><textarea data-f="reply" rows="3" maxlength="1200" placeholder="Viết câu trả lời, lời khuyên…"></textarea>
+      ${p.Của_tôi ? '<p class="dlf-note">Bài của bạn: người khác sẽ trả lời ở lần xử lý tới.</p>' : `<div class="dlf-compose"><textarea data-f="reply" rows="3" maxlength="1500" placeholder="Viết câu trả lời, lời khuyên…"></textarea>
       <div class="dlf-row">${itemPicker(F, stat, 'att')}<button type="button" class="dlf-btn pri" data-act="reply" data-id="${esc(p.Mã)}">Gửi vào hàng chờ</button></div></div>`}
       </article>`;
   }
   const e = econ(ui.cfg);
   const list = (F.Bài_đăng || []).slice().reverse();
   return `<div class="dlf-row"><button type="button" class="dlf-btn" data-act="compose">✎ Đăng bài (−${e.COST_POST} điểm)</button></div>
-    ${ui.compose ? `<div class="dlf-compose"><input data-f="title" maxlength="160" placeholder="Tiêu đề"><textarea data-f="body" rows="4" maxlength="1800" placeholder="Nội dung bài đăng"></textarea>
-      <input data-f="need" maxlength="160" placeholder="Cần gì (vật phẩm, lời khuyên…), có thể bỏ trống"><label>Treo thưởng thêm <input data-f="bounty" type="number" min="0" value="0"> điểm</label>
+    ${ui.compose ? `<div class="dlf-compose"><input data-f="title" maxlength="300" placeholder="Tiêu đề"><textarea data-f="body" rows="4" maxlength="2000" placeholder="Nội dung bài đăng"></textarea>
+      <input data-f="need" maxlength="300" placeholder="Cần gì (vật phẩm, lời khuyên…), có thể bỏ trống"><label>Treo thưởng thêm <input data-f="bounty" type="number" min="0" value="0"> điểm</label>
       <button type="button" class="dlf-btn pri" data-act="post">Đưa bài vào hàng chờ</button></div>` : ''}
+    <p class="dlf-note">Bài không theo dõi sẽ bị xoá ở lần xử lý tới. Trả lời bài nào là tự theo dõi bài đó.</p>
     <ul class="dlf-posts">${list.map((x) => `<li><button type="button" class="dlf-post" data-act="open" data-id="${esc(x.Mã)}"><b>${esc(x.Tiêu_đề)}</b>
-      <small>${esc(x.Tác_giả)} · ${esc(x.Xuất_xứ)}${x.Của_tôi ? ' · bài của bạn' : ''}</small><span>💬 ${(x.Trả_lời || []).length}${x.Cần ? ' · cần: ' + esc(x.Cần) : ''}${x.Thưởng ? ' · +' + x.Thưởng : ''}</span></button></li>`).join('') || '<li class="dlf-empty">Diễn đàn còn vắng.</li>'}</ul>`;
+      <small>${esc(x.Tác_giả)} · ${esc(x.Xuất_xứ)}${x.Của_tôi ? ' · bài của bạn' : ''}</small><span>💬 ${(x.Trả_lời || []).length}${x.Cần ? ' · cần: ' + esc(x.Cần) : ''}${x.Thưởng ? ' · +' + x.Thưởng : ''}</span></button>${followBtn(x)}</li>`).join('') || '<li class="dlf-empty">Diễn đàn còn vắng.</li>'}</ul>`;
 }
 
 function queueTab(F, ui) {
@@ -628,6 +758,16 @@ function queueTab(F, ui) {
     <button type="button" class="dlf-btn pri" data-act="quick"${ui.busy ? ' disabled' : ''}>${ui.busy ? 'Đang xử lý…' : '⚡ Xử lý nhanh'}</button>`;
 }
 
+/** Đồ đã mua / được tặng / đổi được: kho chờ nhập của thẻ (mục nguồn "Diễn_đàn") và sổ đã nhập gần đây. */
+const waitingItems = (stat) => (((stat && stat.Bàn_Tay_Vàng) || {}).Chờ_nhập || []).filter((x) => x && x.Nguồn === 'Diễn_đàn' && x.Trạng_thái === 'Chờ_nhập');
+function itemsTab(stat) {
+  const list = waitingItems(stat);
+  const done = (((stat && stat.Bàn_Tay_Vàng) || {}).Sổ_đã_nhập || []).slice(0, 6);
+  return `<p class="dlf-note">Đồ mua, được tặng kèm hoặc đổi được nằm ở đây. Lượt trả lời kế tiếp của chính văn sẽ cho đồ hiển hoá và ghi vào Hành trang; nếu AI quên, script tự ghi.</p>
+    <ul class="dlf-queue">${list.map((x) => `<li data-t="${esc(x.Phẩm_giai || '')}"><b>${esc(x.Tên)}</b>${x.Phẩm_giai ? ` <small>${esc(x.Phẩm_giai)} · ${esc(x.Xuất_xứ || '')}</small>` : ''}<div>${esc(x.Ghi_chú || '')}</div><small>⏳ chờ hiển hoá</small></li>`).join('') || '<li class="dlf-empty">Không có đồ đang chờ.</li>'}</ul>
+    ${done.length ? `<h5>Đã vào chính văn gần đây</h5><ul class="dlf-recent">${done.map((x) => `<li>✔ ${esc(x.Tên)} <small>${esc(x.Ngày || '')}</small></li>`).join('')}</ul>` : ''}`;
+}
+
 function tradeTab(F, stat) {
   const live = (F.Trao_đổi || []).filter((t) => t.Trạng_thái === 'đang treo');
   return `<div class="dlf-compose"><div class="dlf-row">${itemPicker(F, stat, 'trade')}</div><input data-f="want" maxlength="160" placeholder="Muốn đổi lấy gì">
@@ -639,13 +779,13 @@ function tradeTab(F, stat) {
 function shopTab(F, ui) {
   const e = econ(ui.cfg);
   const left = e.SHOP_EVERY - ((F.Số_lần_xử_lý || 0) % e.SHOP_EVERY);
-  const pend = (F.Chờ_xử_lý || []).find((j) => j.Loại === 'yêu cầu hàng');
+  const wanted = new Set((F.Chờ_xử_lý || []).filter((j) => j.Loại === 'mua').map((j) => j.Dữ_liệu && j.Dữ_liệu.Mã_hàng));
   return `<p class="dlf-note">Đồ dị giới về tay sẽ hoá thành vật Đấu La tương ứng (trần Thần Vương cấp 150). Làm mới sau ${left} lần xử lý.</p>
-    ${pend ? `<p class="dlf-note">Đang chờ xử lý yêu cầu nhập hàng: “${esc((pend.Dữ_liệu || {}).Nội_dung)}” (huỷ ở tab Chờ xử lý).</p>` : `<div class="dlf-compose"><label>Yêu cầu nhập hàng <textarea data-f="shopreq" maxlength="200" rows="2" placeholder="Ví dụ: đan dược hệ hoả, hồn cốt tay trái, đồ hồi tinh thần lực…"></textarea></label>
-      <div class="dlf-row"><button type="button" class="dlf-btn" data-act="shopreq">Gửi yêu cầu (−${e.COST_SHOP} điểm)</button><small>Lần xử lý kế tiếp, cửa hàng bày lại theo yêu cầu; chỉ trừ điểm khi đã bày hàng mới.</small></div></div>`}
-    <ul class="dlf-shop">${(F.Cửa_hàng || []).map((w) => `<li data-t="${esc(w.Phẩm_giai)}"><b>${esc(w.Tên)}</b> <small>${esc(w.Xuất_xứ)} · ${esc(w.Phẩm_giai)}</small>
+    <div class="dlf-compose"><label>Yêu cầu nhập hàng <textarea data-f="shopreq" maxlength="600" rows="2" placeholder="Ví dụ: đan dược hệ hoả, hồn cốt tay trái, đồ hồi tinh thần lực…"></textarea></label>
+      <div class="dlf-row"><button type="button" class="dlf-btn" data-act="shopreq"${ui.shopBusy ? ' disabled' : ''}>${ui.shopBusy ? 'Đang nhập hàng…' : `Nhập hàng ngay (−${e.COST_SHOP} điểm)`}</button><small>Gọi AI riêng, không đụng hàng chờ; chỉ trừ điểm khi đã bày hàng mới.</small></div></div>
+    <ul class="dlf-shop">${(F.Cửa_hàng || []).filter((w) => w.Còn > 0).map((w) => `<li data-t="${esc(w.Phẩm_giai)}"><b>${esc(w.Tên)}</b> <small>${esc(w.Xuất_xứ)} · ${esc(w.Phẩm_giai)}</small>
       <p>${esc(w.Hiệu_quả)}${w.Giới_hạn ? ` · Giới hạn: ${esc(w.Giới_hạn)}` : ''}</p><span>${w.Giá} điểm · còn ${w.Còn}</span>
-      <button type="button" class="dlf-btn" data-act="buy" data-id="${esc(w.Mã)}"${w.Còn > 0 ? '' : ' disabled'}>Mua</button></li>`).join('') || '<li class="dlf-empty">Cửa hàng sẽ bày hàng ở lần xử lý đầu tiên.</li>'}</ul>`;
+      <button type="button" class="dlf-btn" data-act="buy" data-id="${esc(w.Mã)}"${wanted.has(w.Mã) ? ' disabled' : ''}>${wanted.has(w.Mã) ? 'Đang chờ mua' : 'Mua'}</button></li>`).join('') || `<li class="dlf-empty">Kệ đang trống. Bày lại sau ${left} lần xử lý, hoặc gửi yêu cầu nhập hàng.</li>`}</ul>`;
 }
 
 function profileTab(F) {
@@ -671,10 +811,10 @@ function windowHtml(F, stat, ui, cfg) {
   const u = { ...(ui || {}), cfg: cfg || (ui && ui.cfg) || {} };
   const tab = TABS.includes(u.tab) ? u.tab : TABS[0];
   const body = tab === 'Bài đăng' ? postsTab(F, stat, u) : tab === 'Chờ xử lý' ? queueTab(F, u) : tab === 'Trao đổi' ? tradeTab(F, stat)
-    : tab === 'Cửa hàng' ? shopTab(F, u) : tab === 'Hồ sơ' ? profileTab(F) : settingsTab(u.cfg);
+    : tab === 'Vật phẩm' ? itemsTab(stat) : tab === 'Cửa hàng' ? shopTab(F, u) : tab === 'Hồ sơ' ? profileTab(F) : settingsTab(u.cfg);
   const n = (F.Chờ_xử_lý || []).length;
   return `<header class="dlf-hd" data-drag><b>${esc(F.Tên_diễn_đàn || GF_ID)}</b><span>${esc(F.ID)} · ${F.Điểm || 0} điểm</span><button type="button" class="dlf-x" data-act="close" aria-label="Đóng">✕</button></header>
-    <nav class="dlf-tabs" role="tablist">${TABS.map((t) => `<button type="button" role="tab" data-tab="${t}" aria-selected="${t === tab}">${t}${t === 'Chờ xử lý' && n ? ` (${n})` : ''}</button>`).join('')}</nav>
+    <nav class="dlf-tabs" role="tablist">${TABS.map((t) => `<button type="button" role="tab" data-tab="${t}" aria-selected="${t === tab}">${t}${t === 'Chờ xử lý' && n ? ` (${n})` : ''}${t === 'Vật phẩm' && waitingItems(stat).length ? ` (${waitingItems(stat).length})` : ''}</button>`).join('')}</nav>
     <div class="dlf-body" data-pane="${tab}">${body}</div>${u.msg ? `<p class="dlf-msg">${esc(u.msg)}</p>` : ''}`;
 }
 
@@ -754,9 +894,25 @@ async function onClick(e) {
   if (a === 'post') { if ((await doAct('Thêm việc', { loại: 'đăng bài', dữ_liệu: { Tiêu_đề: val('title'), Nội_dung: val('body'), Cần: val('need'), Thưởng: Number(val('bounty')) || 0 } })).ok) { UI.compose = false; render(); } return; }
   if (a === 'list') { const it = item('trade'); await doAct('Thêm việc', { loại: 'treo đồ', dữ_liệu: { Vật_phẩm: it && it.Tên, Số_lượng: it ? it.Số_lượng : 1, Muốn_đổi: val('want') } }); return; }
   if (a === 'unlist') { await doAct('Thêm việc', { loại: 'gỡ đồ', dữ_liệu: { Mã_treo: id } }); return; }
-  if (a === 'accept') { await doAct('Thêm việc', { loại: 'nhận đổi', dữ_liệu: { Mã_treo: id, Mã_lời_chào: b.dataset.o } }); return; }
-  if (a === 'shopreq') { await doAct('Thêm việc', { loại: 'yêu cầu hàng', dữ_liệu: { Nội_dung: val('shopreq').trim() } }); return; }
-  if (a === 'buy') { await doAct('Thêm việc', { loại: 'mua', dữ_liệu: { Mã_hàng: id } }); return; }
+  if (a === 'accept') { const r = await doAct('Thêm việc', { loại: 'nhận đổi', dữ_liệu: { Mã_treo: id, Mã_lời_chào: b.dataset.o } });
+    if (r && r.ok) { UI.msg = `Đã nhận ${(r.names || []).join(', ')}: xem tab Vật phẩm, đồ sẽ hiển hoá trong chính văn lượt sau.`; render(); }
+    return; }
+  if (a === 'follow') { await doAct('Theo dõi', { mã: id, bật: b.dataset.on !== '1' }); return; }
+  if (a === 'shopreq') {
+    if (UI.shopBusy) return;
+    const request = val('shopreq').trim();
+    UI.shopBusy = true; UI.msg = 'Đang gọi AI nhập hàng…'; render();
+    let r;
+    try { r = await runAct('Nhập hàng', { Nội_dung: request }); } finally { UI.shopBusy = false; }
+    if (r && r.stat) STAT = r.stat;
+    UI.msg = r && r.ok ? 'Cửa hàng đã bày hàng mới.' : (r && r.why) || 'Nhập hàng thất bại.';
+    render();
+    if (!(r && r.ok)) { const box = root.querySelector('[data-f="shopreq"]'); if (box) box.value = request; }
+    return;
+  }
+  if (a === 'buy') { const r = await doAct('Thêm việc', { loại: 'mua', dữ_liệu: { Mã_hàng: id } });
+    if (r && r.ok) { UI.msg = `Đã nhận ${(r.names || []).join(', ')}: xem tab Vật phẩm, đồ sẽ hiển hoá trong chính văn lượt sau.`; render(); }
+    return; }
   if (a === 'cancel') { await doAct('Huỷ việc', { mã: id }); return; }
   if (a === 'profile') { await doAct('Sửa hồ sơ', { Tên_diễn_đàn: val('fname'), ID: val('fid') }); return; }
   if (a === 'models') {
@@ -852,8 +1008,19 @@ function mountWindow() {
 function openWindow() { if (!root) mountWindow(); const p = root && root.querySelector('.dlf-panel'); if (p) { p.hidden = false; ensureStat(true); render(); fit(hostDoc().defaultView); } }
 
 /** Trang thanh trạng thái (cổng mở rộng gọi). */
+let hooked = false;
+/** Chèn lại lời nhắc ngay trước mỗi lượt sinh (lời nhắc chèn qua script mất khi tải lại trang). */
+function hookGeneration() {
+  if (hooked) return;
+  try {
+    if (typeof eventOn !== 'function' || typeof tavern_events === 'undefined') return;
+    eventOn(tavern_events.GENERATION_AFTER_COMMANDS, () => { const s = readStat(); if (s) syncInject(s); });
+    hooked = true;
+  } catch (_) { /* Tavern Helper cũ */ }
+}
 function page({ INFO, shared, act }) {
   bindAct(act);
+  hookGeneration();
   try { mountWindow(); } catch (e) { console.warn('[Vạn Giới Diễn Đàn] dựng cửa sổ thất bại', e && e.message); }
   try { if (typeof eventOnButton === 'function') eventOnButton('Diễn đàn', () => openWindow()); } catch (_) { /* cũ */ }
   const ICON = 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5';
@@ -886,7 +1053,7 @@ function page({ INFO, shared, act }) {
     },
   };
 }
-return { TABS, itemsAvailable, windowHtml, currentStat, readStat, ensureStat, noteStat, quickProcess, placeFab, mountWindow, openWindow, page };
+return { TABS, itemsAvailable, waitingItems, windowHtml, currentStat, readStat, ensureStat, noteStat, quickProcess, placeFab, mountWindow, openWindow, page };
 })();
 
 // ── def.js ──
@@ -904,10 +1071,13 @@ function forumSchema(z, K) {
     Mã: K.str('', 16), Tác_giả: K.str('', 40), Xuất_xứ: K.str('', 60), Nội_dung: K.str('', 400), Kèm: item,
     Đánh_giá: K.pickNull(['tốt', 'xấu'], null), Của_tôi: K.bool(false),
   });
-  const post = z.object({
+  // Theo_dõi thiếu (save cũ): bài của người chơi hoặc bài họ đã trả lời coi như đang theo dõi
+  const followDefault = (v) => (isObj(v) && typeof v.Theo_dõi !== 'boolean'
+    ? { ...v, Theo_dõi: !!v.Của_tôi || (Array.isArray(v.Trả_lời) && v.Trả_lời.some((r) => r && r.Của_tôi)) } : v);
+  const post = K.pre(followDefault, z.object({
     Mã: K.str('', 16), Tác_giả: K.str('', 40), Xuất_xứ: K.str('', 60), Tiêu_đề: K.str('', 80), Nội_dung: K.str('', 600),
-    Cần: K.str('', 80), Thưởng: K.int(0, 0, 1000), Của_tôi: K.bool(false), Ngày: K.str('', 40), Trả_lời: K.list(reply, LIMITS.Trả_lời),
-  });
+    Cần: K.str('', 80), Thưởng: K.int(0, 0, 1000), Của_tôi: K.bool(false), Theo_dõi: K.bool(false), Ngày: K.str('', 40), Trả_lời: K.list(reply, LIMITS.Trả_lời),
+  }));
   const offer = z.object({ Mã: K.str('', 16), Tác_giả: K.str('', 40), Xuất_xứ: K.str('', 60), Đưa_ra: item, Lời: K.str('', 200) });
   const trade = z.object({
     Mã: K.str('', 16), Vật_phẩm: K.str('', 60), Số_lượng: K.int(1, 1, 9999), Muốn_đổi: K.str('', 80),
@@ -978,7 +1148,9 @@ const def = {
     const s = `${F.Tên_diễn_đàn || GF_ID}: ${F.Điểm != null ? F.Điểm : START} điểm, ${n} việc chờ xử lý. Đồ nhận từ diễn đàn đã bản địa hoá theo Đấu La, trần Thần Vương cấp 150.`;
     return [...s].slice(0, 160).join('');
   },
-  onUpdated(_G, after) {
+  onUpdated(_G, after, before) {
+    const added = deliverPending(after, before);
+    if (added.length) console.info('[Vạn Giới Diễn Đàn] chính văn chưa ghi, script đưa vào Hành_trang:', added.join(', '));
     noteStat(after);
     onRound(after);
   },

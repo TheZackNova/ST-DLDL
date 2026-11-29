@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-shenlanjiadian.js 1.0.3
+// 斗罗远程正文 gf-shenlanjiadian.js 1.0.4
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -1897,8 +1897,8 @@ function gfRewardSchema(z, K) {
     Tên: K.str('Phần thưởng chưa rõ', 20),
     Phẩm_giai: K.pickNull(GF_REWARD_TIERS, null),
     Nguồn: K.pick(GF_REWARD_SOURCES, 'Nhiệm_vụ'),
-    Xuất_xứ: K.str('斗罗', 16),
-    Ghi_chú: K.str('', 60),
+    Xuất_xứ: K.str('斗罗', 40),
+    Ghi_chú: K.str('', 240),
     Điểm_rơi: K.pick(GF_DROP_TARGETS, 'khác'),
     Ngày: K.str('', 24),
     Trạng_thái: K.pick(['Chờ_nhập', 'đã nhập'], 'Chờ_nhập'),
