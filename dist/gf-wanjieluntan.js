@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-wanjieluntan.js 1.0.5
+// 斗罗远程正文 gf-wanjieluntan.js 1.0.6
 // ── boot.js ──
 // Đoạn khởi động chính thức của cổng mở rộng Bàn Tay Vàng (chép nguyên văn từ hướng dẫn tạo mod).
 import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
@@ -465,7 +465,7 @@ return { LEVEL_CAP, TEXT, RESULT_KEYS, capItem, parseResult, buildShopPrompt, re
 })();
 
 // ── host.js ──
-const { SETTINGS_KEY, INJECT_ID, setEnv, DEFAULT_SETTINGS, loadSettings, saveSettings, callAI, listModels, act, autoTick, bindAct, runAct, onRound, syncInject } = (() => {
+const { SETTINGS_KEY, INJECT_ID, setEnv, replyProcessed, DEFAULT_SETTINGS, loadSettings, saveSettings, callAI, listModels, act, autoTick, bindAct, runAct, onRound, syncInject } = (() => {
 // Nối máy chủ của Vạn Giới Diễn Đàn: hành động người chơi, gọi AI (API riêng hoặc của SillyTavern),
 // tự xử lý theo tầng khi trang rảnh, chèn tóm tắt diễn đàn vào prompt chính văn.
 
@@ -487,8 +487,14 @@ const ENV = {
     return false;
   },
   setTimeout: (fn, ms) => setTimeout(fn, ms),
+  // nội dung tin cuối nếu là của AI; tin của người chơi / không đọc được thì null
+  lastReply: () => {
+    try { const c = HOSTWIN().SillyTavern.getContext().chat; const m = c[c.length - 1]; return m && !m.is_user ? String(m.mes || '') : null; } catch (_) { return null; }
+  },
 };
 function setEnv(o) { Object.assign(ENV, o); }
+/** Lượt cập nhật biến này có phải của một câu trả lời AI đã kèm khối cập nhật không. MVU còn chạy cả khi người chơi gửi tin. */
+function replyProcessed() { return /<UpdateVariable\b/i.test(ENV.lastReply() || ''); }
 
 const DEFAULT_SETTINGS = { api: 'tavern', url: '', key: '', model: '', mỗi_n_tầng: 3, max_tokens: 8000, kinh_tế: {} };
 function loadSettings() {
@@ -687,7 +693,7 @@ function syncInject(stat) {
     injected = true;
   } catch (e) { console.warn('[Vạn Giới Diễn Đàn] chèn prompt thất bại', e && e.message); }
 }
-return { SETTINGS_KEY, INJECT_ID, setEnv, DEFAULT_SETTINGS, loadSettings, saveSettings, callAI, listModels, act, autoTick, bindAct, runAct, onRound, syncInject };
+return { SETTINGS_KEY, INJECT_ID, setEnv, replyProcessed, DEFAULT_SETTINGS, loadSettings, saveSettings, callAI, listModels, act, autoTick, bindAct, runAct, onRound, syncInject };
 })();
 
 // ── ui.js ──
@@ -1142,14 +1148,20 @@ const def = {
   schema(z, K) {
     return z.object({ Diễn_đàn: forumSchema(z, K) });
   },
+  // card đưa câu này vào <金手指提醒> ở MỖI lượt (Bàn_Tay_Vàng.Nhắc_nhở), nên nó nói luôn khung nào phải xuất
   remind(G) {
     const F = (G && G.Diễn_đàn) || {};
     const n = (F.Chờ_xử_lý || []).length;
-    const s = `${F.Tên_diễn_đàn || GF_ID}: ${F.Điểm != null ? F.Điểm : START} điểm, ${n} việc chờ xử lý. Đồ nhận từ diễn đàn đã bản địa hoá theo Đấu La, trần Thần Vương cấp 150.`;
+    const k = ((G && G.Chờ_nhập) || []).filter((x) => x && x.Nguồn === 'Diễn_đàn' && x.Trạng_thái === 'Chờ_nhập').length;
+    const head = `Diễn đàn: ${F.Điểm != null ? F.Điểm : START} điểm, ${n} việc chờ.`;
+    const s = k
+      ? `${head} ${k} vật phẩm chờ nhập: lượt này BẮT BUỘC xuất <系统> (Nhập phần thưởng), ghi Hành_trang, đổi đã nhập.`
+      : `${head} Lượt này xuất đúng một khung <系统> (Gợi ý) ngắn của trợ lý diễn đàn, theo khẩu khí.`;
     return [...s].slice(0, 160).join('');
   },
   onUpdated(_G, after, before) {
-    const added = deliverPending(after, before);
+    // chỉ sau câu trả lời của AI: nếu không, đồ bị nhét vào túi trước khi chính văn kịp viết
+    const added = replyProcessed() ? deliverPending(after, before) : [];
     if (added.length) console.info('[Vạn Giới Diễn Đàn] chính văn chưa ghi, script đưa vào Hành_trang:', added.join(', '));
     noteStat(after);
     onRound(after);
