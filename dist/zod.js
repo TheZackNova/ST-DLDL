@@ -1,4 +1,4 @@
-// 斗罗远程正文 zod.js 1.0.8
+// 斗罗远程正文 zod.js 1.0.9
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -1941,25 +1941,7 @@ function arrToRecord(v, keyNames) {
 }
 
 /* eslint-disable no-shadow */
-function makeTrainingTypes(z) {
-  const finite = z.number().finite();
-  const stamp = z.string().regex(/^-?\d{1,9}-\d{2}-\d{2} (?:[01]\d|2[0-3]):[0-5]\d$/);
-  const subject = z.string().min(1).max(100);
-  const activity = z.enum(['học thường','khổ tu','thầy truyền','thực chiến','mô phỏng','thần huấn']);
-  const row = z.tuple([subject, stamp, stamp, finite.positive(), activity]);
-  const recent = z.object({ start: stamp, end: stamp, hours: finite.positive(), act: activity, points: finite.nonnegative() });
-  const record = z.object({
-    points: finite.min(0).max(100.0000001), minutes: finite.nonnegative(),
-    until: z.number().int().nullable(), recent: z.array(recent).max(5),
-  });
-  return {
-    ticket: z.array(row).max(128),
-    book: z.object({ version: z.literal(1), actors: z.record(z.string().startsWith('Người:'), record), notices: z.array(z.string()).max(5) }),
-  };
-}
-
 function buildSchema(z) {
-  const training = makeTrainingTypes(z);
   const pre = (fn, s) => z.preprocess(fn, s);
 
   const S = (def = '') => pre((v) => (v == null ? def : typeof v === 'number' || typeof v === 'boolean' ? String(v) : v), z.string()).catch(def);
@@ -2277,8 +2259,6 @@ function buildSchema(z) {
   }, PERSON_KEYS);
 
   const Root = z.object({
-    Giờ_tu_luyện_chu_thiên: training.ticket.prefault([]),
-    Sổ_tu_hành_chu_thiên: training.book.prefault({ version: 1, actors: {}, notices: [] }),
     Thời_không: O({
       Ngày_thế_giới: pre((v) => (v == null ? '' : typeof v === 'string' ? normDate(v) : String(v)), z.string()).catch(''),
       Ngày_cảnh: SN(),
@@ -8881,11 +8861,6 @@ $(() => {
     try { installDLExt(); } catch (e) { console.error('[Đấu La ZOD] Gắn host mở rộng thất bại', e); }
   }
   registerMvuSchema(Schema);
-  const owner = window.parent;
-  const key = '__dlZhoutianSchema19v11';
-  const registration = { version: 1 };
-  owner[key] = registration;
-  window.addEventListener('pagehide', () => { if (owner[key] === registration) delete owner[key]; }, { once: true });
   watchCrossPart();
 });
 // 斗罗远程正文结束
