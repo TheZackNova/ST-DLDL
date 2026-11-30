@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-wanjieluntan.js 1.0.7
+// 斗罗远程正文 gf-wanjieluntan.js 1.0.8
 // ── boot.js ──
 // Đoạn khởi động chính thức của cổng mở rộng Bàn Tay Vàng (chép nguyên văn từ hướng dẫn tạo mod).
 import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
@@ -175,8 +175,34 @@ function cancel(F, mã) {
 return { GF_ID, START, LIMITS, TIERS, PRICE, COST_POST, GOOD, BAD, SHOP_EVERY, COST_SHOP, QUEUE_MAX, TRADE_MAX, econ, reserved, committed, enqueue, cancel };
 })();
 
+// ── slot.js ──
+const { ROOT, slotOf, pendingOf } = (() => {
+// Diễn đàn sống ở một trong hai chỗ của stat_data:
+//   - 'gf'    : ô Bàn Tay Vàng (stat_data.Bàn_Tay_Vàng, Loại = "Vạn Giới Diễn Đàn"), chọn ở trang mở đầu;
+//   - 'addon' : khối riêng stat_data.Vạn_Giới_Diễn_Đàn, bật kèm bất kỳ Bàn Tay Vàng / Hạt nhân nào (DESIGN-addon.md).
+// Cả hai có cùng hình: { Diễn_đàn, Chờ_nhập, Sổ_đã_nhập, Khẩu_khí }, nên phần còn lại của mod chỉ cần slotOf().
+
+const ROOT = 'Vạn_Giới_Diễn_Đàn';
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** Chỗ diễn đàn trong stat: { mode, key, G } hoặc null. Ô Bàn Tay Vàng thắng nếu (hiếm) có cả hai. */
+function slotOf(stat) {
+  if (!isObj(stat)) return null;
+  const g = stat.Bàn_Tay_Vàng;
+  if (isObj(g) && g.Loại === GF_ID) return { mode: 'gf', key: 'Bàn_Tay_Vàng', G: g };
+  if (isObj(stat[ROOT])) return { mode: 'addon', key: ROOT, G: stat[ROOT] };
+  return null;
+}
+
+/** Đồ diễn đàn đang chờ nhập, kèm chỉ số trong mảng Chờ_nhập (để viết đường dẫn JSONPatch). */
+function pendingOf(G) {
+  return ((G && G.Chờ_nhập) || []).map((x, i) => ({ x, i })).filter(({ x }) => x && x.Nguồn === 'Diễn_đàn' && x.Trạng_thái === 'Chờ_nhập');
+}
+return { ROOT, slotOf, pendingOf };
+})();
+
 // ── process.js ──
-const { LEVEL_CAP, TEXT, RESULT_KEYS, capItem, parseResult, buildShopPrompt, restock, buildPrompt, dealNow, claimGift, deliverPending, settle } = (() => {
+const { LEVEL_CAP, TEXT, RESULT_KEYS, capItem, salvageJson, parseResult, buildShopPrompt, restock, buildPrompt, dealNow, claimGift, deliverPending, settle } = (() => {
 // Xử lý theo lô của Vạn Giới Diễn Đàn: dựng prompt, đọc JSON AI trả về, kết toán (hàm thuần).
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -190,16 +216,13 @@ const LEVEL_CAP = 'Thần Vương cấp 150';
 const TEXT = { tên: 120, xuất_xứ: 150, tác_giả: 100, tiêu_đề: 300, cần: 300, bài: 2000, trả_lời: 1500, đồ: 120, hiệu_quả: 500, giới_hạn: 300, lời: 500, tóm_tắt: 600 };
 const RESULT_KEYS = ['đánh_giá', 'trả_lời_mới', 'lời_chào_đổi', 'bài_mới', 'cửa_hàng', 'tóm_tắt'];
 
-/** Món đồ từ AI → dạng chuẩn, hoặc null nếu vượt mức trần (thần vị, cấp trên 150). */
+/** Món đồ từ AI → dạng chuẩn; null nếu không có tên. Không lọc theo sức mạnh (người dùng bỏ bộ lọc 2026-11-30): mức trần chỉ nằm trong prompt. */
 function capItem(it) {
   if (!isObj(it)) return null;
   const g = (a, b) => (it[a] != null ? it[a] : it[b]);
   const name = str(g('tên', 'Tên'), TEXT.đồ);
   if (!name) return null;
   const effect = str(g('hiệu_quả', 'Hiệu_quả'), TEXT.hiệu_quả);
-  const text = name + ' ' + effect + ' ' + str(g('giới_hạn', 'Giới_hạn'), TEXT.giới_hạn);
-  if (/thần vị|thành thần|phong thần|ban thần|thần cách/iu.test(text)) return null;
-  for (const m of text.matchAll(/cấp\s*(\d{3,})/giu)) if (Number(m[1]) > 150) return null;
   const tier = str(g('phẩm_giai', 'Phẩm_giai'), 8);
   return {
     Tên: name, Phẩm_giai: TIERS.includes(tier) ? tier : 'Bạch', Xuất_xứ: str(g('xuất_xứ', 'Xuất_xứ'), TEXT.xuất_xứ),
@@ -207,13 +230,41 @@ function capItem(it) {
   };
 }
 
-/** Lấy khối JSON đầu tiên trong câu trả lời của AI (chịu được ```json và chữ thừa). */
+/**
+ * Cứu JSON bị cắt giữa chừng (hết max_tokens): giữ tới phần tử mảng cuối cùng còn nguyên rồi đóng các ngoặc đang mở.
+ * Trả chuỗi đã vá hoặc null.
+ */
+function salvageJson(s) {
+  const stack = [];
+  let inStr = false, esc = false, cutAt = -1, cutStack = null;
+  for (let i = 0; i < s.length; i += 1) {
+    const c = s[i];
+    if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+    if (c === '"') inStr = true;
+    else if (c === '{' || c === '[') stack.push(c);
+    else if (c === '}' || c === ']') {
+      stack.pop();
+      if (!stack.length) return null; // khối đã đóng đủ: không phải bị cắt
+      if (c === '}' && stack[stack.length - 1] === '[') { cutAt = i + 1; cutStack = stack.slice(); }
+    }
+  }
+  if (cutAt < 0) return null;
+  return s.slice(0, cutAt) + cutStack.reverse().map((c) => (c === '[' ? ']' : '}')).join('');
+}
+
+/** Lấy khối JSON đầu tiên trong câu trả lời của AI: chịu được ```json, chữ thừa, dấu phẩy thừa, câu trả lời bị cắt. */
 function parseResult(text) {
   const s = String(text || '');
   const a = s.indexOf('{'), b = s.lastIndexOf('}');
-  if (a < 0 || b <= a) return { ok: false, why: 'AI không trả về JSON' };
-  let j;
-  try { j = JSON.parse(s.slice(a, b + 1)); } catch (e) { return { ok: false, why: 'JSON của AI hỏng: ' + e.message }; }
+  if (a < 0) return { ok: false, why: 'AI không trả về JSON' };
+  const noTrail = (x) => x.replace(/,(\s*[}\]])/g, '$1');
+  const tries = [];
+  if (b > a) tries.push(s.slice(a, b + 1), noTrail(s.slice(a, b + 1)));
+  const cut = salvageJson(noTrail(s.slice(a)));
+  if (cut) tries.push(cut);
+  let j, err = null;
+  for (const x of tries) { try { j = JSON.parse(x); err = null; break; } catch (e) { err = err || e; } }
+  if (j === undefined) return { ok: false, why: 'JSON của AI hỏng: ' + ((err && err.message) || 'không đọc được') };
   if (!isObj(j)) return { ok: false, why: 'JSON của AI không phải đối tượng' };
   const list = (k) => (Array.isArray(j[k]) ? j[k].filter(isObj) : []);
   return {
@@ -232,6 +283,8 @@ const answeredNow = (F) => new Set((F.Chờ_xử_lý || []).filter((j) => j.Lo�
 const survives = (p, answered) => !!p.Theo_dõi || answered.has(p.Mã);
 const wareList = (list, cfg) => list.map(capItem).filter(Boolean).slice(0, LIMITS.Cửa_hàng)
   .map((it) => ({ Mã: code('w'), Tên: it.Tên, Xuất_xứ: it.Xuất_xứ, Phẩm_giai: it.Phẩm_giai, Giá: econ(cfg).PRICE[it.Phẩm_giai] || econ(cfg).PRICE.Bạch, Hiệu_quả: it.Hiệu_quả, Giới_hạn: it.Giới_hạn, Còn: 1 }));
+/** Phẩm giai từ thấp đến cao (TIERS xếp từ cao xuống). */
+const SHELF = [...TIERS].reverse();
 const WARE_JSON = '{"tên":"…","xuất_xứ":"…","phẩm_giai":"Bạch|Hoàng|Tử|Hồng|Kim|Thải","hiệu_quả":"…","giới_hạn":"…"}';
 const localRule = () => `Mọi vật phẩm đưa cho người chơi khi về tay được bản địa hoá theo hệ Đấu La (hồn cốt, đan dược, tiên thảo, hồn đạo khí…), ghi hiệu quả và giới hạn rõ ràng; mức trần tuyệt đối ${LEVEL_CAP}; không ban thần vị. Đồ càng mạnh càng hiếm.`;
 
@@ -242,14 +295,21 @@ function buildShopPrompt(F, stat, request) {
     `Bạn là người bày hàng của "${F.Tên_diễn_đàn}", diễn đàn liên thông chư thiên vạn giới. Hàng đến từ các tiểu thuyết, anime, game. Người chơi đang ở ${T.Bộ_hiện_tại || 'Đấu La'}.`,
     localRule(),
     `Chỉ trả về MỘT khối JSON, không giải thích: {"cửa_hàng":[${WARE_JSON}]}`,
-  ].join('\n') }, { role: 'user', content: `Bày 6 món. Người chơi yêu cầu: "${str(request, 600)}" — ít nhất 4 món đúng yêu cầu này (vẫn bản địa hoá Đấu La, vẫn mức trần, phẩm giai hợp lý chứ không chiều theo yêu cầu vượt trần).` }];
+  ].join('\n') }, { role: 'user', content: [
+    `Người chơi yêu cầu: "${str(request, 600)}".`,
+    `Bày đúng 6 món, mỗi phẩm giai đúng một món, theo thứ tự từ thấp đến cao: ${SHELF.join(' → ')}.`,
+    'Cả 6 món đều phải đúng yêu cầu trên: cùng một nhu cầu, sức mạnh tăng dần theo phẩm giai (món Bạch là bản thường, món Thải là bản đỉnh cao hiếm có).',
+    'Vẫn bản địa hoá theo Đấu La và vẫn mức trần Thần Vương cấp 150: món Thải mạnh nhất kệ nhưng không vượt trần; giới hạn ghi rõ cái giá phải trả.',
+    'Mỗi món một tên riêng, xuất xứ từ tác phẩm phù hợp với nhu cầu; hiệu quả cụ thể (con số, thời gian, điều kiện), không viết chung chung.',
+  ].join('\n') }];
 }
 
 /** Bày lại kệ theo yêu cầu. Món đang chờ mua được giữ. Trả { ok, F2 } hoặc { ok:false, why }; không sửa đầu vào. */
 function restock(F, data, request, cfg) {
   const e = econ(cfg);
-  const fresh = wareList((data && data.cửa_hàng) || [], cfg);
+  const fresh = wareList((data && data.cửa_hàng) || [], cfg).sort((a, b) => SHELF.indexOf(a.Phẩm_giai) - SHELF.indexOf(b.Phẩm_giai));
   if (!fresh.length) return { ok: false, why: 'AI không bày món nào, chưa trừ điểm. Thử lại.' };
+  if (fresh.length < LIMITS.Cửa_hàng) return { ok: false, why: `AI chỉ bày được ${fresh.length}/${LIMITS.Cửa_hàng} món dùng được, chưa trừ điểm. Thử lại.` };
   const wanted = new Set((F.Chờ_xử_lý || []).filter((j) => j.Loại === 'mua').map((j) => j.Dữ_liệu && j.Dữ_liệu.Mã_hàng));
   const held = (F.Cửa_hàng || []).filter((w) => wanted.has(w.Mã)).slice(0, LIMITS.Cửa_hàng);
   const F2 = clone(F);
@@ -315,7 +375,7 @@ function takeDeal(F2, j, { give, rewards, notes }) {
     if (!w || (w.Còn || 0) <= 0) { notes.push('Món hàng đã hết trước khi kịp mua.'); return; }
     if (F2.Điểm < (w.Giá || 0)) { notes.push(`Không đủ điểm mua "${w.Tên}".`); return; }
     const it = capItem(w);
-    if (!it) { notes.push(`"${w.Tên}" vượt mức trần, không mua được.`); return; }
+    if (!it) { notes.push(`"${w.Tên}" không hợp lệ, không mua được.`); return; }
     F2.Điểm -= w.Giá || 0; w.Còn -= 1;
     if (w.Còn <= 0) F2.Cửa_hàng = F2.Cửa_hàng.filter((x) => x !== w);
     rewards.push(reward(it));
@@ -358,7 +418,7 @@ function claimGift(F, postId, replyId) {
   if (!r || r.Của_tôi || !r.Kèm) return { ok: false, why: 'Không có món nào để nhận ở đây.' };
   if (r.Đã_nhận) return { ok: false, why: 'Món này đã nhận rồi.' };
   const it = capItem(r.Kèm);
-  if (!it) return { ok: false, why: `"${r.Kèm.Tên}" vượt mức trần, không nhận được.` };
+  if (!it) return { ok: false, why: `"${r.Kèm.Tên}" không hợp lệ, không nhận được.` };
   r.Đã_nhận = true;
   F2.Tóm_tắt_gần = [`Đã nhận "${it.Tên}" do ${r.Tác_giả} gửi.`, ...(F2.Tóm_tắt_gần || [])].slice(0, LIMITS.Tóm_tắt_gần);
   return { ok: true, F2, rewards: [reward(it)], removeFromBag: [] };
@@ -369,9 +429,11 @@ function claimGift(F, postId, replyId) {
  * Hành_trang thì script đưa vào (sửa thẳng `after`). Trả danh sách tên đã đưa.
  */
 function deliverPending(after, before) {
-  const waiting = (((before || {}).Bàn_Tay_Vàng || {}).Chờ_nhập || []).filter((x) => x && x.Nguồn === 'Diễn_đàn' && x.Trạng_thái === 'Chờ_nhập');
-  const G = (after || {}).Bàn_Tay_Vàng;
-  if (!waiting.length || !G) return [];
+  const s = slotOf(before);
+  if (!s) return [];
+  const waiting = pendingOf(s.G).map(({ x }) => x);
+  const G = (after || {})[s.key];
+  if (!waiting.length || !isObj(G)) return [];
   const oldBag = before.Hành_trang || {};
   const bag = after.Hành_trang || (after.Hành_trang = {});
   const gained = Object.fromEntries(Object.keys(bag).map((n) => [n, bagCount(bag, n) - bagCount(oldBag, n)]).filter(([, v]) => v > 0));
@@ -475,11 +537,11 @@ function settle(F, stat, data, now, cfg) {
   F2.Tóm_tắt_gần = [...summary, ...(F2.Tóm_tắt_gần || [])].slice(0, LIMITS.Tóm_tắt_gần);
   return { F2, removeFromBag, rewards, summary, kept };
 }
-return { LEVEL_CAP, TEXT, RESULT_KEYS, capItem, parseResult, buildShopPrompt, restock, buildPrompt, dealNow, claimGift, deliverPending, settle };
+return { LEVEL_CAP, TEXT, RESULT_KEYS, capItem, salvageJson, parseResult, buildShopPrompt, restock, buildPrompt, dealNow, claimGift, deliverPending, settle };
 })();
 
 // ── host.js ──
-const { SETTINGS_KEY, INJECT_ID, setEnv, replyProcessed, DEFAULT_SETTINGS, loadSettings, saveSettings, callAI, listModels, act, autoTick, bindAct, runAct, onRound, syncInject } = (() => {
+const { SETTINGS_KEY, INJECT_ID, setEnv, replyProcessed, DEFAULT_SETTINGS, loadSettings, saveSettings, callAI, listModels, act, autoTick, bindAct, bindAddonAct, runAct, onRound, syncInject } = (() => {
 // Nối máy chủ của Vạn Giới Diễn Đàn: hành động người chơi, gọi AI (API riêng hoặc của SillyTavern),
 // tự xử lý theo tầng khi trang rảnh, chèn tóm tắt diễn đàn vào prompt chính văn.
 
@@ -543,7 +605,9 @@ async function callAI(messages, cfg, helpers) {
     return text;
   }
   if (!helpers || typeof helpers.backgroundGenerate !== 'function') throw new Error('Thẻ không có kênh gọi AI chạy nền');
-  return String(await helpers.backgroundGenerate(messages, { max_tokens: c.max_tokens || DEFAULT_SETTINGS.max_tokens }));
+  const out = await helpers.backgroundGenerate(messages, { max_tokens: c.max_tokens || DEFAULT_SETTINGS.max_tokens });
+  // kênh của thẻ trả { text, via } (điện thoại có thể trả chuỗi)
+  return typeof out === 'string' ? out : String(out && out.text != null ? out.text : out == null ? '' : out);
 }
 
 /** Danh sách model của API riêng (GET <base>/models, kiểu OpenAI). Trả mảng id đã sắp xếp; lỗi thì ném Error. */
@@ -667,9 +731,17 @@ function autoTick(floor, F, cfg, run) {
 }
 
 // act do thẻ đưa cho page(); dùng cho việc tự động và cửa sổ nổi (cùng đường ghi an toàn vào tầng AI mới nhất)
-let ACT = null;
+// Ô Bàn Tay Vàng: act của thẻ (đưa qua page()). Chế độ bật kèm: act của addon.js. modeNow() = chỗ diễn đàn ở tầng mới nhất.
+let ACT = null, ADDON_ACT = null, modeNow = () => 'gf';
 function bindAct(fn) { if (typeof fn === 'function') ACT = fn; }
-function runAct(action, payload) { return ACT ? ACT(action, payload) : Promise.resolve({ ok: false, why: 'Thanh trạng thái chưa sẵn sàng, mở thanh trạng thái một lần rồi thử lại.' }); }
+function bindAddonAct(fn, mode) { if (typeof fn === 'function') ADDON_ACT = fn; if (typeof mode === 'function') modeNow = mode; }
+const actFor = (mode) => (mode === 'gf' ? ACT : mode === 'addon' ? ADDON_ACT : null);
+function runAct(action, payload) {
+  const mode = modeNow();
+  const fn = actFor(mode) || (!mode && action === 'Bật' ? ADDON_ACT : null);
+  if (fn) return fn(action, payload);
+  return Promise.resolve({ ok: false, why: mode === 'gf' ? 'Thanh trạng thái chưa sẵn sàng, mở thanh trạng thái một lần rồi thử lại.' : 'Chat này chưa bật Vạn Giới Diễn Đàn.' });
+}
 ENV.floor = () => {
   try { if (typeof getLastMessageId === 'function') return getLastMessageId(); } catch (_) { /* cũ */ }
   try { const c = HOSTWIN().SillyTavern.getContext(); return c.chat.length - 1; } catch (_) { return -1; }
@@ -678,8 +750,9 @@ ENV.floor = () => {
 /** Sau mỗi lượt cập nhật biến (def.onUpdated): chèn prompt, đặt mốc hoặc hẹn xử lý tự động. */
 function onRound(stat) {
   syncInject(stat);
-  const G = stat && stat.Bàn_Tay_Vàng;
-  if (!G || G.Loại !== GF_ID || !ACT) return;
+  const s = slotOf(stat);
+  if (!s || !actFor(s.mode)) return;
+  const G = s.G;
   const floor = Number(ENV.floor());
   if (!Number.isFinite(floor) || floor < 0) return;
   const st = autoTick(floor, G.Diễn_đàn || {}, loadSettings(), (f) => runAct('Xử lý', { floor: f }));
@@ -687,21 +760,35 @@ function onRound(stat) {
 }
 
 let injected = false;
-/** Chèn tóm tắt diễn đàn + đồ chờ nhập từ diễn đàn vào prompt chính văn; gỡ khi không phải Bàn Tay Vàng này. */
+/** Chèn tóm tắt diễn đàn + đồ chờ nhập từ diễn đàn vào prompt chính văn; gỡ khi chat không có diễn đàn. */
 function syncInject(stat) {
-  const G = stat && stat.Bàn_Tay_Vàng;
-  if (!G || G.Loại !== GF_ID) {
+  const s = slotOf(stat);
+  if (!s) {
     if (injected) { try { ENV.uninject([INJECT_ID]); } catch (_) { /* chưa chèn */ } injected = false; }
     return;
   }
+  const G = s.G;
   const F = G.Diễn_đàn || {};
-  const pend = (G.Chờ_nhập || []).map((x, i) => ({ x, i })).filter(({ x }) => x && x.Nguồn === 'Diễn_đàn' && x.Trạng_thái === 'Chờ_nhập');
+  const pend = pendingOf(G);
   const lines = [`【${F.Tên_diễn_đàn || GF_ID}】 Nhân vật chính (ID "${F.ID || ''}") vừa trải qua trên diễn đàn:`,
     ...(F.Tóm_tắt_gần || []).slice(0, 3).map((s) => '- ' + s)];
   if (pend.length) {
     lines.push('【Vật phẩm diễn đàn vừa xuyên giới tới · BẮT BUỘC xử lý ngay trong lượt trả lời này】');
-    for (const { x, i } of pend) lines.push(`- ${x.Tên}${x.Phẩm_giai ? `（${x.Phẩm_giai}）` : ''}: ${x.Ghi_chú || ''}\n  JSONPatch: thêm /Hành_trang/${x.Tên} {"Phân_loại":"…","Số_lượng":1,"Ghi_chú":"…"} (đã có thì cộng Số_lượng); replace /Bàn_Tay_Vàng/Chờ_nhập/${i}/Trạng_thái thành "đã nhập".`);
+    for (const { x, i } of pend) lines.push(`- ${x.Tên}${x.Phẩm_giai ? `（${x.Phẩm_giai}）` : ''}: ${x.Ghi_chú || ''}\n  JSONPatch: thêm /Hành_trang/${x.Tên} {"Phân_loại":"…","Số_lượng":1,"Ghi_chú":"…"} (đã có thì cộng Số_lượng); replace /${s.key}/Chờ_nhập/${i}/Trạng_thái thành "đã nhập".`);
     lines.push('Viết cảnh vật phẩm hiển hoá trước mặt nhân vật chính và, bên trong <content>, trên các dòng riêng, không bọc khối mã, xuất khung thông báo:\n<系统>\nPhân loại｜Nhập phần thưởng\nTiêu đề｜Vật phẩm diễn đàn tới tay\nLời trợ lý diễn đàn đúng giọng điệu, nêu tên vật phẩm.\n</系统>');
+  }
+  else if (s.mode === 'addon' && (G.Tin_mới || []).length) {
+    // chế độ bật kèm: Bàn Tay Vàng kia đã có khung riêng mỗi lượt, diễn đàn chỉ lên tiếng khi có tin (người dùng chọn 2026-11-30)
+    const t = G.Khẩu_khí || {};
+    lines.push('【Tin diễn đàn chưa báo】', ...G.Tin_mới.map((x) => '- ' + x));
+    lines.push(`Lượt này, bên trong <content>, trên các dòng riêng, không bọc khối mã, xuất một khung ngắn báo tin trên bằng lời "${t.Tên_gọi || 'Quản Lý Vạn Giới'}" (gọi nhân vật chính là "${t.Cách_gọi || 'Đạo hữu'}"):
+<系统>
+Phân loại｜Gợi ý
+Tiêu đề｜Tin Vạn Giới Diễn Đàn
+1–2 câu.
+</系统>`);
+  } else if (s.mode === 'addon') {
+    lines.push('Lượt này diễn đàn không có tin mới: không xuất khung <系统> của diễn đàn.');
   }
   if (lines.length < 2) { if (injected) { ENV.uninject([INJECT_ID]); injected = false; } return; }
   try {
@@ -710,15 +797,15 @@ function syncInject(stat) {
     injected = true;
   } catch (e) { console.warn('[Vạn Giới Diễn Đàn] chèn prompt thất bại', e && e.message); }
 }
-return { SETTINGS_KEY, INJECT_ID, setEnv, replyProcessed, DEFAULT_SETTINGS, loadSettings, saveSettings, callAI, listModels, act, autoTick, bindAct, runAct, onRound, syncInject };
+return { SETTINGS_KEY, INJECT_ID, setEnv, replyProcessed, DEFAULT_SETTINGS, loadSettings, saveSettings, callAI, listModels, act, autoTick, bindAct, bindAddonAct, runAct, onRound, syncInject };
 })();
 
 // ── ui.js ──
-const { TABS, itemsAvailable, waitingItems, windowHtml, currentStat, readStat, ensureStat, noteStat, quickProcess, placeFab, mountWindow, openWindow, page } = (() => {
+const { TABS, itemsAvailable, waitingItems, enableHtml, windowHtml, currentStat, readStat, ensureStat, noteStat, quickProcess, placeFab, mountWindow, openWindow, startUi, page } = (() => {
 // Giao diện Vạn Giới Diễn Đàn: cửa sổ nổi (nút nổi, kéo được, vừa khung nhìn điện thoại) và tab trên thanh trạng thái.
 // windowHtml / itemsAvailable là hàm thuần (test Node); phần DOM chỉ dựng khung và chuyển nút bấm thành act().
 
-const FORUM_CSS = (() => { try { return "#dlf-root{--fa:#7FB2FF;--fb:#0B1222;--fc:#131c33;--fl:rgba(127,178,255,.28);--ft:#dfe8ff;--fm:#8fa3c9;font:14px/1.5 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;color:var(--ft)}\n#dlf-root[data-on=\"0\"]{display:none}\n#dlf-root *{box-sizing:border-box}\n#dlf-root .dlf-fab{position:fixed;left:14px;bottom:96px;touch-action:none;user-select:none;z-index:31010;width:46px;height:46px;border-radius:50%;border:1px solid var(--fa);background:var(--fb);color:var(--fa);font-size:22px;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.45)}\n#dlf-root .dlf-panel{position:fixed;z-index:31011;width:min(560px,calc(100vw - 16px));max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);display:flex;flex-direction:column;background:var(--fb);border:1px solid var(--fl);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.55);overflow:hidden}\n#dlf-root .dlf-panel[hidden]{display:none}\n#dlf-root .dlf-hd{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--fc);cursor:move;user-select:none;touch-action:none}\n#dlf-root .dlf-hd b{font-size:15px;color:var(--fa)}\n#dlf-root .dlf-hd span{flex:1;color:var(--fm);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#dlf-root .dlf-x{background:none;border:0;color:var(--fm);font-size:16px;cursor:pointer}\n#dlf-root .dlf-tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--fl);flex:none;scrollbar-width:none}\n#dlf-root .dlf-tabs::-webkit-scrollbar{display:none}\n#dlf-root .dlf-tabs button{flex:none;padding:8px 11px;background:none;border:0;border-bottom:2px solid transparent;color:var(--fm);cursor:pointer;font:inherit;font-size:13px}\n#dlf-root .dlf-tabs button[aria-selected=\"true\"]{color:var(--fa);border-bottom-color:var(--fa)}\n#dlf-root .dlf-body{flex:1;overflow-y:auto;padding:10px 12px;min-height:120px}\n#dlf-root ul{list-style:none;margin:0;padding:0}\n#dlf-root .dlf-posts>li{margin:0 0 6px}\n#dlf-root .dlf-post{display:block;width:100%;text-align:left;padding:8px 10px;background:var(--fc);border:1px solid var(--fl);border-radius:8px;color:inherit;font:inherit;cursor:pointer}\n#dlf-root .dlf-post b{display:block;color:var(--ft)}\n#dlf-root .dlf-post small,#dlf-root small{color:var(--fm);font-size:12px}\n#dlf-root .dlf-post span{display:block;color:var(--fm);font-size:12px}\n#dlf-root .dlf-post.open{cursor:default}\n#dlf-root .dlf-post.open h4{margin:0 0 2px;font-size:16px}\n#dlf-root .dlf-need{color:#ffd27f}\n#dlf-root .dlf-replies>li{border-left:2px solid var(--fl);padding:4px 8px;margin:6px 0}\n#dlf-root .dlf-replies>li.me{border-left-color:var(--fa)}\n#dlf-root .dlf-replies p{margin:2px 0}\n#dlf-root em[data-r=\"tốt\"]{color:#7fe0a3;font-style:normal;font-size:12px}\n#dlf-root em[data-r=\"xấu\"]{color:#ff8f8f;font-style:normal;font-size:12px}\n#dlf-root .dlf-item{display:inline-block;margin-top:2px;padding:1px 6px;border-radius:6px;border:1px solid var(--fl);font-size:12px}\n#dlf-root [data-t=\"Thải\"]{border-color:#e7a6ff}#dlf-root [data-t=\"Kim\"]{border-color:#ffd166}#dlf-root [data-t=\"Hồng\"]{border-color:#ff7b7b}\n#dlf-root [data-t=\"Tử\"]{border-color:#b48cff}#dlf-root [data-t=\"Hoàng\"]{border-color:#ffe08a}\n#dlf-root .dlf-compose{display:flex;flex-direction:column;gap:6px;margin:8px 0;padding:8px;background:var(--fc);border-radius:8px}\n#dlf-root .dlf-compose label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--fm)}\n#dlf-root input,#dlf-root textarea,#dlf-root select{width:100%;min-width:0;padding:6px 8px;background:#0e1730;color:var(--ft);border:1px solid var(--fl);border-radius:6px;font:inherit}\n#dlf-root input[type=\"number\"]{width:72px}\n#dlf-root .dlf-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}\n#dlf-root .dlf-row select{flex:1 1 160px}\n#dlf-root .dlf-btn{padding:6px 12px;border-radius:8px;border:1px solid var(--fl);background:#14203d;color:var(--ft);cursor:pointer;font:inherit;font-size:13px}\n#dlf-root .dlf-btn.pri{background:var(--fa);color:#0b1222;border-color:var(--fa);font-weight:600}\n#dlf-root .dlf-btn[disabled]{opacity:.5;cursor:default}\n#dlf-root .dlf-link{background:none;border:0;color:var(--fa);cursor:pointer;font:inherit;font-size:12px;padding:0 4px}\n#dlf-root .dlf-queue>li,#dlf-root .dlf-trades>li,#dlf-root .dlf-shop>li,#dlf-root .dlf-recent>li{padding:6px 8px;margin:0 0 6px;background:var(--fc);border-radius:8px;border:1px solid var(--fl)}\n#dlf-root .dlf-trades ul>li{margin:4px 0 0 8px}\n#dlf-root .dlf-shop p{margin:2px 0;font-size:13px}\n#dlf-root .dlf-shop span{color:#ffd27f;font-size:12px;margin-right:8px}\n#dlf-root .dlf-stats{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0}\n#dlf-root .dlf-stats dt{color:var(--fm)}#dlf-root .dlf-stats dd{margin:0}\n#dlf-root .dlf-note{color:var(--fm);font-size:12px;margin:4px 0 8px}\n#dlf-root .dlf-empty{color:var(--fm);font-style:italic;background:none!important;border:0!important}\n#dlf-root .dlf-msg{margin:0;padding:6px 12px;border-top:1px solid var(--fl);color:#ffd27f;font-size:12px}\n#dlf-root h5{margin:10px 0 4px;color:var(--fm);font-weight:600}\n@media (max-width:480px){#dlf-root .dlf-panel{width:calc(100vw - 8px)}#dlf-root .dlf-tabs button{padding:8px 8px;font-size:12px}}\n#dlf-root .dlf-follow{margin-top:4px;padding:3px 9px;font-size:12px}\n#dlf-root .dlf-follow[data-on=\"1\"]{color:#ffd27f;border-color:#ffd27f}\n#dlf-root{overflow-wrap:anywhere}\n"; } catch (_) { return ''; } })(); // ghép: mod_dien_dan_vi.py thay bằng ui.css
+const FORUM_CSS = (() => { try { return "#dlf-root{--fa:#7FB2FF;--fb:#0B1222;--fc:#131c33;--fl:rgba(127,178,255,.28);--ft:#dfe8ff;--fm:#8fa3c9;font:14px/1.5 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;color:var(--ft)}\n#dlf-root[data-on=\"0\"] .dlf-fab{display:none}\n#dlf-root *{box-sizing:border-box}\n#dlf-root .dlf-fab{position:fixed;left:14px;bottom:96px;touch-action:none;user-select:none;z-index:31010;width:46px;height:46px;border-radius:50%;border:1px solid var(--fa);background:var(--fb);color:var(--fa);font-size:22px;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.45)}\n#dlf-root .dlf-panel{position:fixed;z-index:31011;width:min(560px,calc(100vw - 16px));max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);display:flex;flex-direction:column;background:var(--fb);border:1px solid var(--fl);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.55);overflow:hidden}\n#dlf-root .dlf-panel[hidden]{display:none}\n#dlf-root .dlf-hd{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--fc);cursor:move;user-select:none;touch-action:none}\n#dlf-root .dlf-hd b{font-size:15px;color:var(--fa)}\n#dlf-root .dlf-hd span{flex:1;color:var(--fm);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#dlf-root .dlf-x{background:none;border:0;color:var(--fm);font-size:16px;cursor:pointer}\n#dlf-root .dlf-tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--fl);flex:none;scrollbar-width:none}\n#dlf-root .dlf-tabs::-webkit-scrollbar{display:none}\n#dlf-root .dlf-tabs button{flex:none;padding:8px 11px;background:none;border:0;border-bottom:2px solid transparent;color:var(--fm);cursor:pointer;font:inherit;font-size:13px}\n#dlf-root .dlf-tabs button[aria-selected=\"true\"]{color:var(--fa);border-bottom-color:var(--fa)}\n#dlf-root .dlf-body{flex:1;overflow-y:auto;padding:10px 12px;min-height:120px}\n#dlf-root ul{list-style:none;margin:0;padding:0}\n#dlf-root .dlf-posts>li{margin:0 0 6px}\n#dlf-root .dlf-post{display:block;width:100%;text-align:left;padding:8px 10px;background:var(--fc);border:1px solid var(--fl);border-radius:8px;color:inherit;font:inherit;cursor:pointer}\n#dlf-root .dlf-post b{display:block;color:var(--ft)}\n#dlf-root .dlf-post small,#dlf-root small{color:var(--fm);font-size:12px}\n#dlf-root .dlf-post span{display:block;color:var(--fm);font-size:12px}\n#dlf-root .dlf-post.open{cursor:default}\n#dlf-root .dlf-post.open h4{margin:0 0 2px;font-size:16px}\n#dlf-root .dlf-need{color:#ffd27f}\n#dlf-root .dlf-replies>li{border-left:2px solid var(--fl);padding:4px 8px;margin:6px 0}\n#dlf-root .dlf-replies>li.me{border-left-color:var(--fa)}\n#dlf-root .dlf-replies p{margin:2px 0}\n#dlf-root em[data-r=\"tốt\"]{color:#7fe0a3;font-style:normal;font-size:12px}\n#dlf-root em[data-r=\"xấu\"]{color:#ff8f8f;font-style:normal;font-size:12px}\n#dlf-root .dlf-item{display:inline-block;margin-top:2px;padding:1px 6px;border-radius:6px;border:1px solid var(--fl);font-size:12px}\n#dlf-root [data-t=\"Thải\"]{border-color:#e7a6ff}#dlf-root [data-t=\"Kim\"]{border-color:#ffd166}#dlf-root [data-t=\"Hồng\"]{border-color:#ff7b7b}\n#dlf-root [data-t=\"Tử\"]{border-color:#b48cff}#dlf-root [data-t=\"Hoàng\"]{border-color:#ffe08a}\n#dlf-root .dlf-compose{display:flex;flex-direction:column;gap:6px;margin:8px 0;padding:8px;background:var(--fc);border-radius:8px}\n#dlf-root .dlf-compose label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--fm)}\n#dlf-root input,#dlf-root textarea,#dlf-root select{width:100%;min-width:0;padding:6px 8px;background:#0e1730;color:var(--ft);border:1px solid var(--fl);border-radius:6px;font:inherit}\n#dlf-root input[type=\"number\"]{width:72px}\n#dlf-root .dlf-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}\n#dlf-root .dlf-row select{flex:1 1 160px}\n#dlf-root .dlf-btn{padding:6px 12px;border-radius:8px;border:1px solid var(--fl);background:#14203d;color:var(--ft);cursor:pointer;font:inherit;font-size:13px}\n#dlf-root .dlf-btn.pri{background:var(--fa);color:#0b1222;border-color:var(--fa);font-weight:600}\n#dlf-root .dlf-btn[disabled]{opacity:.5;cursor:default}\n#dlf-root .dlf-link{background:none;border:0;color:var(--fa);cursor:pointer;font:inherit;font-size:12px;padding:0 4px}\n#dlf-root .dlf-queue>li,#dlf-root .dlf-trades>li,#dlf-root .dlf-shop>li,#dlf-root .dlf-recent>li{padding:6px 8px;margin:0 0 6px;background:var(--fc);border-radius:8px;border:1px solid var(--fl)}\n#dlf-root .dlf-trades ul>li{margin:4px 0 0 8px}\n#dlf-root .dlf-shop p{margin:2px 0;font-size:13px}\n#dlf-root .dlf-shop span{color:#ffd27f;font-size:12px;margin-right:8px}\n#dlf-root .dlf-stats{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0}\n#dlf-root .dlf-stats dt{color:var(--fm)}#dlf-root .dlf-stats dd{margin:0}\n#dlf-root .dlf-note{color:var(--fm);font-size:12px;margin:4px 0 8px}\n#dlf-root .dlf-empty{color:var(--fm);font-style:italic;background:none!important;border:0!important}\n#dlf-root .dlf-msg{margin:0;padding:6px 12px;border-top:1px solid var(--fl);color:#ffd27f;font-size:12px}\n#dlf-root h5{margin:10px 0 4px;color:var(--fm);font-weight:600}\n@media (max-width:480px){#dlf-root .dlf-panel{width:calc(100vw - 8px)}#dlf-root .dlf-tabs button{padding:8px 8px;font-size:12px}}\n#dlf-root .dlf-follow{margin-top:4px;padding:3px 9px;font-size:12px}\n#dlf-root .dlf-follow[data-on=\"1\"]{color:#ffd27f;border-color:#ffd27f}\n#dlf-root{overflow-wrap:anywhere}\n"; } catch (_) { return ''; } })(); // ghép: mod_dien_dan_vi.py thay bằng ui.css
 const TABS = ['Bài đăng', 'Chờ xử lý', 'Vật phẩm', 'Trao đổi', 'Cửa hàng', 'Hồ sơ', 'Cài đặt'];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const JOB_LABEL = { 'trả lời': 'Trả lời', 'đăng bài': 'Đăng bài', 'treo đồ': 'Treo đổi', mua: 'Mua', 'nhận đổi': 'Nhận đổi', 'gỡ đồ': 'Gỡ đồ', 'yêu cầu hàng': 'Yêu cầu hàng' };
@@ -786,10 +873,11 @@ function queueTab(F, ui) {
 }
 
 /** Đồ đã mua / được tặng / đổi được: kho chờ nhập của thẻ (mục nguồn "Diễn_đàn") và sổ đã nhập gần đây. */
-const waitingItems = (stat) => (((stat && stat.Bàn_Tay_Vàng) || {}).Chờ_nhập || []).filter((x) => x && x.Nguồn === 'Diễn_đàn' && x.Trạng_thái === 'Chờ_nhập');
+const slotG = (stat) => { const s = slotOf(stat); return s ? s.G : {}; };
+const waitingItems = (stat) => pendingOf(slotG(stat)).map(({ x }) => x);
 function itemsTab(stat) {
   const list = waitingItems(stat);
-  const done = (((stat && stat.Bàn_Tay_Vàng) || {}).Sổ_đã_nhập || []).slice(0, 6);
+  const done = (slotG(stat).Sổ_đã_nhập || []).slice(0, 6);
   return `<p class="dlf-note">Đồ mua, được tặng kèm hoặc đổi được nằm ở đây. Lượt trả lời kế tiếp của chính văn sẽ cho đồ hiển hoá và ghi vào Hành trang; nếu AI quên, script tự ghi.</p>
     <ul class="dlf-queue">${list.map((x) => `<li data-t="${esc(x.Phẩm_giai || '')}"><b>${esc(x.Tên)}</b>${x.Phẩm_giai ? ` <small>${esc(x.Phẩm_giai)} · ${esc(x.Xuất_xứ || '')}</small>` : ''}<div>${esc(x.Ghi_chú || '')}</div><small>⏳ chờ hiển hoá</small></li>`).join('') || '<li class="dlf-empty">Không có đồ đang chờ.</li>'}</ul>
     ${done.length ? `<h5>Đã vào chính văn gần đây</h5><ul class="dlf-recent">${done.map((x) => `<li>✔ ${esc(x.Tên)} <small>${esc(x.Ngày || '')}</small></li>`).join('')}</ul>` : ''}`;
@@ -815,11 +903,35 @@ function shopTab(F, ui) {
       <button type="button" class="dlf-btn" data-act="buy" data-id="${esc(w.Mã)}"${wanted.has(w.Mã) ? ' disabled' : ''}>${wanted.has(w.Mã) ? 'Đang chờ mua' : 'Mua'}</button></li>`).join('') || `<li class="dlf-empty">Kệ đang trống. Bày lại sau ${left} lần xử lý, hoặc gửi yêu cầu nhập hàng.</li>`}</ul>`;
 }
 
-function profileTab(F) {
+const TONE_PRESETS = [
+  'Quản trị viên nghiêm túc', 'Mod hóng hớt', 'Thiên đạo lạnh lùng',
+];
+function addonProfile(G, ui) {
+  const t = G.Khẩu_khí || {};
+  return `<h5>Khẩu khí trợ lý</h5><div class="dlf-compose"><label>Mẫu <select data-f="tone-pick"><option value="">(tự viết bên dưới)</option>${TONE_PRESETS.map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select></label>
+    <label>Tự xưng <input data-f="tone-name" maxlength="40" value="${esc(t.Tên_gọi)}"></label><label>Gọi bạn là <input data-f="tone-call" maxlength="40" value="${esc(t.Cách_gọi)}"></label>
+    <label>Giọng điệu <textarea data-f="tone-desc" rows="2" maxlength="200">${esc(t.Mô_tả)}</textarea></label><button type="button" class="dlf-btn" data-act="tone">Lưu khẩu khí</button></div>
+    <h5>Tắt diễn đàn</h5><p class="dlf-note">Diễn đàn đang bật kèm trong chat này. Tắt sẽ xoá điểm, bài đăng và đồ chờ nhập của diễn đàn ở chat này (đồ đã vào Hành trang giữ nguyên).</p>
+    <button type="button" class="dlf-btn" data-act="off">${ui.confirmOff ? 'Bấm lần nữa để tắt hẳn' : 'Tắt diễn đàn'}</button>`;
+}
+
+function profileTab(F, stat, ui) {
+  const s = slotOf(stat);
   return `<div class="dlf-compose"><label>Tên diễn đàn <input data-f="fname" maxlength="60" value="${esc(F.Tên_diễn_đàn)}"></label>
     <label>ID của bạn <input data-f="fid" maxlength="40" value="${esc(F.ID)}"></label><button type="button" class="dlf-btn" data-act="profile">Lưu</button></div>
     <dl class="dlf-stats"><dt>Điểm</dt><dd>${F.Điểm || 0}</dd><dt>Được khen</dt><dd>${F.Tốt || 0}</dd><dt>Bị chê</dt><dd>${F.Xấu || 0}</dd><dt>Đã xử lý</dt><dd>${F.Số_lần_xử_lý || 0} lần</dd></dl>
-    <h5>Gần đây</h5><ul class="dlf-recent">${(F.Tóm_tắt_gần || []).map((s) => `<li>${esc(s)}</li>`).join('') || '<li class="dlf-empty">Chưa có gì.</li>'}</ul>`;
+    <h5>Gần đây</h5><ul class="dlf-recent">${(F.Tóm_tắt_gần || []).map((x) => `<li>${esc(x)}</li>`).join('') || '<li class="dlf-empty">Chưa có gì.</li>'}</ul>
+    ${s && s.mode === 'addon' ? addonProfile(s.G, ui) : ''}`;
+}
+
+/** Màn hình khi chat chưa có diễn đàn (thuần). */
+function enableHtml(stat, ui) {
+  const hero = ((stat && stat.Nhân_vật_chính) || {}).Họ_tên || '';
+  return `<header class="dlf-hd" data-drag><b>${esc(GF_ID)}</b><span>chưa bật</span><button type="button" class="dlf-x" data-act="close" aria-label="Đóng">✕</button></header>
+    <div class="dlf-body" data-pane="Bật">${stat ? `<p class="dlf-note">Bật diễn đàn kèm Bàn Tay Vàng và Hạt nhân hiện tại của chat này. Diễn đàn có kho đồ chờ nhập riêng; khung thông báo <b>&lt;系统&gt;</b> của diễn đàn chỉ xuất hiện khi có tin.</p>
+      <div class="dlf-compose"><label>Tên diễn đàn <input data-f="fname" maxlength="60" value="${esc(GF_ID)}"></label><label>ID của bạn <input data-f="fid" maxlength="40" value="${esc(hero)}" placeholder="Bỏ trống thì dùng tên nhân vật chính"></label>
+      <button type="button" class="dlf-btn pri" data-act="enable"${ui && ui.busy ? ' disabled' : ''}>Bật Diễn đàn cho chat này</button></div>`
+      : '<p class="dlf-empty">Chưa có tầng AI nào mang biến Đấu La. Hãy chơi qua trang mở đầu trước.</p>'}</div>${ui && ui.msg ? `<p class="dlf-msg">${esc(ui.msg)}</p>` : ''}`;
 }
 
 function settingsTab(cfg) {
@@ -838,7 +950,7 @@ function windowHtml(F, stat, ui, cfg) {
   const u = { ...(ui || {}), cfg: cfg || (ui && ui.cfg) || {} };
   const tab = TABS.includes(u.tab) ? u.tab : TABS[0];
   const body = tab === 'Bài đăng' ? postsTab(F, stat, u) : tab === 'Chờ xử lý' ? queueTab(F, u) : tab === 'Trao đổi' ? tradeTab(F, stat)
-    : tab === 'Vật phẩm' ? itemsTab(stat) : tab === 'Cửa hàng' ? shopTab(F, u) : tab === 'Hồ sơ' ? profileTab(F) : settingsTab(u.cfg);
+    : tab === 'Vật phẩm' ? itemsTab(stat) : tab === 'Cửa hàng' ? shopTab(F, u) : tab === 'Hồ sơ' ? profileTab(F, stat, u) : settingsTab(u.cfg);
   const n = (F.Chờ_xử_lý || []).length;
   return `<header class="dlf-hd" data-drag><b>${esc(F.Tên_diễn_đàn || GF_ID)}</b><span>${esc(F.ID)} · ${F.Điểm || 0} điểm</span><button type="button" class="dlf-x" data-act="close" aria-label="Đóng">✕</button></header>
     <nav class="dlf-tabs" role="tablist">${TABS.map((t) => `<button type="button" role="tab" data-tab="${t}" aria-selected="${t === tab}">${t}${t === 'Chờ xử lý' && n ? ` (${n})` : ''}${t === 'Vật phẩm' && waitingItems(stat).length ? ` (${waitingItems(stat).length})` : ''}</button>`).join('')}</nav>
@@ -848,23 +960,27 @@ function windowHtml(F, stat, ui, cfg) {
 // ── trạng thái và DOM ──
 let STAT = null;
 const UI = { tab: 'Bài đăng', post: null, compose: false, busy: false, msg: '' };
-const forumOf = (s) => (s && s.Bàn_Tay_Vàng && s.Bàn_Tay_Vàng.Loại === GF_ID && s.Bàn_Tay_Vàng.Diễn_đàn) || null;
+const forumOf = (s) => { const x = slotOf(s); return x ? x.G.Diễn_đàn || {} : null; };
 const currentStat = () => STAT;
-/** Biến tầng mới nhất có khối Bàn Tay Vàng (đọc thẳng biến chat, không cần trang thanh trạng thái); không có thì null. */
+/** Biến tầng mới nhất có diễn đàn (ô Bàn Tay Vàng hoặc khối bật kèm); không có thì biến tầng mới nhất (để bật); chưa có gì thì null. */
 function readStat() {
+  let first = null;
   try {
     if (typeof getVariables !== 'function' || typeof getLastMessageId !== 'function') return null;
     const last = Number(getLastMessageId());
     for (let id = last; Number.isFinite(id) && id >= 0 && id > last - 30; id -= 1) {
       const v = getVariables({ type: 'message', message_id: id });
-      if (v && v.stat_data && v.stat_data.Bàn_Tay_Vàng) return v.stat_data;
+      const s = v && v.stat_data;
+      if (!s || typeof s !== 'object' || !Object.keys(s).length) continue;
+      if (slotOf(s)) return s;
+      if (!first) first = s;
     }
   } catch (_) { /* chưa có chat */ }
-  return null;
+  return first;
 }
 /** Nạp biến khi cửa sổ chưa có (hoặc ép đọc lại). */
 function ensureStat(force) {
-  if (force || !forumOf(STAT)) { const s = readStat(); if (s) STAT = s; }
+  if (force || !forumOf(STAT)) { const s = readStat(); if (s || force) STAT = s; }
   return STAT;
 }
 /** Sau mỗi lượt cập nhật biến (def.onUpdated). */
@@ -894,8 +1010,8 @@ function render() {
   const F = forumOf(STAT);
   root.dataset.on = F ? '1' : '0';
   const panel = root.querySelector('.dlf-panel');
-  if (!F || !panel || panel.hidden) return;
-  panel.innerHTML = windowHtml(F, STAT, UI, loadSettings());
+  if (!panel || panel.hidden) return;
+  panel.innerHTML = F ? windowHtml(F, STAT, UI, loadSettings()) : enableHtml(STAT, UI);
 }
 const val = (sel) => { const el = root.querySelector(`[data-f="${sel}"]`); return el ? el.value : ''; };
 async function doAct(action, payload) {
@@ -909,7 +1025,7 @@ async function onClick(e) {
   const b = e.target.closest('[data-act],button[data-tab]');
   if (!b || !root.contains(b)) return;
   const a = b.dataset.act;
-  if (!a && b.dataset.tab) { UI.tab = b.dataset.tab; UI.post = null; UI.msg = ''; render(); return; }
+  if (!a && b.dataset.tab) { UI.tab = b.dataset.tab; UI.post = null; UI.msg = ''; UI.confirmOff = false; render(); return; }
   const id = b.dataset.id;
   const item = (k) => { const t = val(k); return t ? { Tên: t, Số_lượng: Math.max(1, Number(val(k + '-n')) || 1) } : null; };
   if (a === 'close') { root.querySelector('.dlf-panel').hidden = true; return; }
@@ -927,6 +1043,27 @@ async function onClick(e) {
   if (a === 'claim') { const r = await doAct('Nhận quà', { mã_bài: id, mã_trả_lời: b.dataset.r });
     if (r && r.ok) { UI.msg = `Đã nhận ${(r.names || []).join(', ')}: xem tab Vật phẩm, đồ sẽ hiển hoá trong chính văn lượt sau.`; render(); }
     return; }
+  if (a === 'enable') {
+    UI.busy = true; render();
+    let r;
+    try { r = await runAct('Bật', { Tên_diễn_đàn: val('fname'), ID: val('fid') }); } finally { UI.busy = false; }
+    if (r && r.stat) STAT = r.stat;
+    UI.msg = r && r.ok ? 'Đã bật Vạn Giới Diễn Đàn. Lượt chính văn kế tiếp trợ lý sẽ chào bạn.' : (r && r.why) || 'Bật thất bại.';
+    UI.tab = 'Bài đăng'; render(); return;
+  }
+  if (a === 'tone') {
+    const pick = val('tone-pick');
+    await doAct('Đổi khẩu khí', pick ? { Thiết_lập_sẵn: pick } : { Tên_gọi: val('tone-name'), Cách_gọi: val('tone-call'), Mô_tả: val('tone-desc') });
+    if (!UI.msg) { UI.msg = 'Đã lưu khẩu khí.'; render(); }
+    return;
+  }
+  if (a === 'off') {
+    if (!UI.confirmOff) { UI.confirmOff = true; render(); return; }
+    UI.confirmOff = false;
+    const r = await doAct('Tắt', {});
+    if (r && r.ok) { UI.msg = 'Đã tắt diễn đàn trong chat này.'; render(); }
+    return;
+  }
   if (a === 'follow') { await doAct('Theo dõi', { mã: id, bật: b.dataset.on !== '1' }); return; }
   if (a === 'shopreq') {
     if (UI.shopBusy) return;
@@ -1048,11 +1185,23 @@ function hookGeneration() {
     hooked = true;
   } catch (_) { /* Tavern Helper cũ */ }
 }
-function page({ INFO, shared, act }) {
-  bindAct(act);
+let uiStarted = false;
+/** Dựng cửa sổ, nút "Diễn đàn" và các móc sự kiện (một lần; cả hai chế độ gọi). */
+function startUi() {
   hookGeneration();
   try { mountWindow(); } catch (e) { console.warn('[Vạn Giới Diễn Đàn] dựng cửa sổ thất bại', e && e.message); }
+  if (uiStarted) return;
+  uiStarted = true;
   try { if (typeof eventOnButton === 'function') eventOnButton('Diễn đàn', () => openWindow()); } catch (_) { /* cũ */ }
+  try {
+    if (typeof eventOn === 'function' && typeof tavern_events !== 'undefined') {
+      eventOn(tavern_events.CHAT_CHANGED, () => { STAT = null; UI.post = null; UI.msg = ''; UI.confirmOff = false; ensureStat(true); render(); });
+    }
+  } catch (_) { /* Tavern Helper cũ */ }
+}
+function page({ INFO, shared, act }) {
+  bindAct(act);
+  startUi();
   const ICON = 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5';
   return {
     css: '#dl-root .jp[data-sys="forum"]{--s1:#7FB2FF;--s2:#0B1222} [data-dlp-theme] .sx[data-sys="forum"]{background:#0B1222;border-color:rgba(127,178,255,.5)}',
@@ -1083,11 +1232,11 @@ function page({ INFO, shared, act }) {
     },
   };
 }
-return { TABS, itemsAvailable, waitingItems, windowHtml, currentStat, readStat, ensureStat, noteStat, quickProcess, placeFab, mountWindow, openWindow, page };
+return { TABS, itemsAvailable, waitingItems, enableHtml, windowHtml, currentStat, readStat, ensureStat, noteStat, quickProcess, placeFab, mountWindow, openWindow, startUi, page };
 })();
 
 // ── def.js ──
-const { def } = (() => {
+const { forumSchema, def } = (() => {
 // Định nghĩa Bàn Tay Vàng "Vạn Giới Diễn Đàn" cho cổng mở rộng registerDLExt('gf', def).
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -1193,10 +1342,333 @@ const def = {
   act,
   page,
 };
-return { def };
+return { forumSchema, def };
+})();
+
+// ── addon.js ──
+const { TONES, setAddonEnv, schema, addonSchema, rootSchema, guard, latestAiFloor, initialBlock, addonAct, modeNow, onVariableUpdate, startAddon } = (() => {
+// Chế độ "bật kèm" (DESIGN-addon.md): diễn đàn có khối biến riêng stat_data.Vạn_Giới_Diễn_Đàn, chạy cùng bất kỳ
+// Bàn Tay Vàng / Hạt nhân nào. Không vá thẻ: script tự làm những việc host mở rộng của thẻ làm cho Bàn Tay Vàng
+// (registerExtSchema / gfRootSchema / guardGf / act / writeFloor trong mã ZOD), chép đúng khuôn đó.
+// không đặt bí danh ("act as x"): bản ghép bỏ các dòng import nội bộ, bí danh sẽ thành tên không tồn tại
+
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const TAG = '[Vạn Giới Diễn Đàn · bật kèm]';
+const TONES = def.Khẩu_khí_soạn_sẵn;
+
+// gfKit của thẻ (cùng luật cắt chuỗi, danh sách…): mod_dien_dan_vi.py chép nguyên hàm từ mã ZOD đã dựng; test đưa vào qua setAddonEnv
+const KIT = (() => { try { return (() => {
+const gfIsPlainObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+function gfKit(z) {
+  const pre = (fn, s) => z.preprocess(fn, s);
+  const clampN = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+  const toNum = (v) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v.replace(/[^\d.+-]/gu, '')) : NaN);
+  const clipStr = (s, max) => (max && [...s].length > max * 5 ? [...s].slice(0, max * 5).join('') : s);
+  const int = (def, lo = 0, hi = 99999) => pre((v) => {
+    const n = toNum(v);
+    return Number.isFinite(n) ? clampN(Math.round(n), lo, hi) : def;
+  }, z.number());
+  const num = (def, lo = 0, hi = 100, dec = 2) => pre((v) => {
+    const n = toNum(v);
+    if (!Number.isFinite(n)) return def;
+    const f = Math.pow(10, dec);
+    return Math.round(clampN(n, lo, hi) * f) / f;
+  }, z.number());
+  const bool = (def = false) => pre((v) => (v === true || v === 'true' ? true : v === false || v === 'false' ? false : def), z.boolean());
+  const str = (def = '', max = 0) => pre((v) => {
+    if (v == null || typeof v === 'object') return def;
+    const s = String(v).trim();
+    return s ? clipStr(s, max) : def;
+  }, z.string()).catch(def);
+  const strNull = (def = null, max = 0) => pre((v) => {
+    if (v == null || v === '' || typeof v === 'object') return def;
+    const s = String(v).trim();
+    return s ? clipStr(s, max) : def;
+  }, z.string().nullable()).catch(def);
+  const pick = (list, def) => pre((v) => (v == null || v === '' ? def : ((l, x) => l.includes(x) ? x : l.includes(x.replace(/ /gu, '_')) ? x.replace(/ /gu, '_') : l.includes(x.replace(/_/gu, ' ')) ? x.replace(/_/gu, ' ') : (l.find((y) => y.toLowerCase() === x.toLowerCase().replace(/_/gu, ' ') || y.toLowerCase() === x.toLowerCase().replace(/ /gu, '_')) || x))(list, String(v).trim())), z.enum(list)).catch(def);
+  const pickNull = (list, def = null) => pre((v) => {
+    if (v == null || v === '') return def;
+    const s = String(v).trim();
+    return list.includes(s) ? s : def;
+  }, z.enum(list).nullable()).catch(def);
+  /** 尾留列表（AI 用 /- 追加的新项在末尾，超上限保留最新 max 条） */
+  const list = (shape, max) => pre((v) => {
+    const a = Array.isArray(v) ? v : gfIsPlainObj(v) ? Object.values(v) : [];
+    return a.filter(gfIsPlainObj).slice(-max);
+  }, z.array(typeof shape.parse === 'function' ? shape : z.object(shape)));
+  /** 头留列表（脚本把最新项插在头部，超上限保留前 max 条，如入账记录、最近出货） */
+  const headList = (shape, max) => pre((v) => {
+    const a = Array.isArray(v) ? v : gfIsPlainObj(v) ? Object.values(v) : [];
+    return a.filter(gfIsPlainObj).slice(0, max);
+  }, z.array(typeof shape.parse === 'function' ? shape : z.object(shape)));
+  const strList = (max, itemMax = 24) => pre((v) => {
+    const a = Array.isArray(v) ? v : [];
+    const seen = new Set();
+    const out = [];
+    for (const x of a) {
+      if (x == null || typeof x === 'object') continue;
+      const s = clipStr(String(x).trim(), itemMax);
+      if (s && !seen.has(s)) { seen.add(s); out.push(s); }
+    }
+    return out.slice(0, max);
+  }, z.array(z.string()));
+  const derived = () => pre(() => null, z.any());
+  return { pre, int, num, bool, str, strNull, pick, pickNull, list, headList, strList, derived, clipStr };
+}
+return gfKit;
+})(); } catch (_) { return null; } })();
+
+const W = () => { try { return window.parent && window.parent !== window && window.parent.document ? window.parent : window; } catch (_) { return window; } };
+const ctx = () => { try { return W().SillyTavern.getContext(); } catch (_) { return null; } };
+// Phụ thuộc bên ngoài, gom một chỗ để test thay được.
+const AENV = {
+  z: () => (typeof z !== 'undefined' ? z : null),
+  kit: KIT,
+  registerMvuSchema: (s) => registerMvuSchema(s),
+  eventOn: (name, fn) => (typeof eventOn === 'function' ? eventOn(name, fn) : null),
+  waitMvu: () => (typeof waitGlobalInitialized === 'function' ? waitGlobalInitialized('Mvu') : Promise.resolve()),
+  mvu: () => (typeof Mvu !== 'undefined' ? Mvu : (W().Mvu || null)),
+  chat: () => { const c = ctx(); return c && Array.isArray(c.chat) ? c.chat : []; },
+  getVars: (opt) => (typeof getVariables === 'function' ? getVariables(opt) : {}),
+  replaceVars: (data, opt) => (typeof replaceVariables === 'function' ? replaceVariables(data, opt) : null),
+  generateRaw: (o) => (typeof generateRaw === 'function' ? generateRaw(o) : Promise.reject(new Error('Không có generateRaw'))),
+  random: () => Math.random(),
+};
+function setAddonEnv(o) { Object.assign(AENV, o); SCHEMA = null; }
+
+let SCHEMA = null;
+function schema() {
+  if (SCHEMA) return SCHEMA;
+  const zz = AENV.z();
+  const K = AENV.kit && AENV.kit(zz);
+  if (!zz || !K) throw new Error('Thiếu zod hoặc bộ công cụ cấu trúc của thẻ');
+  SCHEMA = addonSchema(zz, K);
+  return SCHEMA;
+}
+
+/** Cấu trúc khối stat_data.Vạn_Giới_Diễn_Đàn. */
+function addonSchema(z, K) {
+  const obj = (v) => (isObj(v) ? v : {});
+  const t0 = TONES[0];
+  const pend = z.object({
+    Tên: K.str('', 60), Phẩm_giai: K.str('', 12), Nguồn: K.str('Diễn_đàn', 20), Xuất_xứ: K.str('', 60), Ghi_chú: K.str('', 240),
+    Điểm_rơi: K.str('Hành_trang', 20), Ngày: K.str('', 40), Trạng_thái: K.pick(['Chờ_nhập', 'đã nhập'], 'Chờ_nhập'),
+  });
+  return K.pre(obj, z.object({
+    Khẩu_khí: K.pre(obj, z.object({ Tên_gọi: K.str(t0.Tự_xưng, 40), Cách_gọi: K.str(t0.Cách_gọi, 40), Mô_tả: K.str(t0.Mô_tả, 200) })),
+    Diễn_đàn: forumSchema(z, K),
+    Chờ_nhập: K.list(pend, 20),
+    Sổ_đã_nhập: K.headList(z.object({ Tên: K.str('', 60), Ngày: K.str('', 40) }), 10),
+    Tin_mới: K.strList(3, 300),
+  }));
+}
+
+/**
+ * Cấu trúc gốc giao cho registerMvuSchema, kiểu "nhận lệnh" của thẻ: đầu ra = biến hiện tại (live) + khối riêng đã chuẩn hoá.
+ * Chỉ nhận lệnh thật sự sửa khối riêng; chat chưa bật (biến hiện tại không có khối) thì không nhận gì.
+ */
+function rootSchema(z, sch, live) {
+  return z.any().transform((input) => {
+    let now = null;
+    try { now = live(); } catch (_) { now = null; }
+    const base = isObj(now) ? now : {};
+    if (isObj(now) && !isObj(now[ROOT])) return { ...base };
+    const g = isObj(input) && isObj(input[ROOT]) ? input[ROOT] : null;
+    if (!g) return { ...base };
+    if (isObj(now) && JSON.stringify(g) === JSON.stringify(now[ROOT])) return { ...base };
+    const r = sch.safeParse(g);
+    return r.success ? { ...base, [ROOT]: r.data } : { ...base };
+  });
+}
+
+/** Đồ đã "đã nhập" rời kho chờ, ghi vào sổ (mới nhất ở đầu). */
+function settleBook(G, today) {
+  const list = Array.isArray(G.Chờ_nhập) ? G.Chờ_nhập : [];
+  const done = list.filter((x) => x && x.Trạng_thái === 'đã nhập');
+  if (!done.length) return;
+  G.Chờ_nhập = list.filter((x) => !(x && x.Trạng_thái === 'đã nhập'));
+  G.Sổ_đã_nhập = [...done.reverse().map((x) => ({ Tên: x.Tên, Ngày: x.Ngày || today || '' })), ...(G.Sổ_đã_nhập || [])].slice(0, 10);
+}
+
+/**
+ * Sau mỗi lượt cập nhật biến (sửa thẳng `after`): khối bị xoá thì trả lại; sau câu trả lời AI thì chạy lưới an toàn và
+ * coi như tin đã báo; đồ đã nhập vào sổ; chuẩn hoá theo cấu trúc. Trả true nếu chat đang ở chế độ bật kèm.
+ */
+function guard(after, before, replied) {
+  if (!isObj(after)) return false;
+  const had = isObj(before) && isObj(before[ROOT]);
+  if (had && !isObj(after[ROOT])) {
+    after[ROOT] = clone(before[ROOT]);
+    console.warn(TAG, 'khối diễn đàn bị xoá trong lượt cập nhật, đã trả lại');
+  }
+  const s = slotOf(after);
+  if (!s || s.mode !== 'addon') return false;
+  const keep = clone(after[ROOT]);
+  try {
+    if (replied) {
+      const added = deliverPending(after, before);
+      if (added.length) console.info(TAG, 'chính văn chưa ghi, script đưa vào Hành_trang:', added.join(', '));
+      after[ROOT].Tin_mới = [];
+    }
+    settleBook(after[ROOT], ((after.Thời_không || {}).Ngày_thế_giới) || '');
+    const r = schema().safeParse(after[ROOT]);
+    after[ROOT] = r.success ? r.data : (had ? clone(before[ROOT]) : keep);
+  } catch (e) {
+    after[ROOT] = keep;
+    console.error(TAG, 'xử lý sau lượt cập nhật bị lỗi, khối giữ nguyên', e);
+  }
+  return true;
+}
+
+// ── đọc / ghi tầng ──
+function readFloor(i) {
+  const M = AENV.mvu();
+  try { return M && typeof M.getMvuData === 'function' ? M.getMvuData({ type: 'message', message_id: i }) : AENV.getVars({ type: 'message', message_id: i }); } catch (_) { return null; }
+}
+/** Tầng AI mới nhất có biến Đấu La: { floor, data, stat } hoặc null. */
+function latestAiFloor() {
+  const list = AENV.chat();
+  for (let i = list.length - 1; i >= 0; i -= 1) {
+    const m = list[i];
+    if (!m || m.is_user || m.is_system) continue;
+    const v = readFloor(i);
+    if (v && isObj(v.stat_data) && Object.keys(v.stat_data).length) return { floor: i, data: v, stat: v.stat_data };
+  }
+  return null;
+}
+async function writeFloor(floor, data) {
+  const M = AENV.mvu();
+  if (M && typeof M.replaceMvuData === 'function') return M.replaceMvuData(data, { type: 'message', message_id: floor });
+  return AENV.replaceVars(data, { type: 'message', message_id: floor });
+}
+async function backgroundGenerate(messages, opts = {}) {
+  try {
+    const ph = W().__DL_PHONE__;
+    if (ph && typeof ph.generate === 'function') return await ph.generate(messages, opts);
+  } catch (e) { if (e && e.fromPhoneApi) throw e; }
+  const out = await AENV.generateRaw({ ordered_prompts: messages, should_stream: false, ...(opts.max_tokens ? { max_tokens: opts.max_tokens } : {}) });
+  return { text: String(out || ''), via: 'tavern' };
+}
+
+/** Khối mới khi bấm "Bật": ba bài khởi đầu, ID = tên nhân vật chính, khẩu khí mẫu đầu tiên. */
+function initialBlock(stat, payload, rand) {
+  const p = payload || {};
+  const hero = (stat && stat.Nhân_vật_chính) || {};
+  const draft = { Họ_tên: hero.Họ_tên || '', Trường_riêng: { [GF_ID]: { Tên_diễn_đàn: p.Tên_diễn_đàn, ID: p.ID } } };
+  const base = def.Khối_ban_đầu(draft, {}, ((stat && stat.Thời_không) || {}).Ngày_thế_giới || '', rand || AENV.random);
+  const t = TONES[0];
+  return {
+    Khẩu_khí: { Tên_gọi: t.Tự_xưng, Cách_gọi: t.Cách_gọi, Mô_tả: t.Mô_tả },
+    Diễn_đàn: base.Diễn_đàn, Chờ_nhập: [], Sổ_đã_nhập: [],
+    Tin_mới: [`Nhân vật chính vừa được nối vào ${base.Diễn_đàn.Tên_diễn_đàn}: một bảng sáng chỉ mình họ thấy, ${base.Diễn_đàn.Điểm} điểm khởi đầu.`],
+  };
+}
+
+/** Dòng tóm tắt mới xuất hiện sau thao tác = tin cần báo ở lượt chính văn kế tiếp. */
+function markNews(G, beforeLines) {
+  const old = new Set(beforeLines);
+  const fresh = ((G.Diễn_đàn || {}).Tóm_tắt_gần || []).filter((x) => !old.has(x));
+  if (fresh.length) G.Tin_mới = [...fresh, ...(G.Tin_mới || [])].slice(0, 3);
+}
+
+let writing = false;
+/** Thao tác ở chế độ bật kèm: cùng act() với ô Bàn Tay Vàng, nhưng đọc / ghi khối riêng trên tầng AI mới nhất. */
+async function addonAct(action, payload) {
+  const hit = latestAiFloor();
+  if (!hit) return { ok: false, why: 'Chưa có tầng AI nào mang biến Đấu La.' };
+  if (writing) return { ok: false, why: 'Thao tác lần trước vẫn đang ghi, chờ một chút.' };
+  writing = true;
+  try {
+    const next = clone(hit.data);
+    const stat = next.stat_data;
+    const s = slotOf(stat);
+    const today = ((stat.Thời_không || {}).Ngày_thế_giới) || '';
+    let res = { ok: true };
+    if (action === 'Bật') {
+      if (s) return { ok: false, why: s.mode === 'gf' ? 'Chat này đã dùng Diễn đàn làm Bàn Tay Vàng.' : 'Diễn đàn đã bật trong chat này.' };
+      stat[ROOT] = initialBlock(stat, payload);
+    } else if (!s || s.mode !== 'addon') {
+      return { ok: false, why: 'Chat này chưa bật Vạn Giới Diễn Đàn.' };
+    } else if (action === 'Tắt') {
+      delete stat[ROOT];
+    } else if (action === 'Đổi khẩu khí') {
+      const p = payload || {};
+      const t = TONES.find((x) => x.Thiết_lập_sẵn === p.Thiết_lập_sẵn);
+      stat[ROOT].Khẩu_khí = t ? { Tên_gọi: t.Tự_xưng, Cách_gọi: t.Cách_gọi, Mô_tả: t.Mô_tả } : { Tên_gọi: p.Tên_gọi, Cách_gọi: p.Cách_gọi, Mô_tả: p.Mô_tả };
+    } else {
+      const G = stat[ROOT];
+      const beforeLines = ((G.Diễn_đàn || {}).Tóm_tắt_gần || []).slice();
+      const helpers = {
+        stat, gfData: G, getStat: () => stat, today: () => today,
+        updateGf(p) { const r = typeof p === 'function' ? p(G, stat) : p; if (isObj(r)) Object.assign(G, r); return G; },
+        addPendingReward(r) { G.Chờ_nhập = [...(G.Chờ_nhập || []), { Ngày: today, Trạng_thái: 'Chờ_nhập', ...(r || {}) }]; return true; },
+        backgroundGenerate, generate: backgroundGenerate, chat: AENV.chat,
+      };
+      const r = await act(action, payload || {}, helpers);
+      if (!r || r.ok === false) return r || { ok: false, why: 'Thao tác chưa có hiệu lực.' };
+      res = { ok: true, ...r };
+      markNews(G, beforeLines);
+    }
+    if (isObj(stat[ROOT])) {
+      const r = schema().safeParse(stat[ROOT]);
+      if (!r.success) return { ok: false, why: 'Kết quả ghi chưa qua kiểm tra cấu trúc.' };
+      stat[ROOT] = r.data;
+    }
+    await writeFloor(hit.floor, next);
+    syncInject(stat);
+    noteStat(stat);
+    return { ...res, ok: true, stat, floor: hit.floor };
+  } catch (e) {
+    console.error(TAG, `thao tác ${action} thất bại`, e);
+    return { ok: false, why: `Thao tác thất bại: ${(e && e.message) || e}` };
+  } finally {
+    writing = false;
+  }
+}
+
+/** Chỗ diễn đàn ở tầng AI mới nhất: 'gf' | 'addon' | null. */
+function modeNow() {
+  const h = latestAiFloor();
+  const s = slotOf(h && h.stat);
+  return s ? s.mode : null;
+}
+
+/** Sau mỗi lượt cập nhật biến của MVU. */
+function onVariableUpdate(vars, before) {
+  const after = vars && vars.stat_data;
+  if (!guard(after, before && before.stat_data, replyProcessed())) return;
+  noteStat(after);
+  onRound(after);
+}
+
+let started = false;
+/** Gắn chế độ bật kèm: cấu trúc biến (kiểu registerExtSchema của thẻ), lượt cập nhật, thao tác, cửa sổ. */
+function startAddon() {
+  if (started) return;
+  started = true;
+  bindAddonAct(addonAct, modeNow);
+  try {
+    let liveVars = null;
+    const sch = rootSchema(AENV.z(), schema(), () => (liveVars && liveVars.stat_data) || null);
+    try { window.registerVariableSchema = undefined; } catch (_) { /* không có */ } // giữ bảng cấu trúc của mã ZOD chính
+    AENV.eventOn('mag_variable_initialized', (v) => { liveVars = v; });
+    AENV.eventOn('mag_command_parsed_for_zod', (v) => { liveVars = v; });
+    AENV.registerMvuSchema(sch);
+    AENV.eventOn('mag_variable_initialized', () => { liveVars = null; });
+    AENV.eventOn('mag_command_parsed_for_zod', () => { liveVars = null; });
+  } catch (e) { console.error(TAG, 'đăng ký cấu trúc biến thất bại', e); }
+  Promise.resolve(AENV.waitMvu()).then(() => {
+    const M = AENV.mvu();
+    if (M && M.events) AENV.eventOn(M.events.VARIABLE_UPDATE_ENDED, onVariableUpdate);
+  }, () => {});
+  try { startUi(); } catch (e) { console.warn(TAG, 'dựng cửa sổ thất bại', e && e.message); }
+}
+return { TONES, setAddonEnv, schema, addonSchema, rootSchema, guard, latestAiFloor, initialBlock, addonAct, modeNow, onVariableUpdate, startAddon };
 })();
 
 // ── register.js ──
 // Đăng ký với thẻ (luôn đứng cuối khi ghép).
 registerDLExt('gf', def);
+startAddon();
 // 斗罗远程正文结束
