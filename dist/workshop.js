@@ -1,4 +1,4 @@
-// 斗罗远程正文 workshop.js 1.0.9
+// 斗罗远程正文 workshop.js 2.0.0
 // 斗罗创意工坊卡内入口：由 创意工坊/site/entry/build.mjs 生成，源码在 entry/src、shared 和 变量系统/源码/开局/存档.js，别手改。连接 https://douluo.730107129.xyz
 (() => {
 'use strict';
@@ -221,11 +221,11 @@ const KIND_OPS = { entry: OPS, regex: OPS, script: OPS, avatar: ['add', 'replace
 const LIMITS = {
   name: 200,
   keys: 500,
-  entryContent: 2_000_000,
+  entryContent: 10_000_000,
   regexFind: 200_000,
-  regexReplace: 4_000_000,
-  scriptContent: 16_000_000,
-  scriptData: 1_000_000,
+  regexReplace: 20_000_000,
+  scriptContent: 100_000_000,
+  scriptData: 10_000_000,
   greeting: 1_000_000,
   luckItems: 100,
 };
@@ -1833,7 +1833,7 @@ function createTavern(scriptWindow) {
     uploadImage: async (dir, name, base64) => {
       const res = await post('/api/images/upload', { image: base64, format: 'webp', ch_name: dir, filename: name });
       if (!res.ok) throw new EntryError(`SillyTavern không nhận ảnh (${res.status}）`, 'image-failed');
-      const raw = String((await readJson(res, '存图片', 'image-failed'))?.path ?? '').trim().replace(/^\/+/, '');
+      const raw = String((await readJson(res, 'Lưu hình ảnh', 'image-failed'))?.path ?? '').trim().replace(/^\/+/, '');
       const path = raw ? `/${raw}` : '';
       if (!path.startsWith('/user/images/') || path.includes('..')) throw new EntryError('Địa chỉ ảnh SillyTavern trả về sau khi lưu không đúng', 'image-failed');
       return path;
@@ -2314,7 +2314,7 @@ const { EntryError } = m_entry_src_host;
 const { luckClashWithInstalled, readLuckRows, writeLuckRows } = m_entry_src_luck;
 const { sha256Bytes, sha256Hex } = m_entry_src_sha256;
 const { BACKUP_BOOK, KEEP_PREFIX, deleteBackups, readBackups, readState, writeBackups, writeState } = m_entry_src_store;
-const ENTRY_VERSION = '1.1.0';
+const ENTRY_VERSION = '1.1.1';
 const KIND_LABEL = { entry: '条目', regex: '正则', script: '脚本', luck: 'Từ điều khí vận', avatar: '头像', save: '存档' };
 const OP_LABEL = { add: 'thêm mới', replace: 'thay thế', disable: 'vô hiệu hoá' };
 
@@ -3746,7 +3746,7 @@ function batchBody(spec) {
     const how = w.existing ? (w.existing.version === w.work.version ? `重装 v${w.work.version}` : `v${w.existing.version} → v${w.work.version}`) : `装上 v${w.work.version}`;
     const flag = (code.length ? `<span class="chip">${remote.length ? '远程代码' : '含代码'}</span>` : '') + (core.length ? '<span class="chip core">Script lõi</span>' : '');
     return `<details class="bw"${code.length || core.length || hidden.length ? ' open' : ''}>
-        <summary><b>《${esc(w.work.title)}》</b>${flag} <span class="to">${esc(how)} · 写入 ${writes} mục${w.items.length > writes ? `，跳过 ${w.items.length - writes} mục` : ''}</span></summary>
+        <summary><b>《${esc(w.work.title)}》</b>${flag} <span class="to">${esc(how)} · 写入 ${writes} mục${w.items.length > writes ? `, bỏ qua ${w.items.length - writes} mục` : ''}</span></summary>
         ${w.repair ? '<p class="note">卡更新后已经不在的项直接重装，不会把旧原版还原回去。</p>' : ''}
         ${w.orphans?.length ? `<p class="note">先清掉装在已删除角色（${w.orphans.map(esc).join('、')}）上的旧记录。</p>` : ''}
         <div class="items">${w.items.map(itemRow).join('')}</div></details>`;

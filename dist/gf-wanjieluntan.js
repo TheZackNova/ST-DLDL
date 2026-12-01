@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-wanjieluntan.js 1.0.9
+// 斗罗远程正文 gf-wanjieluntan.js 2.0.0
 // ── boot.js ──
 // Đoạn khởi động chính thức của cổng mở rộng Bàn Tay Vàng (chép nguyên văn từ hướng dẫn tạo mod).
 import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
@@ -299,7 +299,7 @@ function buildShopPrompt(F, stat, request) {
     `Người chơi yêu cầu: "${str(request, 600)}".`,
     `Bày đúng 6 món, mỗi phẩm giai đúng một món, theo thứ tự từ thấp đến cao: ${SHELF.join(' → ')}.`,
     'Cả 6 món đều phải đúng yêu cầu trên: cùng một nhu cầu, sức mạnh tăng dần theo phẩm giai (món Bạch là bản thường, món Thải là bản đỉnh cao hiếm có).',
-    'Vẫn bản địa hoá theo Đấu La và vẫn mức trần Thần Vương cấp 150: món Thải mạnh nhất kệ nhưng không vượt trần; giới hạn ghi rõ hạn chế hoặc ghi không có.',
+    'Vẫn bản địa hoá theo Đấu La và vẫn mức trần Thần Vương cấp 150: món Thải mạnh nhất kệ nhưng không vượt trần; giới hạn ghi rõ hạn chế cấp bậc sử dụng nếu có.',
     'Mỗi món một tên riêng, xuất xứ từ tác phẩm phù hợp với nhu cầu; hiệu quả cụ thể (con số, thời gian, điều kiện), không viết chung chung.',
   ].join('\n') }];
 }

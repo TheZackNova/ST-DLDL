@@ -1,21 +1,27 @@
 {
  "[initvar] Khởi tạo biến": [
-  "0229807f570977"
+  "0229807f570977",
+  "04bb2d6b6aa48d"
  ],
  "[mvu_update] Quy tắc cập nhật biến": [
-  "1ea4d1dadfa71b"
+  "1ea4d1dadfa71b",
+  "01caecfc2706b2"
  ],
  "[mvu_update] Định dạng xuất biến": [
-  "1d8d0c60412b08"
+  "1d8d0c60412b08",
+  "13b3421e30010e"
  ],
  "Hiển thị biến": [
-  "0738b54d5dde71"
+  "0738b54d5dde71",
+  "127c3780694e52"
  ],
  "Hệ thống sức mạnh Đấu La": [
-  "0b3d387ef827fc"
+  "0b3d387ef827fc",
+  "0938004f511151"
  ],
  "Định dạng chính văn": [
-  "0a39531099f5f6"
+  "0a39531099f5f6",
+  "0663e5bfb9ddef"
  ],
  "Hướng dẫn nguyên tác: mở đầu": [
   "08155235056504"
@@ -4221,5 +4227,8 @@
  ],
  "[mvu_update]Tiện ích·Vạn Giới Diễn Đàn·Quy tắc cập nhật biến": [
   "1db4342eea2c43"
+ ],
+ "Bổ sung định dạng·Biểu cảm": [
+  "08e59195cc1b1b"
  ]
 }
