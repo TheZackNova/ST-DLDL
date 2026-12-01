@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-wanjieluntan.js 2.0.0
+// 斗罗远程正文 gf-wanjieluntan.js 2.0.1
 // ── boot.js ──
 // Đoạn khởi động chính thức của cổng mở rộng Bàn Tay Vàng (chép nguyên văn từ hướng dẫn tạo mod).
 import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
@@ -213,7 +213,7 @@ const code = (p) => p + Date.now().toString(36) + (seq++).toString(36);
 
 const LEVEL_CAP = 'Thần Vương cấp 150';
 // Giới hạn chữ (tiếng Việt dài hơn bản Trung nhiều lần); schema trong def.js phải chứa đủ (K.str nhân 5).
-const TEXT = { tên: 120, xuất_xứ: 150, tác_giả: 100, tiêu_đề: 300, cần: 300, bài: 2000, trả_lời: 1500, đồ: 120, hiệu_quả: 500, giới_hạn: 300, lời: 500, tóm_tắt: 600 };
+const TEXT = { tên: 120, xuất_xứ: 150, tác_giả: 100, tiêu_đề: 300, cần: 300, bài: 2000, trả_lời: 1500, đồ: 120, hiệu_quả: 1500, giới_hạn: 800, lời: 500, tóm_tắt: 600 };
 const RESULT_KEYS = ['đánh_giá', 'trả_lời_mới', 'lời_chào_đổi', 'bài_mới', 'cửa_hàng', 'tóm_tắt'];
 
 /** Món đồ từ AI → dạng chuẩn; null nếu không có tên. Không lọc theo sức mạnh (người dùng bỏ bộ lọc 2026-11-30): mức trần chỉ nằm trong prompt. */
@@ -1244,7 +1244,7 @@ const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 function forumSchema(z, K) {
   const item = K.pre((v) => (isObj(v) ? v : null), z.object({
     Tên: K.str('', 60), Số_lượng: K.int(1, 1, 9999), Phẩm_giai: K.pick(TIERS, 'Bạch'), Xuất_xứ: K.str('', 60),
-    Hiệu_quả: K.str('', 160), Giới_hạn: K.str('', 80),
+    Hiệu_quả: K.str('', 300), Giới_hạn: K.str('', 160),
   }).nullable()).catch(null);
   const reply = z.object({
     Mã: K.str('', 16), Tác_giả: K.str('', 40), Xuất_xứ: K.str('', 60), Nội_dung: K.str('', 400), Kèm: item,
@@ -1264,7 +1264,7 @@ function forumSchema(z, K) {
   });
   const ware = z.object({
     Mã: K.str('', 16), Tên: K.str('', 60), Xuất_xứ: K.str('', 60), Phẩm_giai: K.pick(TIERS, 'Bạch'), Giá: K.int(0, 0, 99999),
-    Hiệu_quả: K.str('', 160), Giới_hạn: K.str('', 80), Còn: K.int(1, 0, 99),
+    Hiệu_quả: K.str('', 300), Giới_hạn: K.str('', 160), Còn: K.int(1, 0, 99),
   });
   const job = z.object({
     Mã: K.str('', 16), Loại: K.pick(['trả lời', 'đăng bài', 'treo đồ', 'mua', 'nhận đổi', 'gỡ đồ', 'yêu cầu hàng'], 'trả lời'),
@@ -1452,7 +1452,7 @@ function addonSchema(z, K) {
   const obj = (v) => (isObj(v) ? v : {});
   const t0 = TONES[0];
   const pend = z.object({
-    Tên: K.str('', 60), Phẩm_giai: K.str('', 12), Nguồn: K.str('Diễn_đàn', 20), Xuất_xứ: K.str('', 60), Ghi_chú: K.str('', 240),
+    Tên: K.str('', 60), Phẩm_giai: K.str('', 12), Nguồn: K.str('Diễn_đàn', 20), Xuất_xứ: K.str('', 60), Ghi_chú: K.str('', 480),
     Điểm_rơi: K.str('Hành_trang', 20), Ngày: K.str('', 40), Trạng_thái: K.pick(['Chờ_nhập', 'đã nhập'], 'Chờ_nhập'),
   });
   return K.pre(obj, z.object({
