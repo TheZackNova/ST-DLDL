@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-kuashidailiaotianqun.js 2.0.1
+// 斗罗远程正文 gf-kuashidailiaotianqun.js 2.0.2
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -2241,7 +2241,8 @@ const GF_DEF = (() => {
     return { ok: true, text, gift: { Thành_viên: who, Vật_phẩm: name, Số_lượng: n } };
   }
   const friendsPool = () => (typeof GF_FRIENDS !== 'undefined' && GF_FRIENDS && Array.isArray(GF_FRIENDS.Thành_viên_nhóm) ? GF_FRIENDS.Thành_viên_nhóm : []);
-  const friendMeta = (name) => friendsPool().find((f) => f && f.Họ_tên === name) || null;
+  const __gcBase = (n) => String(n == null ? '' : n).replace(/\s*\[xuyên không\]$/u, '').trim();
+  const friendMeta = (name) => friendsPool().find((f) => f && f.Họ_tên === __gcBase(name)) || null;
 
   // ── 兜底内存群聊库（当未启用斗罗小手机或离线测试时使用） ──
   const memByChat = new Map();
@@ -2394,7 +2395,7 @@ const GF_DEF = (() => {
 
   // ── 每轮把关 + B4 自动拉新 ──
   function pickInvite(existing, preferPart, rand = Math.random) {
-    const have = new Set(existing.map((f) => f && f.Họ_tên));
+    const have = new Set(existing.map((f) => f && __gcBase(f.Họ_tên)));
     const pool = friendsPool().filter((f) => f && f.Họ_tên && !have.has(f.Họ_tên));
     if (!pool.length) return null;
     const same = preferPart ? pool.filter((f) => f.部 === preferPart) : [];
@@ -2577,7 +2578,7 @@ const GF_DEF = (() => {
     }
 
     const botName = (G.Khẩu_khí && G.Khẩu_khí.Tên_gọi) || 'Bot_trưởng_nhóm';
-    const __nameKey = (n) => String(n == null ? '' : n).normalize('NFD').replace(/[\u0300-\u036f]/gu, '').replace(/[đĐ]/gu, 'd').replace(/[_\s]+/gu, ' ').trim().toLowerCase();
+    const __nameKey = (n) => String(__gcBase(n)).normalize('NFD').replace(/[\u0300-\u036f]/gu, '').replace(/[đĐ]/gu, 'd').replace(/[_\s]+/gu, ' ').trim().toLowerCase();
     const joinedByName = new Map((C.Thành_viên_nhóm || []).map((f) => [__nameKey(f.Họ_tên), f]));
     const __byName = joinedByName; const joinedGet = (n) => __byName.get(__nameKey(n));
     const cleanMsgs = [];
@@ -2631,7 +2632,7 @@ const GF_DEF = (() => {
       cleanSpoilers.push({ Thành_viên_nhóm: who, Nội_dung: content, Trạng_thái: st, ...__extra });
     }
     if (isSpoiler && !addedPendingSpoiler && C.Thành_viên_nhóm.length) {
-      const hitFriend = C.Thành_viên_nhóm.find((f) => userText.includes(f.Họ_tên)) || C.Thành_viên_nhóm[0];
+      const hitFriend = C.Thành_viên_nhóm.find((f) => userText.includes(__gcBase(f.Họ_tên))) || C.Thành_viên_nhóm[0];
       const auto = { Thành_viên_nhóm: hitFriend.Họ_tên, Nội_dung: clip(userText.replace(/^@\S+\s*/u, ''), 40), Trạng_thái: 'Chờ ứng nghiệm' };
       spList.push(auto);
       cleanSpoilers.push(auto);

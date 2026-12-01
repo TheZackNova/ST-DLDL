@@ -1,10 +1,10 @@
-// 斗罗远程正文 gf-xuyen-khong.js 2.0.1
+// 斗罗远程正文 gf-xuyen-khong.js 2.0.2
 // ── boot.js ──
 // Khởi động: thư viện cấu trúc biến của MVU (cùng nguồn với các Bàn Tay Vàng của thẻ).
 import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
 
 // ── logic.js ──
-const { ROOT, GF, COST, MIN, TRIP, COOLDOWN, KEEP_COST, SUFFIX, tierOf, emptyBlock, chatOf, schema, act, guard, prompt } = (() => {
+const { ROOT, GF, COST, MIN, TRIP, COOLDOWN, KEEP_COST, SUFFIX, GROUP_TAG, tierOf, emptyBlock, baseName, chatOf, schema, act, guard, prompt } = (() => {
 // Nhóm chat · Xuyên không (DESIGN.md): luật thuần, không đụng tới SillyTavern. Mọi hàm sửa thẳng `stat` được đưa vào
 // (app.js đưa bản sao của tầng AI mới nhất, rồi ghi lại).
 
@@ -16,6 +16,12 @@ const TRIP = 6;        // số lượt của một chuyến đi
 const COOLDOWN = 10;   // số lượt hồi chiêu sau mỗi cuộc xuyên không
 const KEEP_COST = 100; // mang về vĩnh viễn: phải đủ Uy vọng tối đa và tốn hết (người dùng 2026-12-01, chặn lỗ hổng kinh tế)
 const SUFFIX = ' (dị thời không)';
+// Nhãn tên trong danh sách thành viên nhóm chat khi người đó đang giáng lâm (người dùng 2026-12-01: đổi tên + ghi chú trong nhóm
+// để prompt tạo tin nhắn nhóm biết ai đang xuyên không). Code Nhóm chat so tên bỏ qua nhãn này (code_patches gcBase*).
+const GROUP_TAG = ' [xuyên không]';
+const NOTE_GUEST = '【Đang xuyên không】Chân thân đang ở thế giới của chủ nhóm, nói chuyện trong nhóm từ đó. ';
+const NOTE_TRIP = '【Chủ nhóm đang ghé thăm】Chủ nhóm đang ở ngay thời đại của người này. ';
+const SITUATION_MAX = 200; // Hoàn_cảnh: K.str('', 40) của Nhóm chat = 200 ký tự
 const STATES = ['rảnh', 'có khách', 'đang đi'];
 const TIERS = [[80, 'Vạn Cổ Truyền Thuyết'], [60, 'Cao nhân trong nhóm'], [40, 'Có chút danh tiếng'], [20, 'Mới lộ phong mang'], [0, 'Không ai đoái hoài']];
 
@@ -23,7 +29,35 @@ const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
 const tierOf = (n) => (TIERS.find(([lo]) => num(n) >= lo) || TIERS[TIERS.length - 1])[1];
-const emptyBlock = () => ({ Trạng_thái: 'rảnh', Thành_viên: '', Bộ: '', Thời_điểm: '', Lượt_còn: 0, Hồi_chiêu: 0, Tuyến_chính: null, Đã_mang_về: [], Tin_mới: [] });
+const emptyBlock = () => ({ Trạng_thái: 'rảnh', Thành_viên: '', Bộ: '', Thời_điểm: '', Lượt_còn: 0, Hồi_chiêu: 0, Tuyến_chính: null, Gốc_thành_viên: null, Đã_mang_về: [], Tin_mới: [] });
+
+/** Tên gốc (bỏ nhãn xuyên không). */
+const baseName = (n) => String(n == null ? '' : n).replace(/\s*\[xuyên không\]$/u, '').trim();
+const findMember = (chat, name) => (chat.Thành_viên_nhóm || []).find((v) => v && baseName(v.Họ_tên) === name) || null;
+const noteFor = (x) => (x.Trạng_thái === 'có khách' ? NOTE_GUEST : x.Trạng_thái === 'đang đi' ? NOTE_TRIP : '');
+
+/** Đánh dấu thành viên đang trong cuộc xuyên không (đổi tên nếu là khách, ghi chú trước Hoàn_cảnh gốc). Gọi lại được. */
+function markMember(stat, x) {
+  const chat = chatOf(stat);
+  const m = chat && x.Thành_viên ? findMember(chat, x.Thành_viên) : null;
+  if (!m) return;
+  if (!isObj(x.Gốc_thành_viên) || x.Gốc_thành_viên.Họ_tên !== x.Thành_viên) {
+    const h = String(m.Hoàn_cảnh || '');
+    x.Gốc_thành_viên = { Họ_tên: x.Thành_viên, Hoàn_cảnh: h.startsWith(NOTE_GUEST) ? h.slice(NOTE_GUEST.length) : h.startsWith(NOTE_TRIP) ? h.slice(NOTE_TRIP.length) : h };
+  }
+  const note = noteFor(x);
+  m.Họ_tên = x.Trạng_thái === 'có khách' ? x.Thành_viên + GROUP_TAG : x.Thành_viên;
+  m.Hoàn_cảnh = [...(note + x.Gốc_thành_viên.Hoàn_cảnh)].slice(0, SITUATION_MAX).join('');
+}
+
+/** Trả tên và Hoàn_cảnh gốc cho thành viên khi cuộc xuyên không kết thúc. */
+function unmarkMember(stat, x) {
+  const g = x.Gốc_thành_viên;
+  const chat = chatOf(stat);
+  const m = chat && isObj(g) ? findMember(chat, g.Họ_tên) : null;
+  if (m) { m.Họ_tên = g.Họ_tên; m.Hoàn_cảnh = g.Hoàn_cảnh; }
+  x.Gốc_thành_viên = null;
+}
 
 /** Khối Nhóm chat khi Bàn Tay Vàng là Nhóm Chat Xuyên Thời Đại, không thì null. */
 function chatOf(stat) {
@@ -40,13 +74,15 @@ function schema(z, K) {
     Thành_viên: K.str('', 40), Bộ: K.str('', 20), Thời_điểm: K.str('', 60),
     Lượt_còn: K.int(0, 0, 99), Hồi_chiêu: K.int(0, 0, 99),
     Tuyến_chính: K.pre((v) => (isObj(v) ? v : null), z.object({ Bộ_hiện_tại: K.str('', 20), Ngày_thế_giới: K.str('', 60), Địa_điểm: K.str('', 120) }).nullable()).catch(null),
+    Gốc_thành_viên: K.pre((v) => (isObj(v) ? v : null), z.object({ Họ_tên: K.str('', 16), Hoàn_cảnh: K.str('', 40) }).nullable()).catch(null),
     Đã_mang_về: names,
     Tin_mới: K.strList(4, 300),
   }));
 }
 
 function news(x, line) { x.Tin_mới = [...(x.Tin_mới || []), line].slice(-4); }
-function endCrossing(x, line) {
+function endCrossing(stat, x, line) {
+  unmarkMember(stat, x);
   Object.assign(x, { Trạng_thái: 'rảnh', Thành_viên: '', Bộ: '', Thời_điểm: '', Lượt_còn: 0, Tuyến_chính: null, Hồi_chiêu: COOLDOWN });
   news(x, line);
 }
@@ -63,24 +99,25 @@ function act(stat, action, payload) {
   const uy = num(chat.Uy_vọng);
   if (action === 'Tiễn về') {
     if (x.Trạng_thái !== 'có khách') return { ok: false, why: 'Không có khách nào để tiễn về.' };
-    endCrossing(x, `${x.Thành_viên} rời thế giới của nhân vật chính, trở về dị thời không của mình.`);
+    endCrossing(stat, x, `${x.Thành_viên} rời thế giới của nhân vật chính, trở về dị thời không của mình.`);
     return { ok: true };
   }
   if (action === 'Quay về') {
     if (x.Trạng_thái !== 'đang đi') return { ok: false, why: 'Nhân vật chính không ở dị thời không nào.' };
-    endCrossing(x, `Nhân vật chính rời dị thời không của ${x.Thành_viên}, quay về thế giới của mình sớm.`);
+    endCrossing(stat, x, `Nhân vật chính rời dị thời không của ${x.Thành_viên}, quay về thế giới của mình sớm.`);
     return { ok: true };
   }
-  const m = (chat.Thành_viên_nhóm || []).find((v) => v && v.Họ_tên === name);
+  const base = baseName(name);
+  const m = findMember(chat, base);
   if (!m) return { ok: false, why: `Không có thành viên "${name}" trong nhóm.` };
   if (action === 'Mang về') {
     if (uy < KEEP_COST) return { ok: false, why: `Mang về vĩnh viễn cần đủ ${KEEP_COST} Uy vọng (hiện có ${uy}).` };
-    const guestHere = x.Trạng_thái === 'có khách' && x.Thành_viên === name;
+    const guestHere = x.Trạng_thái === 'có khách' && x.Thành_viên === base;
     if (x.Trạng_thái !== 'rảnh' && !guestHere) return { ok: false, why: 'Đang có một cuộc xuyên không khác, xong rồi hãy làm.' };
     chat.Uy_vọng = uy - KEEP_COST; chat.Bậc_uy_vọng = tierOf(chat.Uy_vọng);
-    chat.Thành_viên_nhóm = (chat.Thành_viên_nhóm || []).filter((v) => v && v.Họ_tên !== name);
-    x.Đã_mang_về = [...new Set([...(x.Đã_mang_về || []), name])];
-    if (guestHere) Object.assign(x, { Trạng_thái: 'rảnh', Thành_viên: '', Bộ: '', Thời_điểm: '' });
+    chat.Thành_viên_nhóm = (chat.Thành_viên_nhóm || []).filter((v) => v && baseName(v.Họ_tên) !== base);
+    x.Đã_mang_về = [...new Set([...(x.Đã_mang_về || []), base])];
+    if (guestHere) Object.assign(x, { Trạng_thái: 'rảnh', Thành_viên: '', Bộ: '', Thời_điểm: '', Gốc_thành_viên: null });
     news(x, `Nhân vật chính dốc toàn bộ Uy vọng, đưa ${name} (${m.部 || ''}) rời dị thời không, ở lại thế giới này vĩnh viễn; ${name} rời nhóm chat.`);
     return { ok: true };
   }
@@ -89,15 +126,16 @@ function act(stat, action, payload) {
   if (x.Trạng_thái !== 'rảnh') return { ok: false, why: 'Mỗi lúc chỉ một cuộc xuyên không.' };
   if (num(x.Hồi_chiêu) > 0) return { ok: false, why: `Đang hồi chiêu, còn ${x.Hồi_chiêu} lượt.` };
   chat.Uy_vọng = uy - COST; chat.Bậc_uy_vọng = tierOf(chat.Uy_vọng);
-  Object.assign(x, { Thành_viên: name, Bộ: m.部 || '', Thời_điểm: m.Thời_điểm_hiện_tại || m.Thời_điểm || '' });
+  Object.assign(x, { Thành_viên: base, Gốc_thành_viên: null, Bộ: m.部 || '', Thời_điểm: m.Thời_điểm_hiện_tại || m.Thời_điểm || '' });
   if (action === 'Mời') {
     Object.assign(x, { Trạng_thái: 'có khách', Lượt_còn: 0, Tuyến_chính: null });
-    news(x, `${name} (${x.Bộ}, ${x.Thời_điểm}) xé dị thời không, dùng chân thân giáng lâm thế giới của nhân vật chính.`);
+    news(x, `${base} (${x.Bộ}, ${x.Thời_điểm}) xé dị thời không, dùng chân thân giáng lâm thế giới của nhân vật chính.`);
   } else {
     const t = stat.Thời_không || {};
     Object.assign(x, { Trạng_thái: 'đang đi', Lượt_còn: TRIP, Tuyến_chính: { Bộ_hiện_tại: t.Bộ_hiện_tại || '', Ngày_thế_giới: t.Ngày_thế_giới || '', Địa_điểm: t.Địa_điểm || '' } });
-    news(x, `Nhân vật chính xuyên qua dị thời không, tới thế giới của ${name} (${x.Bộ}, ${x.Thời_điểm}) trong ${TRIP} lượt.`);
+    news(x, `Nhân vật chính xuyên qua dị thời không, tới thế giới của ${base} (${x.Bộ}, ${x.Thời_điểm}) trong ${TRIP} lượt.`);
   }
+  markMember(stat, x);
   return { ok: true };
 }
 
@@ -109,14 +147,16 @@ function guard(after, before, replied) {
   if (!isObj(after)) return;
   if (!isObj(after[ROOT]) && isObj(before) && isObj(before[ROOT])) after[ROOT] = JSON.parse(JSON.stringify(before[ROOT]));
   const x = after[ROOT];
-  if (!isObj(x) || !replied) return;
+  if (!isObj(x)) return;
+  if (x.Trạng_thái !== 'rảnh' && x.Thành_viên) markMember(after, x); // câu trả lời có thể đã xoá nhãn / ghi chú
+  if (!replied) return;
   x.Tin_mới = [];
   if (x.Trạng_thái === 'đang đi') {
     const t = after.Thời_không || (after.Thời_không = {});
     const k = x.Tuyến_chính || {};
     for (const f of ['Bộ_hiện_tại', 'Ngày_thế_giới', 'Địa_điểm']) if (k[f] && t[f] !== k[f]) t[f] = k[f];
     x.Lượt_còn = Math.max(0, num(x.Lượt_còn) - 1);
-    if (x.Lượt_còn === 0) endCrossing(x, `Hết thời hạn, nhân vật chính bị kéo khỏi dị thời không của ${x.Thành_viên}, quay về đúng chỗ và đúng lúc đã rời đi.`);
+    if (x.Lượt_còn === 0) endCrossing(after, x, `Hết thời hạn, nhân vật chính bị kéo khỏi dị thời không của ${x.Thành_viên}, quay về đúng chỗ và đúng lúc đã rời đi.`);
   } else if (num(x.Hồi_chiêu) > 0) {
     x.Hồi_chiêu = num(x.Hồi_chiêu) - 1;
   }
@@ -142,7 +182,7 @@ function prompt(stat) {
   }
   return lines.length ? lines.join('\n') : null;
 }
-return { ROOT, GF, COST, MIN, TRIP, COOLDOWN, KEEP_COST, SUFFIX, tierOf, emptyBlock, chatOf, schema, act, guard, prompt };
+return { ROOT, GF, COST, MIN, TRIP, COOLDOWN, KEEP_COST, SUFFIX, GROUP_TAG, tierOf, emptyBlock, baseName, chatOf, schema, act, guard, prompt };
 })();
 
 // ── app.js ──
@@ -335,9 +375,9 @@ function panelHtml(stat, ui) {
     : x.Trạng_thái === 'đang đi' ? `<p class="xk-st">Bạn đang ở dị thời không của <b>${esc(x.Thành_viên)}</b> (${esc(x.Bộ)}), còn ${x.Lượt_còn} lượt. <button type="button" data-a="back">Quay về sớm</button></p>`
       : `<p class="xk-st">${x.Hồi_chiêu > 0 ? `Hồi chiêu: còn ${x.Hồi_chiêu} lượt.` : 'Sẵn sàng.'}</p>`;
   const rows = (chat.Thành_viên_nhóm || []).map((m) => {
-    const n = m.Họ_tên;
+    const n = baseName(m.Họ_tên);
     const sure = u.confirm === n;
-    return `<li><div><b>${esc(n)}</b> <small>${esc(m.部 || '')} · ${esc(m.Thời_điểm_hiện_tại || m.Thời_điểm || '')}</small><p>${esc(m.Hoàn_cảnh || '')}</p></div>
+    return `<li><div><b>${esc(m.Họ_tên)}</b> <small>${esc(m.部 || '')} · ${esc(m.Thời_điểm_hiện_tại || m.Thời_điểm || '')}</small><p>${esc(m.Hoàn_cảnh || '')}</p></div>
       <div class="xk-act"><button type="button" data-a="invite" data-n="${esc(n)}"${can ? '' : ' disabled'}>Mời giáng lâm (−${COST})</button>
       <button type="button" data-a="go" data-n="${esc(n)}"${can ? '' : ' disabled'}>Xuyên tới (−${COST})</button>
       <button type="button" data-a="keep" data-n="${esc(n)}"${uy >= KEEP_COST && (x.Trạng_thái === 'rảnh' || (x.Trạng_thái === 'có khách' && x.Thành_viên === n)) ? '' : ' disabled'} class="${sure ? 'xk-warn' : ''}">${sure ? 'Bấm lần nữa: mang về vĩnh viễn' : `Mang về vĩnh viễn (−${KEEP_COST})`}</button></div></li>`;
