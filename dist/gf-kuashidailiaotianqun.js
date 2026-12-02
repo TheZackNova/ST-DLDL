@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-kuashidailiaotianqun.js 2.0.2
+// 斗罗远程正文 gf-kuashidailiaotianqun.js 2.0.3
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -2240,6 +2240,32 @@ const GF_DEF = (() => {
     const text = '[Tặng vật phẩm] Gửi ' + n + ' × ' + name + (desc ? ' (' + desc + ')' : '') + ' cho ' + who + (note ? '. Lời nhắn: ' + note : '');
     return { ok: true, text, gift: { Thành_viên: who, Vật_phẩm: name, Số_lượng: n } };
   }
+  // "Thêm thành viên" (user request 2026-12-02): pay 50 prestige to pull one random person from the member pool into
+  // the group, same entry shape as the automatic invite; the 8-member cap of the automatic invite also applies. People
+  // the Xuyên không add-on brought home for good (stat.Xuyên_không.Đã_mang_về) stay out of the draw.
+  const GC_RECRUIT_COST = 50;
+  // People the Xuyên không add-on brought home for good (user 2026-12-02): they left the group for the protagonist's world,
+  // so no draw (button or automatic invite) brings them back; their slot goes to someone new. Shaped like members so
+  // pickInvite's "already in the group" set covers them.
+  function __gcGone(stat) {
+    const xk = stat && stat.Xuyên_không;
+    return (xk && Array.isArray(xk.Đã_mang_về) ? xk.Đã_mang_về : []).filter((n) => typeof n === 'string' && n).map((n) => ({ Họ_tên: n }));
+  }
+  const GC_GROUP_MAX = 8;
+  function __gcRecruit(stat, C, todayStr, pick) {
+    const uy = Number(C.Uy_vọng) || 0;
+    if (uy < GC_RECRUIT_COST) return { ok: false, why: 'Cần ' + GC_RECRUIT_COST + ' Uy vọng để thêm thành viên (hiện có ' + uy + ')' };
+    if (!Array.isArray(C.Thành_viên_nhóm)) C.Thành_viên_nhóm = [];
+    if (C.Thành_viên_nhóm.length >= GC_GROUP_MAX) return { ok: false, why: 'Nhóm đã đủ ' + GC_GROUP_MAX + ' thành viên' };
+    const f = pick([...C.Thành_viên_nhóm, ...__gcGone(stat)], null);
+    if (!f) return { ok: false, why: 'Kho nhân vật không còn ai để kéo vào nhóm' };
+    const entry = { Họ_tên: f.Họ_tên, 部: f.部, Thời_điểm: f.Thời_điểm, Hoàn_cảnh: clip(f.Hoàn_cảnh, 200), Tuyến_thế_giới: 'Đi theo nguyên tác.', Vào_nhóm: todayStr };
+    C.Thành_viên_nhóm.push(entry);
+    C.Uy_vọng = uy - GC_RECRUIT_COST;
+    C.Bậc_uy_vọng = gfPrestigeTier(C.Uy_vọng);
+    __gcAdvance(C, todayStr);
+    return { ok: true, friend: entry, openLine: f['Lời mở đầu'] || '' };
+  }
   const friendsPool = () => (typeof GF_FRIENDS !== 'undefined' && GF_FRIENDS && Array.isArray(GF_FRIENDS.Thành_viên_nhóm) ? GF_FRIENDS.Thành_viên_nhóm : []);
   const __gcBase = (n) => String(n == null ? '' : n).replace(/\s*\[xuyên không\]$/u, '').trim();
   const friendMeta = (name) => friendsPool().find((f) => f && f.Họ_tên === __gcBase(name)) || null;
@@ -2440,7 +2466,7 @@ const GF_DEF = (() => {
     }
     const rand = typeof opts.rand === 'function' ? opts.rand : Math.random;
     for (let i = 0; i < invites && C.Thành_viên_nhóm.length < 8; i += 1) {
-      const f = pickInvite(C.Thành_viên_nhóm, part, rand);
+      const f = pickInvite([...C.Thành_viên_nhóm, ...__gcGone(after)], part, rand);
       if (!f) break;
       const entry = {
         Họ_tên: f.Họ_tên,
@@ -2518,6 +2544,9 @@ const GF_DEF = (() => {
       return { ok: true, id: pk.id || null, Phần_thưởng: reward, Thành_viên_nhóm: pk.Thành_viên_nhóm || '' };
     }
 
+    if (action === 'Thêm thành viên') {
+      return __gcRecruit(stat, C, todayStr, pickInvite);
+    }
     if (action === 'Tặng vật phẩm') {
       const g = __gcGift(payload, stat, C);
       if (!g.ok) return g;
@@ -2667,6 +2696,20 @@ const GF_DEF = (() => {
   }
 
   function afterAct(action, res, stat, ctx) {
+    if (action === 'Thêm thành viên') {
+      if (res && res.friend) {
+        const bot = (stat.Bàn_Tay_Vàng.Khẩu_khí && stat.Bàn_Tay_Vàng.Khẩu_khí.Tên_gọi) || 'Bot_trưởng_nhóm';
+        const date = (stat.Thời_không && stat.Thời_không.Ngày_thế_giới) || '', hm = nowHm(), f = res.friend;
+        mutateChat(ctx && ctx.W, (gc) => {
+          const id = `gc_${Date.now().toString(36)}_rc`;
+          gc.msgs.push({ id: id + '1', kind: 'bot', who: bot, text: `Chủ nhóm dùng ${GC_RECRUIT_COST} Uy vọng kéo thành viên mới 「${f.Họ_tên}」 (${f.部}) vào nhóm!`, tm: hm, date });
+          if (res.openLine) gc.msgs.push({ id: id + '2', kind: 'msg', who: f.Họ_tên, era: f.部, text: res.openLine, tm: hm, date });
+          if (gc.msgs.length > 200) gc.msgs.splice(0, gc.msgs.length - 200);
+        });
+      }
+      syncInject(stat, ctx && ctx.W);
+      return;
+    }
     if (action === 'Tặng vật phẩm') action = 'Phát_ngôn';
     const W = ctx && ctx.W;
     const todayStr = (stat && stat.Thời_không && stat.Thời_không.Ngày_thế_giới) || '';

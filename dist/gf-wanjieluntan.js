@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-wanjieluntan.js 2.0.2
+// 斗罗远程正文 gf-wanjieluntan.js 2.0.3
 // ── boot.js ──
 // Đoạn khởi động chính thức của cổng mở rộng Bàn Tay Vàng (chép nguyên văn từ hướng dẫn tạo mod).
 import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
