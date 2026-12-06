@@ -1,4 +1,4 @@
-// 斗罗远程正文 mod-bando.js 2.1.4
+// 斗罗远程正文 mod-bando.js 2.1.5
 (() => {
   // 斗罗地图：给「斗罗宇宙」卡用的大陆地图（独立的酒馆助手脚本，不改卡）。
   //  · 不用位置标记：直接读卡的 MVU 变量（时空.地点、时空.当前部、时空.时层、人物.位置 / 在场），按当前是第几部自动换图
@@ -2520,7 +2520,7 @@
     if(!mapBox)return;
     const sheet=mapBox.querySelector('.dm-atlas'),switcher=mapBox.querySelector('[data-act="atlas"]');
     open=!!open && sheetAllowed() && !picking;
-    if(open && !sheet.firstChild)sheet.innerHTML=politicalSheet();
+    if(open && !sheet.firstChild){sheet.innerHTML=politicalSheet();__domVi(sheet);}
     sheet.hidden=!open;
     switcher.hidden=!sheetAllowed() || !!picking;
     switcher.setAttribute('aria-expanded',String(open));
