@@ -1,4 +1,4 @@
-// 斗罗远程正文 workshop.js 2.0.3
+// 斗罗远程正文 workshop.js 2.1.0
 // 斗罗创意工坊卡内入口：由 创意工坊/site/entry/build.mjs 生成，源码在 entry/src、shared 和 变量系统/源码/开局/存档.js，别手改。连接 https://douluo.730107129.xyz
 (() => {
 'use strict';
@@ -39,7 +39,7 @@ const NO_GF = 'Không Bàn Tay Vàng';
 const RESERVED_GF_NAMES = new Set([NO_GF, ...BUILTIN_GFS]);
 const BUILTIN_GF_KEYS = new Set(['sim', 'pts', 'hero', 'sign', 'gacha', 'chat', 'none']);
 
-/** 原版内置的 115 条气运词条名（严禁工坊扩展气运包重名覆盖） */
+/** 原版内置的 339 条气运词条名（严禁工坊扩展气运包重名覆盖） */
 const BUILTIN_LUCK_LIST = [
   'Vị diện chung linh', 'Thụy thú lâm thế', 'Chúng niệm quy tông', 'Vạn kiếp bất ma', 'Cơ duyên thiên thành', 'Nghịch mệnh tranh phong', 'Hồng vận tề thiên', 'Tuyệt xứ phùng sinh', 'Thiên mệnh quy tâm', 'Võ hồn thông huyền',
   'Song hạch thiên thành', 'Hung thú chân thân', 'Thần giáng vô ngại', 'Thần khảo rủ lòng thương', 'Dĩ chiến dưỡng đạo', 'Khí đạo Thần Tượng', 'Linh đài minh kính', 'Tiên thảo thánh thể', 'Vượt hạn thừa hoàn', 'Hồn cốt duyên thâm',
@@ -52,7 +52,29 @@ const BUILTIN_LUCK_LIST = [
   'Mặt mày hiền lành', 'Mặc cả trả giá', 'Bút mực truyền thần', 'Tai thính mắt tinh', 'Da dày thịt béo', 'Tài lộc nhỏ hay tới', 'Thuỷ tính cực tốt', 'Huyết mạch ôn hoà', 'Băng bó nhanh gọn', 'Mèo chó thân cận',
   'Thiên Sát Cô Tinh', 'Thân thể hoàn phệ', 'Độc mạch phản phệ', 'Chúng bạn xa lánh', 'Vị diện ghét bỏ', 'Thú huyết dụ săn', 'Thần vị nứt vỡ', 'Tâm ma phệ hồn', 'Xương tàn gầy guộc', 'Vận rủi quấn thân',
   'Phễu rò hồn lực', 'Sát khí lộ ra ngoài', 'Huyết mạch bài xích', 'Tình kiếp phệ tâm', 'Tán Tài Đồng Tử', 'Thân tàn chết yểu', 'Sớm khôn sớm gãy', 'Túc địch đòi mạng', 'Nợ máu khó đền', 'Võ hồn sụp vỡ',
-  'Thiên kiếp tăng gấp bội', 'Thần vẫn thiên phạt', 'Tà niệm đoạt xá', 'Tuyệt mệnh tử khế', 'Chúng nộ công địch',
+  'Thiên kiếp tăng gấp bội', 'Thần vẫn thiên phạt', 'Tà niệm đoạt xá', 'Tuyệt mệnh tử khế', 'Chúng nộ công địch', 'Tiên Thiên Đạo Thai', 'Tử Khí Đông Lai', 'Thái Sơ Long Tuỷ', 'Vạn Cổ Thú Tổ', 'Sáng Thế Dư Trạch',
+  'Chư Giới Đạo Tiêu', 'Nhất Kiếm Phá Vạn Pháp', 'Luân Hồi Túc Tuệ', 'Nhân Quả Bất Nhiễm', 'Hỗn Độn Thần Ma Khu', 'Sinh Sinh Tạo Hoá Thể', 'Âm Dương Tạo Hoá Mạch', 'Thần Đình Chấp Luật', 'Chư Thiên Kỳ Duyên Khách', 'Vô Cấu Lưu Ly Tâm',
+  'Đế Hoàng Tường Vân', 'Tinh Hải Bá Chủ Mệnh', 'Thái Hư Cổ Thần Thể', 'Kiếm Tâm Thông Minh', 'Cửu Chuyển Huyền Công Thể', 'Đan Đạo Tông Sư', 'Trận Toả Càn Khôn', 'Cổ Thú Phản Tổ', 'Sơn Hải Cộng Chủ', 'Bản Sinh Linh Bảo',
+  'Thần Hoả Đúc Hồn', 'Thần Giới Tinh Xu', 'Xuyên Giới Thần Du', 'Lôi Hoả Kim Thân', 'Thiên Cơ Nhất Tuyến', 'Đấu Khải Thiên Thành', 'Hồn Linh Cộng Chủ', 'Thôn Thiên Phệ Nguyên', 'Hạo Nhiên Chính Khí', 'Thái Âm Băng Phách',
+  'Đại Nhật Kim Ô Mạch', 'Quốc Sĩ Vô Song', 'Hư Không Hành Giả', 'Huyết Hải Bất Khô', 'Tinh Hạm Thống Soái', 'Âm luật nhập thánh', 'Vạn pháp quy tông nhãn', 'Khí thôn vạn dặm', 'Phúc địa động thiên chủ', 'Pháp ngôn thiên hiến',
+  'Bất khuất chiến hồn', 'Thiên đoán lôi cảm', 'Thâm hải bá huyết', 'Tịnh uyên thánh mang', 'Ngự kiếm thừa phong', 'Song giáp kỳ tài', 'Ám Khí Bách Giải', 'Cổ thụ thân quyến', 'Long uy lẫm nhiên', 'Thần quan tuần thiên',
+  'Thần trù bách vị', 'Tử Cực Thần Đồng', 'Huyền Ngọc Bách Độc Thủ', 'Đổ thạch thiên nhãn', 'Thái Thản cự lực mạch', 'Phượng Hoàng niết bàn huyết', 'U Minh Quỷ Ảnh Bộ', 'Tinh tướng chiêm bặc sư', 'Hồn đạo pháo thần', 'Hoàng tộc quý tộc',
+  'Bách chiến túc tướng', 'Thú thần ban ấn', 'Phù lục kỳ môn', 'Băng cơ ngọc cốt', 'Cuồng chiến huyết nộ', 'Thúc đẩy linh thực', 'Hải hồn thân quyến', 'Thần niệm phân thân', 'Cổ mộ tầm u', 'Trùng đồng phá chướng',
+  'Long kỵ hợp khế', 'Tinh thần đoán cốt', 'Thất tình nhập đạo', 'Hoá hủ vi kỳ', 'Hung uy chấn sát', 'Tín ngưỡng kim thân', 'Thiếu chủ Ẩn Tông', 'Lôi đình cực tốc', 'Nguyên Tố Bác Ly', 'Cơ giáp thông linh',
+  'Tịch cốc thanh tu', 'Quan khí biện nhân', 'Liễm hồn giả tử', 'Hàn thử bất xâm', 'Nghĩ thái thân hoà', 'Tinh tế lãnh hàng', 'Thú triều thống ngự', 'Thoái lân hoán vũ', 'Thần vực viên đinh', 'Thần niệm chức võng',
+  'Lôi âm sất trá', 'Kiếm hoàn ám tàng', 'Chuyên gia đấu giá ngầm', 'Long huyết phí mạch', 'Thanh phong vũ cốt', 'Bách thảo y tâm', 'Thiết bích thủ ngự', 'Phúc trạch đồng bào', 'Tông môn trụ thạch', 'Phá cấm linh chỉ',
+  'Huyết khế cộng sinh', 'Thân hoà âm ảnh', 'Lôi đình thối mạch', 'Cổ quyển thông dịch', 'Quân đoàn vinh diệu', 'Thực thiết kỳ vị', 'Hải uyên tiềm hành', 'Thanh tâm quả dục', 'Tuyệt lộ kỳ binh', 'Đấu thiên liệp thủ',
+  'Phong linh thân quyến', 'Cổ khí cộng minh', 'Hồng nhan tri kỷ', 'Bách mạch cụ thông', 'Tuần liệp thần vệ', 'Đại địa mạch động', 'Ảo vụ mê tung', 'Tay nghề thiên đoán', 'Tiên phong quân trận', 'Cao thủ Tinh Võng',
+  'Ngủ đông dưỡng nguyên', 'Tay săn cừ khôi', 'Người giữ miếu thần từ', 'Gân cốt mềm dẻo', 'Tắm thuốc cố bản', 'Hàng hải lướt sóng', 'Giáp cứng hộ lưng', 'Nhanh trí khéo biến', 'Trọng hứa khinh tài', 'Khéo sửa hồn đạo',
+  'Liệt huyết kháng hàn', 'Ẩn thân cỏ cây', 'Dạ dày chịu độc', 'Kín miệng như bưng', 'Khéo kết giao phu xe', 'Khổ tu không ngừng', 'Khéo nhận tuấn mã', 'Mây nhàn Thần giới', 'Linh giác tuần sơn', 'Duyên với đồng môn sư huynh',
+  'Khéo giấu của riêng', 'Hơi thở dài sâu', 'Thẩm thời đo thế', 'Móng sắc phá giáp', 'Vi quang trị liệu', 'Thông hành đường quan', 'Cát tinh săn hoàn', 'Hạ bàn vững chãi', 'Ghi thù khắc cốt', 'Đãi vàng chợ phiên',
+  'Thấu hiểu lòng người', 'Bước chân thoăn thoắt', 'Giấc ngủ ngọt ngào', 'Biết cỏ hái nấm', 'Giọng nói sang sảng', 'Kim chỉ vá may', 'Thạo câu cá tôm', 'Trí nhớ cực tốt', 'Nhóm lửa dựng trại', 'Có duyên với trẻ nhỏ',
+  'Thạo huýt sáo', 'Lông da bóng mượt', 'Tập tính trữ thức ăn', 'Thần thị cẩn nghiêm', 'Nhặt sao biển mây', 'Thạo nấu cháo thuốc', 'Phát âm tròn vành rõ chữ', 'Tay vững thạo bắn', 'Chịu nắng kháng gió', 'Thạo tính sổ sách',
+  'Răng sắc bén cứng cáp', 'Cảnh giác đêm hôm', 'Tiện đường đi nhờ', 'Sức bền công độc sinh', 'Lông mao chống rét', 'Thạo phân biệt thật giả', 'Xóm giềng hoà thuận', 'Leo trèo linh hoạt', 'Trà đạo tĩnh thần', 'Duyên lành nhỏ bé',
+  'Giọng nói ấm áp', 'Kinh mạch ứ tắc', 'Tai ương theo chân', 'Thiên cơ bị che khuất', 'Huyết mạch khô kiệt', 'Thần thức phủ bụi', 'Đạo tâm tì vết', 'Nhân quả quấn thân', 'Ẩn hoạ tẩu hoả', 'Cuồng thú mất trí',
+  'Khí huỷ người thương', 'Hạ giới phản phệ', 'Hàn độc nhập tuỷ', 'Ăn uống vô độ', 'Sơ hở hoá hình', 'Hương hoả đoạn tuyệt', 'Mang ngọc rước trộm', 'Cô cao rước kỵ', 'Sát nghiệp quấn tâm', 'Lãnh địa rước tai',
+  'Oan hồn đòi nợ', 'Ác mộng giấc ngủ', 'Thú hạch tự huỷ', 'Thần cách tàn lụi', 'Lạc lối thời không', 'Ngũ suy giáng thân', 'Phản phệ nguyên tội', 'Thạch hoá huyết mạch', 'Hố đen nuốt thần', 'Ký túc thâm uyên',
+  'Đồng hoá thâm hồng', 'Đan điền vỡ nát', 'Băng tộc thiên tàn', 'Hiến tế trăng máu', 'Thiên Ma giải thể', 'Săn thần tất sát', 'Long oán thực cốt', 'Thần khảo xoá sổ', 'Tà tháp toả hồn',
 ];
 const BUILTIN_LUCK_NAMES = new Set(BUILTIN_LUCK_LIST);
 
@@ -491,7 +513,7 @@ function normalizeLuckItem(raw, idx = 0) {
   const Tên = cleanLuckWord(raw.Tên, `${where}的名称`);
   const label = `气运词条「${Tên}」`;
   if (BUILTIN_LUCK_NAMES.has(Tên)) {
-    throw new PartError(`${label}与斗罗原版内置的 115 条气运词条重名，请换一个名字`);
+    throw new PartError(`${label}与斗罗原版内置的 ${BUILTIN_LUCK_NAMES.size} 条气运词条重名，请换一个名字`);
   }
   const Phẩm_giai = String(raw.Phẩm_giai ?? '').trim();
   if (!LUCK_TIERS.includes(Phẩm_giai)) {
@@ -1438,7 +1460,7 @@ function inspectExtensionPack(parts, requestedSections = []) {
           checks.push({ key: 'dup-pack', label: `气运包名「${norm.Tên_gói}」唯一`, ok: false, detail: '同一作品里有两个同名的气运词条包' });
         } else {
           seenPackNames.add(norm.Tên_gói);
-          checks.push({ key: 'schema', label: `气运词条包「${norm.Tên_gói}」（共 ${norm.Từ_điều.length} 条）字段与品阶规则校验`, ok: true, detail: '所有词条均符合天书命盘规范且未与原版 115 条重名' });
+          checks.push({ key: 'schema', label: `气运词条包「${norm.Tên_gói}」（共 ${norm.Từ_điều.length} 条）字段与品阶规则校验`, ok: true, detail: `所有词条均符合天书命盘规范且未与原版 ${BUILTIN_LUCK_NAMES.size} 条重名` });
         }
         const crossDups = [];
         for (const item of norm.Từ_điều) {

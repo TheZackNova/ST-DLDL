@@ -1,4 +1,4 @@
-// 斗罗远程正文 sect-bloodline.js 2.0.3
+// 斗罗远程正文 sect-bloodline.js 2.1.0
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -1058,7 +1058,7 @@ function sectFlow(s, stipend) {
     if (t && x.Trạng_thái !== 'bị chiếm' && x.Trạng_thái !== 'đóng cửa') 支 += (tplLevel(t, x.Cấp) || {}).Duy_trì || 0;
   }
   支 += stipend || 0;
-  return { 入, 支, Ròng: 入 - 支, 积, 份: stipend || 0 };
+  return { 入, 支, Ròng: 入 - 支, 积, ' phần': stipend || 0 };
 }
 function sectPower(s, hero, flow, cp) {
   const lv = [];
@@ -1327,7 +1327,7 @@ function settleMonths(S, root, today, tips, log) {
         money = vaultAdd(S.Công_khố.Tiền, cp, flow.Ròng);
         if (money != null) break;
       }
-      if (money == null) money = vaultAdd(S.Công_khố.Tiền, cp, flow.Ròng - flow.份) || normVault({}, cp);
+      if (money == null) money = vaultAdd(S.Công_khố.Tiền, cp, flow.Ròng - flow[' phần']) || normVault({}, cp);
       S.Thu_chi.Nợ_phí = Math.min(99, (S.Thu_chi.Nợ_phí || 0) + 1);
       owedMonths += 1;
       if (off.length) S.Biên_niên.push({ Ngày: fmtDate(today), Sự_việc: `Công khố không trả nổi phí duy trì, ngừng dùng ${off.join('、')}`.slice(0, 200) });
@@ -1335,7 +1335,7 @@ function settleMonths(S, root, today, tips, log) {
     S.Công_khố.Tiền = money;
     S.Nội_tình = clampN((S.Nội_tình || 0) + flow.积, 0, 99999);
     accrued += flow.积;
-    stipendTotal += flow.份;
+    stipendTotal += flow[' phần'];
     paid += 1;
   }
   if (stipendTotal > 0) root.Ví_tiền = walletAddValue(root.Ví_tiền, part, stipendTotal);

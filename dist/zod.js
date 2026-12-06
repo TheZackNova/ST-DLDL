@@ -1,4 +1,4 @@
-// 斗罗远程正文 zod.js 2.0.3
+// 斗罗远程正文 zod.js 2.1.0
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -1252,7 +1252,7 @@ function sectFlow(s, stipend) {
     if (t && x.Trạng_thái !== 'bị chiếm' && x.Trạng_thái !== 'đóng cửa') 支 += (tplLevel(t, x.Cấp) || {}).Duy_trì || 0;
   }
   支 += stipend || 0;
-  return { 入, 支, Ròng: 入 - 支, 积, 份: stipend || 0 };
+  return { 入, 支, Ròng: 入 - 支, 积, ' phần': stipend || 0 };
 }
 function sectPower(s, hero, flow, cp) {
   const lv = [];
@@ -1521,7 +1521,7 @@ function settleMonths(S, root, today, tips, log) {
         money = vaultAdd(S.Công_khố.Tiền, cp, flow.Ròng);
         if (money != null) break;
       }
-      if (money == null) money = vaultAdd(S.Công_khố.Tiền, cp, flow.Ròng - flow.份) || normVault({}, cp);
+      if (money == null) money = vaultAdd(S.Công_khố.Tiền, cp, flow.Ròng - flow[' phần']) || normVault({}, cp);
       S.Thu_chi.Nợ_phí = Math.min(99, (S.Thu_chi.Nợ_phí || 0) + 1);
       owedMonths += 1;
       if (off.length) S.Biên_niên.push({ Ngày: fmtDate(today), Sự_việc: `Công khố không trả nổi phí duy trì, ngừng dùng ${off.join('、')}`.slice(0, 200) });
@@ -1529,7 +1529,7 @@ function settleMonths(S, root, today, tips, log) {
     S.Công_khố.Tiền = money;
     S.Nội_tình = clampN((S.Nội_tình || 0) + flow.积, 0, 99999);
     accrued += flow.积;
-    stipendTotal += flow.份;
+    stipendTotal += flow[' phần'];
     paid += 1;
   }
   if (stipendTotal > 0) root.Ví_tiền = walletAddValue(root.Ví_tiền, part, stipendTotal);
@@ -3835,11 +3835,11 @@ const GF_TONES = {
  ]
 };
 
-/* 由 源码/build.py 从 气运金手指/gemini交付/通用/通用奖池.json 自动生成，勿手改。 */
+/* 由 源码/build.py 从 通用奖池.json + 扩充数据/奖池扩充.json 自动生成，勿手改。 */
 const GF_POOL = [{"Tên":"Thư tiến cử ngoại viện Sử Lai Khắc","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Thư tiến cử học phủ đỉnh cấp, nhờ đó miễn sơ thí vào thi và tăng nhẹ Danh vọng thế lực tương ứng; Thần giới đổi thành thiếp tiến cử tuần liệp.","Điểm_rơi":"khác","Bậc_cường_độ":[1,2],"Hạn_chế":"Chỉ hiệu lực tương ứng với học phủ dòng chính thời đại này hoặc tổ chức Thần giới"},{"Tên":"Phi hoàng thạch thiết tinh (một túi)","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Ba mươi viên ám khí thủ pháp Đường Môn, đúc bằng sắt tinh, thủ pháp thuần thục có thể phá hồn lực hộ thể và đánh đoạn đối phương tích kỹ.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2],"Hạn_chế":"Tiêu hao phẩm, sau khi ném ra cần tự mình thu hồi"},{"Tên":"Hàm Sa Xạ Ảnh","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Ám khí cơ quan ở cổ tay, cự ly gần bắn bất ngờ ba mươi sáu cây kim nhỏ, kỳ binh phòng thân của Hồn Sư bậc thấp, nạp đạn tiện lợi.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2],"Hạn_chế":"Kim thép cạn hết phải nạp đạn lại, khó xuyên thủng màn chắn hồn lực bậc cao"},{"Tên":"Bạch Hổ Chủy","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Đoản chuỷ sắc bén chất liệu cứng cỏi, có thể gọt sắt chém cây, thích hợp cho Hồn Sư sơ giai phòng thân cận chiến và thu thập nguyên liệu hồn thú.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2],"Hạn_chế":null},{"Tên":"Bình sữa tụ năng cấp 1","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Hồn đạo khí trữ hồn Cơ sở, bên trong chứa một ít hồn lực tinh thuần, hấp nạp ứng cấp lúc tác chiến có thể giảm nguy cơ cạn hồn lực.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2],"Hạn_chế":"Dùng hết phải nạp thêm hồn lực; Đấu La 1 đổi thành ngọc bội trữ hồn"},{"Tên":"Phôi trầm ngân bách đoán","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Phôi Kim loại rèn nhập môn, kết cấu đều khít, dùng để luyện tay tôi luyện trình độ rèn đúc hoặc chế tạo linh kiện binh khí Cơ sở.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3],"Hạn_chế":null},{"Tên":"Thuốc bột ngâm tắm Hồn Sư","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Bột thuốc cố bản thường trực của học viện, ngâm nước ấm có thể xoa dịu vết thương ngầm khi huấn luyện thể năng và tăng cường nhẹ gân cốt Hồn Sư sơ giai.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2],"Hạn_chế":"Chỉ từ đoạn 1 đến đoạn 2 Hiệu quả rõ rệt, tổng cộng ba thang"},{"Tên":"Túi tiền thời đại · Tiền lẻ","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Theo Bộ hiện tại quy đổi một trăm Kim hồn tệ hoặc Đồng liên bang, Đấu La tệ tương đương; Thần giới cùng Anh hùng truyện đổi thành vi trần thần lực vào Hành trang.","Điểm_rơi":"Ví_tiền","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Nghiêm cấm xuyên bộ dùng lẫn loại tiền, Thần giới cùng Anh hùng truyện không vào Ví tiền"},{"Tên":"Trà thanh tâm ninh thần (hũ)","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Linh trà thảo mộc ôn nhuận, sau khi uống trong Ba ngày minh tưởng không dễ bị tạp niệm khuấy nhiễu, giảm nhẹ mệt mỏi Tinh thần, các giai đoạn hằng ngày đều thích hợp.","Điểm_rơi":"Hiệu_ứng_đang_có","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Không chống được xung kích Tinh thần bậc cao, không thể chồng nhiều tầng"},{"Tên":"Sách ghi chép tâm đắc Kỹ nghệ Cơ sở","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Sổ tay bách công tạp học, bất kỳ Mục Kỹ nghệ nào trên Bảng lam thẫm tăng một ít Tiến độ; không có Bảng đổi thành Nghề phụ Cơ sở tiến bộ nhẹ.","Điểm_rơi":"Bảng","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Không phá được bình cảnh hồn hoàn và ngưỡng cửa bậc cao của nghề nghiệp"},{"Tên":"Phù vi quang Khí vận","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Mang theo bên mình gần Ba ngày tiểu cát hơi hiện; nếu Từ điều Khí vận của Nhân vật chính chưa đầy 9 điều, có thể nhân cơ hội thêm một Từ điều tích cực bậc trắng.","Điểm_rơi":"Khí_vận","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Nghiêm giữ mức trần 9 điều cùng 2 màu, không đổi Từ điều ách vận"},{"Tên":"Túi bảo trì hồn đạo cao giai","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Bên trong chứa sợi tinh thiết cùng chất trợ hàn hồn lực, có thể tu sửa khẩn cấp hồn đạo khí, cơ giáp hoặc Bộ phận phi Hạt nhân của đấu khải bị hư hại.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Đấu La 1 quy đổi thành hộp tu sửa ám khí tinh vi, không thể sửa chữa thần khí"},{"Tên":"Tiên linh lộ loãng","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Thanh lộ ngưng tụ từ tiên linh chi khí cực loãng, cường giả cao giai uống vào sẽ nhuận dưỡng kinh mạch, xoa dịu vết thương ngầm và mệt mỏi sau đại chiến.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[4,5],"Hạn_chế":"Chỉ dùng để nhuận dưỡng hằng ngày, không tăng Cấp hồn lực cũng không đột phá Thần giai"},{"Tên":"Hồi Khí Đan (Một bình)","Phẩm_giai":"Bạch","Xuất_xứ":"Đấu Phá Thương Khung","Ghi_chú":"Hồi hồn đan hiệu nghiệm tức thì loại ba viên, trong Đấu La sau khi uống lập tức hồi phục ba thành Hồn lực tối đa, duy trì tác chiến khẩn cấp rất tốt.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Uống nhiều lần trong nửa ngày dược hiệu giảm một nửa, không vượt quá Hồn lực tối đa Hiện tại"},{"Tên":"Túi trữ vật","Phẩm_giai":"Bạch","Xuất_xứ":"Phàm nhân tu tiên truyện","Ghi_chú":"Túi vải không gian quy chuẩn của tu chân giới, trong Đấu La tương đương mười mét khối hồn đạo khí trữ vật, nhẹ gọn không tốn hồn lực.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Không thể cất chứa sinh vật sống, Ràng buộc bên mình chống trộm cắp"},{"Tên":"Bách Thảo Dịch","Phẩm_giai":"Bạch","Xuất_xứ":"Già Thiên","Ghi_chú":"Dược dịch thảo mộc tinh hoa của Linh Hư Động Thiên, trong Đấu La dùng làm linh dược tôi thể giai đoạn thấp, từ từ hồi phục Khí huyết và tôi luyện thể phách thời kỳ đầu.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2],"Hạn_chế":"Cấp 30 trở lên Hiệu quả mờ nhạt, tổng cộng hai bình nhỏ"},{"Tên":"Long Huyết (Bình nhỏ)","Phẩm_giai":"Bạch","Xuất_xứ":"Thôn Phệ Tinh Không","Ghi_chú":"Dược tế tôi thể loài rồng thời đại quái thú, trong Đấu La có thể cường kiện cơ bắp gân cốt một cách ôn hoà, giúp Hồn Sư sơ giai củng cố căn cơ.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2],"Hạn_chế":"Loại pha loãng dùng một lần, không chứa uy áp huyết mạch Long Thần"},{"Tên":"Dương Nguyên Đan (Một bình)","Phẩm_giai":"Bạch","Xuất_xứ":"Vũ Động Càn Khôn","Ghi_chú":"Mười viên đan dược thuần dương nguyên khí, trong Đấu La vừa có thể uống để hồi phục hồn lực và ôn dưỡng kinh mạch, vừa có thể làm Lợi thế giao dịch dị bảo.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Hồn Sư Thuộc tính băng cực hàn phải từ từ hoá giải để phòng ngừa băng hỏa xung đột nhẹ"},{"Tên":"Ngưng Khí Đan (Ba viên)","Phẩm_giai":"Bạch","Xuất_xứ":"Tiên Nghịch","Ghi_chú":"Đan dược tụ linh sơ giai, trong Đấu La sau khi uống tốc độ minh tưởng nạp hồn trong nửa tháng hơi tăng, cực kỳ thích hợp cho Hồn Sĩ và Hồn Sư xây dựng nền móng.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2],"Hạn_chế":"Chỉ hiệu lực từ đoạn 1 đến đoạn 2, không phá vỡ bình cảnh cấp 10"},{"Tên":"Đại Hoàng Đan","Phẩm_giai":"Bạch","Xuất_xứ":"Tru Tiên","Ghi_chú":"Linh đan bồi nguyên trị thương thường dùng của Thanh Vân Môn, trong Đấu La sau khi uống có thể nhanh chóng cầm máu vết thương ngoài và làm dịu chấn động nội phủ.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Đối với đứt lìa chi, kỳ độc và tổn thương nặng do thần lực chỉ có tác dụng xoa dịu"},{"Tên":"Rượu Bắc Lương Lục Ngũ","Phẩm_giai":"Bạch","Xuất_xứ":"Tuyết Trung Hãn Đao Hành","Ghi_chú":"Một bầu rượu đục giang hồ nồng đậm, uống vào thêm gan nâng khí, xua tan giá lạnh và mệt mỏi, dùng để kết giao hào kiệt tăng mạnh hảo cảm.","Điểm_rơi":"Hiệu_ứng_đang_có","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Không tăng Cấp tương đương, chỉ nâng cao khí thế và hỗ trợ giao tiếp xã hội"},{"Tên":"An Hồn Phù Chú","Phẩm_giai":"Bạch","Xuất_xứ":"Quỷ Bí Chi Chủ","Ghi_chú":"Phù chú khắc văn bạc nguyên chất, trong Đấu La khi kích hoạt có thể an ủi Tinh thần bực bội hỗn loạn và trấn nhiếp oán hồn âm tà, khắc chế tà Hồn Sư giai đoạn thấp.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Tiêu hao một lần, vô hiệu trước áp chế thần thức cao giai"},{"Tên":"Tụ Linh Đan (Một bình)","Phẩm_giai":"Bạch","Xuất_xứ":"Nhất Niệm Vĩnh Hằng","Ghi_chú":"Hoàn ngưng linh cơ sở của Linh Khê Tông, trong Đấu La giúp Hồn Sư sơ giai tụ hợp hồn lực trời đất xung quanh, tu luyện mười ngày tiến bộ vững chắc.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2],"Hạn_chế":"Chỉ hiệu lực từ đoạn 1 đến đoạn 2, tuyệt đối không phá vỡ bình cảnh hồn hoàn"},{"Tên":"Khí Huyết Đan (Ba viên)","Phẩm_giai":"Bạch","Xuất_xứ":"Đại Phụng Đả Canh Nhân","Ghi_chú":"Hoàn bổ máu thường dùng của võ phu, trong Đấu La sau khi uống nhanh chóng hồi phục Khí huyết và xoa dịu nhục thân mất sức, hệ cường công cùng hồn thú đều thích hợp.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Không bồi bổ Tinh thần và hồn lực, mỗi ngày uống giới hạn một viên"},{"Tên":"Gia Cát Thần Nỏ","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Nỏ mạnh cơ quan tinh xảo của Đường Môn, một lần bắn đồng loạt mười sáu mũi tên phá giáp uy lực, Hồn Sư giai đoạn thấp cũng có thể nhờ đó Uy hiếp Hồn Tôn.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2],"Hạn_chế":"Bên trong lắp sẵn bốn mươi tám tên, dùng hết phải tìm thợ rèn chế tạo bổ sung"},{"Tên":"Nhị Thập Tứ Kiều Minh Nguyệt Dạ","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Hồn đạo khí thắt lưng khảm hai mươi tư viên ngọc thạch, mỗi viên ngọc chứa không gian độc lập một mét khối, thuận tiện phân loại cất đồ.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Không thể cất chứa sinh vật sống"},{"Tên":"Bí tịch Huyền Ngọc Thủ","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Tuyệt học luyện tay của Đường Môn, tu thành đôi bàn tay óng ánh như ngọc, có thể chống đỡ kịch độc thông thường ăn mòn và tay không đỡ đòn chém từ vũ khí sắc bén.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Từ sơ học đến nhập vi phải khổ luyện tuần tự"},{"Tên":"Bộ pháp Quỷ Ảnh Mê Tung","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Thân pháp tinh diệu của Đường Môn, bước chân hư thực khó lường, trong thực chiến nâng cao đáng kể khả năng né tránh dịch chuyển và cận chiến quần thảo.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[1,2,3],"Hạn_chế":null},{"Tên":"Huyền Thuỷ Đan","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Linh đan tẩy tuỷ trân tàng của Sử Lai Khắc, bài trừ tạp chất trong cơ thể và giúp Hồn Sư giai đoạn thấp Thăng vững vàng một cấp hồn lực, củng cố căn cơ vững chắc.","Điểm_rơi":"Cấp_hồn_lực","Bậc_cường_độ":[1,2],"Hạn_chế":"Cấp 30 trở lên hiệu nghiệm mờ nhạt; Kẹt bình cảnh thì tích lực đợi hấp thu hồn hoàn giải phóng"},{"Tên":"Võ Hồn Tỉnh Mạch Lộ","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Linh dịch tinh lọc Bản nguyên võ hồn một cách ôn hoà, có thể khiến võ hồn phế hoặc bình thường cải thiện tiềm chất theo chiều hướng tốt, tối đa đạt Phẩm chất võ hồn ưu tú.","Điểm_rơi":"Võ_hồn","Bậc_cường_độ":[1,2],"Hạn_chế":"Không thêm võ hồn mới, võ hồn ưu tú trở lên dùng chỉ củng cố căn cơ"},{"Tên":"Thiên niên Kình Kiều","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Não kiều của hải hồn thú ngàn năm, nướng lửa ăn vào có thể cường kiện kinh mạch thể phách, mở rộng rõ rệt sức chịu đựng Niên hạn khi hấp thu hồn hoàn.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Dược tính thiên về táo nhiệt, phải vận công hoá giải để phòng Khí huyết xao động"},{"Tên":"Trầm Ngân Thiên Đoán Nhất Phẩm","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Kim loại thượng đẳng giai tài thiên đoán hữu linh, có thể dùng để chế tạo phôi Hạt nhân nhất tự đấu khải hoặc vỏ chính của hồn đạo khí cao giai.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Đấu La 1 quy đổi thành bách luyện tinh ngân giai tài, thuận lợi rèn đúc ám khí và trọng binh khí"},{"Tên":"Khế ước vào Thăng Linh Đài bạo động","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Khế ước đặc hứa của Truyền Linh Tháp, có thể miễn phí vào Thăng Linh Đài ảo để tôi luyện Niên hạn hồn linh; Đấu La 1 và Đấu La 2 quy đổi thành bí cảnh liệp thú đồ.","Điểm_rơi":"khác","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Vết thương trong Thăng Linh Đài tính theo Khí huyết hình chiếu, thu hoạch thật"},{"Tên":"Tôi luyện Niên hạn hồn hoàn trăm năm","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Quầng sáng Bản nguyên hồn thú tinh khiết, khiến một hồn hoàn sẵn có của Nhân vật chính tăng thêm năm trăm năm Niên hạn, tăng cường uy năng hồn kỹ của hoàn đó.","Điểm_rơi":"Hồn_hoàn","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Không thêm số hoàn mới, tổng Niên hạn không vượt quá mức trần chịu đựng của thể phách Hiện tại"},{"Tên":"Túi tiền thời đại · Hậu tư","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Quy đổi thành ba nghìn Kim hồn tệ theo Bộ hiện tại hoặc Đồng liên bang, Đấu La tệ tương đương giá trị; Thần giới và Anh hùng truyện quy đổi thành thần tinh thuần khiết đưa vào Hành trang.","Điểm_rơi":"Ví_tiền","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Nghiêm ngặt tuân thủ loại tiền tệ của bộ hiện tại, Thần giới và Anh hùng truyện không vào Ví tiền"},{"Tên":"Bách Chiến Thân Pháp Thục Luyện Ấn","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Tiến độ của một mục hồn kỹ hoặc thể phách bất kỳ trên Bảng Thâm Lam tăng mạnh; nếu không có Bảng thì quy đổi thành thân pháp đã có hoặc một môn hồn kỹ thuần thục thêm một bậc.","Điểm_rơi":"Bảng","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Không trực tiếp phá vỡ bình cảnh hồn hoàn và Tầng thứ lớn"},{"Tên":"Sổ tay thần quan tuần giới","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Ghi chép sở kiến sở văn tuần săn ở Thần giới cùng bí quyết khống thần, nghiên cứu có thể tăng một ít Điểm số tinh thần lực và mở rộng nhận thức về vị cách thần linh.","Điểm_rơi":"Tinh_thần_lực","Bậc_cường_độ":[4,5],"Hạn_chế":"Tuyệt đối không ban tặng thần vị hoặc thần khảo, chỉ trợ giúp thức hải ngưng luyện"},{"Tên":"Phôi đáy thần đoán Lam Dựng Đồng","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Phôi thô Kim loại hiếm của tinh hệ Long Mã, thích hợp đúc đấu khải và hồn đạo khí cao giai; Đấu La 1 đến Đấu La 3 quy đổi thành khối Trầm Ngân Biển Sâu.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[4,5],"Hạn_chế":"Phải qua rèn đúc mới thành khí, bản thân không tăng chiến lực"},{"Tên":"Trúc Cơ Linh Dịch","Phẩm_giai":"Hoàng","Xuất_xứ":"Đấu Phá Thương Khung","Ghi_chú":"Dược dịch tẩy tuỷ do Tiêu Viêm luyện chế, trong Đấu La ngâm mình bảy ngày có thể củng cố kinh mạch giai thấp, tăng tốc tu luyện và tăng khả năng chịu áp lực từ hồn hoàn.","Điểm_rơi":"Hiệu_ứng_đang_có","Bậc_cường_độ":[1,2],"Hạn_chế":"Từ cấp 30 trở lên hiệu quả rất nhỏ, giới hạn dùng một lần"},{"Tên":"Trúc Cơ Đan","Phẩm_giai":"Hoàng","Xuất_xứ":"Phàm nhân tu tiên truyện","Ghi_chú":"Linh đan phá cảnh, trong Đấu La trợ giúp Hồn Sĩ đến Hồn Vương đột phá tiểu giai và bù đủ từ một đến hai cấp hồn lực, căn cơ càng vững chắc.","Điểm_rơi":"Cấp_hồn_lực","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Kẹt bình cảnh cấp 10 thì tích luỹ lực đợi hấp thu hoàn giải phóng, không vượt Tầng thứ lớn"},{"Tên":"Nguyên Thạch (khối nhỏ)","Phẩm_giai":"Hoàng","Xuất_xứ":"Già Thiên","Ghi_chú":"Khối Nguyên Thạch chứa tinh khí trời đất, trong Đấu La có thể quy đổi thành tiền tệ dồi dào của phần tương ứng, hoặc trực tiếp hấp nạp để tăng tốc hồi phục hồn lực.","Điểm_rơi":"Ví_tiền","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Thần giới và Anh hùng truyện không vào Ví tiền, chuyển vào Hành trang làm tinh khí tinh thể"},{"Tên":"Chân huyết hung thú (pha loãng)","Phẩm_giai":"Hoàng","Xuất_xứ":"Thế Giới Hoàn Mỹ","Ghi_chú":"Bảo huyết pha loãng của Thái Cổ Di Chủng, trong Đấu La dùng làm huyết dịch tắm tôi thể như hồn thú cao giai, cường kiện Khí huyết, hồn thú dùng cũng làm tráng kiện huyết mạch.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Phải dùng lửa ấm pha loãng tắm thuốc, tránh nuốt chửng giai cao để phòng nổ huyết"},{"Tên":"Cửu Trọng Lôi Đao (ba tầng đầu)","Phẩm_giai":"Hoàng","Xuất_xứ":"Thôn Phệ Tinh Không","Ghi_chú":"Ba tầng đầu của đao pháp điệp kình Cực Hạn Võ Quán, trong Đấu La dùng làm võ kỹ phát lực ám kình cận chiến, không Tiêu hao thêm hồn lực mà tăng bộc phát.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Uy lực chịu hạn chế bởi khả năng chịu áp lực của nhục thân và binh nhận, không thể vượt đoạn cưỡng sát"},{"Tên":"Thái Cực Huyền Thanh Đạo (quyển Ngọc Thanh)","Phẩm_giai":"Hoàng","Xuất_xứ":"Tru Tiên","Ghi_chú":"Quyển đầu nội công chính thống của Thanh Vân Môn, trong Đấu La dùng làm pháp minh tưởng trung chính bình hoà, củng cố vận chuyển hồn lực và có thể sơ bộ thông hiểu ngự vật.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Chỉ gồm bốn tầng đầu Ngọc Thanh, gặp bình cảnh vẫn phải hấp thu hồn hoàn"},{"Tên":"Tú Đông Xuân Lôi (song đao)","Phẩm_giai":"Hoàng","Xuất_xứ":"Tuyết Trung Hãn Đao Hành","Ghi_chú":"Cặp danh đao Bắc Lương một thanh nhẹ nhàng thanh thoát một thanh trầm trọng, trong Đấu La tương đương binh nhận tinh lương cấp Thiên Đoán, sắc bén và cực kỳ dễ dẫn hồn lực.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Thuộc danh đao phàm binh, không kèm theo hồn kỹ tự thân"},{"Tên":"Ghim cài áo Thái Dương","Phẩm_giai":"Hoàng","Xuất_xứ":"Quỷ Bí Chi Chủ","Ghi_chú":"Ghim cài áo chim Thái Dương hoàng kim ám sắc, trong Đấu La đeo vào có thể toả ra hơi ấm quang minh, khắc chế âm độc của tà võ hồn và bảo hộ thức hải thanh minh.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Người sở hữu võ hồn hắc ám hoặc tà võ hồn khi đeo sẽ chịu hạn chế bởi đau đớn bỏng rát"},{"Tên":"Tử Khí Ngự Đỉnh Công","Phẩm_giai":"Hoàng","Xuất_xứ":"Nhất Niệm Vĩnh Hằng","Ghi_chú":"Công pháp thổ nạp Hương Vân Sơn, trong Đấu La dẫn tử khí trời đất mở rộng nội tình kinh mạch, cần mẫn tu luyện lâu dài tăng nhẹ tốc độ hồi phục hồn lực.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Có hiệu quả theo tuần tự, không trực tiếp phá vỡ bình cảnh hồn hoàn"},{"Tên":"Vọng Khí Thuật (quyển sơ giai)","Phẩm_giai":"Hoàng","Xuất_xứ":"Đại Phụng Đả Canh Nhân","Ghi_chú":"Pháp môn quan khí của thuật sĩ Khâm Thiên Giám, trong Đấu La có thể xem lời đoán nguỵ, thu liễm khí cơ và phán đoán sơ bộ mạnh yếu hồn lực cùng hung cát của Mục tiêu.","Điểm_rơi":"Năng_lực_thiên_phú","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Không thể nhìn thấu người cao hơn bản thân một Tầng thứ lớn hoặc bị thần thức che giấu"},{"Tên":"Long Tu Châm (bản tinh phát kim)","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Ba cây kỳ châm phát kim mảnh như sợi tóc, gặp hồn lực liền co lại khoan sâu vào cơ thể, là kỳ môn ám khí cực khó đề phòng của Đường Môn.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Vật phẩm Tiêu hao một lần, khó xuyên qua hồn lực hộ thể của Phong Hào Đấu La"},{"Tên":"Như Ý Bách Bảo Nang","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Hồn đạo khí trữ vật bảo quản thực vật đỉnh cấp, bên trong có không gian rộng lớn, có thể trữ tiên thảo kỳ dược mà khiến dược tính không mất đi mảy may.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Có thể chứa kỳ trân cỏ cây cùng khí vật, không thể cất giữ thú sống và người"},{"Tên":"Ám Khí Bách Giải toàn quyển","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Tổng cương cơ quan ám khí và thủ pháp Đường Môn, nghiên tập có thể tăng mạnh tạo nghệ chế tạo ám khí cùng thiết kế cơ quan hồn đạo.","Điểm_rơi":"Nghề_phụ","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Đúc ám khí cao giai vẫn phải gom đủ vật liệu Kim loại tương ứng"},{"Tên":"Huyền Thiên Công (nội môn thiên)","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Nội công Hạt nhân Đường Môn, hồn lực tinh thuần miên trường, tăng tốc hồi phục và kinh mạch rộng dẻo dai, tu luyện ở mỗi giai đều có lợi ích lâu dài.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Kẹt bình cảnh cấp 10 vẫn phải hấp thu hồn hoàn trước mới có thể Thăng tiếp"},{"Tên":"Tử Cực Ma Đồng (Giới Tử Cảnh)","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Pháp môn đồng thuật Đường Môn, tăng mạnh Điểm số tinh thần lực, nhìn thấu sơ hở nhỏ nhặt, và kèm theo xung kích chấn nhiếp Tinh thần Cơ sở.","Điểm_rơi":"Tinh_thần_lực","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Phải sớm hấp thu tử khí đông lai cần cù tu luyện, không vượt mức trần Tinh thần của phần tương ứng"},{"Tên":"Bát Biện Tiên Lan","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Tiên phẩm ôn hoà của Băng Hỏa Lưỡng Nghi Nhãn, cố bản bồi nguyên khử tạp chất, khiến Nhân vật chính trong nửa năm sau đó nâng cao rõ rệt hiệu suất tu luyện minh tưởng.","Điểm_rơi":"Hiệu_ứng_đang_có","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Dược tính phát huy từ từ, không trực tiếp xông phá bình cảnh hồn hoàn"},{"Tên":"Cửu Phẩm Tử Chi","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Linh chi cấp Dược Vương ở Băng Hỏa, cố bản bồi nguyên, sau khi uống trực tiếp tăng tiến hồn lực từ hai đến ba cấp và tẩm bổ Khí huyết.","Điểm_rơi":"Cấp_hồn_lực","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Kẹt bình cảnh thì tích luỹ lực trước đợi hấp thu hoàn giải phóng, từ cấp 60 trở lên hiệu quả giảm"},{"Tên":"Thăng Hồn Đan","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Linh đan phá giai quý hiếm của Sử Lai Khắc, luyện chế riêng cho Hồn Sư trung giai, sau khi uống hồn lực tinh thuần ngưng thực và Thăng chắc một cấp.","Điểm_rơi":"Cấp_hồn_lực","Bậc_cường_độ":[2,3],"Hạn_chế":"Từ Hồn Tôn đến Hồn Vương hiệu quả tốt; Kẹt bình cảnh tích luỹ lực đợi hấp thu hoàn giải phóng"},{"Tên":"Khiên Vô Địch (cấp 6)","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Hồn đạo khí phòng ngự cấp 6, trong ba hơi thở sau khi kích hoạt có thể kháng trực diện đòn dốc toàn lực cấp Hồn Đế đến Hồn Thánh, là trang bị tốt để thoát hiểm lúc tuyệt cảnh.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Nạp năng lượng tốn Ba ngày, không thể đỡ trực diện sát chiêu từ Phong Hào trở lên"},{"Tên":"Loạn Phi Phong Chuỳ Pháp","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Tuyệt kỹ mượn lực điệp kích của Hạo Thiên Tông, liên chuỳ mượn thế tăng biên độ lực đạo từng tầng, cực kỳ thích hợp cho võ hồn hệ lực lượng và cường công bằng vũ khí nặng.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Đòn đánh liên hoàn gián đoạn phải tích thế lại, Tiêu hao Khí huyết khá lớn"},{"Tên":"Khế ước ấn hồn linh nghìn năm","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Khế ấn linh thức hồn thú nghìn năm ôn hoà, từ cuối Đấu La 2 có thể dung hợp làm hồn linh thay hoàn, Đấu La 1 quy đổi thành hồn hoàn nghìn năm tự nguyện.","Điểm_rơi":"Hồn_hoàn","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Phải đợi hồn lực đạt bình cảnh mới hấp thu, không vượt mức trần chín hoàn bình thường"},{"Tên":"Tôi luyện Niên hạn hồn hoàn vạn năm","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Ngưng tụ tinh hoa hồn linh, khiến một hồn hoàn đã có của Nhân vật chính nâng cao Niên hạn ba nghìn năm, tăng cường rõ rệt uy năng hồn kỹ của hoàn đó.","Điểm_rơi":"Hồn_hoàn","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Không tăng thêm số lượng hoàn, sau khi nâng cao không vượt mức trần chịu đựng của nhục thân"},{"Tên":"Cốt phù thông hành Long Cốc","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Cốt phù chứa tàn tức của cổ long, có thể mở ra cơ duyên tìm bảo vật ở ngoại vi Long Cốc và tăng nhẹ độ thân hoà với Long tộc; Đấu La 1/2 quy đổi thành phù dẫn đường hải đảo.","Điểm_rơi":"khác","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Chỉ làm tín vật vào sân và cơ duyên, không trực tiếp kèm theo chiến lực"},{"Tên":"Cơ duyên Từ điều dẫn (Tím)","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Khí cơ u minh dẫn dắt, ban cho Nhân vật chính một Từ điều Khí vận chính diện giai Tím, khiến cho tao ngộ về sau thêm phần trợ lực.","Điểm_rơi":"Khí_vận","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Nghiêm thủ mức trần 9 điều và 2 Thải, khi đủ số lượng chỉ đổi vận may không triệt tiêu vận rủi"},{"Tên":"Huyền Trọng Xích","Phẩm_giai":"Tử","Xuất_xứ":"Đấu Phá Thương Khung","Ghi_chú":"Trọng xích bằng Địa Linh Thạch, tại Đấu La mang vác nặng có thể tôi luyện thể phách và mài giũa khả năng khống chế hồn lực, khi dỡ áp lực bộc phát cận chiến tăng mạnh.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Nặng hơn ngàn cân, giai đoạn thấp cần lượng sức mang vác tránh tổn thương gân cốt"},{"Tên":"Đại Diễn Quyết (sơ thiên)","Phẩm_giai":"Tử","Xuất_xứ":"Phàm nhân tu tiên truyện","Ghi_chú":"Hai tầng đầu của thần công luyện thần, tại Đấu La tăng mạnh điểm số tinh thần lực và có thể nhất tâm đa dụng, cực kỳ có lợi cho việc thao túng nhiều hồn đạo khí.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Tu tập khá hao tâm thần, mức tăng tinh thần lực vẫn bị phong mức trần theo bộ hiện tại"},{"Tên":"Nguyên Thiên Thư (tàn thiên)","Phẩm_giai":"Tử","Xuất_xứ":"Già Thiên","Ghi_chú":"Tàn quyển bí lục tầm nguyên khán mạch, tại Đấu La hoá thành tuyệt học tìm quặng tìm bảo vật và nhận biết địa thế, giúp tìm kiếm tiên thảo, quặng mỏ và di tàng.","Điểm_rơi":"Nghề_phụ","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Thiên về thăm dò tìm báu vật, không trực tiếp cung cấp uy năng đối chiến trực diện"},{"Tên":"Đả Thần Thạch (mảnh vỡ)","Phẩm_giai":"Tử","Xuất_xứ":"Thế Giới Hoàn Mỹ","Ghi_chú":"Mảnh đá kỳ dị, tại Đấu La ném ra mang kỳ hiệu phá giáp chấn hồn lại thông hiểu suy diễn trận văn, có thể kiêm làm ám khí và đá phụ trợ khắc ấn.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Mảnh vỡ không phải Thập Hung thể sống, uy lực công phạt bị phong mức trần theo cấp tương đương của người nắm giữ"},{"Tên":"Độn Thiên Thoa","Phẩm_giai":"Tử","Xuất_xứ":"Thôn Phệ Tinh Không","Ghi_chú":"Phi thoa tổ hợp niệm lực, tại Đấu La đóng vai hồn đạo khí tinh thần cao giai, dựa vào tinh thần lực ngự sử kiêm cả phi hành, khoan đâm và hộ thuẫn.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Cần tinh thần lực từ Linh Thông cảnh trở lên để giá ngự, uy lực bị phong mức trần theo giai đoạn hiện tại"},{"Tên":"Thiên Lân Cổ Kích","Phẩm_giai":"Tử","Xuất_xứ":"Vũ Động Càn Khôn","Ghi_chú":"Trọng kích cổ mộ kèm thế kích Thiên Lân, tại Đấu La đóng vai trọng binh khí cường công cao giai, vung chém mang theo sát khí vảy rồng và mũi nhọn phá giáp.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Uy lực bị phong mức trần theo hồn lực và thể phách của người nắm giữ, không vượt tầng thứ lớn"},{"Tên":"Tinh Thần Ma Bàn Quán Tưởng Pháp","Phẩm_giai":"Tử","Xuất_xứ":"Vũ Động Càn Khôn","Ghi_chú":"Pháp môn ngưng cối xay trong thức hải tôi luyện niệm lực, tại Đấu La làm tinh thuần điểm số tinh thần chi hải, đồng thời tăng cường rõ rệt năng lực kháng mị hoặc tinh thần.","Điểm_rơi":"Tinh_thần_lực","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Mỗi ngày tĩnh tu giới hạn một tuần hương, kiêng kỵ ép buộc quá độ làm tổn thương thức hải"},{"Tên":"Thương Tâm Hoa","Phẩm_giai":"Tử","Xuất_xứ":"Tru Tiên","Ghi_chú":"Bí bảo hoa ngọc trắng muốt, tại Đấu La rải cánh hoa ngợp trời mê hoặc tâm thần lại giấu độc tính mãnh liệt, đóng vai hồn đạo khí cao giai hệ khống chế và hệ độc.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Uy năng bị phong mức trần theo cấp tương đương của nhân vật chính, không phá được miễn dịch tinh thần cực cao"},{"Tên":"Lưỡng Tụ Thanh Xà Kiếm Quyết","Phẩm_giai":"Tử","Xuất_xứ":"Tuyết Trung Hãn Đao Hành","Ghi_chú":"Chiêu kiếm trứ danh của kiếm thần, tại Đấu La hoá thành tuyệt kỹ kiếm khí sắc bén tự sáng tạo, hai ống tay áo ánh xanh cuộn trào, cực kỳ giỏi tập kích tầm trung và gần.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Tu giả khí võ hồn hoặc kiếm đạo càng tốt, tiêu hao hồn lực tính theo hồn kỹ đồng giai"},{"Tên":"Dương Viêm Phù Chú","Phẩm_giai":"Tử","Xuất_xứ":"Quỷ Bí Chi Chủ","Ghi_chú":"Ba tấm phù chú liệt dương đúc bằng vàng kim, tại Đấu La thôi động sẽ bộc phát quang diễm rực lửa thần thánh, chuyên khắc chế tà võ hồn bóng tối và vong linh.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Tổng cộng ba tấm vật phẩm tiêu hao, uy lực bị phong mức trần theo sát chiêu cường công cùng giai đoạn"},{"Tên":"Hàn Môn Dưỡng Niệm Quyết","Phẩm_giai":"Tử","Xuất_xứ":"Nhất Niệm Vĩnh Hằng","Ghi_chú":"Bí pháp lấy hàn ngưng niệm, tại Đấu La tăng mạnh điểm số tinh thần lực và cường hoá khả năng khống chế sân băng hàn, tu giả hệ băng làm ít công nhiều.","Điểm_rơi":"Tinh_thần_lực","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Tu giả thuộc tính hỏa tu tập cần tiến hành chậm rãi để phòng băng hỏa xung khắc"},{"Tên":"Mảnh vỡ Địa Thư (kính đơn)","Phẩm_giai":"Tử","Xuất_xứ":"Đại Phụng Đả Canh Nhân","Ghi_chú":"Gương nhỏ bằng ngọc thạch, tại Đấu La đóng vai hồn đạo khí chứa đồ cầm tay 50 mét khối, đồng thời có thể khắc ghi lại tin nhắn một chiều để truyền tin cho người thân và bạn bè.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Chỉ gồm chứa đồ và để lại tin nhắn cự ly ngắn, không kèm chức năng trò chuyện nhóm xuyên thời không"},{"Tên":"Bạo Vũ Lê Hoa Châm","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Cơ quát ám khí thứ hai của Đường Môn, bên trong đặt 27 cây kim Trầm Ngân Biển Sâu, uy thế phát ra đột ngột đủ để trọng thương Hồn Thánh cho đến Phong Hào.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Một hộp cơ quan 27 cây kim, bắn xong phải tìm Thần Tượng chế tác lại kim bạc"},{"Tên":"Kê Quan Phượng Hoàng Quỳ","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Tiên phẩm thuần dương từ Băng Hỏa, giúp võ hồn thuộc tính hỏa hoặc loài cầm trừ khử tạp chất tà hỏa, đề thuần bản nguyên và thăng phẩm chất võ hồn.","Điểm_rơi":"Võ_hồn","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Đủ tam sinh chỉ theo hướng tiến hoá không thêm võ hồn thứ tư, tối đa thần cấp"},{"Tên":"Thuỷ Tiên Ngọc Cơ Cốt","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Tiên phẩm Băng Hỏa, nhuận gân bổ cốt, khí tức thông suốt, sau khi dùng hồn lực tiến thẳng và cải thiện rõ rệt tốc độ tu luyện cùng thể phách về sau.","Điểm_rơi":"Cấp_hồn_lực","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Kẹt bình cảnh tích lực đợi hấp thu hoàn phóng thích, tuyệt đối không phá mức trần của bộ hiện tại"},{"Tên":"U Hương Khỉ La Tiên Phẩm","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Dược vương tiên phẩm, mang theo bên mình có thể khắc chế trăm độc thế gian và trung hoà sương độc, bảo hộ tâm thần khỏi chướng khí độc xâm nhập, chí bảo kháng độc trong quần chiến.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Chỉ khắc kỳ độc và chướng khí, không chống đỡ được áp chế bằng hồn lực cùng thần lực thuần tuý"},{"Tên":"Lam Ngân Lĩnh Vực (hạt giống thảo mộc)","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Phôi thai lĩnh vực thiên phú thân hoà thực vật, nơi cỏ cây tươi tốt cảm tri và dòng hồi lưu hồn lực tăng mạnh, có thể theo thực lực từng bước tiến hoá.","Điểm_rơi":"Lĩnh_vực","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Thuộc lĩnh vực bình thường, chịu ảnh hưởng từ môi trường và không thể áp chế lĩnh vực thần cấp"},{"Tên":"Hồn Cốt Chân Trái Truy Phong Chi Cấp Tốc Tiền Hành","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Hồn cốt chân trái hệ phong vạn năm, ban cho kỹ năng đạp không cực tốc và bộc phát tật ảnh, nâng cao mạnh khả năng truy đuổi đào tẩu mẫn công và né tránh vượt cấp.","Điểm_rơi":"Hồn_cốt","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Vị trí chân trái đã chiếm thì giảm quy đổi thành cốt gốc tăng niên hạn 5000 năm hoặc vào hành trang"},{"Tên":"Đầu Cốt Trí Tuệ Chi Tinh Thần Ngưng Tụ","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Hồn cốt đầu 50.000 năm hiếm thấy, tăng mạnh điểm số tinh thần lực và đính kèm hồn cốt kỹ tia sáng tinh thần khống chế mạnh, tiên thủ trong quần chiến cực mạnh.","Điểm_rơi":"Hồn_cốt","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Vị trí đầu cốt đã chiếm thì giảm quy đổi thành điểm số tinh thần lực tăng mạnh hoặc vào hành trang"},{"Tên":"Hồng Trần Tí Hữu (hồn đạo khí hộ thân)","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Bộ kích hoạt hộ thân đỉnh phong Minh Đức Đường, gặp sát chiêu chí mạng sẽ tự động mở màn chắn cao giai cản lại một kiếp, đổi lấy cơ hội thoát hiểm.","Điểm_rơi":"Hiệu_ứng_đang_có","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Sau khi kích hoạt phải hồi chiêu 7 ngày điểm danh, không thể gượng chống thần uy vượt tầng thứ lớn"},{"Tên":"Bản vẽ hạt nhân cơ giáp cấp đen","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Toàn cảnh bản vẽ thiết kế và chế tạo siêu cấp cơ giáp, tăng mạnh tạo nghệ thiết kế chế tạo; Đấu La 1/2 giảm quy đổi thành bản vẽ chiến xa hồn đạo cỡ lớn cao giai.","Điểm_rơi":"Nghề_phụ","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Giá ngự cơ giáp cấp đen cần Hồn Đế và tinh thần lực từ Linh Hải cảnh trở lên"},{"Tên":"Hoàng Kim Long Thể (huyết mạch sơ giai)","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Thôi động khí huyết hoá lân phiến hoàng kim hộ thể tăng lực, cường công chống đòn thời gian ngắn sánh ngang cự thú đồng giai, hồn thú đạt được cũng tăng cường uy áp huyết mạch.","Điểm_rơi":"Năng_lực_thiên_phú","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Tiêu hao khí huyết chứ không phải hồn lực, uy năng bị phong mức trần theo cấp tương đương"},{"Tên":"Tuỷ Tôi Luyện Hồn Hoàn Mười Vạn Năm","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Tuỷ bản nguyên hồn thú mười vạn năm tinh thuần, khiến niên hạn của một hồn hoàn cao giai tăng 15.000 năm, có thể giúp bước vào hồng hoàn mười vạn năm.","Điểm_rơi":"Hồn_hoàn","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Không thêm mới số hoàn, tổng niên hạn không vượt quá sức chịu đựng nhục thân hiện tại của nhân vật chính"},{"Tên":"Tráp Tinh Thạch Thiên Dưỡng","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Tinh thạch Thiên Dưỡng quý hiếm của Tinh hệ Long Mã, quy đổi thành tiền tệ thời đại kếch xù theo bộ hiện tại; Thần giới và Anh hùng truyện giảm quy đổi thành thần tinh độ thuần cao vào hành trang.","Điểm_rơi":"Ví_tiền","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Nghiêm ngặt tuân thủ loại tiền tệ của bộ hiện tại, Thần giới và Anh hùng truyện không vào Ví tiền"},{"Tên":"Dẫn Lộ Thí Luyện Hải Thần Chi Quang","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Mượn uy áp bậc thang Hải Thần Chi Quang tôi thể ngộ đạo 10 ngày điểm danh, cực kỳ củng cố căn cơ hồn lực và tăng kháng áp tinh thần, mở rộng tiềm năng vững chắc.","Điểm_rơi":"khác","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Chỉ mượn uy áp bậc thang mài giũa, tuyệt đối không trực tiếp ban cho thần khảo hoặc thần vị"},{"Tên":"Tinh Thạch Phá Cảnh Ngộ Đạo Thâm Lam","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Bất kỳ mục không phải bình cảnh nào trên bảng Thâm Lam tiến thẳng một tầng; không có bảng thì giảm quy đổi thành một môn công pháp hạt nhân hoặc hồn kỹ tự sáng tạo nhảy vọt đến tinh thông.","Điểm_rơi":"Bảng","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Nghiêm thủ bình cảnh hồn hoàn, không thể vượt hoàn cưỡng ép thăng cấp hồn lực"},{"Tên":"Áp Chế Vận Rủi Phù","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Khiến một từ điều vận rủi đang hiệu lực của nhân vật chính chuyển sang trạng thái áp chế nhằm làm chậm phản phệ; nếu không có vận rủi thì tặng một từ điều chính diện giai đỏ.","Điểm_rơi":"Khí_vận","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Không thể trực tiếp xoá bỏ tử kiếp tuyệt đối, đồng thời không vượt mức trần 9 điều và 2 Thải"},{"Tên":"Bồ Đề Hoá Thể Diên","Phẩm_giai":"Hồng","Xuất_xứ":"Đấu Phá Thương Khung","Ghi_chú":"Lục phẩm hiếm đời linh dịch, tại Đấu La có thể trừ khử bá đạo kỳ độc, tẩy rửa thân thể cùng trợ giúp xung kích cao giai tiểu cảnh, căn cơ không tì vết.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Kẹt bình cảnh trước tích lực đợi hấp thu hoàn, tuyệt không vượt đại tầng thứ"},{"Tên":"Phong Lôi Dực","Phẩm_giai":"Hồng","Xuất_xứ":"Phàm nhân tu tiên truyện","Ghi_chú":"Phong lôi độn tốc bí bảo, tại Đấu La tương đương cao giai phong lôi phi hành hồn đạo khí, cực tốc truy địch cùng tuyệt cảnh độn đào vô song.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Độn tốc theo Nhân vật chính Cấp tương đương phong đỉnh, không vượt đại tầng thứ phá không"},{"Tên":"Bồ Đề Tử","Phẩm_giai":"Hồng","Xuất_xứ":"Già Thiên","Ghi_chú":"Cổ sát ngộ đạo phật bảo, tại Đấu La mang bên mình Bế quan có thể tăng mạnh tinh thần lực Điểm số, cùng cực lớn gia tốc lĩnh vực cùng tự sáng tạo kỹ lĩnh ngộ.","Điểm_rơi":"Tinh_thần_lực","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Trợ ngộ đạo không trực tiếp cộng Cấp hồn lực, chịu ước thúc mức trần Tinh thần Bộ hiện tại"},{"Tên":"Huyết Lạc Tinh (một viên)","Phẩm_giai":"Hồng","Xuất_xứ":"Thôn Phệ Tinh Không","Ghi_chú":"Huyết Lạc thế giới kỳ tinh, tại Đấu La nhẫn kịch thống luyện hoá có thể tăng mạnh nhục thân gien cùng không gian khế hợp, nội hàm chiến lực tăng vọt.","Điểm_rơi":"Năng_lực_thiên_phú","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Dung hợp cực đau cùng cả đời giới hạn dung ba viên, nghiêm thủ Bộ hiện tại phong đỉnh"},{"Tên":"Đại Hoang Tù Thiên Chỉ (quyển bốn ngón)","Phẩm_giai":"Hồng","Xuất_xứ":"Vũ Động Càn Khôn","Ghi_chú":"Đại Hoang cổ tông tạo hoá võ học, tại Đấu La hoá thành tứ trọng tiến dần tự sáng tạo tuyệt kỹ, uy thế ngón tay trấn áp có thể phá phòng ngự đồng giai.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Trọng cao Tiêu hao cực lớn hồn lực, uy năng theo Cấp tương đương phong đỉnh"},{"Tên":"Cực Cảnh Linh Thức Cảm Ngộ","Phẩm_giai":"Hồng","Xuất_xứ":"Tiên Nghịch","Ghi_chú":"Một tia huỷ diệt cực cảnh duệ ý, tại Đấu La khiến ba trận thực chiến tinh thần xung kích cùng công phạt xuyên thấu tăng vọt, đồng giai cực khó đỡ nổi.","Điểm_rơi":"Hiệu_ứng_đang_có","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Giới hạn ba trận kích chiến, quá cương dễ gãy cùng không thể vượt Cấp cưỡng sát thần linh"},{"Tên":"Thiên Nha Thần Kiếm","Phẩm_giai":"Hồng","Xuất_xứ":"Tru Tiên","Ghi_chú":"Cửu thiên chính đạo linh kiếm, tại Đấu La tương đương quang lôi thần thánh hệ cao giai khí binh, hạo nhiên kiếm khí chuyên khắc tà võ hồn cùng âm sát.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Tà võ hồn người tu luyện khó có thể ngự trị, uy năng theo giai đoạn người cầm phong đỉnh"},{"Tên":"Đại Hoàng Đình (ba tầng quán đỉnh)","Phẩm_giai":"Hồng","Xuất_xứ":"Tuyết Trung Hãn Đao Hành","Ghi_chú":"Võ Đang hạo nhiên đạo môn nội lực, tại Đấu La hoá thành tinh thuần hồn lực trợ Thăng tiểu giai cùng mở rộng kinh mạch, dư vị kéo dài hộ thân.","Điểm_rơi":"Cấp_hồn_lực","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Kẹt mười Cấp bình cảnh tích lực đợi hấp thu hoàn phóng thích, tuyệt không vượt đại tầng thứ"},{"Tên":"Thâm Hồng Nguyệt Miện","Phẩm_giai":"Hồng","Xuất_xứ":"Quỷ Bí Chi Chủ","Ghi_chú":"Phi hồng kỳ sức, tại Đấu La kích phát có thể mở ra phi hồng trăng tròn lĩnh vực, tăng mạnh độn tốc tự lành cùng ổn định thức hải phòng điên cuồng.","Điểm_rơi":"Lĩnh_vực","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Thuộc bình thường cao giai lĩnh vực, không thể áp chế thần cấp lĩnh vực"},{"Tên":"Vĩnh Dạ Tán","Phẩm_giai":"Hồng","Xuất_xứ":"Nhất Niệm Vĩnh Hằng","Ghi_chú":"Hắc quang hộ thể linh tán, tại Đấu La giương mở hình thành đại phạm vi phòng hộ kết giới cùng hấp thu năng lượng xung kích, phòng ngự quần chiến cực tốt.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Cường độ phòng ngự theo hồn lực người cầm phong đỉnh, không cản thần kích vượt đại tầng thứ"},{"Tên":"Thiên Địa Nhất Đao Trảm (thiên đao ý)","Phẩm_giai":"Hồng","Xuất_xứ":"Đại Phụng Đả Canh Nhân","Ghi_chú":"Chứa đạo vận võ phu không gì cản nổi, tại Đấu La hoá thành tự sáng tạo tuyệt kỹ bộc phát cao, tụ lực một đao cực giỏi phá phòng trảm trận.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Vung ra sau Khí huyết hồn lực sụt giảm dữ dội, uy lực theo Cấp tương đương phong đỉnh"},{"Tên":"Vọng Xuyên Thu Thuỷ Lộ","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Băng hỏa tiên phẩm, trợ tu đồng thuật cùng bạo tăng tinh thần lực Điểm số, có thể nhìn thấu ẩn nấp cùng sơ hở ảo tượng, chí bảo hệ tinh thần.","Điểm_rơi":"Tinh_thần_lực","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Phải tĩnh tâm minh tưởng Ba ngày luyện hoá, không vượt mức trần tinh thần lực Bộ hiện tại"},{"Tên":"Kỳ Nhung Thông Thiên Cúc","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Băng hỏa trung tính tiên phẩm, ăn vào Khí vận tứ chi huyết thông bát mạch, luyện thành thể phách kim cương bất hoại, chịu áp lực hồn hoàn tăng lớn.","Điểm_rơi":"Năng_lực_thiên_phú","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Không phá bình cảnh hồn hoàn, tăng phúc thể phách theo giai đoạn Hiện tại hợp lý phong đỉnh"},{"Tên":"Khỉ La Uất Kim Hương","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Băng hỏa hoa quý tiên phẩm, dẫn thiên địa linh khí trợ khí võ hồn hoặc thực vật võ hồn Tiến hoá lương tính thăng phẩm, phá vỡ hạn chế bẩm sinh.","Điểm_rơi":"Võ_hồn","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Đủ tam sinh chỉ theo hướng tiến hoá không thêm võ hồn thứ tư, tối đa thần cấp"},{"Tên":"Băng Hỏa Luyện Kim Thân Bí Tuyền","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Mượn Liệt Hỏa Hạnh Kiều Sơ cùng Bát Giác Huyền Băng Thảo điều hoà tuyền lực tôi thể, nhận băng hỏa song kháng cùng nội hàm nhục thân cường hoành.","Điểm_rơi":"Hiệu_ứng_đang_có","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Phải cắn răng cùng chống dược lực băng hỏa, nghiêm thủ giai đoạn Hiện tại phong đỉnh"},{"Tên":"Bát Chu Mâu (ngoại phụ cốt ấu thái)","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Ngoại phụ hồn cốt có thể trưởng thành cực hiếm thấy, mang phong mang kịch độc cùng tiềm chất thôn phệ, theo Cấp hồn lực Nhân vật chính tuần tự Tiến hoá.","Điểm_rơi":"Hồn_cốt","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Vị trí ngoại phụ đã chiếm thì chuyển thành ngoại phụ cốt cũ tôi luyện hoặc vào Hành trang"},{"Tên":"Phật Nộ Đường Liên (một quả)","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Đỉnh cao cơ quan ám khí Đường Môn, uy năng bộc phát của một quả đủ để trọng thương thậm chí trảm sát Phong Hào Đấu La, uy hiếp chiến lược cực mạnh.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Tiêu hao một lần, không thể đánh xuyên đại tầng thứ thần linh nắm giữ thần vị"},{"Tên":"Đại Tu Di Chuỳ Bí Truyền","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Hạo Thiên Tông chí cao bí pháp, đem hồn hoàn nổ tung hoá thành lực bộc phát thuần tuý, đổi lấy uy năng vượt Cấp cực lớn trong thời gian ngắn, phá địch tuyệt cảnh.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Nổ hoàn xong lập tức rơi vào cạn hồn lực cùng suy yếu nặng, không vượt đại tầng thứ"},{"Tên":"Sát Thần Lĩnh Vực (tàn ấn)","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Ngưng đọng sát khí nồng liệt nhất của Sát Lục Chi Đô, mở ra làm yếu Thuộc tính Đối thủ cùng tăng phúc sát thế bản thân, theo thực chiến huyết chiến có thể Tiến hoá.","Điểm_rơi":"Lĩnh_vực","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Thuộc bình thường thiên phú lĩnh vực, không thể áp chế thần cấp lĩnh vực"},{"Tên":"Lam Ngân Hoàng Hữu Thối Cốt","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Mười vạn năm sinh mệnh hữu thối cốt, kèm song kỹ lăng không phi hành cùng xuân phong xuy hựu sinh tự lành đứt chi siêu cường, khả năng duy trì đứng đầu đồng giai.","Điểm_rơi":"Hồn_cốt","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Vị trí chân phải đã chiếm thì chuyển thành Niên hạn cốt cũ tăng vọt hoặc vào Hành trang"},{"Tên":"Thái Thản Cự Viên Tả Tí Cốt","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Mười vạn năm lực lượng tả tí cốt, kèm song tuyệt kỹ Thái Thản Thương Khung Phá cùng Trọng Lực Nê Chiểu, khống chế hay cường công đều có bộc phát khủng bố.","Điểm_rơi":"Hồn_cốt","Bậc_cường_độ":[4,5],"Hạn_chế":"Vị trí cánh tay trái đã chiếm thì chuyển thành Niên hạn cốt cũ tăng ba vạn năm hoặc vào Hành trang"},{"Tên":"Ám Kim Khủng Trảo Hùng Hữu Chưởng Cốt","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Hiếm đời cường công hữu tí chưởng cốt, kèm tuyệt kỹ xé rách Ám Kim Khủng Trảo, sắc bén vô song có thể phá giáp kiên cố cùng có tiềm năng trưởng thành.","Điểm_rơi":"Hồn_cốt","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Vị trí cánh tay phải đã chiếm thì chuyển thành Niên hạn cốt cũ thăng Cấp hoặc vào Hành trang"},{"Tên":"Sinh Linh Thủ Vọng Chi Nhận (khắc đao)","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Phệ Linh khắc đao dung hợp Sinh Linh Chi Kim biến thành liệt bảng thần đao, tăng mạnh tỷ lệ khắc ấn Hạt nhân hồn đạo cùng đấu khải pháp trận đồng thời mang sinh cơ.","Điểm_rơi":"Nghề_phụ","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Không có Phệ Linh phản phệ, Giai vị thành khí vẫn chịu giai đoạn Hiện tại của Nhân vật chính phong đỉnh"},{"Tên":"Cực Trí Huyền Băng Tuỷ","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Hàn tuỷ do băng cực thần tinh ở Cực Bắc biến thành, có thể khiến võ hồn hệ băng hoá ra Thuộc tính Cực Trí chi Băng, có áp chế mạnh đối với băng hỏa bình thường.","Điểm_rơi":"Võ_hồn","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Đầy tam sinh chỉ đi Tiến hoá không thêm võ hồn thứ tư, không phải hệ băng đổi thành vào Hành trang"},{"Tên":"Càn Khôn Tạo Hoá Đan","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Tiên đan vô thượng do Băng Hỏa dược linh luyện chế, khiến Phong Hào Đấu La hồn lực đại tiến cùng củng cố nội hàm cực hạn, trừ bỏ ám tật cao giai.","Điểm_rơi":"Cấp_hồn_lực","Bậc_cường_độ":[4,5],"Hạn_chế":"Đấu La 1 đến Đấu La 3 nhân gian phong đỉnh Cấp 99, tuyệt không trực tiếp thành thần"},{"Tên":"Thiên Đoán Thần Tượng Thủ Trát Cùng Trầm Ngân Chuỳ","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Bí điển rèn đúc cùng bảo chuỳ uẩn hàm áo nghĩa dẫn lôi phú mệnh, tăng mạnh tạo nghệ rèn đúc, trợ giúp từ tông tượng vững bước xung kích cảnh giới Thần Tượng.","Điểm_rơi":"Nghề_phụ","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Thành Thiên Đoán Thần Tượng vẫn cần hồn lực cùng tinh thần lực bản thân đạt chuẩn"},{"Tên":"Thẻ Tấn Giai Chính Vận","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Khiến Nhân vật chính một Từ điều Khí vận chính diện Từ giai hồng trở xuống trực tiếp Tấn giai một giai; nếu không có mục có thể thăng thì đổi tặng cơ duyên giai kim.","Điểm_rơi":"Khí_vận","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Nghiêm thủ mức trần 9 điều cùng 2 màu thái, không thay đổi Từ điều ách vận"},{"Tên":"Vạn Pháp Thông Minh Ngộ Đạo Tinh","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Bảng Thâm Lam tùy chọn hai Mục Kỹ nghệ hồn kỹ không phải nút thắt Thăng thẳng một tầng; không có Bảng thì chuyển thành Độ thuần thục của hai môn Công pháp thăng vọt.","Điểm_rơi":"Bảng","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Nghiêm ngặt tuân thủ nút thắt hồn hoàn, không thể vượt hoàn cưỡng ép tăng Cấp hồn lực"},{"Tên":"Côn Bằng Bảo Thuật (tàn văn)","Phẩm_giai":"Kim","Xuất_xứ":"Thế Giới Hoàn Mỹ","Ghi_chú":"Tàn thiên bảo thuật cực tốc âm dương của Thập Hung, tại Đấu La hoá thành bộc phát song cực cương nhu cùng bí năng độn tốc, thú thân hoá thành kỹ năng bản mệnh.","Điểm_rơi":"Năng_lực_thiên_phú","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Uy năng lấy mức trần theo Cấp tương đương của Nhân vật chính, nghiêm cấm vượt đại Tầng thứ"},{"Tên":"Liễu Thần Pháp (chồi biếc)","Phẩm_giai":"Kim","Xuất_xứ":"Thế Giới Hoàn Mỹ","Ghi_chú":"Liễu Thần pháp tàn vận ẩn chứa sinh cơ khô vinh, tại Đấu La hoá thành hình thức ban đầu của Lĩnh vực vừa trị liệu vừa trói địch, trưởng thành theo Cảnh giới của Nhân vật chính.","Điểm_rơi":"Lĩnh_vực","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Thuộc Lĩnh vực bình thường kiểu trưởng thành, không thể áp chế Lĩnh vực thần cấp"},{"Tên":"Ma Vân Đằng (cây con)","Phẩm_giai":"Kim","Xuất_xứ":"Thôn Phệ Tinh Không","Ghi_chú":"Dây leo non của sinh mệnh thực vật vũ trụ, tại Đấu La nhỏ máu nhận chủ làm linh thực hộ thể bạn sinh, dần dần trưởng thành theo linh tài được cho ăn.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Cả đời chỉ nhận một chủ nhân duy nhất, chiến lực vĩnh viễn không vượt qua đoạn vị Hiện tại của Nhân vật chính"},{"Tên":"Cổ Thần Quyết (thiên luyện thể một sao)","Phẩm_giai":"Kim","Xuất_xứ":"Tiên Nghịch","Ghi_chú":"Công pháp luyện thể chính thống của Cổ Thần, tại Đấu La ngưng tinh ở mi tâm để tôi luyện Khí huyết nhục thân cùng năng lực tự lành, tăng mạnh khả năng chịu áp lực khi vượt hoàn.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Chỉ gồm thiên Điểm tinh sơ kỳ, tu tập cần lượng lớn linh tài Khí huyết cung dưỡng"},{"Tên":"Xạ Thần Xa (dạng Phong linh)","Phẩm_giai":"Kim","Xuất_xứ":"Tiên Nghịch","Ghi_chú":"Cổ chiến xa Phong thú hồn của Lôi Thú, tại Đấu La có thể bắn ra đòn lôi kích tương đương đạn pháo hồn đạo định trang cấp chín, chấn động Phong Hào.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[4,5],"Hạn_chế":"Mỗi lần bắn phải nạp năng lượng ba mươi Ngày điểm danh, không xuyên thủng đại Tầng thứ Thần Vương"},{"Tên":"Huyền Hỏa Giám","Phẩm_giai":"Kim","Xuất_xứ":"Tru Tiên","Ghi_chú":"Cổ kính vạn hỏa chi tổ của Phần Hương Cốc, tại Đấu La tăng cường cực lớn hồn kỹ hệ hỏa đồng thời ngự cực hàn, có thể dẫn thuần dương hỏa long phá trận.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Uy lực lấy mức trần theo Cấp tương đương của Nhân vật chính, tuyệt đối không ban tặng Thần vị"},{"Tên":"Kiếm ý Nhất Kiếm Khai Thiên Môn","Phẩm_giai":"Kim","Xuất_xứ":"Tuyết Trung Hãn Đao Hành","Ghi_chú":"Phong tồn một sợi kiếm ý tuyệt đỉnh của Lục Địa Thần Tiên, tại Đấu La lúc nguy cục có thể mượn thế vung ra một kiếm kinh thiên, phá trận nghịch chuyển chiến cục.","Điểm_rơi":"Hiệu_ứng_đang_có","Bậc_cường_độ":[4,5],"Hạn_chế":"Chiêu sát thủ dùng một lần, uy lực lấy mức trần đại Tầng thứ Hiện tại không trảm Thần Vương"},{"Tên":"Thái Bình Đao (dạng phong ấn)","Phẩm_giai":"Kim","Xuất_xứ":"Đại Phụng Đả Canh Nhân","Ghi_chú":"Thần binh phá pháp do Giám Chính tặng, tại Đấu La phong mang có thể chém rách Lĩnh vực cùng giai và trói buộc hồn kỹ, dần giải Phong theo Cảnh giới.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Dạng phong ấn chỉ phá quy tắc cùng đoạn, tuyệt đối không vượt đại Tầng thứ trảm thần"},{"Tên":"Tương Tư Đoạn Trường Hồng","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Vương của tiên phẩm, phải xích thành nhỏ máu nhận chủ, mang theo bên mình bảo hộ tâm mạch tránh tai ách dị thường, che giấu khí tức hồn thú và giúp thoát thai hoán cốt.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Tâm niệm không thành thì hoa rụng cự tuyệt chủ nhân; lấy mức trần theo đoạn không phá thẳng nút thắt"},{"Tên":"Sinh Linh Chi Kim (khối Bản nguyên)","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Bản nguyên Kim loại sinh mệnh hiếm thấy trên đời, lớn mạnh biển Tinh thần và nuôi dưỡng sinh cơ miên viễn, dần dần luyện hoá hấp thu theo Cảnh giới của Nhân vật chính.","Điểm_rơi":"Tinh_thần_lực","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Dần mở khoá hiệu dụng theo đoạn vị Hiện tại, tuyệt đối không vượt đại Tầng thứ của Bộ hiện tại"},{"Tên":"Tự Nhiên Chi Chủng (mầm Cây Vĩnh Hằng)","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Hạt giống sinh mệnh non của Cây Vĩnh Hằng, bồi dưỡng Khí huyết hồn hạch đồng thời thân hoà năng lượng sinh mệnh trời đất, Hồn Sư nhân loại và hồn thú đều thích hợp.","Điểm_rơi":"Năng_lực_thiên_phú","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Bản nguyên kiểu trưởng thành, lấy mức trần theo Bộ hiện tại tuyệt đối không ban tặng Thần vị"},{"Tên":"Hãn Hải Càn Khôn Tráo (dạng nhận chủ)","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Bao gồm hiệu quả ẩn thân, phòng hộ và càn khôn định thần, bên trong ẩn chứa ánh sáng thân hoà Hải Thần, lúc nguy cục hộ thân hay khống chế địch đều thuộc hàng tuyệt phẩm.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Lấy mức trần theo đoạn Hiện tại, chỉ làm dẫn đường thân hoà tuyệt đối không trực tiếp ban Thần vị"},{"Tên":"Hoàng Kim Long Thương (chín tầng phong ấn)","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Thần thương Bản nguyên Kim Long Vương, đâm trúng địch có thể thôn phệ năng lượng phản bổ Khí huyết người cầm, dần giải Phong từng tầng theo Cấp tương đương của Nhân vật chính.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Dạng phong ấn lấy mức trần theo đoạn Hiện tại, tuyệt đối không vượt đại Tầng thứ thôn phệ thần"},{"Tên":"Xương thân Băng Bích Đế Hoàng Hạt","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Xương thân Băng Cực trí do hung thú Cực Bắc để lại, kèm song tuyệt kỹ đồng thời tăng mạnh kháng áp hệ băng, đỉnh cao trân bảo xương thân.","Điểm_rơi":"Hồn_cốt","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Vị trí xương thân đã chiếm thì đổi xương thân ban đầu tăng Niên hạn hoặc vào Hành trang"},{"Tên":"Thần Ban Hồn Hoàn (Chí Tôn)","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Dựa theo cực hạn thể phách của người hấp thu ngưng tụ ra hồn hoàn chạm nóc phù hợp nhất, phớt lờ mức trần Niên hạn săn giết và chắc chắn đi kèm hồn kỹ cực phẩm.","Điểm_rơi":"Hồn_hoàn","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Phải đạt nút thắt hồn hoàn cấp 10 mới hấp thu, không vượt mức trần chín hoàn bình thường, chưa thành thần tuyệt đối không ban hồn hoàn thần cấp"},{"Tên":"Vảy tàn Hạt nhân Long Thần","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Ẩn chứa uy áp Bản nguyên Long Thần, giúp Võ hồn loài rồng hoặc đỉnh cấp Tiến hoá theo hướng tốt để thăng phẩm; cơ duyên năm đoạn Thần Vương có thể dẫn phát Tiến hoá siêu thần.","Điểm_rơi":"Võ_hồn","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Đủ Tam sinh chỉ đi theo Tiến hoá không thêm Võ hồn thứ tư; bốn đoạn trở xuống tối đa thần cấp"},{"Tên":"Hạt nhân Cực Băng Thiên Vực (tàn)","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Lĩnh vực hàn băng do Mảnh vụn Băng Thần Chi Tâm ngưng tụ thành, triển khai đóng băng áp chế cường địch cùng giai và tăng cường cực lớn uy năng Thuộc tính băng.","Điểm_rơi":"Lĩnh_vực","Bậc_cường_độ":[4,5],"Hạn_chế":"Lấy mức trần theo đoạn Hiện tại, bốn đoạn thuộc Lĩnh vực tuyệt đỉnh phàm gian không ban tặng Thần vị"},{"Tên":"Sổ tay Song Hồn Hạch Âm Dương Hỗ Bổ","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Bí điển ngưng kết song hồn hạch chí cao, tu thành khiến hồn lực sinh sôi không ngừng, nội hàm chiến lực tăng vọt, sánh ngang căn cơ tuyệt đỉnh cực hạn.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[4,5],"Hạn_chế":"Phải Từ Phong Hào Đấu La trở lên mới bắt đầu tu luyện, tuyệt đối không vô cớ phá trăm cấp thành thần"},{"Tên":"Tàn vết kiếm ý Tam Giới Thẩm Phán","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Phong tồn một sợi kiếm vận do quyền trượng của ngũ đại Thần Vương hợp đúc, lúc nguy cục có thể hoá thành sát chiêu phá trận tuyệt thế, quét sạch cường địch cùng giai.","Điểm_rơi":"Hiệu_ứng_đang_có","Bậc_cường_độ":[4,5],"Hạn_chế":"Chỉ có thể kích phát một lần, uy lực lấy mức trần đại Tầng thứ Hiện tại không ban tặng Thần vị"},{"Tên":"Kim Giản Nghịch Mệnh Cải Vận","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Khiến một đường vận tốt bậc vàng của Nhân vật chính Tấn giai bậc bảy màu, hoặc áp chế mạnh mẽ một đường ách vận; đã đủ 2 bảy màu thì đổi sang tặng cơ duyên bậc vàng.","Điểm_rơi":"Khí_vận","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Nghiêm ngặt tuân thủ mức trần 9 đường và 2 bảy màu, Tử kiếp tuyệt đối vẫn phải đích thân trả Cái giá để Hoá giải"},{"Tên":"Phần Quyết","Phẩm_giai":"Thải","Xuất_xứ":"Đấu Phá Thương Khung","Ghi_chú":"Kỳ công kiểu trưởng thành, tại Đấu La giai đoạn đầu chỉ tăng nhẹ hồn lực hỏa, thôn phệ kỳ trân hệ hỏa có thể Tiến hoá từng giai, tiềm lực vô cùng.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Phải tuần tự thôn luyện kỳ trân hệ hỏa, nghiêm ngặt tuân thủ mức trần Bộ hiện tại và nút thắt hồn hoàn"},{"Tên":"Chưởng Thiên Bình","Phẩm_giai":"Thải","Xuất_xứ":"Phàm nhân tu tiên truyện","Ghi_chú":"Chiếc bình nhỏ thần bí ngưng tụ Nguyệt Hoa sinh chất lỏng xanh lục, tại Đấu La có thể thúc chín Tiên thảo linh dược, xoa dịu cực lớn nỗi khó khăn vì thiếu hụt kỳ trân.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Tuổi thuốc được thúc chín lấy mức trần theo đoạn vị Hiện tại, tuyệt đối không thúc sinh thần dược siêu giai"},{"Tên":"Cửu Bí · Giả Tự Bí (tàn ấn)","Phẩm_giai":"Thải","Xuất_xứ":"Già Thiên","Ghi_chú":"Cổ bí trị thương tuyệt đỉnh, tại Đấu La tiêu hao hồn lực có thể mau chóng lành lại vết thương nặng và xương gãy, dần hiểu ra áo nghĩa theo Cảnh giới của Nhân vật chính.","Điểm_rơi":"Năng_lực_thiên_phú","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Làm lành trọng thương cực kỳ hao phí hồn lực, không thể khiến người đã chết sống lại hoặc vượt đại Tầng thứ"},{"Tên":"Nguyên Thủy Chân Giải (Thiên Thần Dẫn)","Phẩm_giai":"Thải","Xuất_xứ":"Thế Giới Hoàn Mỹ","Ghi_chú":"Sơ thiên của phù văn vạn pháp, tại Đấu La nhiều Mục lĩnh ngộ và Kỹ nghệ trên Bảng Thâm Lam cùng tiến bộ; không có Bảng thì chuyển thành hiểu biết sâu sắc về Công pháp tăng mạnh.","Điểm_rơi":"Bảng","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Chỉ gồm sơ thiên Thần Dẫn, không phá nút thắt hồn hoàn và không ban tặng Thần vị"},{"Tên":"Thạch Phù Thần Bí (Tổ Thạch)","Phẩm_giai":"Thải","Xuất_xứ":"Vũ Động Càn Khôn","Ghi_chú":"Bên trong chứa năng lực tịnh thất diễn võ và tinh luyện linh dịch, tại Đấu La giúp Suy diễn hồn kỹ, bồi dưỡng thức hải và dần dần giải Phong.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Chỉ làm khí cụ phụ trợ diễn võ và tinh luyện, nghiêm ngặt tuân thủ mức trần đại Tầng thứ của Bộ hiện tại"},{"Tên":"Thiên Nghịch Châu (sơ phong ngũ hành)","Phẩm_giai":"Thải","Xuất_xứ":"Tiên Nghịch","Ghi_chú":"Bí bảo tụ linh khí ngũ hành và tịnh thất Bế quan, tại Đấu La ở đoạn thấp tinh luyện hồn lực và vi chỉnh tiết tấu tu luyện, giải Phong theo Cảnh giới.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Tốc độ dòng thời gian và uy năng lấy mức trần theo đoạn vị, tuyệt đối không phá nút thắt thành thần"},{"Tên":"Mảnh Vụn Sương Mù Xám Nguyên Bảo","Phẩm_giai":"Thải","Xuất_xứ":"Quỷ Bí Chi Chủ","Ghi_chú":"Ấn ký bảo hộ kỳ dị từ linh giới, tại Đấu La giúp cách ly kẻ địch nhòm ngó, chống đỡ tinh thần ăn mòn và củng cố biển tinh thần.","Điểm_rơi":"Tinh_thần_lực","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Cường độ bảo hộ giải phong theo cảnh giới tinh thần lực, không dính líu đến thần vị và thảo phạt"},{"Tên":"Quy Văn Oa","Phẩm_giai":"Thải","Xuất_xứ":"Nhất Niệm Vĩnh Hằng","Ghi_chú":"Nồi đen luyện linh kỳ dị, tại Đấu La có thể tuần tự luyện linh nâng cao phẩm chất cho binh khí, hồn đạo khí hoặc bộ phận đấu khải, diệu dụng vô cùng.","Điểm_rơi":"Nghề_phụ","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Số lần luyện linh và mức trần thành khí bị khóa chặt nghiêm ngặt theo phân đoạn hiện tại của Nhân vật chính"}];
 
-/* 气运词条库：由 源码/build.py 从 气运金手指/gemini交付/气运/词条库.json 原样转来，勿手改（第一段审查通过，接线不改内容）。
- * 改词条去改 Gemini 那份，再跑一次 build.py。 */
+/* 气运词条库：由 源码/build.py 从 气运金手指/gemini交付/气运/词条库.json 与 扩充数据/气运扩充.json 合并生成，勿手改。
+ * 改扩充词条去改 扩充数据/气运扩充.json，再跑一次 build.py。 */
 const LUCK_LIB = {
  "Từ_điều": [
   {
@@ -6500,11 +6500,5035 @@ const LUCK_LIB = {
     "Phong phạm danh môn"
    ],
    "Phong_vị": "Thiên hạ đều bảo ngươi đáng chết, vậy thì xem đao của ai gãy trước."
+  },
+  {
+   "Tên": "Tiên Thiên Đạo Thai",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Trăm mạch tự thông khế hợp chí lý trời đất, vạn pháp chạm vào là dung hội",
+   "Hiệu_quả": "Kinh mạch tự nhiên cộng hưởng với pháp tắc thiên địa, hiệu suất minh tưởng thổ nạp cùng lĩnh ngộ chiến kỹ tự sáng tạo tăng gấp bội; hấp thu hồn hoàn, luyện hoá tiên thảo hoặc tham ngộ công pháp dị giới đều không chút trở ngại, pháp tắc áp chế cùng đại cảnh giới giảm bảy phần đối với bản thân.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vị diện ghét bỏ",
+    "Phễu rò hồn lực",
+    "Kinh mạch ứ tắc"
+   ],
+   "Phong_vị": "Chưa vào đạo môn thân đã hợp, một hơi hít thở thảy thiên âm."
+  },
+  {
+   "Tên": "Tử Khí Đông Lai",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Hồng mông tử khí vấn vương mệnh cung, gặp dữ hoá lành lại được đại thế quy tâm",
+   "Hiệu_quả": "Mỗi khi bị cuốn vào biến cục cấp đại lục hoặc phong ba vượt giới, tất có nhân vật mấu chốt hoặc bí tân thuận thế phá cục chủ động giao hội; lúc cầu sinh nơi tuyệt cảnh thi thoảng thiên tượng địa lợi nghiêng về phe mình, tham ngộ truyền thừa cao giai cùng đề thi thần khảo bỗng chốc thông suốt.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vận rủi quấn thân",
+    "Tai ương theo chân",
+    "Thiên cơ bị che khuất"
+   ],
+   "Phong_vị": "Tử khí mênh mang ba vạn dặm, phong vân thảy làm đá lót chân."
+  },
+  {
+   "Tên": "Thái Sơ Long Tuỷ",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Trong tuỷ xương ẩn giấu một luồng thần vận Thái Cổ Tổ Long, khí huyết trấn áp vạn linh",
+   "Hiệu_quả": "Long uy mênh mông thuần khiết, đối mặt mọi kẻ địch thuộc họ rồng, á long cùng các loài thú đều có uy áp huyết mạch áp đảo, khiến chiến lực đối phương giảm trên hai phần; khả năng hồi phục nhục thân cùng chống chịu đòn đánh đứng đầu cùng giai, độ thân hoà các nguyên tố thuỷ, hoả, phong, lôi đều xuất sắc.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Huyết mạch bài xích",
+    "Xương tàn gầy guộc",
+    "Huyết mạch khô kiệt"
+   ],
+   "Phong_vị": "Một giọt tổ tuỷ kinh vạn cổ, bầy rồng cúi đầu chẳng dám kêu."
+  },
+  {
+   "Tên": "Vạn Cổ Thú Tổ",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Gánh vác khí số phục hưng của hồn thú nhất tộc, vạn thú cùng phụng thờ như thần minh",
+   "Hiệu_quả": "Đi đến bất kỳ tinh vực hay rừng rậm nào có hồn thú tụ cư đều nhận được lễ ngộ cao nhất, hung thú cũng nguyện dốc lòng hộ đạo; sức cảm triệu cực mạnh khi thống lĩnh thú triều hoặc kết minh ước bình đẳng với cường giả nhân loại, khi vượt đại kiếp mười vạn năm được sinh cơ vị diện che chở.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thú huyết dụ săn",
+    "Thiên kiếp tăng gấp bội",
+    "Thú hạch tự huỷ"
+   ],
+   "Phong_vị": "Sơn hải vạn linh còn một mối, thảy gửi thân chàng giữa ngón tay."
+  },
+  {
+   "Tên": "Sáng Thế Dư Trạch",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Thần hồn vương vấn ánh sáng le lói của sáng thế bản nguyên, thần lực sinh sôi không dứt",
+   "Hiệu_quả": "Nơi sâu thẳm thần hạch chảy xuôi ánh tà dương ôn nhuận của sáng thế, tốc độ tự phục hồi thần lực sau hao tổn kịch chiến tăng gấp bội, dù ở nơi loạn lưu thời không hay tuyệt vực hố đen cũng có thể giữ vững bản nguyên không tan; điều hoà xung đột thần lực dị chủng cùng chữa trị thần khí bị tổn hại dễ như trở bàn tay.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần vẫn thiên phạt",
+    "Thần vị nứt vỡ",
+    "Thần cách tàn lụi"
+   ],
+   "Phong_vị": "Hỗn Độn sơ khai lưu một sợi, vạn giới sụp đổ riêng ta tồn."
+  },
+  {
+   "Tên": "Chư Giới Đạo Tiêu",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Thần thức soi tỏ toạ độ tinh hải, du hành liên vị diện mọi việc hanh thông",
+   "Hiệu_quả": "Trời sinh cảm ứng vết nứt vị diện chư thiên cùng các tiết điểm không gian, hao tổn khi hình chiếu vượt giới, khai mở thông đạo không gian cùng xuyên qua loạn lưu giảm một nửa và tuyệt đối không lạc lối; cực kỳ dễ dàng tìm được thần tinh vô chủ cùng di trạch cổ thần trong tinh vực tàn phá hoặc di tích dị giới.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Lạc lối thời không",
+    "Thần thức phủ bụi"
+   ],
+   "Phong_vị": "Ức vạn ngân hà đều có lối, một niệm đặt xuống ấy đường về."
+  },
+  {
+   "Tên": "Nhất Kiếm Phá Vạn Pháp",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Mũi nhọn thuần khiết vô song, dùng nhuệ khí tuyệt đối chém vỡ quy tắc phức tạp",
+   "Hiệu_quả": "Tâm ý công phạt cô đọng tột cùng, đối mặt hồn kỹ hộ thể, màn chắn phòng ngự liên động, huyễn trận cùng lĩnh vực phong toả cùng đại cảnh giới, chiêu thức tự mang khả năng xuyên thấu phá phòng ngự hung hãn; trong quyết đấu sinh tử chiêu thức càng tinh giản, sát thương bộc phát càng kinh thế hãi tục.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tâm ma phệ hồn",
+    "Đạo tâm tì vết"
+   ],
+   "Phong_vị": "Mặc ngươi ngàn nỗi thần thông diệu, ta tự vung gươm một kiếm phân."
+  },
+  {
+   "Tên": "Luân Hồi Túc Tuệ",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Linh hồn ẩn chứa nội hàm rèn giũa qua trăm kiếp, ngộ đạo phá cục siêu phàm nhập thánh",
+   "Hiệu_quả": "Thuở sớm đã có tâm cảnh già dặn thông suốt, nghiền ngẫm công pháp huyền ảo, trận văn, y độc cùng chiến kỹ như thể ôn lại chuyện xưa; đối mặt đoạt xá, tẩy não cùng năm tháng xói mòn vững như bàn thạch, mỗi khi gặp bình cảnh đại cảnh giới cực kỳ dễ dàng suy một ra ba một hơi nhìn thấu.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tà niệm đoạt xá",
+    "Tâm ma phệ hồn",
+    "Thần thức phủ bụi"
+   ],
+   "Phong_vị": "Đạp biến ngàn non không vướng bụi, mở mắt nhìn lại ngắm hôm nay."
+  },
+  {
+   "Tên": "Nhân Quả Bất Nhiễm",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Mệnh số siêu thoát ngoài cõi hồng trần, suy diễn nguyền rủa hay tru liên thảy đều hoá không",
+   "Hiệu_quả": "Các thuật nhòm ngó vận mệnh, nguyền rủa huyết mạch, ấn ký truy tung linh hồn cùng gieo rắc vận rủi cùng đại cảnh giới rơi xuống thân đều bị trượt đi sạch sẽ; sau khi ngầm ra tay đoạt bảo hoặc trảm địch cực khó bị bói toán truy nguyên lai lịch, không gánh nồi oan chết thay vô cớ.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Túc địch đòi mạng",
+    "Nợ máu khó đền",
+    "Chúng nộ công địch",
+    "Nhân quả quấn thân"
+   ],
+   "Phong_vị": "Hồng trần vạn trượng muôn tơ lưới, lá chẳng dính thân vượt bến hàn."
+  },
+  {
+   "Tên": "Hỗn Độn Thần Ma Khu",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú",
+    "Thần_linh"
+   ],
+   "简介": "Nhục thân dung nạp năng lượng dị chủng cuồng bạo, hô hấp trăm khí đều hoá thành của mình",
+   "Hiệu_quả": "Thể phách sâu thẳm như vực, có thể an toàn hấp nạp băng hoả cực cảnh, dư uy lôi kiếp cho đến năng lượng dị chủng sau khi tinh lọc để tôi thể mà không tổn hại bản nguyên; cận chiến giáp lá cà khí huyết như biển, cường công cùng đại cảnh giới khó lòng phá vỡ phòng ngự nhục thân dù chỉ nửa phần.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc",
+    "Thân tàn chết yểu",
+    "Thân thể hoàn phệ"
+   ],
+   "Phong_vị": "Thôn thổ âm dương nung trăm khí, nhục thân thành thánh trấn bát hoang."
+  },
+  {
+   "Tên": "Sinh Sinh Tạo Hoá Thể",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Trong cơ thể ngầm dâng trào suối nguồn sinh mệnh vô tận, gãy xương trọng thương trong nháy mắt hồi xuân",
+   "Hiệu_quả": "Độ thân hoà sinh mệnh đạt tới hoá cảnh, chỉ cần tâm mạch và thức hải chưa hoàn toàn tiêu biến, trọng thương cụt chi cũng có thể mượn sinh cơ trời đất chậm rãi nối liền phục hồi; thọ nguyên dồi dào lâu dài, lúc truyền khí cứu chữa đồng bạn hấp hối hiệu quả sánh ngang thần dược tuyệt thế.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thân tàn chết yểu",
+    "Xương tàn gầy guộc",
+    "Ngũ suy giáng thân"
+   ],
+   "Phong_vị": "Cây khô gặp người sinh lá biếc, chín phen chết vẫn giữ tấc xuân."
+  },
+  {
+   "Tên": "Âm Dương Tạo Hoá Mạch",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Huyết mạch tự thành vòng tuần hoàn âm dương nhị khí, cực hàn rực lửa cùng nâng đỡ nhau hoàn hảo",
+   "Hiệu_quả": "Xung đột thuộc tính đối lập gay gắt trong cơ thể hoá bài xích thành tương sinh, thi triển đòn tấn công thuộc tính phức hợp uy năng tăng gấp bội; bước vào bảo địa cực cảnh như Băng Hoả Lưỡng Nghi Nhãn, triều tịch song tinh tựa về bụng mẹ, ngưng luyện song hồn hạch âm dương tương bổ nước chảy thành sông.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Huyết mạch bài xích",
+    "Ẩn hoạ tẩu hoả"
+   ],
+   "Phong_vị": "Tay trái huyền băng tay phải hoả, hai khí lượn vòng hoá thái cực."
+  },
+  {
+   "Tên": "Thần Đình Chấp Luật",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Lời nói ra ngầm hợp thiên hiến uy nghiêm, tài quyết tà tuý cùng phản nghịch thế như chẻ tre",
+   "Hiệu_quả": "Khi đối mặt tà thần đoạ lạc, ma vật vực sâu Thâm Hồng hoặc kẻ địch bội ước, sát thương thần lực cùng trấn áp trật tự tăng mạnh; uy vọng vang dội khi chủ trì Thần giới nghị sự hoặc hiệu lệnh tuần liệp chư thần, phong cấm pháp tắc bố trí vững như bàn thạch.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần vẫn thiên phạt",
+    "Phản phệ nguyên tội"
+   ],
+   "Phong_vị": "Tay nắm thiên hiến tuần tinh hải, vạn tà nghe tiếng thảy đền tội."
+  },
+  {
+   "Tên": "Chư Thiên Kỳ Duyên Khách",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Mệnh cách ngẫu nhiên thông với khí số ngoại vực, dễ đạt kỳ trân xuyên giới cùng dị pháp chỉ điểm",
+   "Hiệu_quả": "Khi du ngoạn di tích thượng cổ, khe nứt không gian hoặc hội đấu giá lớn, cực kỳ dễ gặp được dị vực kỳ vật, tàn thiên bí thuật hoặc ảnh lưu niệm tiên hiền lưu lạc đến giới này; luyện hoá kỳ trân vượt giới hoàn toàn không bị trở ngại dị ứng vị diện, nội tình vượt xa cùng trang lứa.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vị diện ghét bỏ",
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Hàng rào một cõi khôn cầm giữ, tự có ngọc tiên núi khác về."
+  },
+  {
+   "Tên": "Vô Cấu Lưu Ly Tâm",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Đạo tâm sáng tỏ không vướng bụi trần, muôn vàn tâm ma tà tuý chạm vào tự thiêu rụi",
+   "Hiệu_quả": "Miễn dịch toàn bộ tâm ma quấy nhiễu, oán linh phản phệ, ma khí vực sâu xâm nhiễm cùng hình phạt khảo vấn ái tình cùng đại cảnh giới; tinh thần lực thuần tuý ôn nhuận, chẳng những phá cảnh không lo tẩu hoả nhập ma, lại càng có thể dùng thần niệm tinh khiết cảm hoá sinh linh cuồng bạo.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tâm ma phệ hồn",
+    "Tà niệm đoạt xá",
+    "Cuồng thú mất trí"
+   ],
+   "Phong_vị": "Thân như bồ đề tâm tựa gương, mặc cho mưa ma rụng thềm không."
+  },
+  {
+   "Tên": "Đế Hoàng Tường Vân",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Khí huyết đan xen tường vân vận mệnh, hướng cát tránh hung đồng thời huyết mạch phản tổ không ngừng",
+   "Hiệu_quả": "Mỗi khi vượt qua một ngưỡng cửa vạn năm hoặc mười vạn năm, huyết mạch tất sẽ nghênh đón một lần phản tổ thuần hoá tầng sâu và thức tỉnh bí kỹ thiên phú; có thể cảm nhận mơ hồ tấm lưới săn giết đe doạ tính mạng để kịp thời cao chạy xa bay, linh khí cùng sự sinh trưởng của linh thực nơi sơn hải mình cư trú tăng gấp bội.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thú huyết dụ săn",
+    "Vận rủi quấn thân",
+    "Thạch hoá huyết mạch"
+   ],
+   "Phong_vị": "Mây lành che đỉnh đi non nước, vạn thuở ngút ngàn hoá thánh thai."
+  },
+  {
+   "Tên": "Tinh Hải Bá Chủ Mệnh",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Khí phách nuốt trọn tinh hà vạn dặm, thống lĩnh chiến hạm chinh phạt cùng mở rộng cương thổ mọi việc hanh thông",
+   "Hiệu_quả": "Khi nắm giữ quân đoàn khổng lồ, hạm đội không gian hoặc liên minh liên đại lục, khả năng diễn toán đại cục cùng quyết đoán lâm trận như có thần trợ; tăng cường khí thế cho toàn quân trong các chiến cuộc hoành tráng như chiến trường liên hành tinh, quyết chiến vị diện, cực kỳ dễ lập nên chiến công bất thế.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh",
+    "Thiên Sát Cô Tinh"
+   ],
+   "Phong_vị": "Cờ dong ngọn chỉ tinh thần rụng, vạn dặm ngân hà nhập bản đồ."
+  },
+  {
+   "Tên": "Thái Hư Cổ Thần Thể",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Thần_linh",
+    "hồn thú"
+   ],
+   "简介": "Thể phách khế hợp bản nguyên hư không vũ trụ, vượt qua tuyệt vực nhục thân bất hủ",
+   "Hiệu_quả": "Không sợ trọng lực bội số cao, chân không cực hàn cùng không gian xé rách, cường độ nhục thân sánh ngang thần trang phẩm chất cao cùng giai; hiệu suất thôn thổ lực lượng tinh thần cùng thiên địa nguyên lực cực cao, tỷ lệ sống sót tăng vọt khi chịu dư chấn của siêu thần khí hoặc trận oanh kích của hợp kích chiến trận.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc",
+    "Hố đen nuốt thần"
+   ],
+   "Phong_vị": "Đạp nát hư không ngàn vạn dặm, sống lưng sắt của cổ thần tự hiên ngang."
+  },
+  {
+   "Tên": "Kiếm Tâm Thông Minh",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Tâm ý trong trẻo như thanh phong trăm lần tôi luyện, cảm ngộ binh đao công phạt tiến triển nghìn dặm",
+   "Hiệu_quả": "Phàm là sử dụng võ hồn hoặc thần binh sắc bén như đao, kiếm, thương, kích, cảnh giới nhân khí hợp nhất tự nhiên mà thành, tốc độ ra chiêu cùng việc bắt thấu sơ hở tăng ba phần; cực kỳ dễ lĩnh ngộ hình thức ban đầu của kiếm ý trong quyết đấu sinh tử, đánh tan mị hoặc tinh thần cùng giai.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào lưỡi đao kiếm trên tay trực diện đánh vỡ lĩnh vực hộ thân của một cao giai Phong Hào hoặc thần quan",
+    "Tên_sau_tấn_giai": "Vô thượng kiếm ý",
+    "Hiệu_quả_sau_tấn_giai": "Vạn vật vào tay đều có thể làm kiếm, đòn công chưa tới kiếm áp buốt giá đã rạch rách khí cơ đối thủ trước, uy năng chiến kỹ kiếm đạo tự sáng tạo sánh ngang hồn kỹ mười vạn năm."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Đạo tâm tì vết",
+    "Tâm ma phệ hồn"
+   ],
+   "Phong_vị": "Ba thước thanh phong ôm giấu kín, một mai rời vỏ lạnh cửu châu."
+  },
+  {
+   "Tên": "Cửu Chuyển Huyền Công Thể",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Mỗi một lần phá cảnh tựa như đúc lại gân cốt, thể phách khí huyết bùng nổ từng tầng",
+   "Hiệu_quả": "Mỗi khi đột phá ải mười cấp hồn hoàn hoặc ngưỡng cửa tu vi vạn năm, khí huyết nhục thân cùng độ dẻo dai của kinh mạch liền lột xác thêm một lần; sức mạnh cận chiến cùng khả năng chống chấn thương áp đảo cùng giai, chịu đựng xung kích từ hồn hoàn số năm cao dư dả dễ dàng.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhục thân trực diện ngạnh kháng một đòn của cường công cấp Phong Hào hoặc hung thú mười vạn năm mà không lùi",
+    "Tên_sau_tấn_giai": "Bát cửu huyền khu",
+    "Hiệu_quả_sau_tấn_giai": "Gân cốt như đúc bằng thần kim, lưỡi dao tầm thường cùng pháo đạn hồn đạo định trang dưới cấp 5 khó lòng đả thương nửa phần, khí huyết vận chuyển trăm khớp thương tích ngầm tự lành."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc",
+    "Thân tàn chết yểu"
+   ],
+   "Phong_vị": "Một chuyển một tầng trời đất rộng, chín chuyển công thành nhục thân tôn."
+  },
+  {
+   "Tên": "Đan Đạo Tông Sư",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Thấu hiểu huyền cơ dược lý hoả hầu, luyện đan chế dược phẩm chất đứng đầu đương thời",
+   "Hiệu_quả": "Khi điều chế đan dược, dược dục bí truyền hoặc tinh lọc tinh hoa tiên thảo tuyệt đối không hỏng nguyên liệu, dược hiệu đan thành tăng năm phần lại sạch bóng đan độc; cực kỳ dễ nhờ vào tuyệt kỹ đan dược cứu mạng thần hồ kỳ kỹ mà kết giao thâm sâu cùng các cường giả Phong Hào và đại tông môn.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tự tay luyện thành một lò bảo đan tuyệt phẩm đủ để nghịch chuyển sinh tử hoặc tẩy tuỷ dịch cân",
+    "Tên_sau_tấn_giai": "Tạo hoá đan thánh",
+    "Hiệu_quả_sau_tấn_giai": "Linh thảo trăm năm bình thường vào lò cũng có thể hoá mục nát thành thần kỳ, bảo đan luyện ra có thể vững chắc hồn hạch, làm chậm thọ nguyên cạn kiệt, khiến cường giả thiên hạ tranh nhau cầu thuốc."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Độc mạch phản phệ",
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Trong lửa văn võ hoà nhật nguyệt, một viên kim đan chữa bệnh trầm."
+  },
+  {
+   "Tên": "Trận Toả Càn Khôn",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Ngực chứa cơ mưu kỳ môn trận đạo, phá cấm nhốt địch đều trong lúc cười nói",
+   "Hiệu_quả": "Diễn toán hộ sơn đại trận, phòng tuyến hồn đạo liên động hoặc cấm chế di tích viễn cổ thần tốc vô ngần, luôn có thể liếc mắt nhận ra trận nhãn sinh môn; mượn địa mạch cùng khí vật đơn giản bày trận trước, có thể lấy yếu vây mạnh cầm chân kình địch cao hơn một tiểu giai.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Chủ trì hoặc một mình phá vỡ một toà đại trận cấp Chuẩn Thần và xoay chuyển càn khôn đại chiến",
+    "Tên_sau_tấn_giai": "Trận đạo thiên sư",
+    "Hiệu_quả_sau_tấn_giai": "Phất tay khắc hoa văn là có thể mượn đại thế thiên địa thành trận, thủ trận vững như thành đồng, sát trận ngầm giấu sấm sét, ngay cả cấm chế loại phong toả không gian cũng có thể tháo giải ra vào."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khắc tinh mù đường"
+   ],
+   "Phong_vị": "Vài hòn đá tảng bày tinh đẩu, trăm vạn hùng binh khốn đáy hang."
+  },
+  {
+   "Tên": "Cổ Thú Phản Tổ",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Thân thể ẩn giấu di mạch thần thú viễn cổ mỏng manh, tu vi càng sâu chân huyết thức tỉnh càng nhiều",
+   "Hiệu_quả": "Cùng với số năm tu vi tăng trưởng sẽ từng bước thức tỉnh chiến kỹ cùng dị tướng vảy lông của tổ tiên viễn cổ, vượt cấp chém giết hồn thú vạn năm tầm thường như thò tay vào túi lấy đồ; khi tiếp xúc những nơi di trạch cổ như Long Cốc, Sinh Mệnh Chi Hồ, tốc độ thuần hoá huyết mạch tăng vọt gấp bội.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Thức tỉnh hoàn toàn bản mệnh chân huyết của tổ tiên trong di tích cổ thần thú hoặc độ kiếp sinh tử",
+    "Tên_sau_tấn_giai": "Hoang cổ thánh thú",
+    "Hiệu_quả_sau_tấn_giai": "Tầng thứ huyết mạch nhảy vọt vào hàng ngũ hung thú đỉnh cấp, uy áp hơi thở tự mang hình thái ban đầu của pháp tắc, khả năng kháng thiên kiếp cùng nội tình tiên thiên sau khi hoá hình đều tăng vọt."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Huyết mạch bài xích",
+    "Huyết mạch khô kiệt"
+   ],
+   "Phong_vị": "Đừng khinh ấu thú lân giáp mỏng, máu thức mới hay thái cổ tôn."
+  },
+  {
+   "Tên": "Sơn Hải Cộng Chủ",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Hội tụ khí độ bá chủ núi rừng cùng biển cả, trăm tộc thuỷ lục đều nguyện quy tâm",
+   "Hiệu_quả": "Dù ẩn thân trong rừng rậm đại lục hay biển sâu đại dương đều không có cảm giác khó chịu với môi trường, thu phục thuộc hạ hồn thú dị tộc cùng quy nhất lãnh địa thuỷ lục làm ít công to; các tộc đàn dưới trướng sinh sôi nảy nở nhanh hơn, gặp loài người đại cử vây quét thì bầy thú bốn phương hưởng ứng nhanh chóng.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Quy nhất ít nhất hai tộc đàn hồn thú lập nên lãnh địa tự trị vững chắc",
+    "Tên_sau_tấn_giai": "Vạn Trạch Thú Tôn",
+    "Hiệu_quả_sau_tấn_giai": "Hiệu lệnh vang tới đâu núi rừng biển sâu cộng hưởng tới đó, tác chiến trong lãnh địa toàn thể phe ta hồi phục khí huyết và hồn lực tăng vọt, kẻ địch tự tiện xâm nhập nơi nơi đều bị địa mạch thiên tượng cản trở."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh",
+    "Thú huyết dụ săn"
+   ],
+   "Phong_vị": "Vượt núi băng biển đều là đất ta, trăm tộc đàn ca phụng một tôn."
+  },
+  {
+   "Tên": "Bản Sinh Linh Bảo",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "hồn thú",
+    "Thần_linh"
+   ],
+   "简介": "Khi sinh ra hoặc đắc đạo có phôi thai kỳ vật bẩm sinh đi kèm, cùng chủ đồng tu cùng trưởng thành",
+   "Hiệu_quả": "Tính mệnh cùng tu luyện một kiện bạn sinh kỳ trân hoặc phôi thai thần binh vốn trời sinh phù hợp với bản nguyên, lấy khí huyết và thần thức ngày đêm ôn dưỡng tuyệt đối không bài xích; khi lâm địch thúc giục như cánh tay sai bảo ngón tay, vừa có thể tăng phúc tuyệt kỹ bản mệnh, lúc nguy cấp cũng có thể bảo hộ tâm mạch và thức hải.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Thu thập thần tài hiếm thấy cùng thiên kiếp tẩy lễ giúp bạn sinh linh bảo hoàn thành thuế biến chung cực",
+    "Tên_sau_tấn_giai": "Tiên Thiên Chí Bảo Chủ",
+    "Hiệu_quả_sau_tấn_giai": "Linh tính của bảo vật bạn sinh đại thành, có thể tự chủ hộ chủ đỡ đòn đánh lén và nâng cao giới hạn công phạt lên rất nhiều, giao dung hoàn mỹ với lĩnh vực của bản thân không tỳ vết."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí huỷ người thương",
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Trong thai mang sẵn ngọc tiên thiên, cùng ta bay bổng tận chín tầng mây."
+  },
+  {
+   "Tên": "Thần Hoả Đúc Hồn",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Thần hồn trải qua thần hoả thuần khiết nghìn lần tôi luyện, ngưng luyện kiên cường vượt xa cùng giai",
+   "Hiệu_quả": "Thần thức và thần hồn có mật độ cực cao, khi gánh chịu phản phệ xuyên giới, nguyên tội ăn mòn hoặc lực hút hố đen vẫn vững vàng không lay động; thúc giục thần kỹ hệ linh hồn uy năng càng mạnh mẽ, dù cho phân ra một luồng thần niệm xuống hạ giới lưu lại hình ảnh cũng có thể trải qua vạn năm bất diệt.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Bảo hộ thần hồn không chút tổn hại trước áp lực cấp Thần Vương hoặc sự cọ rửa của tuyệt cảnh vũ trụ",
+    "Tên_sau_tấn_giai": "Bất Diệt Thần Hồn",
+    "Hiệu_quả_sau_tấn_giai": "Thần hồn kiên cố như kim cương vĩnh hằng, miễn nhiễm mọi tà thuật huỷ diệt thần thức cùng cấp thần, khi trọng thương lâm nguy chỉ cần một điểm chân linh là có thể niết bàn tụ lại thần khu."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần thức phủ bụi",
+    "Tà niệm đoạt xá"
+   ],
+   "Phong_vị": "Thần hoả thiêu đốt ngàn vạn lần, giữ được vàng thật chiếu sáng đại thiên."
+  },
+  {
+   "Tên": "Thần Giới Tinh Xu",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Mệnh số ngầm hô ứng với Thần giới trung khu, giỏi nhất bao quát đại cục điều phối nguyên lực",
+   "Hiệu_quả": "Khi ở Thần giới hoặc dựa vào thần trận tác chiến, hiệu suất hấp thu nguyên lực đất trời và điều động cột niệm lực tăng ba phần; khi chủ trì chiến trận chư thần hợp kích hoặc củng cố thông đạo vị diện thì hao tổn giảm mạnh, rất dễ giành được sự tín nhiệm của chư thần trong uỷ ban.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Xoay chuyển càn khôn vững vàng giữ chắc phòng tuyến trung khu trong cơn nguy khốn tồn vong của Thần giới",
+    "Tên_sau_tấn_giai": "Chưởng Xu Tinh Tôn",
+    "Hiệu_quả_sau_tấn_giai": "Cộng hưởng sâu sắc với trung khu Thần giới, có thể mượn dư lực đại trận che chở đồng liêu tránh bị trọng thương, khi điều hoà tần số bản nguyên của các Thần giới khác nhau thì như cá gặp nước."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần vị nứt vỡ",
+    "Chúng bạn xa lánh"
+   ],
+   "Phong_vị": "Tay vỗ trăm cột ngân hà vững, một niệm sóng yên định thần châu."
+  },
+  {
+   "Tên": "Xuyên Giới Thần Du",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Giỏi mượn khe hở hư không phóng xuất thần niệm, thấu suốt vạn giới biến ảo khôn lường",
+   "Hiệu_quả": "Thần thức có thể nương theo sợi dây tín ngưỡng yếu ớt hoặc gợn sóng không gian để trông xa về hạ giới và tinh vực lân cận, phát hiện sớm sự thẩm thấu của vực sâu, Thâm Hồng hoặc mầm mống truyền thừa; khi cách không ban phát tín vật chỉ dẫn không dễ vi phạm thiết luật Thần giới dẫn tới sự tài quyết.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Cách giới bố cục hoá giải thành công một trận hạo kiếp diệt thế ở hạ giới hoặc bồi dưỡng ra thần mới",
+    "Tên_sau_tấn_giai": "Vạn Giới Thuỳ Điếu Khách",
+    "Hiệu_quả_sau_tấn_giai": "Thần niệm xuyên hành chư thiên như xem đường chỉ tay, cách giới hạ cờ chuẩn xác không dấu vết, đạo thống hạ giới khí vận hưng thịnh phản dưỡng lượng lớn niệm lực thuần khiết cho bản thân."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Hạ giới phản phệ",
+    "Lạc lối thời không"
+   ],
+   "Phong_vị": "Thân ngồi trên gác cao trong mây, thần du ức vạn dặm non sông."
+  },
+  {
+   "Tên": "Lôi Hoả Kim Thân",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Gân cốt thân hoà với lôi hoả cuồng bạo, oanh kích càng tàn khốc càng có thể tôi luyện chân thân",
+   "Hiệu_quả": "Kháng tính đối với sấm sét, Liệt Diễm và xung kích phát nổ cực cao, khi thi triển hồn kỹ hệ cương mãnh bộc liệt uy lực tăng hai phần; khi gặp phải lôi kiếp Thiên Đúc, nguyên tố chi kiếp hoặc lôi hoả vây công, có thể mượn ngoại lực tôi luyện thể phách phản dưỡng hồn lực bản thân.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tắm mình trong nguyên tố đại kiếp hoặc tuyệt sát lôi hoả cấp Phong Hào mà mảy may không tổn hại",
+    "Tên_sau_tấn_giai": "Lôi Hoả Thánh Khu",
+    "Hiệu_quả_sau_tấn_giai": "Bề mặt cơ thể thường uẩn chứa bất diệt lôi hoả cương khí, kẻ địch áp sát xâm phạm tất chịu tê liệt, thiêu đốt và phản chấn, công thế bùng nổ có cả cực tốc của sấm lẫn cuồng bạo của lửa."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc",
+    "Hàn độc nhập tuỷ"
+   ],
+   "Phong_vị": "Cuồng lôi làm trống lửa làm áo, bước khỏi tro tàn khí thế càng hùng."
+  },
+  {
+   "Tên": "Thiên Cơ Nhất Tuyến",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Giữa màn sương nguy cục luôn loé lên linh quang, chỉ thẳng sinh lộ phá cục duy nhất",
+   "Hiệu_quả": "Khi rơi vào sát cục liên hoàn, nút thắt chính trị hay đường cùng bí cảnh tưởng như không thể hoá giải, trực giác luôn có thể bắt trọn một sơ hở mỏng manh dễ bị bỏ qua nhất; chọn đường, đặt cược vào đại thế hoặc rút lui sớm khỏi hiểm địa thường vừa vặn thuận theo thiên thời.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhờ trực giác đi trước một bước ba lần dẫn dắt đồng bạn tránh khỏi tai hoạ ngập đầu và trở tay lật ngược tình thế",
+    "Tên_sau_tấn_giai": "Đỗng Tất Thiên Cơ",
+    "Hiệu_quả_sau_tấn_giai": "Đại kiếp chưa phát mà tơ hào chẳng giấu, đối với âm mưu hợp vây nhằm vào bản thân có điềm báo trước vài ngày, luôn có thể cướp trước lúc thu lưới nhảy ra khỏi bàn cờ phản chế người đánh cờ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vận rủi quấn thân",
+    "Thiên cơ bị che khuất"
+   ],
+   "Phong_vị": "Đại đạo năm mươi trốn mất một, lại khiến kẻ tinh mắt nhặt được chân cơ."
+  },
+  {
+   "Tên": "Đấu Khải Thiên Thành",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Khí cơ huyết mạch hoà quyện tự nhiên với hợp kim có linh, ôn dưỡng đấu khải thần tốc",
+   "Hiệu_quả": "Khi dung hợp đấu khải từ một đến bốn chữ cho tới giai vị cao hơn, độ phù hợp giữa ấn ký khí huyết bản thân và linh tính kim loại trời sinh viên mãn, uy năng tăng phúc vượt mức cùng giai hai phần; khi xung kích dung hợp bộ kiện Hồn Đúc, Thiên Đúc rất hiếm khi chịu phản phệ nguyên tố.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tập hợp đủ toàn bộ đấu khải bốn chữ giai vị cao và ôn dưỡng ra cộng hưởng khí linh hoàn chỉnh",
+    "Tên_sau_tấn_giai": "Thần Khải Hợp Nhất",
+    "Hiệu_quả_sau_tấn_giai": "Đấu khải trong chớp mắt phụ thể không tiêu hao hồn lực dư thừa, dưới trạng thái người và giáp hợp nhất thì lĩnh vực cùng phòng ngự tăng gấp bội, càng có thể thuận lợi tiến hoá thuế biến sang thần cấp song giáp lưu."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí huỷ người thương",
+    "Huyết mạch bài xích"
+   ],
+   "Phong_vị": "Thần thiết có linh chọn minh chủ, khoác hoàng kim giáp chiến chín tầng trời."
+  },
+  {
+   "Tên": "Hồn Linh Cộng Chủ",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Thức hải ôn hậu tràn đầy sức cảm hoá, hồn thú cao giai cam tâm hoá linh sinh tử đi theo",
+   "Hiệu_quả": "Khi ký kết khế ước hồn linh hao tổn tinh thần bản nguyên giảm mạnh, có thể gánh vác thêm một tôn hồn linh có độ phù hợp cao mà không bị chật chội; khi rèn luyện ở Thăng Linh Đài, Vạn Thú Đài hoặc Tinh cầu Tinh Linh, rất dễ giành được sự ưu ái nhận chủ của di mạch hung thú và hồn thú có linh trí.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Sở hữu ít nhất hai tôn hồn linh cấp bậc mười vạn năm và đạt tới tâm ý hoàn toàn tương thông",
+    "Tên_sau_tấn_giai": "Vạn Linh Quy Khế",
+    "Hiệu_quả_sau_tấn_giai": "Các hồn linh dưới trướng có thể hiệp đồng xuất chiến tạo thành chiến trận hợp kích, hồn linh theo chủ nhân đột phá đồng bộ phản tổ tiến hoá, thực chiến tương đương có thêm vài trợ thủ cùng giai."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thân thể hoàn phệ",
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Một tờ sinh tử khế đồng tâm, trăm thú reo mừng vào thức hải."
+  },
+  {
+   "Tên": "Thôn Thiên Phệ Nguyên",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Huyết mạch ngầm ẩn tính chất cá voi nuốt trọn của quy khư, có thể chuyển hoá năng lượng tán dật của địch bổ sung cho mình",
+   "Hiệu_quả": "Khi đỡ đòn hoặc đánh tan công thế nguyên tố không chí mạng trong kịch chiến, có thể thuận thế thôn phệ hấp thu một hai phần năng lượng tan tác trong đó để hồi phục hồn lực và khí huyết bản thân; khi thanh trừ năng lượng vực sâu hoặc luyện hoá tinh hạch tỷ lệ hấp thu chuyển hoá cao đến kinh người.",
+   "Cái_giá": "Nếu tham công cưỡng ép nuốt tà năng ô uế vượt xa đại cảnh giới bản thân, dễ dẫn tới kinh mạch căng trướng đau nhức cần tĩnh tu vài ngày để bài trừ cặn bã.",
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào năng lực thôn phệ hấp thu lấy chiến dưỡng chiến đánh bại quần địch trong một trận vây công kéo dài",
+    "Tên_sau_tấn_giai": "Quy Khư Kình Thôn",
+    "Hiệu_quả_sau_tấn_giai": "Quanh thân có thể mở ra vòng xoáy thôn phệ cỡ nhỏ, làm suy yếu uy năng làn đạn năng lượng tầm xa của địch và liên tục không ngừng phản dưỡng bản thân, khả năng duy trì trong hỗn chiến gần như vô giải."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Phễu rò hồn lực",
+    "Huyết mạch bài xích"
+   ],
+   "Phong_vị": "Trăm sông chảy ngược vào Quy Khư, mũi nhọn quân thù thành lương thực trong túi."
+  },
+  {
+   "Tên": "Hạo Nhiên Chính Khí",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Lòng nuôi dưỡng chí cương hạo nhiên chi khí của trời đất, xua đuổi tà ma vạn quỷ không thể xâm phạm",
+   "Hiệu_quả": "Khi đối mặt với Tà Hồn Sư, oán linh, nguyền rủa tử khí và hủ hoá vực sâu, đòn tấn công tự mang gia số khắc chế đường hoàng, bản thân chịu âm độc ăn mòn giảm mạnh; khi trượng nghĩa lên tiếng và bảo hộ thương sinh đạo tâm càng thêm viên mãn, phá cảnh thuận buồm xuôi gió.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Trực diện càn quét sạch một sào huyệt Tà Hồn Sư cỡ lớn hoặc chém giết ma đầu cấp Chuẩn Thần",
+    "Tên_sau_tấn_giai": "Chính Khí Trường Tồn",
+    "Hiệu_quả_sau_tấn_giai": "Nhất ngôn nhất hành tự sinh kim quang hạo nhiên, oán linh giai thấp chạm vào liền tan rã, tà tu cùng giai trước mặt người này mười phần tà công khó thi triển được bảy phần."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Sát khí lộ ra ngoài",
+    "Tà niệm đoạt xá",
+    "Tâm ma phệ hồn"
+   ],
+   "Phong_vị": "Một chút hạo nhiên lưu cõi lòng, nhân gian đâu sợ khí yêu tà."
+  },
+  {
+   "Tên": "Thái Âm Băng Phách",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Huyết mạch chảy xuôi bản nguyên thanh lãnh của Thái Âm, khả năng khống chế băng hàn chạm ngưỡng cực hạn",
+   "Hiệu_quả": "Độ thân hoà thuộc tính băng tuyết và thái âm cực cao, trong tuyệt cảnh cực hàn chiến lực và hồi khí tăng gấp bội; hàn khí phát ra có thể làm chậm sự vận chuyển kinh mạch hồn lực của đối thủ cùng giai, đêm trăng tròn thổ nạp tu luyện càng có điều kỳ diệu làm ít công to.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Luyện hoá Vạn Tải Huyền Băng Tuỷ hoặc kỳ trân bản nguyên Cực Bắc đẩy hàn ý lên tới cực hạn",
+    "Tên_sau_tấn_giai": "Quảng Hàn Thánh Mạch",
+    "Hiệu_quả_sau_tấn_giai": "Hàn ý thấu thẳng thần hồn, ngọn lửa tầm thường và hồn lực hộ thể khó chống cự giá lạnh, khi triển khai băng phong khống chế toàn sân trong vòng trăm trượng vạn vật đều ngưng trệ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Đại Nhật Kim Ô Mạch"
+   ],
+   "Phong_vị": "Trăng sáng rơi vào lòng ngưng đọng thành tuyết, một hơi thở thổi đông cứng muôn trùng núi."
+  },
+  {
+   "Tên": "Đại Nhật Kim Ô Mạch",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Trong cơ thể cuộn trào chân hoả Đại Nhật rực rỡ, thiêu tà phá chướng bá liệt vô song",
+   "Hiệu_quả": "Uy năng thuộc tính quang minh và liệt hoả cực thịnh, dưới bầu trời trong ban ngày khả năng hồi phục hồn lực và lực bộc phát nâng cao rõ rệt; chí dương chân hoả trời sinh khắc chế mọi chướng khí kịch độc, ảo sương vong linh cùng khống chế âm hàn, công thế rực lửa khó cản.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Triệt để thuần hoá dương hoả trong cơ thể ở tuyệt địa nóng bỏng hoặc trong trận chiến dưới vầng thái dương",
+    "Tên_sau_tấn_giai": "Phần Thiên Thánh Mạch",
+    "Hiệu_quả_sau_tấn_giai": "Cử thủ đầu túc như vầng thái dương vắt ngang trời, nhiệt độ cực hạn có thể nung chảy giáp kim loại tầm thường và cấm chế băng phong cùng giai, tà tuý sương độc chạm lửa liền cháy tiêu."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thái Âm Băng Phách",
+    "Hàn độc nhập tuỷ"
+   ],
+   "Phong_vị": "Trong lồng ngực treo một vầng thái dương, thiêu sạch mây lạnh vạn dặm u ám."
+  },
+  {
+   "Tên": "Quốc Sĩ Vô Song",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Tài lược khí độ khuất phục triều đường, rất dễ nhận được sự dốc lực nâng đỡ của một quốc gia hoặc liên bang",
+   "Hiệu_quả": "Khi dấn thân vào triều đường đế quốc, quân chính liên bang hoặc học phủ siêu cấp, sách lược cùng chiến tích dâng lên rất dễ được người chấp chính tối cao trọng dụng, tước vị quân hàm và phân bổ tài nguyên chiến lược đều thuận buồm xuôi gió; khi thống ngự quân đoàn chính quy thì quân tâm vững như bàn thạch.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Chủ trì một trận quyết chiến chiến lược định đoạt vận nước hoặc cục diện liên hành tinh",
+    "Tên_sau_tấn_giai": "Kình Thiên Bạch Ngọc Trụ",
+    "Hiệu_quả_sau_tấn_giai": "Thân gánh trọng vọng quân chính của một nước một giới, có thể hợp pháp điều động bảo tàng quốc khố đỉnh tiêm cùng phụng sự hộ quốc hiệp chiến, thanh uy lan tới kẻ địch chính trị chẳng dám manh động."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng nộ công địch",
+    "Chúng bạn xa lánh"
+   ],
+   "Phong_vị": "Cả sảnh áo tía đều ngoái lại, an nguy thiên hạ buộc nơi thân."
+  },
+  {
+   "Tên": "Hư Không Hành Giả",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Thể phách thân hoà với gợn sóng không gian, né tránh dịch chuyển tức thời và phá không tiềm hành bẩm sinh",
+   "Hiệu_quả": "Cảm tri cực kỳ tỉ mỉ về dao động không gian, điểm rơi thuấn di và quỹ đạo không gian thiết cát của địch ánh lên trong tâm trí từ sớm; bản thân thi triển thân pháp hoặc chiến kỹ hệ không gian hao tổn giảm mạnh, cực khó bị kết giới hoặc trọng lực trường khoá chết đường lui hoàn toàn.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Xé toạc khe nứt rút lui an toàn trong tuyệt trận phong toả không gian",
+    "Tên_sau_tấn_giai": "Đạp Không Thần Hành",
+    "Hiệu_quả_sau_tấn_giai": "Một bước sải ra như hoà vào hư không nhảy vọt, mẫn công cùng giai chẳng thể với tới, càng có thể mượn độ lệch không gian cự ly siêu nhỏ hoá giải oanh kích khoá chết chí mạng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Lạc lối thời không",
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Gang tấc biển trời xoay theo bước, chỉ để bóng tàn cười kẻ đuổi."
+  },
+  {
+   "Tên": "Huyết Hải Bất Khô",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Tạng phủ tạo máu sinh cơ dồi dào như biển, huyết chiến trường kỳ càng đánh càng hăng",
+   "Hiệu_quả": "Tổng lượng khí huyết cao gấp nhiều lần cùng giai, sau khi trọng thương mất máu có thể nhanh chóng tái sinh bù đắp, thời gian suy yếu sau khi thi triển kỹ năng bộc phát khí huyết hoặc kỹ năng dung hợp huyết hồn rút ngắn hơn phân nửa; có kháng tính cường hoành đối với tà kỹ hệ hút máu và tê cóng cực hàn.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Liên tiếp đánh bại từ năm kình địch cùng giai trở lên trong trận huyết chiến luân xa mà vẫn sừng sững không ngã",
+    "Tên_sau_tấn_giai": "Bất Hạc Huyết Uyên",
+    "Hiệu_quả_sau_tấn_giai": "Khí huyết cuồn cuộn tiếng vang như sấm rền, chỉ cần còn lưu một hơi chân khí là có thể tiếp tục cận chiến cường độ cao, máu tươi bắn tung toé cũng có thể hoá thành sóng khí nóng rực ép lui địch áp sát."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc",
+    "Thân tàn chết yểu",
+    "Huyết mạch khô kiệt"
+   ],
+   "Phong_vị": "Ngàn vết trăm lỗ chẳng hề sợ, trong lồng ngực tự có vạn khoảnh triều."
+  },
+  {
+   "Tên": "Tinh Hạm Thống Soái",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Bộ não chiến tranh vũ trụ lập thể bẩm sinh, điều khiển chiến hạm chỉ huy quần thể nhìn thấu góc chết toàn cục",
+   "Hiệu_quả": "Khi điều khiển chiến cơ, chiến hạm sinh thái hoặc chỉ huy hạm đội hồn đạo cỡ lớn, năng lực tính toán đa tuyến cùng dự đoán đường đạn đứng đầu cùng thế hệ; có thể chuẩn xác nắm bắt khoảng trống nạp năng lượng hộ tráo của mẫu hạm địch để tổ chức đợt bắn đồng loạt chí mạng, tăng phúc hiệp đồng đoàn chiến rõ rệt.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Chỉ huy hạm đội hoặc chiến đoàn ở thế yếu lấy ít thắng nhiều trong hội chiến quy mô lớn",
+    "Tên_sau_tấn_giai": "Tinh Hà Đốc Quân",
+    "Hiệu_quả_sau_tấn_giai": "Một lòng trăm dụng chưởng khống toàn bộ chiến trường lập thể, hạm đội và biên đội cơ giáp dưới trướng né tránh tập hoả như một thể, khiến phòng tuyến của cường địch lo trước mất sau."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Đầu ngón khẽ điểm tinh đồ chuyển, vạn pháo tề minh nát địch doanh."
+  },
+  {
+   "Tên": "Âm luật nhập thánh",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Cầm tiêu ca vịnh đều chở thần vận, vừa có thể xoa dịu đạo tâm vừa có thể làm loạn thần hồn quân địch",
+   "Hiệu_quả": "Đem tiếng nhạc hoặc tiếng hát hoà vào hồn lực thần thức, đối với quân ta có thể thanh lọc trạng thái tiêu cực trên diện rộng, nâng cao ý chí chiến đấu và hồi khí, đối với quân địch thì luồn lách quấy nhiễu nhịp độ hồn kỹ của chúng; Cực kỳ dễ dàng nhờ phong thái thiên lại thu hoạch vạn người kính ngưỡng.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào một khúc thần âm hoá giải công thế của cường địch hoặc cứu chữa toàn quân trước trận thiên quân vạn mã",
+    "Tên_sau_tấn_giai": "Thiên Lại Thần Âm",
+    "Hiệu_quả_sau_tấn_giai": "Thất tình lục dục phó hết vào huyền ca, một khúc tấu lên liền hoá thành âm ba lĩnh vực bao trùm toàn trường, phớt lờ khiên giáp vật lý thông thường, trực tiếp rung chuyển lõi tinh thần của đối thủ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Mười ngón gảy đàn kinh phong vũ, một khúc thanh ca động cửu châu."
+  },
+  {
+   "Tên": "Vạn pháp quy tông nhãn",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Song đồng nhìn thẳng bản chất lưu chuyển năng lượng, phá giải chiêu thức nhanh hơn một bước",
+   "Hiệu_quả": "Trong vòng ba chiêu giao thủ liền có thể nhìn thấu điểm phát lực và sơ hở hồi chiêu của hồn kỹ, ma pháp hoặc công pháp dị giới đối phương; Khi quan sát cao nhân diễn võ hoặc bia khắc di tích cực kỳ dễ dàng suy diễn ra biến chiêu tinh diệu thích hợp với bản thân.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Vạn pháp thế gian ngàn bộ mặt, vào trong mắt ta một đạo thông."
+  },
+  {
+   "Tên": "Khí thôn vạn dặm",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Bá khí vương giả tự nhiên mà thành, đối quyết trực diện trước hết đoạt mất ba phần can đảm quân địch",
+   "Hiệu_quả": "Khi bộc phát khí thế toàn lực tựa như núi cao đè xuống, đối thủ cùng giai tâm chí hơi yếu chưa đánh đã sợ, phát huy thất thường; Khi lôi đài tỷ võ, tông môn khiêu chiến hoặc đơn đả độc đấu trước trận hai quân, phong mang khí diễm càng thịnh thì uy năng chiêu thức càng mạnh.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Liên tiếp chiến thắng quần hùng đoạt giải quán quân trên đỉnh lôi đài vạn người chú mục",
+    "Tên_sau_tấn_giai": "Bá Tuyệt Thiên Hạ",
+    "Hiệu_quả_sau_tấn_giai": "Bá khí hoá thành uy áp thực chất quét ngang bát phương, có thể cưỡng ép làm gián đoạn hồn kỹ súc lực của đối thủ kém một bậc, khiến tướng sĩ toàn quân nhiệt huyết sôi trào tử chiến không lùi."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Mặt mày hiền lành",
+    "Thần uy liễm trần"
+   ],
+   "Phong_vị": "Ngửa mặt thét dài phong vân chuyển, trong triệu quân kia kẻ nào đương."
+  },
+  {
+   "Tên": "Phúc địa động thiên chủ",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Mệnh số dễ nắm giữ một phương bảo địa bí cảnh, sở hữu tư lương tu hành cuồn cuộn không dứt",
+   "Hiệu_quả": "Cực kỳ dễ dàng phát hiện và thuận lý thành chương tiếp quản quyền khống chế dược cốc ẩn mật, bán vị diện, tiểu thế giới hoặc mỏ khoáng vô chủ; Khi bế quan tu luyện, bồi dưỡng linh thực và dàn xếp thân hữu tại trú địa hoặc bí cảnh của bản thân thì tính an toàn và sản lượng tăng gấp bội.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Thế ngoại tự tàng càn khôn nhỏ, linh tuyền tiên thảo mặc quân trồng."
+  },
+  {
+   "Tên": "Pháp ngôn thiên hiến",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Thần niệm nhả chữ ngầm dẫn luật lệnh trời đất, một lời thốt ra quy tắc theo cùng",
+   "Hiệu_quả": "Khi thúc giục quyền bính thần vị thi triển ngôn linh cấm cố, trục xuất hoặc thủ hộ, đối thủ dưới cùng giai cực khó giãy giụa thoát khỏi; Khi kết minh thệ ước với Thần Vương dị giới hoặc bá chủ hạ giới tự mang lực ước thúc quy tắc, kẻ vi thệ ắt gặp phản phệ thần hồn trầm trọng.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần vị nứt vỡ"
+   ],
+   "Phong_vị": "Kim khẩu khẽ mở thành thiết luật, nhật nguyệt tinh thần chẳng dám cãi."
+  },
+  {
+   "Tên": "Bất khuất chiến hồn",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Vết thương càng nặng ý chí chiến đấu càng sục sôi, tuyệt không quỳ phục trước bất kỳ cường quyền uy áp nào",
+   "Hiệu_quả": "Miễn nhiễm triệt để uy áp huyết mạch và tinh thần thuộc loại quỳ gối quy phục; Khi tính mạng hấp hối, hồn lực cạn đáy không những chiến lực không giảm, mà còn có thể ép ra ý chí chiến đấu tiềm ẩn tung ra đòn tuyệt địa phản kích vượt xa bình thường, liên tục tạo nên kỳ tích lội ngược dòng lật kèo.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tử chiến không lùi dưới tuyệt sát của cường địch vượt tiểu giai và cuối cùng sống sót giành chiến thắng",
+    "Tên_sau_tấn_giai": "Chiến Thiên Đấu Địa",
+    "Hiệu_quả_sau_tấn_giai": "Ở trạng thái tàn huyết, thống giác hoá trọn thành chiến lực bạo liệt, ý chí hộ thân có thể gượng chống thêm một lần trọng thương chí mạng không ngã, chấn nhiếp mật địch toàn trường."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tâm ma phệ hồn"
+   ],
+   "Phong_vị": "Đầu rơi có thể máu có chảy, gối này vạn cổ chẳng từng cong."
+  },
+  {
+   "Tên": "Thiên đoán lôi cảm",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Hạ búa ăn khớp sâu sắc với mạch đập kim loại, câu thông quy tắc nguyên tố hiệu quả gấp đôi",
+   "Hiệu_quả": "Khi từ Thiên Đoán Hữu Linh tiến tới Linh Đoán, Hồn Đoán thậm chí xung kích Thiên Đoán, cảm tri cực kỳ rõ ràng về vân thớ bên trong và tiếng vang sinh mệnh của kim loại hiếm; Khi dẫn lôi kiếp nguyên tố hạ xuống tôi kim thì tỷ lệ thành công tăng vọt, chế tạo phôi liệu đấu khải cao giai thuận buồm xuôi gió.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Đích thân hoàn thành một lần Hồn Đoán cực phẩm hoặc lần đầu dẫn động kiếp nạn Thiên Đoán thất thải",
+    "Tên_sau_tấn_giai": "Kim Hồn Cộng Minh",
+    "Hiệu_quả_sau_tấn_giai": "Vạn vật kim hiếm vào tay liền như bạn cũ reo vang, dồn búa súc lực như mây trôi nước chảy, hợp kim hữu linh cao giai đúc ra tự mang một tia linh vận hộ chủ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí huỷ người thương"
+   ],
+   "Phong_vị": "Một búa gõ tỉnh ngàn năm thiết, lôi cát thất thải giáng đài rèn."
+  },
+  {
+   "Tên": "Thâm hải bá huyết",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Chảy xuôi huyết thống bá chủ đỉnh cấp của đại dương xa, hàn hải thâm uyên đều là sân nhà",
+   "Hiệu_quả": "Khi ở trong môi trường biển cả, hồ nước hoặc mưa bão, toàn bộ thuộc tính và hồi phục hồn lực tăng 25%, phớt lờ áp lực vạn mét biển sâu; Có uy hiếp huyết mạch rõ rệt đối với hải hồn thú tầm thường và Hồn Sư thuộc tính thuỷ, xoay xở thuỷ chiến mau lẹ tuyệt luân.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Chính diện đánh bại một đầu hải hồn thú mười vạn năm hoặc Phong Hào hải Hồn Sư nơi viễn dương biển sâu",
+    "Tên_sau_tấn_giai": "Hãn Hải Hoàng Mạch",
+    "Hiệu_quả_sau_tấn_giai": "Một tiếng thét có thể dẫn sóng giận trăm trượng trợ thế, uy năng công thủ hệ thuỷ tăng vọt, dù tác chiến trên lục địa cũng có thể ngưng tụ hơi nước hoá thành chiến vực biển sâu cỡ nhỏ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Huyết mạch bài xích"
+   ],
+   "Phong_vị": "Biển giận sóng cuồng ngàn muôn trượng, trở mình liền hoá Định Hải Vương."
+  },
+  {
+   "Tên": "Tịnh uyên thánh mang",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Khí huyết hồn lực tự mang ánh sáng thanh lọc uế tạp, chuyên khắc chế ma vật cắn nuốt dị giới",
+   "Hiệu_quả": "Khi giao chiến với sinh vật thâm uyên, quyến thuộc thâm hồng hoặc tà tuý vong linh, chiêu thức có thể ngăn chặn một phần năng lượng chảy ngược của chúng và gây trọng thương bỏng rát; Bản thân cực khó bị phụ thể ma hoặc thâm hồng chi khí ký sinh đồng hoá, quân công tích luỹ cực nhanh.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Trảm sát cường địch cấp Đế Vương thâm uyên hoặc cấp Chân Thần thâm hồng lập nên chiến công hiển hách",
+    "Tên_sau_tấn_giai": "Phá Ma Thần Huy",
+    "Hiệu_quả_sau_tấn_giai": "Thánh mang tịnh uế ngưng tụ như thực chất, có thể tịnh hoá triệt để sương mù ma quái ăn mòn trong phạm vi nhỏ và cứu chữa đồng bạn bị ma khí xâm nhiễm, khiến ma vật dị giới trông thấy đã kinh sợ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Ký túc thâm uyên",
+    "Đồng hoá thâm hồng"
+   ],
+   "Phong_vị": "Một tia trừng minh xé đêm tối, trảm tận tà ma chẳng lưu vết."
+  },
+  {
+   "Tên": "Ngự kiếm thừa phong",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Nắm trọn sự kỳ diệu của ngự khí tu chân Thục Sơn, phi kiếm ngàn dặm lấy mạng kẻ địch",
+   "Hiệu_quả": "Có thể dùng tinh thần lực dung hợp hồn lực để từ xa ngự khống khí võ hồn, phi đao hoặc phi kiếm hồn đạo, chuyển hướng linh hoạt truy kích đối thủ ngoài trăm trượng; Khi chưa đến bảy hoàn hoặc chưa mang hồn đạo khí phi hành, cũng có thể ngự khí lướt trên không trong thời gian ngắn để thoát hiểm.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dùng phi kiếm hoặc thuật ngự khí vượt cấp chém rơi một kình địch thiện chiến trên không",
+    "Tên_sau_tấn_giai": "Kiếm Độn Thiên Lý",
+    "Hiệu_quả_sau_tấn_giai": "Ngự khí hoá cầu vồng trong chớp mắt trăm trượng, có thể phân thần điều khiển vài chuôi phi nhận kết thành kiếm trận xoắn giết cường địch, truy đuổi và kỳ tập trên không trung đứng đầu cùng giai."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Cưỡi gió đạp kiếm trên thanh vân, trăm bước sao bay nát giáp sắt."
+  },
+  {
+   "Tên": "Song giáp kỳ tài",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Tinh thông liên kết đấu khải và cơ giáp hạng nặng, điều khiển song giáp lưu xuất thần nhập hóa",
+   "Hiệu_quả": "Khi mặc đấu khải đồng bộ điều khiển cơ giáp hồn đạo cao giai, mạch năng lượng hoà mạng liền mạch, tính cơ động và hoả lực phát ra của cơ giáp nâng cao thêm 20%; Cho dù giáp ngoài của cơ giáp bị hao tổn, cũng có thể chuẩn xác bỏ vỏ phản kích, mảy may không thương tổn.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Điều khiển cơ giáp từ cấp Đen trở lên phối hợp với đấu khải chính diện đánh tan đối thủ cấp Siêu Cấp Đấu La",
+    "Tên_sau_tấn_giai": "Song Giáp Nhân Hoàng",
+    "Hiệu_quả_sau_tấn_giai": "Lĩnh vực đấu khải có thể trực tiếp kéo dài bao trùm toàn bộ cơ giáp cấp Thần hoặc cấp Đỏ, thực hiện người - khải - cơ tam vị nhất thể chân chính, vượt giai kháng cự cường địch."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí huỷ người thương"
+   ],
+   "Phong_vị": "Trong khoác thần khải ngoài cưỡi rồng, dòng thác thép gang một tướng đương."
+  },
+  {
+   "Tên": "Ám Khí Bách Giải",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Thủ pháp ám khí cùng tháo lắp then máy đạt mức hoả hầu tinh thuần, tập kích quỷ quyệt khó lòng phòng bị",
+   "Hiệu_quả": "Khi thi triển phất thủ tiễn, truy hồn tiêu hoặc ám khí tử mẫu thì ẩn tế không tiếng động và tự mang đường vòng tránh phòng ngự, cực kỳ dễ dàng đánh trúng góc chết phòng ngự của địch dưới sự yểm trợ của giao phong hồn kỹ chính diện; Tốc độ lắp ráp và bảo dưỡng ám khí cơ quan chính xác cao tăng gấp bội.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhờ thủ pháp phối hợp với ám khí tuyệt thế trọng thương cường địch cao hơn một đại giai trong tử cục",
+    "Tên_sau_tấn_giai": "Mạn Thiên Hoa Vũ",
+    "Hiệu_quả_sau_tấn_giai": "Hai tay phóng cùng lúc mấy chục mai ám khí nhắm vào các đại huyệt quanh thân, càng có thể rót hoàn mỹ thuộc tính hồn lực của bản thân vào sát khí cơ quan, khiến cường giả Phong Hào cũng không dám khinh suất."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Hàn tinh đáy tay áo kinh quỷ thần, nơi rơi không tiếng thấy phong hầu."
+  },
+  {
+   "Tên": "Cổ thụ thân quyến",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Khí tức rất được thần mộc cổ thụ yêu thích, tắm mình trong ân ban dồi dào của bản nguyên sinh mệnh",
+   "Hiệu_quả": "Khi đến gần Hoàng Kim Cổ Thụ, Vĩnh Hằng Chi Thụ, Tinh Linh Cổ Thụ hoặc hồn thú thực vật vạn năm, cực kỳ dễ dàng nhận được thiện ý rủ lòng và linh lộ biếu tặng; Hiệu suất trị thương và minh tưởng ở nơi cỏ cây rậm rạp tăng 40%, độ thân hoà hệ thực vật cực tốt.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhận được sự công nhận ban phúc từ một gốc thần mộc mười vạn năm trở lên hoặc hạt nhân Sinh Mệnh Học Phái",
+    "Tên_sau_tấn_giai": "Thần Mộc Quyến Giả",
+    "Hiệu_quả_sau_tấn_giai": "Trong cơ thể thường trú một luồng sinh cơ bản nguyên thần mộc, chẳng những bách bệnh ám thương không lưu lại, mà còn có thể dẫn động cỏ cây xung quanh sinh trưởng điên cuồng để quấn địch hộ thân khi nguy cấp."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vị diện ghét bỏ",
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Vạn thuở thần mộc rủ lá biếc, riêng ban bóng râm chở che thân."
+  },
+  {
+   "Tên": "Long uy lẫm nhiên",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Huyết mạch toát ra uy nghiêm chân long thuần khiết, chiếm trọn tiên cơ trong bí cảnh Long tộc và đại bỉ",
+   "Hiệu_quả": "Khi phóng thích khí cơ ẩn hiện hư ảnh rồng ngâm, có áp chế bẩm sinh đối với á long và loài thú thông thường; Khi tiến vào Long Cốc, Long Nguyên Tinh hoặc Thăng Long Đài ở Thiên Long Tinh, hiệu suất hấp thu long vân long tinh và chịu đựng long lực thối mạch vượt xa người thường.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Hấp thu một khối chân long hồn cốt hoặc liên tiếp phá vỡ kỷ lục tại thánh địa Long tộc như Thăng Long Đài",
+    "Tên_sau_tấn_giai": "Chân Long Thiên Uy",
+    "Hiệu_quả_sau_tấn_giai": "Long huyết sôi trào có thể hoá thành vảy rồng hộ thể dày đặc, sức mạnh và kháng tính nguyên tố đồng loạt tăng lên, trước mặt Thượng Vị Long tộc cũng có thể ngồi ngang hàng không lộ sơ hở."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Huyết mạch bài xích"
+   ],
+   "Phong_vị": "Một tiếng thét trong phong vân khởi, vảy vàng thấp thoáng thấu xương lạnh."
+  },
+  {
+   "Tên": "Thần quan tuần thiên",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Khắc cốt tuân thủ thiên điều tuần thú tinh vực, truy nã bạn thần và chỉnh đốn vị diện lão luyện quả quyết",
+   "Hiệu_quả": "Khi chấp hành nhiệm vụ tuần tra của Ủy ban Thần giới, trấn thủ cấm địa hoặc đánh chặn vượt biên không gian, phạm vi khoá định của thần thức mở rộng 50%; Kết trận hợp kích với đồng liêu ăn ý mười phần, tấn thăng công huân và nhận ban thưởng bổng lộc thần tinh đặc biệt thuận lợi.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Lập đại công hộ giới nhận Thần Vương khen thưởng và tấn thăng danh sách thần chức cao hơn",
+    "Tên_sau_tấn_giai": "Thiên Tuần Thần Tướng",
+    "Hiệu_quả_sau_tấn_giai": "Khoác chấp pháp thần giáp uy phong lẫm liệt, truy săn tàn địch vượt qua tinh hải cũng khó thoát khỏi pháp nhãn, chính diện đụng độ cuồng đồ cao hơn một giai cũng có thể thủ vững đợi tiếp viện."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần vẫn thiên phạt"
+   ],
+   "Phong_vị": "Giáp bạc cầm mâu tuần chín tầng trời, dám khiến si mị thảy lẩn trốn."
+  },
+  {
+   "Tên": "Thần trù bách vị",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Dùng nấu nướng nhập đạo hoà thất tình vào dao lửa, một bàn mỹ vị có thể làm rung chuyển chư thần Phong Hào",
+   "Hiệu_quả": "Tinh thông dùng thiên tài địa bảo, nguyên liệu hồn thú cao giai nấu thành linh thiện thần hào, dùng xong chẳng những đại bổ khí huyết hồn lực, bình phục tâm ma bực dọc, mà còn có thể khiến cường giả ẩn thế khó tính thậm chí Chủ Thần nguyên tố ăn uống no nê mà kết mối thâm giao.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dùng một bàn tiệc linh thiện tuyệt thế hoá giải ân oán giữa hai bên cường giả hoặc làm rung động tồn tại cấp Thần",
+    "Tên_sau_tấn_giai": "Thực Đạo Thông Thần",
+    "Hiệu_quả_sau_tấn_giai": "Đao ý Bào Đinh có thể dùng vào thực chiến phá phòng, thần hào bảy mối trăm vị nấu ra có thể tạm thời trao cho toàn đội trạng thái tăng ích mạnh mẽ, nhân mạch thông suốt bốn bể."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Mũi đao băng hoả nêm trăm vị, một âu canh tiên đổi thâm giao."
+  },
+  {
+   "Tên": "Tử Cực Thần Đồng",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Đôi mắt sớm chiều hấp thụ tử khí ngưng luyện thần quang, nhìn thấu mê vọng kiêm tu đồng thuật tuyệt sát",
+   "Hiệu_quả": "Thị lực nhập vi có thể nhìn rõ cánh muỗi rung động và quỹ đạo đạn mạc cơ giáp tốc độ cao ngoài trăm trượng, miễn nhiễm mù do ánh sáng mạnh và huyễn thuật trung - hạ giai; Khổ tu thì song đồng có thể ngưng tụ gai nhọn tinh thần đột kích thức hải đối thủ, khiến đối phương thất thần trong nháy mắt.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tu luyện đồng thuật đến cảnh giới Hạo Hãn Nhập Vi và dựa vào ánh mắt trọng thương cường địch cùng giai",
+    "Tên_sau_tấn_giai": "Tu La Ma Đồng",
+    "Hiệu_quả_sau_tấn_giai": "Đôi mắt ngưng thị như kiếm sắc vô hình đâm thẳng linh hồn, có thể nháy mắt hoá giải hồn kỹ súc lực của địch và nhìn thấu mọi ngụy trang lén lút cùng chỗ mỏng manh của trận pháp."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Sớm uống một luồng tím từ đông lại, mắt ngời khép mở phá ngàn ảo ảnh."
+  },
+  {
+   "Tên": "Huyền Ngọc Bách Độc Thủ",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Đôi bàn tay ôn nhuận như huyền ngọc kiên cố không thể phá vỡ, cách tuyệt độc tính kịch liệt cùng hàn nhiệt xâm lấn",
+   "Hiệu_quả": "Kinh mạch hai tay dị thường, tay không hái tiên thảo liệt hoả cực hàn, tháo dỡ cơ quan kịch độc hay đỡ đòn chém lưỡi sắc đều không mảy may thương tổn; khi cận chiến cầm nã điểm mạch, chưởng kình âm nhu ngưng thực, cực dễ chấn đứt điểm nút hồn lực hộ thân của địch.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhờ đôi tay trần tay không đoạt bạch nhẫn đánh bại cường địch cao giai hoặc Phong Hào khí võ hồn",
+    "Tên_sau_tấn_giai": "Trích Tinh Thần Thủ",
+    "Hiệu_quả_sau_tấn_giai": "Đôi chưởng trắng muốt như thần ngọc, vừa có thể tay không đỡ trực diện đao hồn đạo cao giai và ăn mòn kịch độc, vừa có thể cách không dắt dẫn hoá giải cú đánh búa tạ của địch."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Độc mạch phản phệ",
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Lật tay như ngọc úp tay sương, trăm độc nghìn đao chẳng vướng xiêm y."
+  },
+  {
+   "Tên": "Đổ thạch thiên nhãn",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Thần thức chạm vào đá liền cảm nhận được bảo quang ẩn chứa bên trong, cắt đá thô hộp mù chắc thắng mười phần",
+   "Hiệu_quả": "Trước sòng bạc đá nguyên thạch, đống đá phế khoáng mạch, chợ đen dưới lòng đất hay hộp đá di tích cổ, có thể cảm ứng mơ hồ độ mạnh yếu của long tinh, kim loại hiếm cùng kỳ trân phong ấn dưới lớp vỏ đá; nhiều lần lấy vốn cực nhỏ cắt ra thần tài giá trên trời chấn động toàn trường.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Cắt ra tuyệt thế kỳ trân tại sòng bạc đá hoàng gia quy mô lớn hoặc sàn đấu giá liên hành tinh, danh chấn một phương",
+    "Tên_sau_tấn_giai": "Tầm Bảo Thần Đồng",
+    "Hiệu_quả_sau_tấn_giai": "Bất kỳ vỏ đá, tráp chì hay cấm chế che chắn nào cũng khó giấu được bảo khí, bước vào hành tinh khoáng sản hoặc di tích nửa ngày là có thể khoá chuẩn xác bảo tàng cốt lõi nhất của cả vùng đất."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tán Tài Đồng Tử",
+    "Vận rủi quấn thân"
+   ],
+   "Phong_vị": "Đá tảng tấc dày che mắt phàm, riêng thấy thần tinh nhả thuỵ quang."
+  },
+  {
+   "Tên": "Thái Thản cự lực mạch",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Thừa kế huyết vận Thái Thản thần viên của đại địa, chưởng khống trọng lực và đấm nát non cao",
+   "Hiệu_quả": "Mật độ xương cùng lực bộc phát của hai tay đáng kinh ngạc, bẩm sinh thân hoà với đại địa và biến hoá trọng lực; thân ở hành tinh trọng lực cao hoặc trong trường khống chế trọng lực vẫn hành động tự nhiên, vung quyền oanh kích có thể nén không khí bộc phát kình lực pháo không khí đinh tai nhức óc.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Hoàn thành đột phá ở thí luyện trường trọng lực gấp mười lần trở lên hoặc chính diện oanh nát trọng thuẫn cùng giai",
+    "Tên_sau_tấn_giai": "Hám Thế Thái Thản",
+    "Hiệu_quả_sau_tấn_giai": "Dậm đất là có thể dẫn động trọng lực trăm trượng xung quanh sụt mạnh áp chế quần địch nhảy vọt, song quyền cương mãnh vô song, đối đầu trực diện cự long cùng cơ giáp hạng nặng chẳng rơi vào thế hạ phong."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Đôi tay vung mạnh nghìn cân rớt, đạp nứt non xanh vạn hẻm vang."
+  },
+  {
+   "Tên": "Phượng Hoàng niết bàn huyết",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Huyết mạch ẩn sâu linh tính dục hoả trùng sinh, trọng thương tuyệt cảnh ngược lại dẫn động chân hoả lột xác",
+   "Hiệu_quả": "Độ thân hoà hoả diễm cực cao và giảm mạnh sợ độc; mỗi bộ khi gặp phải trọng thương cận kề cái chết một lần, phượng huyết tiềm ẩn trong cơ thể có thể nhen nhóm ngọn lửa niết bàn ôn hoà bảo vệ sinh cơ, sau khi lành vết thương độ thuần khiết của hồn lực và phẩm chất hoả diễm ắt sẽ có một lần nhảy vọt.",
+   "Cái_giá": "Trong thời gian niết bàn trị thương cần chìm vào giấc ngủ sâu lột xác mấy ngày, nếu không có nơi an toàn hoặc bạn đồng hành hộ pháp thì dễ bị thừa cơ đột nhập.",
+   "Tấn_giai": {
+    "Điều_kiện": "Trải qua một lần niết bàn sinh tử thực sự để phục hồi trọng thương và đột phá đại cảnh giới",
+    "Tên_sau_tấn_giai": "Bất Tử Thần Hoàng Mạch",
+    "Hiệu_quả_sau_tấn_giai": "Niết bàn chân hoả thuần khiết thần thánh, trọng thương thường nhật đều có thể hoá hoả mau lành, thế công hoả diễm kèm theo thiêu đốt sinh sôi không dứt, cực khó bị thuỷ băng dập tắt."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thân tàn chết yểu",
+    "Hàn độc nhập tuỷ"
+   ],
+   "Phong_vị": "Lửa dữ thiêu tàn lông cũ kỹ, tiếng hót trong trẻo vút chín tầng trời."
+  },
+  {
+   "Tên": "U Minh Quỷ Ảnh Bộ",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Xương mắt cá chân cực nhẹ, thân hình phiêu hốt như Quỷ Mị, cận chiến luồn lách khó tìm thấy chân thân",
+   "Hiệu_quả": "Cận chiến né tránh đổi hướng không hề có điềm báo, có thể kéo ra vài tàn ảnh chân thực trong gang tấc làm mê hoặc khoá định của đối thủ; tỉ lệ bạo kích khi đâm sau lưng và tập kích mạn sườn tăng mạnh, đối mặt oanh tạc đạn mạc diện rộng luôn có thể lướt ra từ kẽ hở nhỏ hẹp.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dưới sự vây công của mấy cường địch cùng giai vẫn di chuyển không chút tổn hại và phản sát từ hai người trở lên",
+    "Tên_sau_tấn_giai": "Huyễn Ảnh Phân Thân Bộ",
+    "Hiệu_quả_sau_tấn_giai": "Khi di chuyển tốc độ cao, tàn ảnh lưu lại vài nhịp thở khó phân thật giả, khoá định tinh thần của địch cũng thường bị tàn ảnh dẫn dụ trật hướng, ám sát thoát thân đến đi như gió."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Rõ ràng người đứng ngoài ba thước, thoắt cái đã đến lạnh sống lưng."
+  },
+  {
+   "Tên": "Tinh tướng chiêm bặc sư",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Ngửa quan tinh tượng cúi xét khí cơ, khéo dẫn sức mạnh ánh sao hỗ trợ khống chế thế trận",
+   "Hiệu_quả": "Dưới bầu trời sao ban đêm, hồi phục hồn lực và tinh thần lực tăng nhanh ba phần, khi thi triển hồn kỹ khống chế hoặc phụ trợ có thể mượn ánh sao định thân khoá địch; mỗi khi viễn hành hoặc trước đại chiến quan tinh trong đêm, thường có thể bói toán mơ hồ phương vị cát hung của chuyến đi này để chu toàn vạn sự.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Mượn đại thế tinh thần khoá chặt thắng cục trên bầu trời sao rực rỡ hoặc chiến trường không gian",
+    "Tên_sau_tấn_giai": "Tinh Thần Tư Mệnh",
+    "Hiệu_quả_sau_tấn_giai": "Dù ngày hay đêm đều có thể câu thông tinh lực chín tầng trời giáng xuống gia trì, xích khoá ánh sao khiến cường địch cùng giai khó lòng giãy giụa thoát ra, điềm báo cát hung càng thêm rõ ràng ứng nghiệm."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thiên cơ bị che khuất"
+   ],
+   "Phong_vị": "Đêm ngắm Bắc Đẩu tường tiến thoái, muôn vì tinh tú rụng bàn cờ."
+  },
+  {
+   "Tên": "Hồn đạo pháo thần",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Tinh thông trận liệt hoả pháo hồn đạo hạng nặng, hoả lực trút xuống chuẩn xác mà cuồng bạo",
+   "Hiệu_quả": "Khi lắp đặt và nạp năng lượng cho pháo hồn đạo định trang, trận địa pháo liên động hoặc pháo phụ chiến hạm, tốc độ tăng nhanh ba phần, nguy cơ quá nhiệt nổ nòng hạ xuống cực thấp; cực kỳ giỏi tính toán độ đón đầu bao phủ đạn mạc, dùng hoả lực tầm xa cuồng bạo áp chế cường địch không ngóc đầu lên nổi.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Thống ngự trận địa pháo hồn đạo hoặc mạng lưới hoả lực một người đánh tan chính diện chiến đoàn át chủ bài của địch",
+    "Tên_sau_tấn_giai": "Huỷ Diệt Pháo Hoàng",
+    "Hiệu_quả_sau_tấn_giai": "Có thể đồng thời phân tâm điều khiển mấy chục khẩu hoả pháo hồn đạo cao giai bắn đan xen cùng lúc, tỉ lệ nén năng lượng cực cao, khiến hộ tráo phòng ngự thông thường chạm vào là tan vỡ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí huỷ người thương"
+   ],
+   "Phong_vị": "Trăm cỗ pháo nặng cùng nạp năng, sấm gầm chớp giật quét sườn non."
+  },
+  {
+   "Tên": "Hoàng tộc quý tộc",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Sinh ra mang khí phách long hổ của đế vương tướng tướng, thống ngự bề tôi và liên hôn kết minh cực kỳ thuận lợi",
+   "Hiệu_quả": "Xoay sở giữa hoàng thất đế quốc, hào tộc tinh hệ hoặc đại phái Thần giới như cá gặp nước, cực dễ đạt được tước lộc cao giai, lễ ngộ ngoại giao cùng sự ủng hộ liên hôn chính thương; khi hiệu lệnh gia thần vệ đội thì lệnh ra phải theo cấm thì phải dừng, uy nghiêm thâm sâu.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nắm giữ quyền bính tối cao của một phiên quốc, hành tinh hành chính hoặc hào tộc đỉnh cấp",
+    "Tên_sau_tấn_giai": "Tử Vi Đế Tinh",
+    "Hiệu_quả_sau_tấn_giai": "Khí độ hùng vĩ nhiếp phục hào cường bốn phương, vùng đất cai quản dưới trướng phồn vinh an định, khi vung tay chiêu mộ các lộ phụng sự Phong Hào cùng kỳ nhân dị sĩ đều hân hoan đến nương nhờ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh",
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Sinh ra mày mắt mang long chương, cười nói phong hầu định bốn phương."
+  },
+  {
+   "Tên": "Bách chiến túc tướng",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Rèn giũa số mệnh thống soái thiết huyết từ núi thây biển máu, trị quân thủ thành vững như Thái Sơn",
+   "Hiệu_quả": "Khi trấn thủ hùng quan, cứ điểm hoặc phòng tuyến không gian, sĩ khí toàn quân cùng phối hợp phòng ngự tăng hai phần, cực khó bị quân địch đánh úp ban đêm hay giương đông kích tây làm tan rã; ngăn chặn thương vong chiến trường và điều phối hậu cần lão luyện vô song, thu trọn lòng trung thành tuyệt đối của tướng sĩ.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dẫn cô quân tử thủ hùng quan tuyệt cảnh chống đỡ kẻ địch mạnh gấp nhiều lần cho đến ngày thắng lợi",
+    "Tên_sau_tấn_giai": "Bất Bại Quân Thần",
+    "Hiệu_quả_sau_tấn_giai": "Cờ soái chưa đổ thì toàn quân tử chiến không lui, điều phối liên quân hải lục không hoặc liên quân đa giới thuần thục như sai khiến cánh tay, sát khí quân trận liên kết thành dải có thể đối kháng cường giả tuyệt đỉnh."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh"
+   ],
+   "Phong_vị": "Giáp sắt loang lổ sương tuyết phủ, một người cầm kiếm giữ hùng quan."
+  },
+  {
+   "Tên": "Thú thần ban ấn",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Mang ấn ký thiện ý của hung thú đỉnh cấp, ra vào thú vực được các đại lão che chở",
+   "Hiệu_quả": "Khi bước vào hạch tâm Tinh Đấu, băng nguyên Cực Bắc, Sâm La hoặc cấm địa Tinh cầu Tinh Linh, có thể nhờ ấn ký tránh bị hung thú vô cớ xoá sổ và giành được cơ hội đối thoại thuận lợi; khi đối mặt vây sát hẳn phải chết, nếu gần thú vực cao giai có thể dẫn động uy áp Thú Vương một lần chấn lui truy binh.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Thiết thực giữ lời bảo hộ lợi ích trọng đại của tộc hồn thú, giành được sự hết lòng uỷ thác của các hung thú",
+    "Tên_sau_tấn_giai": "Thú Vực Minh Chủ",
+    "Hiệu_quả_sau_tấn_giai": "Kết làm minh hữu sinh tử cùng các đại Thú Vương, không chỉ có thể tự do mượn bảo địa của thú tộc tu hành, khi đại quyết chiến còn có thể mời cường giả hung thú xuống núi trợ chiến."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thú huyết dụ săn"
+   ],
+   "Phong_vị": "Mi tâm một điểm ấn hắc kim, bước vào rừng dữ trăm thú nghênh."
+  },
+  {
+   "Tên": "Phù lục kỳ môn",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Thông hiểu thuật phong tồn năng lượng vào ngọc phù giấy linh, đối địch sở hữu át chủ bài nhiều vô kể",
+   "Hiệu_quả": "Lúc rảnh rỗi có thể phong ấn hồn lực thần lực bản thân hoặc hồn kỹ của đồng bạn vào ngọc phù đặc chế, quyển trục hồn đạo để bảo tồn, khi tác chiến bóp nát tức thời phóng ra mà không tốn lượt ra tay; liễm tức phù, phá chướng phù cùng thế thân phù chế tạo được có diệu dụng vô cùng trong việc thám hiểm đào sinh.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Gom ngọc thần quý hiếm phong tồn thành công linh phù mang uy năng một đòn Phong Hào đỉnh phong hoặc Thần cấp",
+    "Tên_sau_tấn_giai": "Thần Phù Thông Thiên",
+    "Hiệu_quả_sau_tấn_giai": "Phù thành khoá năng lượng mười năm không rò rỉ, ra trận vung một nắm linh phù như cuồng phong bão vũ bao trùm toàn trường, khiến đối thủ không rõ hư thực chật vật chống đỡ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Chu sa một chấm phong lôi hoả, tay áo càn khôn trăm đạo phù."
+  },
+  {
+   "Tên": "Băng cơ ngọc cốt",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Cơ cốt óng ánh không tì vết chẳng lưu sẹo, giữ mãi nét xuân, kháng độc và kinh mạch hanh thông",
+   "Hiệu_quả": "Tạp chất trong cơ thể cực ít, hồn lực lưu chuyển thanh thoát hơn người thường hai phần, vết thương ngoài da lành lại tuyệt đối không để sẹo và dung nhan mãi giữ nét thanh xuân; có kháng tính ưu lương đối với sương mù axit ăn mòn, chướng khí và hoả độc, gần gũi linh khí tự nhiên phong tuyết cỏ cây.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Trải qua linh tuyền cực hàn hoặc sương hoa tiên phẩm triệt để tẩy tuỷ hoán cốt",
+    "Tên_sau_tấn_giai": "Vô Hà Tiên Cơ",
+    "Hiệu_quả_sau_tấn_giai": "Toàn thân trong trẻo như vạn năm noãn ngọc, chú độc xú uế thông thường áp sát ba thước tự tiêu tan, minh tưởng hấp thu thiên địa nguyên lực độ thuần khiết cực cao không cần tinh luyện lặp đi lặp lại."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc",
+    "Độc mạch phản phệ"
+   ],
+   "Phong_vị": "Băng làm da thịt ngọc làm xương, chẳng vướng nhân gian nửa hạt bụi."
+  },
+  {
+   "Tên": "Cuồng chiến huyết nộ",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Máu chiến vừa sôi cơn đau tan biến, tốc độ tấn công cùng uy lực xé rách tăng vọt theo khí huyết",
+   "Hiệu_quả": "Sau khi cận chiến thấy máu thì chiến huyết nhanh chóng sôi trào, sức mạnh, tốc độ công kích cùng mức hung hãn vồ chụp tăng hai phần rưỡi, phớt lờ cơn đau cứng đờ mức nhẹ và vừa; chiếm trọn ưu thế khi va chạm đổi máu trực diện với kình địch cường công, khí thế hung mãnh nhiếp người.",
+   "Cái_giá": "Khi huyết nộ kịch chiến khó lòng thu tay, nếu không có đồng đội nhắc nhở dễ thừa thắng truy kích quá sâu rơi vào bẫy nhử địch của đối phương.",
+   "Tấn_giai": {
+    "Điều_kiện": "Giữ linh trí thanh tỉnh trong trạng thái cuồng chiến xé nát chính diện phòng tuyến cường địch cao giai",
+    "Tên_sau_tấn_giai": "Cuồng Thần Chiến Huyết",
+    "Hiệu_quả_sau_tấn_giai": "Chiến lực cuồng bạo cùng phán đoán bình tĩnh cùng tồn tại hoàn mỹ, khi chiến huyết sôi trào đến đỉnh điểm có thể ngưng tụ chiến khải huyết khí hộ thể, càng chiến càng mãnh thế không thể cản."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Cuồng thú mất trí",
+    "Hỏa hầu lão luyện"
+   ],
+   "Phong_vị": "Lưỡi đao thấy máu lòng mới nóng, cười lớn xông trận phá ngàn quân."
+  },
+  {
+   "Tên": "Thúc đẩy linh thực",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Đầu ngón tay tràn đầy sinh cơ ấm áp, bồi dưỡng linh thảo tiên thực tăng niên hạn cực nhanh",
+   "Hiệu_quả": "Chăm sóc dược viên, di thực linh thảo quý hiếm hoặc ôn dưỡng hồn linh hệ thực vật có tỉ lệ sống mười phần, có thể làm dược hiệu cùng tốc độ sinh trưởng của linh thực tăng gấp đôi; câu thông với tiên thảo có linh trí cực dễ giành được tín nhiệm, hái dược lộ không thương tổn đến căn bản cỏ cây.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Đích thân bồi dưỡng ra một cây linh thảo vạn năm hoặc giúp tiên phẩm trọng thương lấy lại sinh cơ",
+    "Tên_sau_tấn_giai": "Xuân Phong Hoá Vũ Thủ",
+    "Hiệu_quả_sau_tấn_giai": "Nơi đi qua hoang nguyên cây khô đều đâm chồi mới, hiệu suất bồi dưỡng tiên thảo kỳ trân đứng đầu thiên hạ, lại có thể mượn sinh cơ cỏ cây bồi đắp ngược lại thọ nguyên dài lâu của bản thân."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vị diện ghét bỏ"
+   ],
+   "Phong_vị": "Đầu ngón rơi sương giục hoa nở, một đêm gió xuân rợp luống linh."
+  },
+  {
+   "Tên": "Hải hồn thân quyến",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Nhận được sự che chở sâu đậm từ vận số của Hải Dương, vượt biển đường dài sóng yên biển lặng kỳ ngộ phát sinh liên tục",
+   "Hiệu_quả": "Đi thuyền ra biển hoặc lặn sâu thám hiểm cực hiếm khi đụng phải sóng thần huỷ diệt, cực dễ nhận được sự dẫn đường giúp đỡ từ hải tộc thân thiện như Ma Hồn Đại Bạch Sa, Nhân Ngư tộc; thanh danh tăng trưởng cực nhanh tại Hải Thần Đảo cùng trọng thành ven biển, thuỷ chiến hồn lực cuồn cuộn không dứt.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Hoàn thành thí luyện Hải Dương cao giai hoặc bảo hộ một phương hải tộc tránh khỏi tai nạn ngập đầu",
+    "Tên_sau_tấn_giai": "Thương Hải Sủng Nhi",
+    "Hiệu_quả_sau_tấn_giai": "Đạp sóng như bước trên đất bằng, hải hồn thú không tà ác của bốn bể đều phụng làm quý khách, giao chiến trên uông dương có thể mượn đại thế thuỷ triều áp chế mạnh cường địch trên cạn."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vị diện ghét bỏ"
+   ],
+   "Phong_vị": "Vạn dặm sóng biếc mở đường phẳng, cá mập trắng kèm thuyền tiễn người đi."
+  },
+  {
+   "Tên": "Thần niệm phân thân",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Thần_linh",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Thức hải tinh thông thuật nhất niệm phân đôi, hành sự hai đầu thám hiểm vô cùng vững chắc",
+   "Hiệu_quả": "Sau khi tinh thần lực đạt tiêu chuẩn có thể ngưng ra một hình chiếu hư thực hoặc thế thân hồn đạo mang ba phần khí tức của bản thể để dò đường nhử địch; dẫu cho hình chiếu bị cường địch oanh nát, bản thể cũng chỉ chịu mệt mỏi tinh thần nhẹ mà ngồi vững phía sau màn chẳng mảy may tổn hại.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhờ phân thân hình chiếu dụ sát hoặc giấu mắt một cường địch đỉnh cấp cùng đại tầng thứ",
+    "Tên_sau_tấn_giai": "Hoá Thân Thiên Vạn",
+    "Hiệu_quả_sau_tấn_giai": "Phân thân hình chiếu thật giả khó phân biệt đồng thời có thể thi triển một phần chiến kỹ cốt lõi, bản thể toạ trấn nơi an toàn là có thể phá cục song tuyến, tỷ lệ dung sai giữ mạng cực cao."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần thức phủ bụi"
+   ],
+   "Phong_vị": "Chân thân ngồi vững ngoài mây trắng, một luồng hoá thân vào hang cọp."
+  },
+  {
+   "Tên": "Cổ mộ tầm u",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Chuyên thông thấu mánh khóe phế tích bí quật thượng cổ, né tránh cấm chế tuyệt sát toàn thắng trở về",
+   "Hiệu_quả": "Khi bước vào Long Mộ, tàn tích Cổ Thần, thành ngầm dưới lòng đất hoặc động phủ tiền nhân toạ hoá, cực kỳ dễ nhận diện cổ văn cùng quy luật cơ quan cạm bẫy; luôn có thể tìm ra trong tàn tích đổ nát những hồn cốt truyền thừa, thủ trát hoặc thần thiết bí tàng chưa bị phong hoá.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Khai quật hoàn chỉnh và kế thừa bí tàng cốt lõi do cường giả thượng cổ hoặc Long tộc lưu lại",
+    "Tên_sau_tấn_giai": "Mô Kim Đắc Đạo",
+    "Hiệu_quả_sau_tấn_giai": "Thượng cổ tàn hồn và cấm chế thủ mộ đa phần coi nhân vật chính là truyền nhân hữu duyên mà cho qua, di tích đã vào ắt có thu hoạch lớn, tuyệt đối không tay trắng mắc kẹt."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vận rủi quấn thân"
+   ],
+   "Phong_vị": "Cổ mộ ngàn năm phong kín bụi, chỉ đợi hữu duyên mở cửa đá."
+  },
+  {
+   "Tên": "Trùng đồng phá chướng",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Bẩm sinh dị tượng song đồng xếp lớp, tự mang uy hiếp tinh thần và tầm nhìn chuyển động chậm",
+   "Hiệu_quả": "Khi mở đồng lực trong lúc kịch chiến, động tác tốc độ cao của đối thủ trong tầm mắt hiện rõ từng li từng tí như quay chậm, cực kỳ dễ đỡ đòn khoái kiếm chí mạng và xạ kích tầm gần; khoảnh khắc đối mắt có thể khiến kẻ tâm chí không kiên định ngưng trệ hô hấp, để lộ một thoáng sơ hở.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào lực lượng động sát của Trùng Đồng chính diện phản sát Phong Hào hệ mẫn công hoặc thần quan nổi danh với cực tốc",
+    "Tên_sau_tấn_giai": "Thần Uy Trùng Đồng",
+    "Hiệu_quả_sau_tấn_giai": "Trùng Đồng khép mở tự mang chùm tia tinh thần xung kích, có thể nhìn thấu ẩn nấp không gian và ảo cảnh chồng chất, giao phong cận chiến gần như dự đoán được từng tấc biến chiêu của đối thủ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Một mắt song ảnh soi thiên bí, kiếm nhanh như chớp hoá chậm rì."
+  },
+  {
+   "Tên": "Long kỵ hợp khế",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Tâm linh tương thông với cự long hoặc toạ kỵ đỉnh cấp, hợp thể xung phong uy trấn tinh hải",
+   "Hiệu_quả": "Khi thuần phục toạ kỵ Á Long, Chân Long hoặc cùng bạn đồng hành thi triển chiến kỹ kỵ thừa hợp thể, khí huyết hồn lực hai bên chồng xếp hoàn mỹ không hao tổn; xung phong không chiến thế như sấm rền, có sức thống trị cực lớn tại Thiên Long Tinh hoặc trong đột kích quân đoàn quy mô lớn.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Ký kết khế ước toạ long đồng sinh cộng tử với bạn đồng hành Chân Long thần cấp hoặc mười vạn năm",
+    "Tên_sau_tấn_giai": "Thương Khung Long Kỵ Sĩ",
+    "Hiệu_quả_sau_tấn_giai": "Người và rồng hợp thể chiến lực tăng vọt một mảng lớn, chia sẻ sinh mệnh cùng gánh trọng thương, trường thương chỉ hướng đủ sức xé toang phòng tuyến mẫu hạm và chiến trận cường địch."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Huyết mạch bài xích",
+    "Thú huyết dụ săn"
+   ],
+   "Phong_vị": "Cưỡi rồng thương bạc xông tiêu hán, dám hướng ngân hà thử phong mang."
+  },
+  {
+   "Tên": "Tinh thần đoán cốt",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Xương cốt ngầm khớp với nhịp điệu chu thiên tinh đẩu, tiếp dẫn ánh sao tôi luyện thân thể cứng cỏi phi thường",
+   "Hiệu_quả": "Tu hành ngoài trời ban đêm có thể hấp thu tinh hoa tinh thần yếu ớt để cường hoá cốt cách, năng lực kháng đòn đánh cùn và kháng bức xạ vũ trụ vượt xa đồng giai; khi dung hợp hồn cốt hoặc linh kiện đấu khải sức chịu đựng của cốt cách cực mạnh, tuyệt đối không lo gãy xương hay bài trừ.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Gom đủ bốn khối hồn cốt cao giai trở lên hoặc ngạnh kháng lễ rửa tội bão tinh thần ngoài không gian vũ trụ",
+    "Tên_sau_tấn_giai": "Chu Thiên Tinh Cốt",
+    "Hiệu_quả_sau_tấn_giai": "Xương cốt toàn thân dâng lên ánh sáng kim cương tinh thần, lực lượng truyền dẫn không hề hao tổn, dẫu bị trọng chuỳ cự lực đập mạnh cũng có thể mượn tinh lực triệt tiêu chấn động mà không gãy."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Dẫn ánh sao rơi vào bách hài, một thân ngọc cốt vang leng keng."
+  },
+  {
+   "Tên": "Thất tình nhập đạo",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Hỉ nộ ái ố sợ hãi đều hoá thành mũi nhọn tinh thần, khéo dẫn dụ đối thủ mất kiểm soát cảm xúc dẫn đến phá phòng",
+   "Hiệu_quả": "Tinh thông dung hợp bi hỉ chiến ý của bản thân vào tinh thần lực và hồn kỹ, khiến đối thủ bất tri bất giác rơi vào bi thống, bạo táo hoặc chần chừ mà chiêu thức biến dạng; bản thân sau khi trải qua bi hoan hồng trần thì cảnh giới tinh thần ngược lại tiến bộ vượt bậc.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Khám phá đại bi đại hỉ tình quan hồng trần và dung hợp thất tình thành một lò",
+    "Tên_sau_tấn_giai": "Tình Tự Chủ Tể Tâm",
+    "Hiệu_quả_sau_tấn_giai": "Thất tình lưu chuyển viên dung vô ngại, một niệm có thể kích động quân địch đồng loạt bạo loạn thất thủ, bất kỳ công kích tinh thần loại tình cảm nào giáng lên người ngược lại hoá thành thuốc bổ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tình kiếp phệ tâm",
+    "Tâm ma phệ hồn"
+   ],
+   "Phong_vị": "Nhân gian trăm mối đều là kiếm, một nụ cười một giọt lệ động thần hồn."
+  },
+  {
+   "Tên": "Hoá hủ vi kỳ",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Giỏi ngộ ra diệu dụng từ tàn thiên phế khí, đồ cũ ít người biết rơi vào tay liền toả sáng rực rỡ",
+   "Hiệu_quả": "Khi nhặt được công pháp tàn khuyết, hồn đạo khí tổn hại, hồn linh biến dị niên hạn thấp hoặc kỳ vật gân gà người khác vứt bỏ, luôn có thể khéo léo bổ toàn cải tiến hoặc khai phá ra kỳ hiệu thực chiến bất ngờ, tỷ lệ tính năng trên giá cả cao đến mức khiến đồng bối tặc lưỡi.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Người đời đều bỏ sắt phủ bụi, vào lò của ta hoá bảo đao."
+  },
+  {
+   "Tên": "Hung uy chấn sát",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Đôi mắt ẩn chứa lệ sát của hung thú thái cổ, một tiếng gầm thét chấn tan can đảm kẻ địch săn hồn",
+   "Hiệu_quả": "Khi đối trận đoàn đội săn hồn loài người hoặc hồn thú đối địch, tiếng gầm đầu tiên tự mang uy áp tinh thần chấn nhiếp cường hoành, có thể khiến đối thủ đồng giai trở xuống hồn hoàn nhấp nháy bất ổn, phối hợp đứt đoạn; nuốt chửng chiến lợi phẩm hồi phục khí huyết và vết thương cực nhanh.",
+   "Cái_giá": "Hung uy quá thịnh, trước khi hoá hình cực khó bắt chuyện hoà bình với Hồn Sư loài người phái ôn hoà, lần đầu gặp dễ kích hoạt tuốt kiếm chĩa vào nhau.",
+   "Tấn_giai": {
+    "Điều_kiện": "Đơn thương độc mã chấn hội một đoàn săn giết tinh nhuệ do Phong Hào Đấu La dẫn đội",
+    "Tên_sau_tấn_giai": "Hung Sát Thú Quân",
+    "Hiệu_quả_sau_tấn_giai": "Hung sát ngưng thành khí trường đỏ sẫm bao phủ mười trượng, kẻ nào dám bước vào sẽ bị ngưng trệ khí huyết, trị liệu đình trệ, uy danh đủ để khiến kẻ săn hồn phải đi vòng quanh rừng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thân hoà hồn thú",
+    "Mặt mày hiền lành"
+   ],
+   "Phong_vị": "Mắt máu vừa mở rừng cây lặng, kẻ nào dám phạm thảy để lại thây."
+  },
+  {
+   "Tên": "Tín ngưỡng kim thân",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Thần_linh",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Thể phách có thể tụ nguyện lực vạn dân kính ngưỡng, hoá thành khiên hộ thân kim quang chống đỡ trọng thương",
+   "Hiệu_quả": "Khi tác chiến tại nơi danh vọng sùng cao hoặc dưới sự chứng kiến của tín chúng, quanh thân tự động ngưng tụ ánh sáng nguyện lực thuần khiết, gia tăng mạnh mẽ độ dẻo dai phòng ngự cùng hồi phục thương thế; mỗi lần cứu hộ bách tính một phương, nội hàm hộ thuẫn nguyện lực liền theo đó dày thêm một phần.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Chính diện ngạnh kháng tuyệt sát cấp diệt thành giữa tiếng nguyện cầu của ức vạn dân chúng hoặc tín đồ",
+    "Tên_sau_tấn_giai": "Vạn Dân Kim Thân",
+    "Hiệu_quả_sau_tấn_giai": "Nguyện lực chúng sinh ngưng kết thành giáp vàng bất hoại, vào thời khắc then chốt có thể triệt tiêu hoàn toàn một đòn trọng kích chí mạng cùng đại tầng thứ cho bản thân đồng thời tức thời hồi phục ba phần khí lực."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng nộ công địch",
+    "Chúng bạn xa lánh"
+   ],
+   "Phong_vị": "Muôn nhà ánh lửa cầu bình an, hoá thành kim quang hộ thân ta."
+  },
+  {
+   "Tên": "Thiếu chủ Ẩn Tông",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Thừa hưởng y bát khí số của mật tông ẩn thế, tuyệt học hộ đạo át chủ bài thâm hậu",
+   "Hiệu_quả": "Có căn cơ sư thừa độc đáo về khai phát tiềm năng nhân thể, phát lực cổ võ cùng điều dưỡng bí dược, nội hàm khởi bộ vững chắc; khi du lịch đại lục gặp cường quyền ức hiếp, lộ ra tín vật hoặc bí kỹ thường khiến cường giả tiền bối kiêng dè ba phần không dám đuổi cùng giết tuyệt.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh"
+   ],
+   "Phong_vị": "Thâm sơn cổ phái giấu chân truyền, một sớm vào đời kinh hào môn."
+  },
+  {
+   "Tên": "Lôi đình cực tốc",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Phản xạ thần kinh nhanh như sấm giật chớp giật, tập kích tiên thủ không ai sánh bằng",
+   "Hiệu_quả": "Khởi thủ thức ra đòn cùng tốc độ đột kích đường thẳng đứng đầu đồng giai, khi tao ngộ phục kích phản xạ bản năng của thân thể thậm chí nhanh hơn một bước so với ý nghĩ để hoàn thành đỡ đòn; chiến kỹ lôi thuộc tính và mẫn công trong tay có thể phát huy trọn vẹn mười phần cực tốc sắc bén.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dùng khoái công tuyệt đối liên tiếp phá ba đạo phòng ngự của đối thủ trong quyết đấu chính diện mà không cho đối phương trả đòn",
+    "Tên_sau_tấn_giai": "Điện Quang Hoả Thạch",
+    "Hiệu_quả_sau_tấn_giai": "Động như sét đánh phá không, trong vòng một hơi thở có thể liên tiếp tung ra vài chiêu sát chiêu dồn dập oanh kích, Hồn Sư hệ khống chế đồng giai cực khó theo kịp tiết tấu áp sát của bản thân."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Sấm sét chưa rơi người đã tới, chỉ thấy hàn mang một vệt xuyên."
+  },
+  {
+   "Tên": "Nguyên Tố Bác Ly",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú",
+    "Thần_linh"
+   ],
+   "简介": "Trời sinh nắm giữ nhịp điệu bài xích nguyên tố, giỏi làm tan rã sự ngưng tụ thuộc tính của đối phương",
+   "Hiệu_quả": "Khi thi triển công kích đánh trúng hộ thuẫn nguyên tố hoặc pháp trận súc lực của địch, có thể cưỡng ép làm rối loạn sắp xếp nguyên tố khiến uy năng của nó tan vỡ ba phần; khi đối mặt đa thuộc tính liên thủ vây công cực kỳ giỏi bóc tách từng phần cộng hưởng nguyên tố.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Huyết mạch bài xích"
+   ],
+   "Phong_vị": "Mặc ngươi gió lửa tương sinh diệu, phất tay áo xé thành khói tản."
+  },
+  {
+   "Tên": "Cơ giáp thông linh",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Điều khiển cơ giáp hồn đạo như sai bảo cánh tay, thao tác vi mô quá tải thuần thục như ý",
+   "Hiệu_quả": "Khi thao túng cơ giáp hoàng cấp, tử cấp đến hắc cấp tỷ lệ đồng bộ thần kinh cực cao, có thể thực hiện các động tác né tránh chiến thuật vượt quy chuẩn; thời khắc khẩn cấp quá tải động cơ xung kích không dễ cháy hỏng hồi lộ cốt lõi, so tài chiến cơ giáp vững vàng chiếm thế thượng phong kỹ thuật.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Điều khiển cơ giáp chế thức kém một bậc chính diện đánh bại cơ giáp sư vương bài cao giai",
+    "Tên_sau_tấn_giai": "Cơ Sư Vương Bài",
+    "Hiệu_quả_sau_tấn_giai": "Người và máy cộng hưởng hòa làm một thể, có thể truyền dẫn thuận lợi đặc tính hồn kỹ của bản thân sang hệ thống vũ khí cơ giáp, phát huy ra chiến lực cường hãn vượt qua phẩm cấp cơ giáp."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí huỷ người thương"
+   ],
+   "Phong_vị": "Mười ngón khẽ gõ phím kim loại, thân sắt bay nhảy tựa rồng bơi."
+  },
+  {
+   "Tên": "Tịch cốc thanh tu",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Húp gió uống sương liền có thể duy trì sinh cơ, tuyệt cảnh bế quan không lo đứt lương",
+   "Hiệu_quả": "Chỉ cần nuốt nhả linh khí thiên địa hoặc sương mai là có thể hơn mười ngày không đói không khát mà chiến lực không hao; khi bị vây khốn bế quan lâu ngày ở hoang mạc, băng nguyên, cô đảo biển sâu hoặc hầm trú ẩn dưới lòng đất, sức chịu đựng sinh tồn vượt xa người thường.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tĩnh tu trăm ngày phá quan mà ra trong tuyệt địa khổ hàn đoạn tuyệt ăn uống",
+    "Tên_sau_tấn_giai": "San Hà Ẩm Lộ",
+    "Hiệu_quả_sau_tấn_giai": "Ngũ tạng thuần khiết không có trọc khí tích tụ, hoàn toàn miễn trừ nỗi lo ám toán hạ độc qua ăn uống, nuốt nạp tinh hoa nhật nguyệt là có thể chậm rãi bồi dưỡng thương tổn ngầm của khí huyết."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Ăn uống vô độ"
+   ],
+   "Phong_vị": "Không ăn thóc gạo khói lửa nhân gian, thanh phong minh nguyệt no lòng dạ."
+  },
+  {
+   "Tên": "Quan khí biện nhân",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Thiện nghệ quan sát khí huyết thiện ác hư thực của sinh linh, nguỵ trang tà tu một mắt nhìn thấu",
+   "Hiệu_quả": "Lần đầu gặp mặt liền có thể phán đoán mơ hồ từ hô hấp, ánh mắt cùng khí cơ toả ra của đối phương xem tu vi nông sâu ra sao và có vướng phải huyết oán tà khí hay không; cực kỳ dễ nhìn thấu tà Hồn Sư, gián điệp hoặc người đồng hành bụng dạ khó lường đang ẩn nấp trong thành.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào thuật quan khí lôi ra nội gián chí mạng hoặc tà tu ẩn tàng trong cao tầng phe mình",
+    "Tên_sau_tấn_giai": "Vọng Khí Chân Nhân",
+    "Hiệu_quả_sau_tấn_giai": "Không chỉ phân biệt được thiện ác tu vi, mà còn có thể nhìn ra yếu huyệt thương bệnh cùng khí số thịnh suy gần đây của người khác, chọn bạn kết minh cùng chọn địch áp sát chưa từng nhìn lầm."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Thiện ác trung gian treo trên mày, há dung hoạ bì lừa mắt sáng."
+  },
+  {
+   "Tên": "Liễm hồn giả tử",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Thời khắc nguy cấp có thể khoá chặt sinh cơ tâm mạch, giấu diếm cường địch mượn xác thoát hiểm",
+   "Hiệu_quả": "Khi gặp phải vây sát trọng thương không thể địch lại, có thể chủ động phong bế hô hấp, nhịp tim và dao động hồn lực để tiến vào trạng thái quy tức giả chết, thời hạn lên tới một ngày; nếu không phải thần cấp áp sát mổ xẻ kiểm tra thì cực khó nhìn thấu, thường có thể tìm đường sống trong cõi chết.",
+   "Cái_giá": "Sau khi tỉnh lại từ giả chết tay chân tê cứng nửa canh giờ, trong thời gian đó tốc độ di chuyển và vận chuyển hồn lực tạm thời giảm ba phần.",
+   "Tấn_giai": {
+    "Điều_kiện": "Nhờ quy tức giả chết qua mặt cường địch cấp Phong Hào lùng xét và thoát hiểm trả thù thành công",
+    "Tên_sau_tấn_giai": "Thiền Thoái Trùng Sinh",
+    "Hiệu_quả_sau_tấn_giai": "Trong thời gian giả chết sinh cơ trong cơ thể âm thầm chữa lành nội thương tâm mạch, khoảnh khắc thức tỉnh không hề đơ cứng, thậm chí có thể nhân lúc cường địch lơi lỏng bạo khởi tung đòn đâm lén chí mạng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Bế tức hệt như cây khô lặng, đợi gió thổi qua lại gặp xuân."
+  },
+  {
+   "Tên": "Hàn thử bất xâm",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Thân nhiệt ổn định khí huyết tự điều, giá rét khắc nghiệt hay núi lửa đều như dạo bước ngoại ô mùa xuân",
+   "Hiệu_quả": "Khi ở trong bão tuyết Cực Bắc, núi lửa nham thạch hoặc môi trường giá rét thiếu oxy trên không trung, không cần tiêu hao thêm hồn lực để ngự hàn tránh nóng; khi chịu đòn đánh hồn kỹ thuộc tính băng hoả thông thường, hiệu ứng đông cứng và bỏng rát giảm bớt bốn phần.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Trước sau thâm nhập băng nguyên cực hàn cùng hoả vực rực lửa lịch luyện mà lui thân trọn vẹn",
+    "Tên_sau_tấn_giai": "Thuỷ Hoả An Nhiên",
+    "Hiệu_quả_sau_tấn_giai": "Kinh mạch không hề tắc nghẽn dưới sự chuyển đổi chênh lệch nhiệt độ cực đoan, khi giao phong trên chiến trường khí hậu khắc nghiệt thì sức bền bỉ và tốc độ phản xạ áp đảo đối thủ một bậc."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc",
+    "Hàn độc nhập tuỷ"
+   ],
+   "Phong_vị": "Mặc kệ ba đông gió như dao, ta đây áo đơn đứng cầu tuyết."
+  },
+  {
+   "Tên": "Nghĩ thái thân hoà",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Cực kỳ giỏi mượn tu luyện tràng nghĩ thái để lĩnh ngộ, hiệu suất tiến tu học viện ngạo thị đồng trang lứa",
+   "Hiệu_quả": "Khi tiến vào khu tu luyện nghĩ thái của học viện Hồn Sư cao cấp, Thăng Linh Đài hoặc bí cảnh thuộc tính để khổ tu, tỷ lệ hấp thu năng lượng môi trường tăng thêm ba mươi lăm phần trăm; cực kỳ dễ bộc lộ tài năng trong các kỳ khảo hạch học viện cùng trắc nghiệm đạo sư để được phê chuẩn sân bãi đặc đẳng.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Đoạt được vinh dự thủ tịch trong khảo hạch nội viện học phủ đỉnh cấp hoặc trong đại tái",
+    "Tên_sau_tấn_giai": "Thiên Kiêu Học Thủ",
+    "Hiệu_quả_sau_tấn_giai": "Bất kỳ môi trường nghĩ thái tự nhiên hay nhân tạo nào hễ bước vào liền dung nhập, thời gian bế quan xung kích bình cảnh mười cấp rút ngắn hơn nửa, hưởng trọn sự nghiêng lệch tài nguyên quy cách cao nhất của học viện."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vị diện ghét bỏ"
+   ],
+   "Phong_vị": "Mượn được một vườn khí sơn thuỷ, thắng đứt mười năm khổ toạ công."
+  },
+  {
+   "Tên": "Tinh tế lãnh hàng",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Tinh thông không gian nhảy vọt cùng luồng loạn lưu hải trình, viễn hành tinh hải vững vàng né tránh vẫn thạch xoáy ngầm",
+   "Hiệu_quả": "Khi lái phi thuyền liên sao, tàu ngầm hoặc vượt qua hư không, phán đoán cực chuẩn về dòng loạn lưu lỗ sâu, vành đai tiểu hành tinh cùng góc mù radar tàu địch; tiêu hao nhiên liệu viễn hành và lá chắn giảm hai mươi phần trăm, cắt đuôi hải tặc vũ trụ truy kích dễ như trở bàn tay.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Lái thuyền vượt qua tinh vực nguy hiểm chưa biết hoặc phòng tuyến phong toả để hoàn thành chuyến viễn hành tuyệt mật",
+    "Tên_sau_tấn_giai": "Người Cầm Lái Tinh Hải",
+    "Hiệu_quả_sau_tấn_giai": "Có thể khai phá tuyến đường tắt bí mật mà người thường không dám đặt chân, chiếm trước vị trí súng cao su hấp dẫn ưu thế trong hải chiến không gian, khiến chiến hạm địch khắp nơi bị động ăn đòn."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Lạc lối thời không"
+   ],
+   "Phong_vị": "Đá ngầm xoáy sao đều nhường lối, một buồm treo thẳng chín tầng trời."
+  },
+  {
+   "Tên": "Thú triều thống ngự",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Tiếng gầm hiệu lệnh cực kỳ có uy lực điều động uy hiếp, xua đuổi bầy thú tiến thoái trật tự",
+   "Hiệu_quả": "Khi thống lĩnh đồng tộc hoặc hồn thú trung hạ giai xung quanh hiệp đồng tác chiến, bầy thú không còn mù quáng xông bừa mà có thể nghe lệnh bọc lót tập trung hoả lực; khi thủ hộ lãnh địa sinh sống có thể giăng lưới cảnh giới bầy thú, khiến loài người xâm nhập tấc bước khó đi.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Thống lĩnh bầy thú chính diện đẩy lui một lần đoàn săn hồn của loài người quy mô lớn hoặc quân trận xâm phạm",
+    "Tên_sau_tấn_giai": "Thống Soái Thú Quân",
+    "Hiệu_quả_sau_tấn_giai": "Bầy thú dưới trướng sĩ khí như hồng, dũng mãnh không sợ chết, có thể tạm thời hội tụ khí huyết tản mác của trăm thú vào thân mình để tung ra một đòn sấm sét."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh"
+   ],
+   "Phong_vị": "Một tiếng gầm dài ngàn núi đáp, móng sắt giẫm nát trại thợ săn."
+  },
+  {
+   "Tên": "Thoái lân hoán vũ",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Cứ cách vài năm lại rụng giáp cũ mọc vảy mới, trừ bỏ bệnh căn nội thương tăng thêm phòng ngự",
+   "Hiệu_quả": "Mỗi khi vượt qua một cửa ải tu vi lớn hoặc sau khi vết thương nặng mới khỏi, có thể hoàn thành một lần lột vảy thay lông, gột sạch độc tố nguyền rủa cùng mầm mống vết thương cũ tích tụ trong cơ thể, lân vũ giáp xác mới sinh phòng ngự tăng thêm hai mươi phần trăm so với trước.",
+   "Cái_giá": "Ngày lột vảy da mới còn non nớt, phòng ngự tạm thời sụt giảm ba mươi phần trăm, cần tìm hang động bí mật tránh gió tiềm tu một ngày.",
+   "Tấn_giai": {
+    "Điều_kiện": "Hoàn thành từ ba lần lột xác hoàn chỉnh trở lên và ngưng tụ ra chân lân bảo quang hộ thể",
+    "Tên_sau_tấn_giai": "Kim Lân Bảo Giáp",
+    "Hiệu_quả_sau_tấn_giai": "Lớp vảy cũ lột ra cũng là kỳ tài luyện khí thượng thừa, vảy mới quanh thân cứng hơn kim loại linh rèn, có thể bắn bật phần lớn sát thương cắt xẻ và đâm xuyên cùng giai."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc",
+    "Thạch hoá huyết mạch"
+   ],
+   "Phong_vị": "Cởi bỏ áo cũ khoác giáp sắt, hàn quang lấp loáng rọi rừng sâu."
+  },
+  {
+   "Tên": "Thần vực viên đinh",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Chăm sóc tiên thực linh tuyền Thần vực ngăn nắp rõ ràng, động phủ nhà mình nguyên lực nồng đậm",
+   "Hiệu_quả": "Khi di dời trồng hoa tiên quả thần tại thần điện phủ đệ trực thuộc hoặc biển mây Thần giới thì sản lượng tăng gấp đôi, nồng độ thiên địa nguyên lực trong phủ tăng đều đặn; thường có đồng liêu Thần giới tới cửa thưởng quả luận đạo, nhân duyên danh vọng và tiếp tế thường nhật vô cùng dồi dào.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Trồng sống một cây tiên mộc kỳ trân mang thần vận sáng sinh hoặc pháp tắc bên trong thần vực",
+    "Tên_sau_tấn_giai": "Chủ Nhân Tiên Uyển",
+    "Hiệu_quả_sau_tấn_giai": "Động phủ thần vực hoá thành một phương bảo địa chữa thương ngộ đạo, tiên quả sản xuất ra có thể giúp thần quan và quyến thuộc dưới trướng tinh tiến mạnh mẽ nội hàm thần lực."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Nhàn cuốc mây màu ươm quả quý, cười nghênh chư thần bước vào vườn."
+  },
+  {
+   "Tên": "Thần niệm chức võng",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Thần thức dệt đan tỉ mỉ tựa thiên la, phòng bị xâm nhập cùng truyền âm cách không cực tốt",
+   "Hiệu_quả": "Có thể giăng lưới cảnh giới thần niệm vô hình tại khu vực đóng quân, bất kỳ tàng hình xâm nhập, dao động không gian hay dị động nguyên tội hễ chạm lưới là biết; trong hỗn chiến có thể đồng thời duy trì đàm thoại thần niệm mã hoá cho hàng chục quân bạn, chỉ huy kín kẽ như bưng.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào lưới cảnh giới thần niệm đón đầu chặn đứng một cuộc tập kích chính biến nhằm vào trọng địa cốt lõi",
+    "Tên_sau_tấn_giai": "Thiên La Thần Thức",
+    "Hiệu_quả_sau_tấn_giai": "Lưới thần niệm có thể nháy mắt thu hẹp hoá thành lồng giam tinh thần, khiến thần lực của kẻ tự tiện xông vào trì trệ trong một hơi thở, giành lấy thời cơ tuyệt hảo cho phe mình vây ráp."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần thức phủ bụi"
+   ],
+   "Phong_vị": "Sợi tơ vô hình treo ngoài cõi, muỗi bay ngang qua cũng vang rền."
+  },
+  {
+   "Tên": "Lôi âm sất trá",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Trung khí hùng hậu tiếng tựa sấm rền, mở miệng thét lớn có thể làm vỡ ảo thuật và khiếp vía kẻ địch",
+   "Hiệu_quả": "Đan điền khí đủ, tiếng quát tháo chứa dao động sóng âm, cự ly gần có thể chấn cho đối thủ cùng giai màng nhĩ ong ong, tụ lực bị gián đoạn, càng có thể một tiếng gầm quát tan sương mù chướng khí cùng thôi miên tinh thần bậc thấp; truyền lệnh trên chiến trường vang rền mười dặm.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Vào lúc nguy cấp trong đoàn chiến hét vang một tiếng đánh gãy đòn hợp kích của cường địch cứu thoát đồng đội",
+    "Tên_sau_tấn_giai": "Sư Hống Kinh Thần",
+    "Hiệu_quả_sau_tấn_giai": "Công kích sóng âm ngưng thành sóng xung kích thực chất hình quạt, kiêm cả hai hiệu quả kỳ diệu chấn lui vật lý lẫn choáng váng tinh thần, khống chế chiến trường hỗn chiến bá đạo phi thường."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Đương Dương một tiếng nước cầu ngược, chấn rụng đao trong tay kẻ thù."
+  },
+  {
+   "Tên": "Kiếm hoàn ám tàng",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Đan điền ôn dưỡng một viên kiếm hoàn kỳ kim cô đọng, thời khắc mấu chốt bộc phát xuyên tim",
+   "Hiệu_quả": "Có thể nạp một khối kim loại hiếm tinh luyện vào khí xoáy hồn lực ngày đêm mài giũa thành kiếm hoàn nhỏ bé sắc bén, bình thường không hiển lộ tài năng, khi cận chiến bất ngờ thở ra bắn trúng, uy lực phá giáp xuyên thấu sánh ngang ám khí hồn đạo khí cao hơn một giai.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Lấy kỳ kim từ hồn rèn trở lên đúc lại kiếm hoàn và lâm trận đâm thủng phòng ngự cấp bậc Phong Hào",
+    "Tên_sau_tấn_giai": "Bổn Mệnh Kiếm Thai",
+    "Hiệu_quả_sau_tấn_giai": "Kiếm hoàn phân hoá thành từng sợi mũi nhọn lượn quanh thân, công có thể trong chớp mắt xuyên đầu ngàn dặm, thủ có thể đan dệt kiếm màn đỡ đòn bắn dồn dập."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí huỷ người thương"
+   ],
+   "Phong_vị": "Tấc sắt giấu trong biển tấc vuông, phun ra hàn mang quỷ thần sợ."
+  },
+  {
+   "Tên": "Chuyên gia đấu giá ngầm",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Tường tận quy củ các sàn đấu giá chợ đen, nặc danh đấu giá bảo vật cùng tẩu tán tang vật kín kẽ không kẽ hở",
+   "Hiệu_quả": "Khi ra vào các nơi như Đấu Giá Trường Tinh Quang, Tụ Bảo Các, Sàn Giao Dịch Hắc Nha Lớn, có thể nhìn thấu chim mồi đẩy giá và đấu giá được vật phẩm ưng ý với giá sàn hợp lý; khi bán tháo chiến lợi phẩm nhạy cảm có kênh bí mật an toàn, tuyệt đối không trêu chọc dòm ngó truy sát.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Phỗng tay trên thành công một món trọng bảo áp trục trên sàn đấu giá lớn xuyên quốc gia hoặc xuyên sao đỉnh cấp",
+    "Tên_sau_tấn_giai": "Cự Phách Chợ Đen",
+    "Hiệu_quả_sau_tấn_giai": "Được giám định sư trưởng của các sàn đấu giá lớn phụng làm khách quý thường xuyên, danh sách vật phẩm đơn độc áp trục luôn có thể xem trước và hưởng đặc quyền ưu tiên thương lượng giá riêng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Áo bào nón lá ngồi nhã gian, một búa định đoạt bảo vật về tay."
+  },
+  {
+   "Tên": "Long huyết phí mạch",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Trong cơ thể chảy một sợi tinh huyết á long xao động, bộc phát xung phong thế như chẻ tre",
+   "Hiệu_quả": "Khi thúc giục khí huyết, mặt ngoài cơ thể hiện lên long văn đỏ nhạt, uy lực va chạm cự ly ngắn và vuốt sắc xé rách tăng hai mươi phần trăm, tăng cường kháng tính ba hệ hoả, lôi, thổ; khi hấp thu hồn hoàn hoặc hồn linh chủng á long đặc biệt phù hợp suôn sẻ.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Luyện hoá tinh huyết chân long hoặc long tinh độ tinh khiết cao gột sạch khí tạp nham của á long",
+    "Tên_sau_tấn_giai": "Xích Long Chân Huyết",
+    "Hiệu_quả_sau_tấn_giai": "Á long lột xác thành huyết thống chân long thuần chính, khí huyết hồng lô sinh sôi không ngừng, long uy phóng xuất đủ để áp phục thú võ hồn đỉnh giai thông thường."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Huyết mạch bài xích"
+   ],
+   "Phong_vị": "Một sợi long huyết nóng ngàn cân, nứt đá xuyên mây mặc vẫy vùng."
+  },
+  {
+   "Tên": "Thanh phong vũ cốt",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Xương cốt rỗng ruột nhẹ dẻo tựa thần cầm, ngự phong lượn lờ cùng đổi hướng trên cao cực kỳ linh hoạt",
+   "Hiệu_quả": "Độ cao nhảy vọt và thời gian lơ lửng trên không tăng gấp đôi, nhảy xuống từ vách đá cao trăm trượng có thể mượn gió triệt lực đáp đất an toàn; Hồn Sư phi hành, hồn thú loài chim hoặc người mang hồn đạo khí phi hành đổi hướng trên không cực kỳ mượt mà, cơ động không chiến vững vàng chiếm thế thượng phong.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Đánh bại cường địch thống trị quyền kiểm soát bầu trời trong trận quyết đấu trên tầng không giữa mưa rào gió dữ",
+    "Tên_sau_tấn_giai": "Phù Dao Bằng Cốt",
+    "Hiệu_quả_sau_tấn_giai": "Phù dao bay thẳng lên chín tầng mây chẳng tốn chút sức, có thể mượn cương phong trên cao gia tốc lao xuống, đánh một đòn liền rút khiến cường địch trọng trang mặt đất đành bất lực."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Thân nhẹ như lông nương gió vút, biển mây cuồn cuộn mặc lại qua."
+  },
+  {
+   "Tên": "Bách thảo y tâm",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Lòng nhân tinh thâm thông hiểu y lý kinh lạc, điều dưỡng nội thương võ hồn diệu thủ hồi xuân",
+   "Hiệu_quả": "Giỏi châm cứu truyền huyệt và phối ngũ thang dược, có thể chẩn đoán vết thương ngầm kinh mạch do người khác vượt hạn hấp thu hồn hoàn, cưỡng ép thúc giục chân thân để lại rồi từng bước điều dưỡng lành lặn; khi theo quân hoặc lập đội rèn luyện, tỷ lệ thương bệnh hao hụt của toàn đội giảm xuống mức thấp nhất.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Chữa khỏi bệnh nặng kinh niên khó khỏi nhiều năm của một Phong Hào Đấu La hoặc hung thú",
+    "Tên_sau_tấn_giai": "Quốc Thủ Y Đạo",
+    "Hiệu_quả_sau_tấn_giai": "Cải tử hoàn sinh thịt nát xương trắng, chỉ cần tâm mạch chưa dứt là có thể châm cứu giữ mạng ba ngày, cường giả đỉnh tiêm thiên hạ đều xem như quý nhân cứu mạng không thể đắc tội."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Ba tấc kim châm thông trăm mạch, tay nghề hồi xuân thắng tiên đan."
+  },
+  {
+   "Tên": "Thiết bích thủ ngự",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Thủ thế trầm ổn giọt nước khó lọt, khi bảo bọc đồng bạn tiềm năng phòng ngự tăng gấp bội",
+   "Hiệu_quả": "Khi thi triển hồn kỹ phòng ngự, cầm khiên đỡ đòn hoặc dựng lồng bảo hộ hồn đạo chắn trước mặt đồng bạn, độ dẻo dai của khiên chắn tăng thêm ba mươi phần trăm và cực khó bị đẩy lùi phá vỡ phòng ngự; giỏi nhất là chống đỡ mở ra không gian an toàn cho hỗ trợ hàng sau dưới làn hoả lực cuồng bạo.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Trong tuyệt cảnh một mình chống đỡ thế tấn công mãnh liệt của cường địch cao hơn một giai để bảo hộ toàn đội rút lui an toàn",
+    "Tên_sau_tấn_giai": "Bất Động Minh Vương Tâm",
+    "Hiệu_quả_sau_tấn_giai": "Ý niệm phòng thủ như núi non cắm rễ, khi chịu đòn tấn công nặng liên tục có thể dẫn một phần xung lực vào đại địa tiêu tan, cường công cùng giai đừng hòng vượt quá lôi trì nửa bước."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Thân hoá tường đồng che mưa gió, tấc bước không nhường chắn đồng đội."
+  },
+  {
+   "Tên": "Phúc trạch đồng bào",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Tự mang khí trường cát tường vượng đội, tổ đội rèn luyện cùng người khác thương vong ít thu hoạch nhiều",
+   "Hiệu_quả": "Hễ kết thành tiểu đội cố định hoặc đoàn săn hồn đồng hành cùng nhân vật chính, xác suất toàn đội gặp phải phục kích bất ngờ giảm mạnh, vận may săn được hồn hoàn phù hợp và tiện đường hái được linh thảo tốt lên rõ rệt, đồng đội nhờ đó đặc biệt tin tưởng ủng hộ.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dẫn dắt cùng một đội ngũ đồng bạn trải qua mười trận đại chiến toàn viên bình an thăng cấp",
+    "Tên_sau_tấn_giai": "Tướng Phúc Tường Thuỵ",
+    "Hiệu_quả_sau_tấn_giai": "Khí vận của đoàn đội bện thành một mối, tỷ lệ chiến kỹ hợp kích kích hoạt cộng hưởng bạo kích tăng mạnh, bạn tri kỷ bên cạnh khi trọng thương cận kề cái chết cũng thường gặp sinh cơ bất ngờ giữ lại mạng sống."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thiên Sát Cô Tinh",
+    "Vận rủi quấn thân"
+   ],
+   "Phong_vị": "Cùng người chung bước sóng gió lặng, chở đầy tiếng hát dặm đường về."
+  },
+  {
+   "Tên": "Tông môn trụ thạch",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Cột trụ vững chắc trời sinh của tông môn, xử lý tông vụ cùng truyền công dạy trò ngăn nắp ngay ngắn",
+   "Hiệu_quả": "Khi kinh doanh tông môn tự lập hoặc chưởng quản đường khẩu, đệ tử dưới môn tiến cảnh tu luyện tăng nhanh, hao tổn tranh chấp nội bộ giảm mạnh; doanh thu sản nghiệp tông môn và phòng vụ hộ tông tăng đều đặn, khi gặp ngoại địch khiêu khích môn nhân đồng lòng căm thù ngút trời, lực ngưng tụ cực mạnh.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Đưa tông môn trực thuộc hoặc tự sáng lập bước vào hàng ngũ đại tông hạng nhất đại lục",
+    "Tên_sau_tấn_giai": "Tông Sư Khai Phái",
+    "Hiệu_quả_sau_tấn_giai": "Môn phong hào hùng dằng dặc không dứt, cực kỳ dễ phát hiện chiêu mộ những hạt giống tốt bẩm sinh ưu tú, khí vận tông môn phản bổ giúp bản thân đột phá thuận lợi hơn."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh"
+   ],
+   "Phong_vị": "Một tay chống đỡ điện Lăng Vân, đào lý thành rừng hộ sơn môn."
+  },
+  {
+   "Tên": "Phá cấm linh chỉ",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Xúc cảm đầu ngón tay nhạy bén tuyệt luân, mở khoá phá trận tháo dỡ cơ quan búng tay là xong",
+   "Hiệu_quả": "Khi dò xét then chốt mật thất, khoá mật mã hồn đạo hoặc cơ quan liên hoàn của di tích, đầu ngón tay khẽ chạm là có thể nghe chốt lò xo đoán vị trí mở ra không một tiếng động; khi giao chiến thủ pháp điểm huyệt chặn mạch hiểm hóc, cực dễ phong bế kinh mạch một cánh tay đối thủ khiến nửa thân người tê dại.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Lặng lẽ xâm nhập bảo khố đỉnh cấp do trọng binh canh giữ, phá vỡ cấm chế cốt lõi đoạt bảo",
+    "Tên_sau_tấn_giai": "Thông Huyền Tiệt Mạch Chỉ",
+    "Hiệu_quả_sau_tấn_giai": "Cách không một chỉ có thể điểm nát tiết điểm năng lượng của lá chắn hồn đạo, áp sát phất huyệt có thể cắt đứt giải phóng hồn kỹ của Hồn Sư cùng giai kéo dài tới ba hơi thở."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Ngàn lớp cơ quan niêm hoa phá, một ngón khẽ búng khí mạch phong."
+  },
+  {
+   "Tên": "Huyết khế cộng sinh",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Cực kỳ giỏi ký kết huyết khế bình đẳng cộng sinh, người và thú làm bạn hoạn nạn có nhau bổ trợ tu vi",
+   "Hiệu_quả": "Sau khi kết lập khế ước cộng sinh với hồn linh, chiến thú hoặc bạn đồng hành loài người được tán thành, tâm đắc tu luyện thường nhật cùng hồi phục sinh mệnh của đôi bên cùng chia sẻ cộng thêm hai mươi phần trăm; vào thời khắc hiểm nghèo có thể mượn dùng một phần hồn lực của nhau để vượt qua nguy nan cạn kiệt.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Kề vai sát cánh cùng bạn cộng sinh vượt qua ít nhất hai đại cảnh giới sinh tử không rời",
+    "Tên_sau_tấn_giai": "Đồng Mệnh Song Sinh Khế",
+    "Hiệu_quả_sau_tấn_giai": "Một người phá cảnh thì bên kia cũng đồng thời hưởng lợi gột rửa, kề vai tác chiến tựa như một thân hai hồn, có thể thi triển tuyệt kỹ dung hợp xuyên chủng tộc uy lực kinh người."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Huyết mạch bài xích",
+    "Tuyệt mệnh tử khế"
+   ],
+   "Phong_vị": "Một giọt tinh huyết thề sinh tử, từ đây chân trời chung một hồn."
+  },
+  {
+   "Tên": "Thân hoà âm ảnh",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Huyết mạch thân cận góc tối u ám, bên trong bóng ảnh chữa thương ẩn nấp đều nhận gia tăng",
+   "Hiệu_quả": "Khi bước vào bóng cây, góc tối ngõ hẻm hoặc không gian dưới lòng đất, cảm giác tồn tại khí tức bản thân giảm mạnh, tốc độ hồi phục hồn lực và thể lực tăng nhanh hai phần; khi thi triển hồn kỹ thuộc tính bóng tối hoặc loại đột kích sẽ không tiếng không quang, cực khó phòng bị.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Độc lập săn giết ba cường địch tu vi không kém hơn mình tại chiến trường u ám",
+    "Tên_sau_tấn_giai": "Ám Ảnh Chi Tử",
+    "Hiệu_quả_sau_tấn_giai": "Có thể lặn nhảy dịch chuyển ngắn giữa các bóng râm khác nhau trong phạm vi mười trượng, ngoại trừ lực lượng quang minh thần thánh cực hạn, chiếu sáng thông thường không thể ép ra chân thân."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Đại Nhật Kim Ô Mạch",
+    "Muôn sao vây trăng"
+   ],
+   "Phong_vị": "Nơi có ánh sáng ắt có bóng tối, nơi có bóng râm đều là đường đi của ta."
+  },
+  {
+   "Tên": "Lôi đình thối mạch",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Thành trong kinh mạch phủ tia điện yếu ớt, hồn lực cuồn cuộn mãnh liệt lại kháng tê liệt",
+   "Hiệu_quả": "Tốc độ lưu chuyển bộc phát hồn lực trong cơ thể nhanh hơn hai phần so với cùng giai, miễn nhiễm hoàn toàn khống chế tê liệt bởi dòng điện thông thường; khi tu luyện trong thời tiết mưa dông hoặc hẻm núi sấm sét dẫn khí cực nhanh, quyền cước binh khí có thể kèm theo cảm giác tê dại do điện giật nhẹ.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tiếp dẫn thiên uy lôi đình giáng xuống hoặc luyện hoá hồn cốt thuộc tính lôi vạn năm vào cơ thể",
+    "Tên_sau_tấn_giai": "Tử Điện Thần Mạch",
+    "Hiệu_quả_sau_tấn_giai": "Kinh mạch rộng lớn kiên nhận như lôi trì, công suất bộc phát xuất ra trong nháy mắt kinh người, kẻ địch chạm vào ở cự ly gần ắt chịu phản chấn cứng đờ bởi dòng điện mạnh."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Trăm mạch ngầm chuyển sấm xuân rền, ra tay như điện phá vòng vây."
+  },
+  {
+   "Tên": "Cổ quyển thông dịch",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Bác cổ thông kim giỏi nhận diện mật văn trên bia tàn, bí ẩn ít người biết đọc qua là hiểu",
+   "Hiệu_quả": "Khi lật xem thủ trát Hồn Sư thượng cổ, văn tự tinh tế dị tộc, tàn quyển Thần giới hoặc chip hồn đạo mã hoá, luôn có thể nhanh chóng giải mã áo nghĩa cốt lõi; cực kỳ dễ dàng khai quật phương thuốc thất truyền, toạ độ kho báu và điểm yếu tiên tổ cường địch từ đống giấy cũ.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Giải mã một bộ điển tịch tuyệt học thất truyền vạn năm hoặc hồ sơ bí mật cốt lõi liên ngân hà",
+    "Tên_sau_tấn_giai": "Vạn Quyển Bác Thông",
+    "Hiệu_quả_sau_tấn_giai": "Lưu phái công pháp thiên hạ và bí văn cổ kim đều nắm rõ trong lòng, nhìn địch ra tay liền biết đường lối sư thừa và phương pháp khắc chế, học thức uyên bác được người kính ngưỡng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Bia tàn thẻ gãy không ai biết, một mình trước đèn giải cổ âm."
+  },
+  {
+   "Tên": "Quân đoàn vinh diệu",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Khí số quân ngũ hanh thông, dấn thân vào quân đội biên cương chiến hạm cực dễ lập công nhận huân chương",
+   "Hiệu_quả": "Khi gia nhập biên quân đế quốc, bát đại quân đoàn liên bang, Huyết Thần quân đoàn hoặc hạm đội không gian, rất được cấp trên tán thưởng và chiến hữu ủng hộ; khi chấp hành nhiệm vụ trinh sát chặn đánh luôn có thể đụng phải mục tiêu giá trị cao của địch quân, đổi quân công lấy bảo vật và thăng quân hàm thần tốc.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhờ chiến công hiển hách thăng cấp thành tướng lĩnh cốt lõi của quân đoàn hoặc thống lĩnh đặc cần",
+    "Tên_sau_tấn_giai": "Thiết Huyết Tướng Tinh",
+    "Hiệu_quả_sau_tấn_giai": "Hưởng quyền phối cấp trang bị đặc chủng cao nhất của quân phương, vung tay hô to có thể kích phát huyết tính của toàn doanh tướng sĩ dưới trướng, hoả lực hợp kích tăng vọt một bậc."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng nộ công địch"
+   ],
+   "Phong_vị": "Nam nhi mang Ngô câu, sa trường trăm trận đoạt phong hầu."
+  },
+  {
+   "Tên": "Thực thiết kỳ vị",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Túi dạ dày có thể nung chảy kim loại quặng hiếm, hoá tinh hoa kim thạch thành mũi nhọn của vảy vuốt",
+   "Hiệu_quả": "Ngoại trừ săn ăn cỏ cây máu thịt, có thể trực tiếp nuốt ăn quặng đá độ tinh khiết cao, phế liệu kim loại hiếm để tiêu hoá hấp thu, liên tục làm cứng vuốt nanh xương giáp bản thân và tăng nhẹ niên hạn tu vi; lực phòng ngự trước công kích từ khí võ hồn kim loại tăng mạnh.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nuốt ăn tiêu hoá vài khối kim loại hiếm cấp Linh Đoán hoặc Hồn Đoán hoàn thành tiến hoá túi dạ dày",
+    "Tên_sau_tấn_giai": "Thôn Kim Thú Vương Khu",
+    "Hiệu_quả_sau_tấn_giai": "Móng vuốt sắc nhọn bén như lưỡi đao hồn đạo cao giai, có thể dễ dàng xé rách lớp vỏ cơ giáp cấp đen và bảo giáp hộ thể, nhục thân nặng nề kiên cố hơn vạn quân."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Nhai vụn hàn thiết như xương giòn, một ngụm nuốt sạch vạn núi kim."
+  },
+  {
+   "Tên": "Hải uyên tiềm hành",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Thích ứng áp suất nước u tối nơi biển sâu, dưới nước thu liễm hơi thở săn giết không tiếng không vết",
+   "Hiệu_quả": "Trong vùng biển nước sâu, phản xạ sóng âm và dò xét tinh thần cực kỳ yếu, bơi lặn không dấy lên nửa điểm gợn sóng dòng ngầm; khi tập kích tàu thuyền trên biển hoặc hải hồn thú dưới nước, uy lực đòn đầu tiên tăng ba phần, nín thở nhiều ngày cũng không đổi sắc mặt.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Săn giết thành công hoặc thoát khỏi cự thú biển sâu vượt xa bản thân tại rãnh biển vạn mét",
+    "Tên_sau_tấn_giai": "Thâm Uyên U Sa Mạch",
+    "Hiệu_quả_sau_tấn_giai": "Tốc độ dưới nước sánh ngang ngư lôi toàn tốc, có thể thao túng áp suất nước và dòng ngầm nghiền nát mục tiêu tiếp cận, ở bất kỳ vùng nước nào đều là thợ săn tàng hình khiến người khiếp sợ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Vạn trượng hàn uyên lướt không tiếng, sóng nước chẳng lay ánh máu trôi."
+  },
+  {
+   "Tên": "Thanh tâm quả dục",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Không động lòng trước tiền tài sắc đẹp hư danh, mị hoặc dụ dỗ cùng cạm bẫy tham niệm đều vô hiệu",
+   "Hiệu_quả": "Khi đối mặt mị hoặc sắc đẹp, ảo tượng tham lam, mồi nhử món lợi lớn hoặc khiêu khích khích tướng thì tâm tĩnh như giếng cổ, cực ít khi trúng kế vì ham công liều lĩnh; minh tưởng thường ngày không có tạp niệm quấy nhiễu, tinh thần lực ngưng thực thuần chính vượt xa bạn đồng trang lứa.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Giữ yên bản tâm trước bảo vật tuyệt thế hoặc khảo nghiệm nguyên tội đủ để làm rối loạn tâm trí",
+    "Tên_sau_tấn_giai": "Thái Thượng Vong Tình Tâm",
+    "Hiệu_quả_sau_tấn_giai": "Mọi thần thông tinh thần thuộc loại cảm xúc như mê hoặc, tham lam, ghen tị hễ đến gần là tan rã, tâm cảnh viên dung thông suốt, phá vỡ đại cảnh giới như nước chảy thành sông."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tình kiếp phệ tâm",
+    "Tâm ma phệ hồn"
+   ],
+   "Phong_vị": "Ngàn vàng ngọc đẹp như mây khói, một niệm thanh trừng trời đất rộng."
+  },
+  {
+   "Tên": "Tuyệt lộ kỳ binh",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Tư duy vượt ra ngoài khuôn mẫu thông thường, nghịch cảnh luôn tung ra kỳ chiêu thần quỷ khó lường",
+   "Hiệu_quả": "Khi quyết đấu trực diện rơi vào thế hạ phong, cực kỳ giỏi lợi dụng địa hình sạt lở, phối hợp hỗn tạp hồn kỹ đạo cụ hoặc động tác giả giả vờ bại để tung ra hiểm chiêu khó tin; khiến thiên kiêu danh môn chuộng quy củ và cường giả già dặn bất ngờ không kịp trở tay mà ôm hận.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Ba lần liên tiếp dựa vào chiến thuật bất ngờ thủ thắng đánh bại kẻ có thực lực trên danh nghĩa mạnh hơn mình",
+    "Tên_sau_tấn_giai": "Quỷ Đạo Kỳ Tài",
+    "Hiệu_quả_sau_tấn_giai": "Hư hư thực thực thật giả khôn lường, đối thủ càng cẩn thận suy tính càng dễ thông minh quá hoá dại, nhịp điệu chiến cục hoàn toàn bị nhân vật chính dắt mũi."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Hỏa hầu lão luyện"
+   ],
+   "Phong_vị": "Chỗ không đánh bài theo lẽ thường, lại chính là lúc cường địch đứt hồn."
+  },
+  {
+   "Tên": "Đấu thiên liệp thủ",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Khứu giác làm nhiệm vụ ngoại cần chuẩn xác, tiễu trừ mục tiêu nguy cơ cao luôn nhận được chiến lợi phẩm phong phú",
+   "Hiệu_quả": "Khi tiếp nhận nhiệm vụ treo thưởng của đoàn Giám Sát, bộ Đấu Thiên, công hội lính đánh thuê hoặc quân phương, cực kỳ dễ dàng lần theo manh mối phá huỷ kho tiếp tế của địch hoặc bắt sống kẻ có giá trị cao; kết toán điểm cống hiến, huy chương và phần thưởng chiến lợi phẩm vô cùng phong phú.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Hoàn thành viên mãn vài nhiệm vụ đặc cần vượt cấp nguy cơ cao để thăng cấp lên hàng ngũ ngoại cần đỉnh tiêm",
+    "Tên_sau_tấn_giai": "Kim Bài Tuần Thú Sứ",
+    "Hiệu_quả_sau_tấn_giai": "Hưởng đặc quyền tra cứu tình báo của các cơ cấu lớn cùng quyền tiền trảm hậu tấu tiện nghi hành sự, truy vết hung đồ vượt qua biển sao cũng có thể chuẩn xác thu lưới."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vận rủi quấn thân"
+   ],
+   "Phong_vị": "Bảng treo thưởng gạch bút chu, xách kiếm trở về đổi huân chương tím."
+  },
+  {
+   "Tên": "Phong linh thân quyến",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Quanh thân thường quấn quýt gió nhẹ thanh linh, nghe gió đoán vị trí đồng thời thuật bắn tên cùng thân pháp đều tăng",
+   "Hiệu_quả": "Mọi biến đổi nhỏ của luồng khí trong trăm trượng đều có thể cảm tri, triệt để ngăn chặn đánh lén tên ngầm sau lưng; chạy xuôi gió và bay lượn tiêu hao thể lực giảm một nửa, hồn kỹ thuộc tính phong cùng cự ly bắn và tốc độ phóng tầm xa đều được gia trì rõ rệt.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Tám hướng gió thanh làm tai mắt, một bước đạp ra trăm trượng nhẹ."
+  },
+  {
+   "Tên": "Cổ khí cộng minh",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Dễ dàng khiến cổ khí phủ bụi nhận chủ, kích phát dư uy của khí hồn do tiền nhân lưu lại",
+   "Hiệu_quả": "Khi tiếp xúc hồn đạo khí trữ vật thượng cổ, tàn binh tiền bối, khắc đao xếp bảng hoặc linh kiện thần khí tàn phá, cực kỳ dễ dàng tiêu trừ bài xích còn sót lại của chủ trước để nhận được sự công nhận; thúc giục khí vật cổ xưa có thể phát huy thêm hai phần uy năng ẩn giấu.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Thức tỉnh khí linh của một món trọng bảo đang ngủ say và trợ giúp nó khôi phục phẩm giai đỉnh phong",
+    "Tên_sau_tấn_giai": "Cổ Bảo Chi Chủ",
+    "Hiệu_quả_sau_tấn_giai": "Khí linh cổ khí trung thành hộ chủ, có thể tự động thôn thổ linh khí nạp năng lượng và tự động mở ra màn sáng hộ chủ khi chủ nhân bị tập kích."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí huỷ người thương"
+   ],
+   "Phong_vị": "Bảo kiếm vùi bụi ba trăm năm, gặp người mới cất tiếng rồng ngâm."
+  },
+  {
+   "Tên": "Hồng nhan tri kỷ",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Đãi người chân thành ôn hoà, dễ được tài nữ giai nhân hoặc tuấn kiệt dốc lòng giúp đỡ",
+   "Hiệu_quả": "Trên đường du lịch cực kỳ dễ dàng kết hạ tình cảm tri kỷ thuần khiết với nhân vật khác giới có tính tình cao khiết, mang trong mình tuyệt kỹ; đối phương thường hào phóng tương trợ về tình báo, đan dược khí vật hoặc mạng lưới quan hệ then chốt, chung sống hoà hợp ít nảy sinh hiểu lầm ngờ vực.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thiên Sát Cô Tinh",
+    "Tình kiếp phệ tâm"
+   ],
+   "Phong_vị": "Cao sơn lưu thuỷ gặp tri âm, mỉm cười nâng đỡ qua ghềnh hiểm."
+  },
+  {
+   "Tên": "Bách mạch cụ thông",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Kỳ kinh bát mạch trời sinh rộng rãi thông suốt, tu tập nội công như Huyền Thiên Công cực nhanh",
+   "Hiệu_quả": "Tốc độ vận hành chu thiên nội công nhanh hơn ba phần so với người thường, hấp thu năng lượng hồn hoàn và hồn cốt quy về đan điền không hề ứ trệ; khi chịu nội thương chấn động thì máu bầm cực kỳ dễ tan, không để lại mầm hoạ lâu năm cản trở việc xung quan sau này.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Đả thông các khiếu đại tiểu chu thiên toàn thân bước vào cảnh giới thất hoàn Hồn Thánh",
+    "Tên_sau_tấn_giai": "Chu Thiên Thông Thái Thể",
+    "Hiệu_quả_sau_tấn_giai": "Mọi lỗ chân lông toàn thân đều có thể hỗ trợ thôn thổ nguyên khí đất trời, tốc độ hồi khí tăng gấp bội, liên tục thi triển chiêu lớn ở cường độ cao cũng không đỏ mặt thở dốc."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Kinh mạch ứ tắc",
+    "Phễu rò hồn lực"
+   ],
+   "Phong_vị": "Tám mạch lưu chuyển không trở ngại, suối trong cuồn cuộn rót đan điền."
+  },
+  {
+   "Tên": "Tuần liệp thần vệ",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Dày dạn diễn tập chiến trận Thần giới, kết trận công thủ cùng truy tung bắt giữ vững vàng lão luyện",
+   "Hiệu_quả": "Khi khoác trên mình thần trang chế thức Thần giới hoặc kết thành trận hợp kích tuần săn, tổn hao thần lực giảm hai phần, phòng ngự tăng mạnh; thích ứng tốt với dị động phi thăng hạ giới và chướng khí độc hại ở Thần Cấm Chi Địa, cực ít khi đơn độc chịu thiệt trong hỗn chiến thần chiến.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần vị nứt vỡ"
+   ],
+   "Phong_vị": "Dàn trận đầu mây cờ xí chỉnh, trấn thủ thần cương vạn năm an."
+  },
+  {
+   "Tên": "Đại địa mạch động",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Hai chân đạp đất liền nối khí thế dày nặng của núi non, hạ bàn vững chắc lại mượn đất hồi khí",
+   "Hiệu_quả": "Chỉ cần hai chân tiếp xúc mặt đất thực, kháng đánh bay, kháng quật ngã và phòng ngự vật lý tăng hai phần rưỡi, hồn lực sau khi tiêu hao có thể mượn trọc khí đại địa chậm rãi bù đắp lại; áp tai xuống đất có thể cảm tri chấn động di chuyển của đại đội nhân mã hoặc cự thú trong vòng vài dặm.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào phòng tuyến núi non đại địa chính diện ngạnh kháng xung phong của cường địch đông gấp nhiều lần mà không lùi một bước",
+    "Tên_sau_tấn_giai": "Hậu Thổ Thần Mạch",
+    "Hiệu_quả_sau_tấn_giai": "Đạp đất như mọc rễ sâu vạn trượng, một chân giẫm xuống có thể chấn nứt tầng đá trăm trượng lật tung trận địa địch, lực bền bỉ tác chiến trên cạn sâu không lường được."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thanh phong vũ cốt"
+   ],
+   "Phong_vị": "Chân đạp đất dày ba nghìn trượng, cuồng phong khó chuyển nửa phần hào."
+  },
+  {
+   "Tên": "Ảo vụ mê tung",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Khéo mượn mây mù hơi nước bố trí chướng ngại, khốn địch hay rút lui đều có kỳ hiệu",
+   "Hiệu_quả": "Khi ở trong sương sớm, đầm lầy giữa rừng hoặc mặt nước, có thể dễ dàng khuấy động hơi nước hoá thành màn sương dày che chắn thị thính và quét tinh thần giai thấp; yểm hộ đồng đội rút lui hoặc chia cắt đội hình địch để tiêu diệt từng tên đặc biệt thuận tay.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Sương trắng ngập non che tầm mắt, một bước đi lầm vào bến mê."
+  },
+  {
+   "Tên": "Tay nghề thiên đoán",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Cảm giác búa vững vàng chắc chắn, bách đoán thiên đoán tinh luyện kim loại hiếm hiếm khi thất thủ",
+   "Hiệu_quả": "Tu tập phó nghề nghiệp rèn đúc khởi đầu cực vững, tiếp nhận uỷ thác dưới Thiên Đoán của tiệm rèn hoặc hiệp hội Đoán Tạo Sư ra hàng nhanh, thành phẩm tốt, có thể kiếm đều đặn lượng lớn Kim hồn tệ hoặc liên bang tệ để bù đắp chi tiêu tu luyện thường ngày.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhờ bản lĩnh rèn đúc vững vàng thăng cấp thành Đoán Tạo Sư cấp tông sư từ cấp năm trở lên",
+    "Tên_sau_tấn_giai": "Linh Đoán Danh Tượng",
+    "Hiệu_quả_sau_tấn_giai": "Kim loại dưới búa dồi dào linh tính, tỷ lệ thành công vượt xa đồng nghiệp, các chiến đội lớn và đồng môn khi chế tạo phôi đấu khải đều tranh nhau trả trọng kim mời mọc."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí huỷ người thương"
+   ],
+   "Phong_vị": "Lửa lò chiếu đỏ mặt thiếu niên, nghìn búa nện xong thấy tinh kim."
+  },
+  {
+   "Tên": "Tiên phong quân trận",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Xung phong sa trường dũng hãn quả cảm, dẫn tiểu đội phá trận cực kỳ dễ chấn hưng sĩ khí",
+   "Hiệu_quả": "Khí thế sắc bén khi thân tiên sĩ tốt phát động xung phong, đồng đội theo sát phía sau xung kích được tăng nhẹ tốc độ di chuyển và dũng khí; khi cướp công mở màn giao tranh đoàn thể hoặc xé rách tuyến cảnh giới ngoại vi của địch thường có thể đánh ra một pha mở màn đẹp mắt.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Mười lần đảm nhận tiên phong mũi nhọn dẫn đội đục thủng phòng tuyến cường địch rồi toàn thân trở lui",
+    "Tên_sau_tấn_giai": "Phá Trận Kiêu Tướng",
+    "Hiệu_quả_sau_tấn_giai": "Thế xung phong sắc bén không thể cản phá, bẫy cọc cản ngựa thông thường và khống chế giảm tốc khó mà ngăn trở bước chân, uy năng phá phòng trong đợt va chạm đầu tiên tăng mạnh."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Nhảy ngựa giương thương lên thành trước, sau lưng vạn kỵ cuốn bụi về."
+  },
+  {
+   "Tên": "Cao thủ Tinh Võng",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Ý thức đối chiến trên chiến võng ảo hạng nhất, mài giũa kinh nghiệm thực chiến không thương tổn cực nhanh",
+   "Hiệu_quả": "Khi tiến vào khoang ảo Tinh Đấu Chiến Võng hoặc Thế Giới Đấu La để luận bàn, có thể nhanh chóng thích ứng với các lưu phái đối thủ và đúc kết chiêu thức phá địch, chuyển hoá cảm ngộ thực chiến ảo thành kỹ xảo chiến đấu thực tế một cách hiệu quả cao, tiền thưởng chuỗi thắng vô cùng hậu hĩnh.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Đột phá vào top đầu giải đấu xếp hạng Mạng Chiến Đấu Ảo toàn liên bang, danh tiếng vang dội",
+    "Tên_sau_tấn_giai": "Thần Thoại Chiến Mạng",
+    "Hiệu_quả_sau_tấn_giai": "Xem khắp vạn ngàn bài bản võ hồn cùng cơ giáp thiên hạ, ngoài đời lần đầu gặp đối thủ xa lạ cũng có thể trong ba chiêu nắm rõ thấu đáo ung dung khắc chế."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Một giấc khoang máy ngàn trăm trận, bước ra khỏi khoang đã là lão giang hồ."
+  },
+  {
+   "Tên": "Ngủ đông dưỡng nguyên",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Giỏi mượn giấc ngủ sâu thu liễm tiêu hao, chữa lành trọng thương và tích luỹ niên hạn vững chắc",
+   "Hiệu_quả": "Khi tìm được hang động an toàn chìm vào giấc ngủ sâu, tiêu hao sinh cơ giảm xuống còn một phần trăm, tốc độ hồi phục nội thương nhân đôi và niên hạn tu vi tăng trưởng đều đặn trong giấc ngủ; bên ngoài nếu có cường địch áp sát cửa hang sẽ tự động bừng tỉnh.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Mượn một lần ngủ dài tiêu hoá triệt để dược lực kỳ trân và vượt qua đại quan vạn năm",
+    "Tên_sau_tấn_giai": "Trập Long Say Ngủ",
+    "Hiệu_quả_sau_tấn_giai": "Lúc ngủ say khí tức hoà làm một với đất đá cực khó bị Hồn Sư dò xét phát hiện, tỉnh giấc tinh khí thần viên mãn không tì vết, khí huyết bùng nổ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Trong núi một giấc chẳng màng năm tháng, tỉnh giấc nhìn tùng xanh đã mấy tầng."
+  },
+  {
+   "Tên": "Tay săn cừ khôi",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Thấu hiểu đạo truy tung mai phục nơi hoang dã, nấp ở cuối hướng gió một đòn ắt trúng",
+   "Hiệu_quả": "Khi truy tung con mồi cùng tung tích địch nơi rừng rậm, thảo nguyên hoặc băng nguyên, giỏi phân biệt dấu chân, phân và dấu gãy cành, ngược gió mai phục đầy nhẫn nại; đợi khoảnh khắc mục tiêu lơ là uống nước hoặc đổi hơi liền bạo khởi vồ tới, hiếm khi để tuột mất.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Độc lập mai phục săn bắt từ ba con mồi cao giai hoặc cường địch giảo hoạt hung dữ trở lên",
+    "Tên_sau_tấn_giai": "Hoang Dã Liệp Vương",
+    "Hiệu_quả_sau_tấn_giai": "Bản lĩnh phản truy tung và mai phục giữa hoang dã đạt đến độ lô hoả thuần thanh, có thể mượn môi trường tự nhiên như cỏ độc, cát lún vây khốn kình địch mà chẳng tốn một giọt máu."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Cỏ khô nép mình ba ngày lặng, bạo phát tựa như sấm sét phi."
+  },
+  {
+   "Tên": "Người giữ miếu thần từ",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Có duyên xưa với miếu thần linh cổ xưa, thành kính lưu trú dễ nhận được chút thần quyến yếu ớt",
+   "Hiệu_quả": "Khi bước vào Hải Thần Điện, Thiên Sứ Thánh Điện, Tiên Tổ Anh Hùng Điện hoặc tàn từ cổ thần, tâm thần thanh tịnh tường hoà lạ thường, minh tưởng hồi phục nhanh hơn; thi thoảng có thể nhận được một luồng chúc phúc ấm áp từ tàn vận tượng thần để hoá giải tai ách nhỏ và bệnh ngầm trên người.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tu sửa hộ vệ một toà cổ thần từ sắp sụp đổ và tụ lại hương khói thành kính",
+    "Tên_sau_tấn_giai": "Phụng Thần Tư Chúc",
+    "Hiệu_quả_sau_tấn_giai": "Độ thân hoà với pháp tắc thần đạo phụng thờ tăng mạnh, khi khẩn cầu lúc nguy cấp càng dễ dẫn tới một tia vi quang cách giới chấn nhiếp lũ tiểu nhân."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần vẫn thiên phạt",
+    "Vị diện ghét bỏ"
+   ],
+   "Phong_vị": "Khẽ gạt khám thờ ba tấc tuyết, mắt vàng hơi rủ rọi người về."
+  },
+  {
+   "Tên": "Gân cốt mềm dẻo",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Khớp xương dây chằng mềm như không xương, tháo lực giãy thoát trói buộc cực kỳ linh hoạt",
+   "Hiệu_quả": "Khi bị dây leo quấn quanh, mạng nhện trói buộc hoặc cận chiến khoá khớp, có thể mượn góc độ quỷ dị co xương trượt thoát; thi triển nhu kỹ, leo vách tuyệt bích hay chui qua địa đạo chật hẹp dễ như trở bàn tay, chấn thương khi ngã giảm mạnh.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Thoát khỏi tầng tầng trói buộc của Hồn Sư hệ Khống Chế mạnh nhờ thân thể dẻo dai rồi cận chiến chế địch",
+    "Tên_sau_tấn_giai": "Nhu Cốt Hoá Miên",
+    "Hiệu_quả_sau_tấn_giai": "Khớp xương toàn thân đều có thể bẻ ngược phát lực đánh ra triền ti kình hiểm hóc, giáp lá cà triền miên khiến đối thủ cương mãnh có lực chẳng thể dùng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thạch hoá huyết mạch"
+   ],
+   "Phong_vị": "Bách luyện cương gặp nhu quấn ngón, khẽ xoay vòng eo thoát lồng son."
+  },
+  {
+   "Tên": "Tắm thuốc cố bản",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Biết phối vị thang thuốc cường thân, ngày qua tháng lại bồi đắp thể phách sơ trung giai vững chắc",
+   "Hiệu_quả": "Có thể dùng thảo dược niên hạn phổ thông cùng tuỷ xương hồn thú nấu thành thuốc tắm cố bản, mỗi lần ngâm có thể nhanh chóng xoá tan tổn thương ngầm cơ bắp sau khi đặc huấn cường độ cao, mở rộng kinh mạch vững chắc, giúp việc hấp thu hồn hoàn về sau bình ổn hơn.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Kiên trì thuốc tắm rèn luyện trăm ngày khiến cường độ thể phách vượt trội hệ Cường Công cùng cấp",
+    "Tên_sau_tấn_giai": "Bách Thảo Thối Thể Phương",
+    "Hiệu_quả_sau_tấn_giai": "Thuốc tắm pha chế được có thể giúp toàn đội đồng bạn đồng bộ kiện toàn gân cốt, trừ khử hàn thấp tạp độc, đặt nền tảng nhục thân vững chắc để xung kích hồn hạch cao giai."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Độc mạch phản phệ"
+   ],
+   "Phong_vị": "Một thùng thang thuốc toả hơi trắng, gột sạch mệt mỏi xương càng bền."
+  },
+  {
+   "Tên": "Hàng hải lướt sóng",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Biết hải đồ thông hiểu hải lưu hướng gió, viễn dương đi thuyền không say không lạc rất được thuyền gia kính trọng",
+   "Hiệu_quả": "Lên thuyền ra biển tuyệt đối không chịu khổ sở vì say sóng suy nhược, giao chiến trên boong lắc lư hạ bàn cực vững; có thể nhìn mây đoán biết bão biển trước nửa ngày và chỉ dẫn đảo tránh gió, giao thương viễn dương cùng thám hiểm hải đảo thuận buồm xuôi gió.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dẫn dắt hạm đội vượt qua vùng biển Ma Kình hoặc tuyến hải trình bão táp viễn dương thành công",
+    "Tên_sau_tấn_giai": "Thuyền Trưởng Viễn Dương",
+    "Hiệu_quả_sau_tấn_giai": "Thống ngự thuyền biển chiến hạm phối hợp ăn ý, hải chiến pháo kích cùng cận chiến áp mạn kinh nghiệm phong phú, xưởng đóng tàu các cảng ven biển đều nể mặt ba phần."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Đứng vững mũi thuyền trông sóng dữ, cưỡi gió rẽ sóng chính là đây."
+  },
+  {
+   "Tên": "Giáp cứng hộ lưng",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Da thịt xương sống ngầm mang huyết thống giáp kiên cố, khả năng phòng bị tập kích sau lưng xuất chúng",
+   "Hiệu_quả": "Phòng ngự cột sống lưng và xương bả vai cao hơn ba phần so với nơi khác trên cơ thể, khi bất ngờ bị ám khí sau lưng, đao kiếm lạnh hay đạn lạc đánh lén cực khó bị một đòn xuyên tim trọng thương, để lại cơ hội xoay người đỡ đòn hoặc mượn đà nhào tới trước thoát thân.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Chịu đựng một kích đâm lén trí mạng từ sau lưng không chết và trở tay chém chết kẻ đánh lén",
+    "Tên_sau_tấn_giai": "Huyền Vũ Bối Giáp",
+    "Hiệu_quả_sau_tấn_giai": "Khi thôi động hồn lực sau lưng hiện lên hư ảnh mai rùa dày nặng, phía sau không còn là góc chết phòng ngự, thậm chí có thể chủ động để lộ lưng dụ địch thâm nhập phản chấn đả thương địch."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Tên ngầm chớ hòng bắn sau lưng, leng keng đốm lửa rụng bậc thềm."
+  },
+  {
+   "Tên": "Nhanh trí khéo biến",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Đầu óc xoay chuyển cực nhanh, khi bị gặng hỏi lộ tẩy hay tình huống lúng túng bất ngờ luôn có thể dàn xếp êm thấm",
+   "Hiệu_quả": "Khi trà trộn nguỵ trang bị tra hỏi, lời nói dối suýt bại lộ hoặc ngẫu nhiên gặp cường địch phá vỡ hành tung, có thể trong chớp mắt bịa ra cớ hợp tình hợp lý dối trời qua biển; tuỳ cơ ứng biến cực nhanh, hiếm khi ngây người tại chỗ lỡ mất thời cơ.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào cơ trí liên tiếp vượt qua ba trạm tra hỏi nghiêm ngặt nơi sào huyệt nòng cốt phe địch mà toàn thân trở lui",
+    "Tên_sau_tấn_giai": "Thất Khiếu Linh Lung Tâm",
+    "Hiệu_quả_sau_tấn_giai": "Gặp người nói tiếng người, gặp ma nói tiếng ma, dẫu mình ở phòng nghị sự quân địch cũng có thể cười nói tự nhiên moi ra cơ mật mà không lộ nửa phần sơ hở."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Tròng mắt khẽ đảo kế sinh lòng, ngõ hẹp đường cùng mở lối ra."
+  },
+  {
+   "Tên": "Trọng hứa khinh tài",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Đãi bạn bè hào phóng không bao giờ so đo tính toán, lúc nguy cấp luôn có người chịu trả ân tình",
+   "Hiệu_quả": "Ngày thường chia sẻ chiến lợi phẩm hoặc tiếp tế đồng đạo sa cơ rất đỗi hào sảng, tiếng thơm giang hồ cực tốt; mỗi khi nhân vật chính cần mượn đường gấp, cầu viện hay gom góp dược liệu khan hiếm, người xưa chịu ơn thường chủ động đưa than sưởi ấm trong ngày tuyết.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tiêu tán ngàn vàng phò trợ ba vị tiềm long thuở hàn vi và đợi họ trưởng thành quật khởi",
+    "Tên_sau_tấn_giai": "Di Phong Mạnh Thường",
+    "Hiệu_quả_sau_tấn_giai": "Cố nhân thiên hạ trải khắp tam giáo cửu lưu cùng danh môn đại phái, một phong thư cầu viện liền có hảo thủ bốn phương kéo tới giúp sức giải vây."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh"
+   ],
+   "Phong_vị": "Ngàn vàng tan biến chuyện thường tình, để lại gió xuân khắp giang hồ."
+  },
+  {
+   "Tên": "Khéo sửa hồn đạo",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Tinh thông cấp tốc sửa chữa hồn đạo khí và cơ giáp nơi chiến địa, tiết kiệm bền bỉ cực ít trục trặc",
+   "Hiệu_quả": "Khi hồn đạo khí tuỳ thân, máy liên lạc, cánh bay hoặc then cài đấu khải bị hỏng quá nhiệt, công cụ đơn giản trong tay mày mò một lát là có thể phục hồi tám phần công năng; thường nhật bảo dưỡng thoả đáng, tuổi thọ sử dụng và độ ổn định của trang bị vượt xa người khác.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Sửa gấp thành công trọng vũ khí then chốt hoặc mạch chiến hạm giữa làn mưa bom bão đạn xoay chuyển chiến cục",
+    "Tên_sau_tấn_giai": "Thần Sửa Chiến Địa",
+    "Hiệu_quả_sau_tấn_giai": "Liếc mắt nhận ra điểm đoản mạch cốt lõi của pháp trận tinh vi, không những có thể sửa chữa trang bị hư hại thần tốc, mà còn tiện tay cải tiến nâng công suất tức thời thêm một phần."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí huỷ người thương"
+   ],
+   "Phong_vị": "Cờ lê ốc vít mang bên mình, tàn binh pháo gãy lại rền vang."
+  },
+  {
+   "Tên": "Liệt huyết kháng hàn",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Di truyền huyết thống chịu rét Bắc cảnh, tác chiến ngày mưa tuyết chân tay quyết không đông cứng",
+   "Hiệu_quả": "Bẩm sinh thích nghi khí hậu băng tuyết giá rét, khi tác chiến ở ngoại vi Cực Bắc, hành quân mùa đông hoặc boong tàu biển băng động tác linh hoạt như thường; khi chịu hồn kỹ giảm tốc thuộc tính băng sương thời gian duy trì giảm một nửa.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Hàn độc nhập tuỷ"
+   ],
+   "Phong_vị": "Gió bấc cuốn tuyết ùa vào mặt, một bầu nhiệt huyết tự sinh hơi."
+  },
+  {
+   "Tên": "Ẩn thân cỏ cây",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Khí tức hoà hợp hoa cỏ trong rừng, ẩn phục giữa lùm cây gần như cùng sắc với cỏ cây",
+   "Hiệu_quả": "Khi tiến vào rừng rậm bụi cỏ bất động, mùi cơ thể và dao động hồn lực tự nhiên hoà vào hương hoa cỏ thanh khiết, chó săn truy tung cùng hồn thú thông thường cực khó ngửi ra chỗ ẩn nấp; mức độ an toàn khi du kích hái thuốc trong rừng tăng vọt.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Ẩn phục trong rừng rậm nhiều ngày trốn thoát thành công cuộc lùng sục quét sạch kiểu thảm trải của cấp Phong Hào",
+    "Tên_sau_tấn_giai": "Mộc Độn Vô Ngân",
+    "Hiệu_quả_sau_tấn_giai": "Băng qua rừng rậm cành lá không vang, chạm đất không dấu, có thể mượn tán cây cổ thụ phóng vọt ẩn nấp với tốc độ cao, đánh trong rừng như cá gặp nước."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Áo xanh ẩn náu ngàn trùng biếc, gang tấc tương phùng chẳng thấy người."
+  },
+  {
+   "Tên": "Dạ dày chịu độc",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Hệ tiêu hoá đường ruột bá đạo khoẻ khoắn, đồ sống lạnh tạp thực cùng quả mọng hơi có độc đều có thể lót dạ",
+   "Hiệu_quả": "Sinh tồn hoang dã lỡ ăn quả dại đắng chát, nguồn nước không sạch hoặc thịt sống hồn thú mang độc nhẹ cũng không đau bụng trúng độc, tỉ lệ tiêu hoá hấp thu thịt hồn thú chuyển hoá thành khí huyết cao hơn người thường hai phần.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nuốt sống luyện hoá huyết nhục của nhiều loại độc thú kỳ dị tôi luyện ra bách độc vị khí",
+    "Tên_sau_tấn_giai": "Thao Thiết Thiết Vị",
+    "Hiệu_quả_sau_tấn_giai": "Mọi thiên tài địa bảo cùng thịt thú cao giai vào miệng lập tức tan ra dòng nhiệt tinh thuần tẩm bổ toàn thân, triệt để trừ khử mối lo thuốc xổ thuốc mê trong ẩm thực."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Độc mạch phản phệ",
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Quả dại non hoang nuốt liền tay, hoá thành một luồng ấm đan điền."
+  },
+  {
+   "Tên": "Kín miệng như bưng",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Miệng kín lòng vững xem trọng mật tín, cực hình bức cung hay gài bẫy moi lời đều không cạy nổi miệng",
+   "Hiệu_quả": "Được tổ chức bí mật, cao tầng tông môn tín nhiệm giao phó trọng trách cơ mật; đối mặt với thẩm vấn bức bách, thôi miên tra hỏi hay dò hỏi bóng gió trong tiệc rượu đều theo bản năng giữ kín cơ mật như bưng, tuyệt không vì lỡ lời mà liên luỵ đồng bạn cùng bố cục phía sau.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Trải qua tra tấn tinh thần khốc liệt vẫn giữ vững bí mật cốt lõi bảo vệ đại cục",
+    "Tên_sau_tấn_giai": "Thiết Xỉ Đồng Nha Tâm",
+    "Hiệu_quả_sau_tấn_giai": "Thức hải tự mang một tầng khoá tâm phong ức, dẫu gặp phải tà thuật sưu hồn cũng có thể tự huỷ ký ức giả tầng mặt để đánh lạc hướng cường địch."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Trọng trách ngàn cân gánh trên vai, nửa chữ cơ mật chẳng hé môi."
+  },
+  {
+   "Tên": "Khéo kết giao phu xe",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Nhiều người quen ở hãng xe phường thuyền và dịch trạm, lên đường chở hàng nhanh chóng lại đỡ lo",
+   "Hiệu_quả": "Khi thuê xe ngựa, bao trọn toa riêng tàu hoả hồn đạo hoặc ký gửi vật tư khoáng sản số lượng lớn, luôn có thể tìm được phu xe thuyền gia đáng tin già dặn, thời gian lộ trình rút ngắn hai phần và cực ít khi gặp phải xe dù bắt khách hay nửa đường ép giá chém tiền.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vận rủi quấn thân"
+   ],
+   "Phong_vị": "Xe ngựa quen đường thông nam bắc, ngàn dặm quan sơn một ngày về."
+  },
+  {
+   "Tên": "Khổ tu không ngừng",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Chịu được tịch mịch mười năm đèn sách, ngày qua ngày mài giũa công phu căn bản",
+   "Hiệu_quả": "Vung búa khô khan lặp lại, minh tưởng, thể lực gánh nặng cùng rèn luyện độ thuần thục hồn kỹ tuyệt không qua loa chểnh mảng, tích luỹ lâu dài nền tảng hồn lực vững chắc hơn hai phần so với thiên kiêu nông nổi cùng cấp, cực ít xuất hiện cảnh giới hư phù.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Mười năm như một khổ luyện tuyệt học cơ bản cho đến khi đạt cảnh giới hoá cảnh",
+    "Tên_sau_tấn_giai": "Thiên Đạo Thù Cần",
+    "Hiệu_quả_sau_tấn_giai": "Chiêu thức cơ bản mộc mạc nhất trong tay cũng mang uy lực khai sơn liệt thạch, mỗi lần đột phá đại cảnh giới đều tích luỹ dày dặn bộc phát không chút bình cảnh cản trở."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Hạ luyện tam phục đông luyện cửu, nước chảy đá mòn tự thành mương."
+  },
+  {
+   "Tên": "Khéo nhận tuấn mã",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Hiểu đạo xem ngựa thuần thú, thuần dưỡng thú cưỡi đi lại và chiến sủng dễ như trở bàn tay",
+   "Hiệu_quả": "Khi tuyển chọn tuấn mã, giác lân mã, toạ kỵ hồn thú biết bay ánh mắt cực chuẩn, ngự thú cưỡi xung phong vững vàng mau lẹ; chăm sóc chiến thú đồng hành hồi phục nhanh hơn, đường xa bươn chải chưa từng đứt gánh giữa đường.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Độc lập hàng phục và thuần hoá một đầu dị thú hung hãn vạn năm làm toạ kỵ trung thành",
+    "Tên_sau_tấn_giai": "Ngự Thú Lương Sư",
+    "Hiệu_quả_sau_tấn_giai": "Cưỡi thú tác chiến người và thú tiến thoái hợp nhất, linh trí cùng thể lực của thú cưỡi theo sự ôn dưỡng của chủ nhân mà không ngừng tinh tiến, bôn ba vạn dặm như đi trên đất bằng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thú huyết dụ săn"
+   ],
+   "Phong_vị": "Tuệ nhãn nhận ra chân vạn dặm, vung roi đạp khắp cõi hồng trần."
+  },
+  {
+   "Tên": "Mây nhàn Thần giới",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Không màng tranh giành bè phái thần quyền, giữa cuộc chính tranh chư thần thường có thể siêu nhiên tránh hoạ",
+   "Hiệu_quả": "Trong ma sát giữa các phe phái như phái bảo thủ và phái mở rộng tại Thần giới mà không chuốc lấy oán ghét của đôi bên, có thể tự do ra vào các thần vực công khai để thăm bạn thưởng trà; khi gặp phải chính biến phong toả thường vì không tạo cảm giác đe doạ mà tránh được đợt thanh trừng trọng điểm đầu tiên.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Lấy thân phận người điều đình trung lập thúc đẩy Chủ Thần hai phái bắt tay giảng hoà cùng chống ngoại nhục",
+    "Tên_sau_tấn_giai": "Tiêu Dao Thượng Thần",
+    "Hiệu_quả_sau_tấn_giai": "Chư thần đều nể ba phần thanh tịnh, vừa hưởng thụ cung phụng hậu hĩnh của Thần giới, vừa không vướng xiềng xích công vụ nặng nề, thanh tu ngộ đạo ung dung tự tại."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng nộ công địch"
+   ],
+   "Phong_vị": "Chẳng màng điện ngọc tranh cao thấp, nằm ngắm mây trôi tự tại nhàn."
+  },
+  {
+   "Tên": "Linh giác tuần sơn",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Nhạy cảm với mùi lạ và hàn khí kim loại trong lãnh địa, né tránh đội săn hồn từ sớm",
+   "Hiệu_quả": "Trong vòng ba dặm nếu có tiểu đội nhân loại mang theo vũ khí sắt thép hồn đạo khí bước vào lãnh địa, chóp mũi cùng lông tơ liền dấy lên cảm giác nhói nhẹ cảnh giác, có thể ung dung chọn ẩn nấp quan sát hoặc chuyển dời trước, hiếm khi bị vây công đánh lén trong lúc ngủ say.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào linh giác mười lần đùa bỡn hoặc phục kích ngược những kẻ săn hồn tiến sâu vào khu rừng",
+    "Tên_sau_tấn_giai": "Hộ Lâm Linh Vệ",
+    "Hiệu_quả_sau_tấn_giai": "Nhạy bén tương tự với bột phấn bẫy rập cùng sóng hồn đạo dò xét trên tầm cao, mọi biến động trong toàn bộ thung lũng cư ngụ đều nằm trong tầm kiểm soát."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Mùi tanh chưa tới gió đà báo, sớm ẩn rừng sâu trăm trượng mây."
+  },
+  {
+   "Tên": "Duyên với đồng môn sư huynh",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Mới vào sư môn liền được lòng sư huynh sư tỷ, luận bàn chỉ chiêu dốc hết túi truyền dạy",
+   "Hiệu_quả": "Sau khi bái nhập học viện, tông môn hoặc phường rèn, các sư huynh sư tỷ khoá trên sẵn lòng ra mặt gánh hoạ thay nhân vật chính, chia sẻ sổ tay lịch lãm và trang bị tốt đào thải, giai đoạn tân thủ chuyển tiếp êm đẹp thuận buồm xuôi gió.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Sau khi trưởng thành quay lại che chở sư đệ sư muội, gánh vác rạng danh môn phái",
+    "Tên_sau_tấn_giai": "Nhất Môn Khôi Thủ",
+    "Hiệu_quả_sau_tấn_giai": "Đồng môn trên dưới một lời hô trăm kẻ ứng, mạng lưới quan hệ sư môn trải khắp các giới quân chính thương học, đi tới đâu cũng có sư huynh đệ nhà mình tiếp ứng giúp đỡ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh",
+    "Thiên Sát Cô Tinh"
+   ],
+   "Phong_vị": "Mới nhập môn thôi người đều mến, huynh trao kiếm quý tỷ tặng y."
+  },
+  {
+   "Tên": "Khéo giấu của riêng",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Thỏ khôn ba hang quen chừa đường lui, gặp nạn bị bắt cũng giữ được con bài tẩy cốt lõi",
+   "Hiệu_quả": "Tập thói quen giấu đan dược giữ mạng quan trọng, hồn đạo khí chứa đồ dự phòng và lộ phí vào nơi kín đáo hoặc lớp lót áp thân; dù bất cẩn thảm bại bị lục soát thân thể hoặc thất lạc hành lý, vẫn luôn có một hai con bài cứu mạng lọt lưới giữ lại giúp ngóc đầu dậy lần nữa.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào con bài tẩy cuối cùng giấu kín để lật kèo thoát khốn khỏi ngục tù tuyệt cảnh",
+    "Tên_sau_tấn_giai": "Càn Khôn Ám Đại",
+    "Hiệu_quả_sau_tấn_giai": "Thủ pháp giấu đồ bí ẩn gần như gấp xếp không gian, trừ phi là cấp Siêu Thần xé vụn từng tấc áo thì tuyệt đối khó lòng lục soát ra kỳ trân hộ thân và sát khí cứu mạng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Túi ngoài dẫu rỗng xin đừng cười, đáy ủng còn giấu đan cứu mạng."
+  },
+  {
+   "Tên": "Hơi thở dài sâu",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Dung tích phổi kinh người thở ra hít vào cực chậm, chịu đựng tốt môi trường thiếu dưỡng khí vùng cao và khói độc",
+   "Hiệu_quả": "Một ngụm chân khí có thể chống đỡ trong tuần trà không cần đổi, ung dung không rối khi leo đỉnh tuyết vạn trượng, băng qua biển lửa mù mịt hoặc gặp phải hồn kỹ khống chế dạng gây ngạt thở, hành quân gấp đường dài hơi thở vẫn bình ổn không loạn.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Hoàn thành một lần sinh tử chém giết vượt quá giới hạn tại nơi không trung loãng khí hoặc tuyệt cảnh nước sâu",
+    "Tên_sau_tấn_giai": "Thai Tức Nội Liễm",
+    "Hiệu_quả_sau_tấn_giai": "Bật nội hô hấp gần như không cần mượn không khí bên ngoài, sương độc khói mê cùng việc phơi nhiễm ngắn hạn trong chân không đều khó lòng làm tổn thương mảy may."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Một hơi dài dằng dặc tựa quy hạc, núi cao vạn dặm dạo bước trèo."
+  },
+  {
+   "Tên": "Thẩm thời đo thế",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Nắm bắt chừng mực tiến thoái cực chuẩn, thấy thế không ổn rút lui dứt khoát quyết không gượng chống",
+   "Hiệu_quả": "Trong giao phong hoặc thám hiểm một khi phát giác địch ta chênh lệch hoặc ngầm phục sát cơ, có thể lập tức buông bỏ hư vinh quyết đoán cắt lỗ rút lui, hiếm khi vì cậy nhất thời tức khí mà đưa tiểu đội vào ngõ cụt toàn quân bị diệt.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Ba lần dự đoán chuẩn xác đại thế sụp đổ, kịp thời rút lui bảo toàn toàn bộ nguyên khí",
+    "Tên_sau_tấn_giai": "Minh Triết Tri Cơ",
+    "Hiệu_quả_sau_tấn_giai": "Thuận gió mở rộng chiến quả, nghịch gió biết giữ núi xanh, giữa cuộc sống mái đẫm máu của quần hùng thời loạn thế luôn có thể chọn đúng thời điểm đứng phe để mỉm cười đến cuối cùng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Cuồng chiến huyết nộ"
+   ],
+   "Phong_vị": "Giữ được núi xanh tươi sắc biếc, năm sau lại hướng núi cọp đi."
+  },
+  {
+   "Tên": "Móng sắc phá giáp",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Móng vuốt xương cốt sắc bén cứng cỏi, áp sát xé toạc giáp nhẹ khiên chắn mang tính xuyên thấu cao",
+   "Hiệu_quả": "Khi thú võ hồn bám thân hoặc hồn thú bản thể vồ kích, lực xé rách của móng vuốt tăng thêm 20%, có thêm hiệu quả phá huỷ đối với giáp da, khiên sắt và khiên mây thực vật; leo vách đào hang cũng nhanh như xẻng bén.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào đôi móng vuốt sắc bén xé nát trực diện mai rùa đáng tự hào của Hồn Sư hệ phòng ngự cấp cao",
+    "Tên_sau_tấn_giai": "Liệt Kim Thần Trảo",
+    "Hiệu_quả_sau_tấn_giai": "Móng loé ba thước hàn phong, hộ cụ Thiên Đoán Linh Đoán thông thường chỉ một trảo là nứt, cận chiến giáp lá cà hung uy bức người."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Mười ngón vuốt cong lạnh tựa sắt, nứt đá xé vàng chỉ một trảo."
+  },
+  {
+   "Tên": "Vi quang trị liệu",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Huyết mạch mang theo một tia ấm áp dịu dàng, vết thương nhẹ va quẹt và thấu chi hồn lực hồi phục nhanh",
+   "Hiệu_quả": "Trong cơ thể lưu chuyển khí cơ ôn dưỡng yếu ớt, vết thương ngoài da do luận võ hằng ngày nửa ngày là đóng vảy rụng đi, truyền ra một luồng hồn lực có thể giúp đồng đội xoa dịu đau nhói kinh mạch và hàn độc nhẹ, rất được đồng đội hoan nghênh.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Hấp thu kỳ trân cấp cao thuộc tính sinh mệnh hoặc quang minh để khuếch đại bản nguyên ôn dưỡng trong cơ thể",
+    "Tên_sau_tấn_giai": "Noãn Dương Sinh Cơ Mạch",
+    "Hiệu_quả_sau_tấn_giai": "Khả năng tự lành tăng vọt mạnh mẽ, vết thương đâm xuyên không chí mạng cũng có thể nhanh chóng cầm máu khép miệng, khả năng hồi phục trong tác chiến kéo dài vượt xa người thường."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thân tàn chết yểu"
+   ],
+   "Phong_vị": "Lòng bàn tay điểm chút nắng xuân ấm, hoá hết vết sương phục lại dung nhan."
+  },
+  {
+   "Tên": "Thông hành đường quan",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Giấy tờ lộ dẫn đầy đủ đúng quy định, qua ải vào thành hiếm khi bị quan thuế thị vệ cố ý gây khó dễ",
+   "Hiệu_quả": "Khi ra vào ải biên giới của hai đại đế quốc, phân điện Võ Hồn, trạm kiểm an Liên Bang hoặc hải quan hành tinh hành chính, tra xét thông quan vô cùng thuận lợi; giải quyết thủ tục hộ tịch, khai báo tước huân cùng thông quan thương đội với hiệu suất cực cao.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Sát khí lộ ra ngoài",
+    "Chúng nộ công địch"
+   ],
+   "Phong_vị": "Bên hông đeo ngọc ấn thông quan, ải hiểm bắc nam thảy mở đường."
+  },
+  {
+   "Tên": "Cát tinh săn hoàn",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Vào rừng săn hồn vận may khá thuận, dễ gặp hồn thú đơn độc hợp thuộc tính",
+   "Hiệu_quả": "Mỗi khi tu vi kẹt ở bình cảnh cấp mười tiến vào rừng rậm hoặc Thăng Linh Đài tìm kiếm hồn hoàn, thường không cần chật vật chịu đựng nhiều tuần là có thể tình cờ gặp được mục tiêu thích hợp có thuộc tính phù hợp, số năm sát trần chịu đựng, ít khi đụng phải bầy thú không liên quan quấy nhiễu.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Bốn hoàn liên tiếp đều săn được hồn thú cực phẩm phù hợp và không một lần thất bại",
+    "Tên_sau_tấn_giai": "Thiên Tứ Giai Hoàn",
+    "Hiệu_quả_sau_tấn_giai": "Mỗi lần sắp phá cảnh ắt có cơ duyên hồn thú cực phẩm hoặc hồn linh độ phù hợp cao chủ động lao vào tầm mắt, hồn kỹ sinh ra đều là lựa chọn hàng đầu cùng hệ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vận rủi quấn thân"
+   ],
+   "Phong_vị": "Đạp mòn giày sắt tìm chẳng thấy, vừa mới vào rừng thú tự sang."
+  },
+  {
+   "Tên": "Hạ bàn vững chãi",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Eo ngựa hợp nhất tấn công cực vững, đỡ trực diện va đụng khó bị lảo đảo ngã gục",
+   "Hiệu_quả": "Từ nhỏ tấn công đã vững chắc, khi chịu sóng gió xóc nảy, chấn kích của búa nặng hoặc sóng khí hất tung thì trọng tâm cực vững; khi vung binh khí nặng hoặc bắn pháo hồn đạo có độ giật nặng thì bất động như núi, độ chuẩn xác không hề loạn.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Đứng vững không lùi giữa tâm sóng xung kích cuồng bạo và hoàn thành phản kích chuẩn xác",
+    "Tên_sau_tấn_giai": "Bàn Thạch Tấn Công",
+    "Hiệu_quả_sau_tấn_giai": "Hạ bàn vững như cọc sắt bén rễ, hồn kỹ đẩy lùi và lôi kéo hút giật cùng giai khó lay chuyển mảy may, cận chiến phát lực cương mãnh kình lực thống nhất."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Mặc cho gió lộng lay cây lớn, hai chân tựa đinh cắm đỉnh ngàn."
+  },
+  {
+   "Tên": "Ghi thù khắc cốt",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Chịu thiệt bị ám toán ghi tạc trong lòng, tái chiến cựu địch chiêu chiêu đều nhắm thẳng chỗ đau của đối phương",
+   "Hiệu_quả": "Phàm là từng chịu thiệt thòi hoặc chịu nhục trước đối thủ nào đó, khi tái đấu sự tập trung cùng chiến ý tăng lên rõ rệt, có thể găm chặt vết thương cũ hoặc thói quen sơ hở mà đối phương lộ ra lần trước để đánh mạnh, trận chiến phục thù phát huy vượt bậc.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nếm mật nằm gai chính diện đường đường chính chính đánh bại cường địch từng đả thương nặng bản thân",
+    "Tên_sau_tấn_giai": "Có Thù Tất Báo",
+    "Hiệu_quả_sau_tấn_giai": "Đối mặt túc địch và những kẻ từng khinh nhục phe mình thì khí thế áp bức bùng nổ, sau khi rửa sạch nỗi nhục xưa thì đạo tâm thông suốt, tu vi theo đó tinh tiến."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Hôm nay tặng người ba thước tuyết, năm khác tất báo một kiếm hàn."
+  },
+  {
+   "Tên": "Đãi vàng chợ phiên",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Thích dạo sạp hàng đồ cũ quán tạp hoá, thỉnh thoảng có thể dùng tiền đồng đãi được đồ thật",
+   "Hiệu_quả": "Khi dạo quanh phố đồ cũ trong thành, quầy vỉa hè chợ săn hồn hoặc khu giao dịch đồ cũ học viện, thường có thể bới từ đống đồng nát ra linh thảo khô có số năm kha khá, trận bàn tàn khuyết hoặc hồn đạo khí nhỏ thực dụng do tiền nhân đánh rơi.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Ở đống tạp hoá vỉa hè nhặt được món hời đãi ra một trọng bảo phủ bụi giá trị liên thành",
+    "Tên_sau_tấn_giai": "Tuệ Nhãn Thập Di",
+    "Hiệu_quả_sau_tấn_giai": "Nảy sinh lực kéo trực giác yếu ớt với mọi bảo vật thật sự bị phủ bụi, đi ngang qua tiệm nhỏ không bắt mắt cũng thường bắt gặp món đồ quý hiếm người khác bỏ lỡ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vận rủi quấn thân",
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Đồng nát sắt vụn vun ba thước, lại có ánh châu hé rọi ngoài."
+  },
+  {
+   "Tên": "Thấu hiểu lòng người",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Biết nhìn sắc mặt ôn hoà chu đáo, xoa dịu đồng đội nản lòng rất có ngón nghề",
+   "Hiệu_quả": "Trong trò chuyện luôn có thể nhạy bén lưu tâm đến nỗi niềm cảm xúc của đối phương, cực kỳ dễ dàng hoá giải xích mích cãi vã giữa các đồng đội; khi bạn đồng hành gặp thảm bại hoặc tâm kết bế tắc, qua lời khuyên giải của nhân vật chính thường có thể lấy lại lòng tin bước ra khỏi bóng tối.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh",
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Vài lời ấm áp tựa gió xuân, thổi tan mày chau trăm mối sầu."
+  },
+  {
+   "Tên": "Bước chân thoăn thoắt",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Chân khoẻ không bị phồng rộp, ngày đi trăm dặm đường núi vẫn cứ nhanh nhẹn",
+   "Hiệu_quả": "Khi đi bộ vượt núi băng đèo, xuyên qua rừng rậm hoặc chạy việc trong thành thì dưới chân sinh gió, tiết kiệm sức lực hơn 20% so với đồng giai thông thường; giày tất không dễ rách mòn, đuổi theo xe ngựa hoặc chạy trốn tránh hoạ luôn có thể nhanh hơn nửa nhịp.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Đi bộ hành quân gấp ngàn dặm kịp giờ đưa thư khẩn cứu mạng hoặc chi viện",
+    "Tên_sau_tấn_giai": "Thần Hành Kiện Bộ",
+    "Hiệu_quả_sau_tấn_giai": "Tốc độ bôn ba đường dài sánh ngang tuấn mã, đường núi gồ ghề lầy lội như đi trên đất bằng, thể lực dẻo dai dài lâu không thua hảo thủ mẫn công."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Giày cỏ đạp tan nghìn núi tuyết, vẫn bước thoăn thoắt qua trường đình."
+  },
+  {
+   "Tên": "Giấc ngủ ngọt ngào",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Chạm gối liền ngủ ít gặp ác mộng, ngủ ngắn hai canh giờ liền hồi phục tràn trề",
+   "Hiệu_quả": "Bất kể trước trận căng thẳng hay màn trời chiếu đất trên tảng đá nhánh cây đều có thể nhanh chóng ngủ say, chất lượng giấc ngủ cực cao, chợp mắt chốc lát là có thể quét sạch mệt mỏi tinh thần; trò vặt hù doạ hay ác mộng thông thường khó lòng quấy nhiễu giấc mộng lành.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Ngủ say giữa quãng nghỉ của đại chiến để dưỡng đủ tinh thần đỉnh phong, một đòn khắc địch chế thắng",
+    "Tên_sau_tấn_giai": "Hàm Miên Dưỡng Thần",
+    "Hiệu_quả_sau_tấn_giai": "Trong giấc ngủ sâu thức hải tự động chậm rãi ôn dưỡng hồi phục tiêu hao tinh thần, tỉnh dậy thần thanh khí sảng, phản ứng nhạy bén lạ thường."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tâm ma phệ hồn"
+   ],
+   "Phong_vị": "Sấm sét ngoài trướng màng chi tới, một giấc mộng lành đến bình minh."
+  },
+  {
+   "Tên": "Biết cỏ hái nấm",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Nhận biết nấm quả thảo dược thường gặp nơi rừng núi, ngủ ngoài hoang dã chẳng lo thiếu thức ăn tươi và thuốc trị thương",
+   "Hiệu_quả": "Chui vào rừng núi bình thường nửa canh giờ là có thể hái về một nắm nấm tươi quả dại không độc cùng thảo dược cầm máu, vừa có thể cải thiện bữa ăn nơi dã ngoại, vừa tiết kiệm được những đồng hồn tệ đồng bạc vụn vặt khi mua kim sang dược cấp thấp hằng ngày.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nếm thử trăm cỏ biên soạn ra một cuốn đồ phổ nhận biết linh thực sơn dã thực dụng",
+    "Tên_sau_tấn_giai": "Thải Dược Sơn Khách",
+    "Hiệu_quả_sau_tấn_giai": "Thâm nhập đại sâm lâm luôn có thể thuận tay hái được dược liệu thực dụng trăm năm tuổi, tuyệt đối không chạm nhầm dây leo hay nấm độc, tiếp tế hoang dã tự cấp tự túc."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Gùi trúc nghiêng vai vào núi biếc, nấm tùng cầm máu một giỏ đầy."
+  },
+  {
+   "Tên": "Giọng nói sang sảng",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Nói năng rõ ràng sức xuyên thấu mạnh, giữa phố xá ồn ào hay chiến trường hô vang chữ chữ lọt tai",
+   "Hiệu_quả": "Khi hô hào cảnh báo ở hồn đấu trường ồn ào, boong tàu lộng gió hay rừng cây hỗn chiến, đồng đội cách xa trăm bước vẫn nghe rõ mồn một; khi lên đài diễn thuyết hay khiêu chiến quát hỏi đều trung khí mười phần, vô cùng uy thế.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Chưa thấy người đâu tiếng đã tới, vang rền xuyên mây trăm bước nghe."
+  },
+  {
+   "Tên": "Kim chỉ vá may",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Khéo tay may vá áo giáp đồ da, võ phục áo choàng rách hỏng chớp mắt vá lại chỉnh tề",
+   "Hiệu_quả": "Đồng phục trường, giáp da, hành lý hoặc lều bạt bị rách do kịch chiến qua bàn tay khéo léo vá lại chắc chắn gọn gàng, lại càng biết khâu ngầm miếng sắt da mềm ở vạt áo để gia cố, giúp y phục mang theo chỉnh tề tươm tất lại tăng thêm một phần chống trầy xước chống mài mòn.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tự tay dùng gân da hồn thú cao giai may một bộ hộ cụ nội giáp tinh xảo",
+    "Tên_sau_tấn_giai": "Khéo Tay Dệt May",
+    "Hiệu_quả_sau_tấn_giai": "Nhuyễn giáp da thú tự may nhẹ nhàng ôm sát mà độ dẻo dai kinh người, có thể giảm xóc hữu hiệu trước nhát chém vũ khí sắc bén và dư ba nguyên tố cùng giai."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Đường kim dày đặc giấu dai bền, áo cũ vá xong lại xuất chinh."
+  },
+  {
+   "Tên": "Thạo câu cá tôm",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Buông cần bên nước chẳng bao giờ về tay không, vừa tĩnh tâm dưỡng tính vừa thu hoạch thuỷ sản tươi ngon",
+   "Hiệu_quả": "Hễ gặp khe suối hồ biển vung cần câu cá, chẳng bao lâu liền có tôm cá béo ngậy thậm chí hồn thú thuỷ sinh cấp thấp cắn câu; quá trình câu cá càng có thể tự nhiên xoa dịu sát khí nôn nóng, thi thoảng còn câu được vật nhỏ chìm dưới đáy bị bỏ quên.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Thành công câu được một con kỳ thú thuỷ sinh quý hiếm hoặc tráp bí mật dưới tàu đắm ở hồ lớn biển sâu",
+    "Tên_sau_tấn_giai": "Khách Câu Độc Hành Sông Lạnh",
+    "Hiệu_quả_sau_tấn_giai": "Một cần trong tay tâm thần nhập định như lão tăng, không chỉ thường xuyên thu hoạch kỳ trân hiếm gặp dưới biển, sự kiên nhẫn tột cùng rèn luyện được càng giúp nắm bắt cơ hội trong thực chiến cực chuẩn xác."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Nón lá xanh biếc, áo tơi xanh ngắt, một cần câu lên trọn giỏ tươi."
+  },
+  {
+   "Tên": "Trí nhớ cực tốt",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Mặt người từng gặp và tên từng nghe đều ghi nhớ không quên, hiếm khi nhận nhầm thất lễ",
+   "Hiệu_quả": "Dù chỉ mới gặp mặt một lần, chấp sự, thương nhân hay đặc trưng hồn kỹ của đối thủ đều nhớ chuẩn không sai một ly; học thuộc đồ giám hồn thú dày cộp, sách giáo khoa lý luận cùng điều lệ quân quy phức tạp chỉ cần xem một lượt là thuộc làu, thi cử sát hạch chắc chắn đạt điểm cao.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Đọc thuộc lòng phục dựng lại một bộ điển tịch đồ sộ hoặc toàn cảnh công trình phức tạp sắp bị huỷ diệt",
+    "Tên_sau_tấn_giai": "Đọc Qua Liền Nhớ",
+    "Hiệu_quả_sau_tấn_giai": "Thức hải như một kho sách sống, bất kỳ trận đồ, khẩu quyết và chi tiết diện mạo nào lướt qua đều có thể gọi ra bất cứ lúc nào để rà soát từng khung hình."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần thức phủ bụi"
+   ],
+   "Phong_vị": "Ngàn người một mặt lướt qua vai, cách năm gặp lại vẫn gọi tên."
+  },
+  {
+   "Tên": "Nhóm lửa dựng trại",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Trời mưa gió vẫn có thể gom củi khô nhóm lửa bập bùng, chọn chỗ hạ trại vừa chắn gió vừa chống côn trùng",
+   "Hiệu_quả": "Khi cắm trại dã ngoại luôn chọn được địa hình tốt khuất gió khô ráo, không thu hút rắn rết chuột bọ, trong rừng ẩm ướt mưa tuyết cũng có thể nhanh chóng nhóm lên đống lửa ấm không khói để sấy áo nướng thịt, khiến toàn đội nghỉ ngơi hồi phục ban đêm cực kỳ thoải mái.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựng lên doanh trại vững chắc trong bão tuyết cực đoan hoặc tuyệt địa đầm lầy độc bảo vệ toàn đội chu toàn",
+    "Tên_sau_tấn_giai": "Chủ Doanh Trại Hoang Dã",
+    "Hiệu_quả_sau_tấn_giai": "Chuông dây cảnh giới đơn giản tuỳ tay bố trí quanh mép trại chuẩn xác đáng tin, hơi ấm lửa trại giúp toàn đội tăng nhanh hai phần tốc độ hồi phục hồn lực suốt đêm."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Củi ướt gom thành ngọn lửa cao ba thước, trong núi gió tuyết ngỡ như nhà."
+  },
+  {
+   "Tên": "Có duyên với trẻ nhỏ",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Trẻ nhỏ trong thôn trấn gặp thấy thân thiện không sợ hãi, thường từ lời trẻ thơ mà nghe ngóng được tin chuẩn xác",
+   "Hiệu_quả": "Mới đến thôn làng xa lạ hay phố phường ngõ hẻm, vài viên kẹo là có thể hoà mình cùng lũ trẻ con nơi đó; con nít không biết nói dối phòng bị, thường tuỳ miệng kể ra hành tung của gương mặt lạ trong thành, chuyện kỳ quái ở nhà hoang cùng nhiều thực tình bí mật.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Trẻ thơ đầu ngõ níu áo cười, trong tiếng ngựa trúc tỏ chân tình."
+  },
+  {
+   "Tên": "Thạo huýt sáo",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Tiếng sáo trong trẻo biến hoá, dùng làm ám hiệu liên lạc trong rừng hay gọi thú cưng cực kỳ tiện tay",
+   "Hiệu_quả": "Có thể bắt chước tiếng chim hót côn trùng kêu sống động như thật để làm ám hiệu liên lạc bí mật cho tiểu đội, cách hai ngọn núi truyền tin không làm kẻ địch nghi ngờ; gọi thú cưỡi, chiến sủng hoặc dẫn dụ thú canh gác cấp thấp rời đi rất có tác dụng.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhờ còi ám hiệu giả tiếng chim mà điều động đồng đội hoàn thành màn hợp vây tuyệt diệu ngay dưới mí mắt cường địch",
+    "Tên_sau_tấn_giai": "Còi Truyền Âm Bách Điểu",
+    "Hiệu_quả_sau_tấn_giai": "Tiếng còi hoà vào một tia dao động tinh thần, chỉ có đồng đội cùng hồn linh được chỉ định mới nghe rõ lọt tai, người ngoài nghe vào chẳng qua chỉ là tiếng gió thông thường trong rừng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Khẽ chuyển làn thanh âm nơi khoé môi, tựa chim hoàng oanh hót rặng liễu biếc."
+  },
+  {
+   "Tên": "Lông da bóng mượt",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Lớp vảy lông da óng mượt sạch sẽ không dính bùn đất, dáng vẻ bắt mắt khiến người yêu thích",
+   "Hiệu_quả": "Đi qua đầm lầy rừng rậm vẫn giữ toàn thân sáng bóng đẹp đẽ, không thu hút sâu độc ký sinh; khi cầu ngẫu cùng tộc, bái kiến thú vương cao giai hoặc tiếp xúc thân thiện với nhân loại làm sủng vật thuỵ thú hồn linh, độ hảo cảm lúc mới gặp tự nhiên cao hơn một bậc.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tu vi bước vào vạn năm khiến lớp lông da vảy vũ toả ra bảo quang linh vận",
+    "Tên_sau_tấn_giai": "Gấm Lông Linh Thú",
+    "Hiệu_quả_sau_tấn_giai": "Bộ lông mềm mượt ẩn giấu hiệu quả trượt hoá giải kình lực, vuốt sắc bình thường cào xé cực dễ bị trượt chệch đi, vừa đẹp mắt vừa thực dụng hộ thân."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Nhảy khỏi đầm bùn bụi không vướng, một thân sương tuyết rọi triêu dương."
+  },
+  {
+   "Tên": "Tập tính trữ thức ăn",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Thích giấu linh quả trong hốc cây khe đá ở lãnh địa, lúc đói kém dưỡng thương không lo thiếu lương thực",
+   "Hiệu_quả": "Ngày thường tìm được quả mọng, rễ thuốc hay tinh thạch dư thừa luôn thuận móng chôn giấu trong vài hốc cây bí mật; mỗi khi mùa đông khan hiếm, trọng thương bất tiện săn bắt hay chiêu đãi đồng bạn, bới kho dự trữ cũ ra luôn có tiếp tế kinh ngạc bất ngờ.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Linh quả chôn giấu trải qua năm tháng lên men lột xác thành rượu ngon kỳ trân nhiều năm tuổi",
+    "Tên_sau_tấn_giai": "Chủ Hầm Rượu Khỉ",
+    "Hiệu_quả_sau_tấn_giai": "Rượu mật hốc cây hương quả nồng đượm, đại bổ hồn lực khí huyết, lấy ra một bình đủ khiến hồn thú cao giai và Phong Hào Đấu La nhân loại thèm nhỏ dãi."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Thu về ngậm quả giấu cây sâu, tuyết phủ núi hoang vẫn có lương."
+  },
+  {
+   "Tên": "Thần thị cẩn nghiêm",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Thông thạo điển nghi lễ nghi của Thần giới, trực gác thần điện và truyền tuyên pháp chỉ chưa từng sai sót",
+   "Hiệu_quả": "Khi làm nhiệm vụ trước điện uỷ ban, đài tiếp dẫn hay toà chủ thần ứng đối đúng mực, rất hợp quy củ thể thống của chư thần, không dễ vô cớ chọc giận nguyên tội thần tính tình cổ quái hay chủ thần cao giai, sát hạch thần chức quanh năm ưu lương.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Chu toàn tổ chức một buổi thịnh hội chư thần hoặc nghi lễ hội minh liên Thần giới",
+    "Tên_sau_tấn_giai": "Điển Nghi Quan Thần Đình",
+    "Hiệu_quả_sau_tấn_giai": "Tường tận kiêng kỵ cùng nguồn gốc của Thần Vương các giới, khi đi sứ liên lạc các đại thần vực đều nhận được lễ ngộ, hoà giải ma sát vụn vặt dễ như trở bàn tay."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Bậc mây thềm ngọc dáng đi ngay, kính lễ chư thiên chẳng hèn kiêu."
+  },
+  {
+   "Tên": "Nhặt sao biển mây",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Dạo bước bên rìa biển mây Thần giới, đôi khi nhặt được tinh thể niệm lực ngưng kết vụn vỡ",
+   "Hiệu_quả": "Khi rảnh rỗi tuần du biển mây Thần giới hoặc rìa lồng sáng Định Thần Trận, thường có thể thuận tay nhặt được tinh thạch niệm lực thuần khiết kích cỡ nhỏ ngưng kết tiêu tán cùng tinh thần sa, tích tiểu thành đại có thể dùng để ôn dưỡng thần trang khí vật bên người hàng ngày.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhặt được một khối thần tinh hỗn độn độ thuần khiết cao hiếm gặp ở rìa dòng chảy hỗn loạn thời không",
+    "Tên_sau_tấn_giai": "Khách Hái Sao Nhặt Báu",
+    "Hiệu_quả_sau_tấn_giai": "Cảm ứng nhạy bén với kỳ vật trôi nổi trong tinh hải, thường có thể vớt được thần tài luyện khí quý giá trong dải bụi vũ trụ hoang vu tĩnh mịch."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Nhàn bộ tầng mây đưa tay vốc, vài điểm sao rơi rớt vạt sam."
+  },
+  {
+   "Tên": "Thạo nấu cháo thuốc",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Lửa nhỏ ninh nhừ canh cháo gạo thuốc cực bổ tỳ vị, thích hợp nhất để tẩm bổ lúc mới khỏi bệnh",
+   "Hiệu_quả": "Dùng ngũ cốc bình thường kết hợp thảo dược ôn hoà nấu cháo nóng mềm xốp dễ tiêu hoá, đồng đội trọng thương mất máu, vượt hạn hấp thụ hồn hoàn suy yếu hay say sóng nôn mửa uống một bát là có thể ấm bụng định thần, đẩy nhanh hồi phục nguyên khí.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nghiên cứu ra vài phương thuốc thực dưỡng linh mễ tuỷ xương hồn thú độc môn",
+    "Tên_sau_tấn_giai": "Thiện Sư Ôn Dưỡng",
+    "Hiệu_quả_sau_tấn_giai": "Dùng cháo thuốc điều dưỡng lâu dài có thể khiến toàn đội khí huyết dồi dào, tỳ vị khoẻ mạnh, tốc độ hồi phục sau khi tiêu hao khổ tu vượt trội người khác."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Lửa nhỏ ninh chậm gạo canh ba, một bát cháo ấm hơn sâm thang."
+  },
+  {
+   "Tên": "Phát âm tròn vành rõ chữ",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Thông thạo phương ngôn, quan thoại và giọng quý tộc các nước, bôn ba xứ người không lộ vẻ xa lạ",
+   "Hiệu_quả": "Bất kể đi tới thành trì biên cảnh Thiên Đấu, Tinh La, Nhật Nguyệt hay Đấu Linh hải ngoại và hành tinh thuộc địa ngoại lai, hai ba ngày liền có thể học được khẩu âm chuẩn bản địa hoà nhập nơi đó, không dễ bị coi là cừu béo ngoại hương để chặt chém hay bài xích.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tinh thông ngôn ngữ nhiều nước nhiều tộc thậm chí tiếng Long Mã dị tinh để đảm nhiệm chức đệ nhất thông dịch viên",
+    "Tên_sau_tấn_giai": "Cửu Châu Thông Dịch Quan",
+    "Hiệu_quả_sau_tấn_giai": "Bắt chước giọng vùng nào cũng sống động như thật, khi tiềm phục ở dị vực hoặc chủ trì hội đàm bí mật liên tộc không hề có sơ hở rào cản ngôn ngữ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Nhập gia tuỳ tục đổi giọng quê, bốn bể gặp người như bạn cũ."
+  },
+  {
+   "Tên": "Tay vững thạo bắn",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Nâng nỏ cầm súng cánh tay không run, Gia Cát Thần Nỏ và súng tia chuẩn quy cách có độ chuẩn xác cao",
+   "Hiệu_quả": "Khi thao tác nỏ cơ quan Đường Môn, súng tia xạ hồn đạo hay pháo cơ giáp trên chiến cơ hai tay cực vững, khống chế lực giật khi bắn liên thanh đúng mực, độ chính xác khi điểm xạ bia di động cự ly trung bình gần cao hơn binh sĩ bình thường hai ba phần.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào vũ khí hồn đạo tầm xa biên chế chính quy bắn tỉa chuẩn xác tiêu diệt nhiều đối thủ cao giai trong thực chiến",
+    "Tên_sau_tấn_giai": "Tay Bắn Tỉa Thần Súng",
+    "Hiệu_quả_sau_tấn_giai": "Nín thở ngưng thần một đòn tất sát, ngoài ngàn mét cũng có thể bắn trúng chuẩn xác điểm yếu hộ tráo hoặc cửa sổ quan sát của cơ giáp đối phương."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Hơi thở nín nhẹ đôi tay vững, bóp cò một điểm phá hồng tâm."
+  },
+  {
+   "Tên": "Chịu nắng kháng gió",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Dày dạn dãi nắng dầm mưa da dẻ bền bỉ, nắng gắt gô-bi hay gió biển không làm tổn thương da",
+   "Hiệu_quả": "Phơi nắng nhiều ngày trên hoang nguyên oi bức, chiến trường đất cháy hay boong thuyền biển nắng gắt cũng không bị say nắng tróc da, môi khô nứt nẻ, thể lực tiêu hao chậm hơn Hồn Sư mềm yếu không ít, thích hợp làm nhiệm vụ gian khổ bên ngoài.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Nắng gắt cát bay ập trước mặt, lưng đồng đứng sừng sững ráng chiều."
+  },
+  {
+   "Tên": "Thạo tính sổ sách",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Tính nhẩm cực nhanh sổ sách rành mạch, quán xuyến kinh phí tiểu đội và thu chi công xưởng không chút sai sót",
+   "Hiệu_quả": "Tiền lương qua tay, hao hụt kim loại hiếm cùng chia phần nhiệm vụ tính qua là rõ, quản sự chưởng quầy tuyệt đối khó giở trò trên sổ sách để lừa gạt; khi phụ trách mua sắm hậu cần cho tiểu đội hoặc tông môn có thể tiết kiệm được một phần rưỡi tiền oan.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Chưởng quản đại thương xã hoặc sổ cái tiền trang tông môn khiến tài sản tăng gấp bội",
+    "Tên_sau_tấn_giai": "Đại Chưởng Quầy Bàn Tính Sắt",
+    "Hiệu_quả_sau_tấn_giai": "Một cái nhìn thấu suốt lỗ hổng tham ô cùng dòng tiền ngầm trong sổ sách khổng lồ, điều phối luân chuyển vật tư của cả toà thành phố đâu ra đấy."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Hạt tính khẽ gảy lách cách vang, vạn lượng hoàng kim một nét xong."
+  },
+  {
+   "Tên": "Răng sắc bén cứng cáp",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Hàm răng lực cắn mạnh lại cứng cáp chống mòn, gặm xương xé da chẳng tốn chút sức",
+   "Hiệu_quả": "Ăn xương thú cứng, mai giáp và rễ củ thuốc già chẳng hề mẻ răng, vắt kiệt dinh dưỡng tuỷ xương; khi cận chiến nhào cắn quần đả hễ cắn chặt tay chân kẻ địch liền cực khó bị đánh bật ra.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhờ cắn xé hung hãn trực diện cắn nát trọng giáp hộ thân hoặc khí võ hồn của cường địch",
+    "Tên_sau_tấn_giai": "Răng Hung Nghiền Sắt",
+    "Hiệu_quả_sau_tấn_giai": "Răng sắc kèm theo ánh hàn mang xuyên thấu phá giáp, một ngụm cắn xuống đủ để làm nứt toác thép tinh luyện ngàn rèn và vảy cứng của hồn thú cao giai."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Răng sắc trắng bệch hàn quang loé, xương sắt gân đồng nhai một thể."
+  },
+  {
+   "Tên": "Cảnh giác đêm hôm",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Ngủ nông vẫn để tâm nghe ngóng, cửa phòng bị cạy khẽ hay ngoài lều có tiếng động lạ lập tức mở mắt",
+   "Hiệu_quả": "Lúc trọ tại khách điếm hay nghỉ ngơi nơi hoang dã, hễ trong vòng năm bước có tiếng bước chân lạ, tiếng thổi mê hương hay tiếng rút đao khẽ liền lập tức tỉnh táo nắm binh khí trong tay, tuyệt đối không đến mức mơ màng trong giấc mộng bị người trói gông ám hại.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Kịp thời thức giấc trong đêm đập tan từ ba lần tập kích ban đêm trở lên nhằm vào doanh trại hoặc khách điếm",
+    "Tên_sau_tấn_giai": "Gối giáo chờ sáng",
+    "Hiệu_quả_sau_tấn_giai": "Trong giấc ngủ, bản năng cơ thể có thể nghiêng mình né mũi tên lén xuyên qua cửa sổ, chớp mắt mở trừng liền bộc phát trọn vẹn mười phần chiến lực phản sát thích khách xâm nhập."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Nhìn như mặc áo ngủ say giấc, đầu ngón tay đã nắm chuôi đao."
+  },
+  {
+   "Tên": "Tiện đường đi nhờ",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Đi xa thường gặp thuyền xe thuận đường hoặc đoàn buôn đồng hành, vừa đỡ tốn sức vừa thêm người tương trợ",
+   "Hiệu_quả": "Khi ra khỏi thành lên đường hoặc vượt biển đến nơi xa xôi, thường tình cờ gặp đoàn thương buôn hảo tâm cùng đường, xe đưa đón học viện hoặc chiến hạm tiếp tế quân đội bằng lòng cho đi nhờ một đoạn, vừa tiết kiệm được nhiều lộ phí lại tránh khỏi nỗi cô độc khi độc hành.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vận rủi quấn thân"
+   ],
+   "Phong_vị": "Quan lộ vẫy tay xe dừng bước, cười hỏi khách quan muốn về đâu."
+  },
+  {
+   "Tên": "Sức bền công độc sinh",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Xuất thân hàn vi chân tay tháo vát, vừa học vừa làm không kiêu ngạo không tự ti khiến sư trưởng thêm tiếc tài",
+   "Hiệu_quả": "Khi quét dọn ở học viện, làm phụ việc ở tiệm rèn hay trợ thủ trong phòng thí nghiệm đều làm việc nhanh nhẹn sạch sẽ, không chỉ chắc chắn nhận trợ cấp vừa học vừa làm, mà còn dễ khiến các đại sư kín tiếng thường trú tại học viện hoặc lão thợ rèn âm thầm gật đầu chỉ điểm đôi điều.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Lấy thân phận học sinh vừa học vừa làm xuất thân hàn môn áp đảo con em quyền quý đoạt giải nhất trong đại tỷ thí của học viện",
+    "Tên_sau_tấn_giai": "Hàn môn quý tử",
+    "Hiệu_quả_sau_tấn_giai": "Phẩm cách kiên cường nhận được sự kính trọng sâu sắc từ tầng lớp cấp cao của học viện, phá lệ mở ra bí tàng cốt lõi của nội viện và trở thành ngọn cờ tinh thần cho học tử hàn môn ngưỡng vọng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Phong phạm danh môn"
+   ],
+   "Phong_vị": "Quét sạch trước sân ngàn phiến lá, tranh thủ rèn nên lưỡi kiếm hòm."
+  },
+  {
+   "Tên": "Lông mao chống rét",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Lông tơ dày mịn giữ nhiệt tốt, ngâm mình trong nước đá rũ khô là ấm lại",
+   "Hiệu_quả": "Vào mùa đông giá rét lặn xuống sông băng săn mồi hoặc đội bão tuyết tuần sơn, lên bờ khẽ rũ một cái là có thể rũ sạch giọt nước và vụn băng, nhiệt lượng trong cơ thể không tan biến, tỷ lệ sống sót thời ấu thơ ở vùng rừng giá lạnh cực kỳ cao.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Hàn độc nhập tuỷ"
+   ],
+   "Phong_vị": "Rũ sạch một thân đầy gió tuyết, lông tơ ấm vượt áo lông chồn."
+  },
+  {
+   "Tên": "Thạo phân biệt thật giả",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Với đồng bạc giả, bột thuốc kém chất lượng và huy hiệu giả thì mắt tinh tay chuẩn, không mắc mưu lừa vặt",
+   "Hiệu_quả": "Cầm lấy kim ngân hồn tệ cân nhắc đôi chút, kề mũi ngửi nhẹ phẩm chất bột thuốc, liền có thể nhận ra tiền giả kẹp chì, thuốc giả trộn bột cùng lệnh bài thông hành ngụy tạo, bôn tẩu giang hồ hiếm khi vấp ngã trước các cạm bẫy lừa gạt thường nhật.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Vạch trần công khai một vụ án lừa đảo thuốc giả bảo vật giả quy mô cực lớn để giành lấy danh tiếng",
+    "Tên_sau_tấn_giai": "Tuệ nhãn giám chân",
+    "Hiệu_quả_sau_tấn_giai": "Ngay cả mặt nạ dịch dung cao minh cùng hồn đạo khí cấp cao mô phỏng cũng khó thoát khỏi pháp nhãn, thương hội và đồng đạo trước khi đấu giá trọng bảo thường mời nhân vật chính giám định giúp."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Mắt cá sao mong lẫn ngọc châu, chạm tay khẽ sờ rõ thực hư."
+  },
+  {
+   "Tên": "Xóm giềng hoà thuận",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Dừng chân dựng nhà cực kỳ được lòng người, hàng xóm bạn cùng phòng sẵn lòng giúp trông nhà canh gác",
+   "Hiệu_quả": "Khi sống kề cận tại thôn xóm, ký túc xá, quân doanh hoặc Thần giới, quan hệ hàng xóm láng giềng hòa thuận; nếu có kẻ lạ mặt lén lút đến nghe ngóng gây hấn, lối xóm bạn cùng phòng luôn đưa mắt báo tin từ trước.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh",
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Bà con xa không bằng láng giềng gần, trong ngoài hàng rào rộn tiếng cười."
+  },
+  {
+   "Tên": "Leo trèo linh hoạt",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Mười ngón bám giữ chắc khoẻ, trèo cây vượt tường leo vách đá vừa nhanh nhẹn vừa vững vàng",
+   "Hiệu_quả": "Khi tay không leo trèo cổ thụ chọc trời, dây xích tường thành hay vách núi dựng đứng, động tác nhanh gọn không trơn trượt, hái linh quả, trứng chim ở nơi cao hay vượt tường lẻn vào sân viện dễ dàng và an toàn hơn người thường rất nhiều.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tay không leo lên tuyệt bích ngàn trượng hái được kỳ trân hoặc tập kích bất ngờ trại địch trên đỉnh núi",
+    "Tên_sau_tấn_giai": "Phi thiềm tẩu bích",
+    "Hiệu_quả_sau_tấn_giai": "Vách đá trơn nhẵn cùng các tòa nhà chọc trời cao vút chỉ cần mượn một điểm nhô ra là có thể vọt thẳng lên, truy đuổi và đào tẩu trên địa hình đa chiều tự do tự tại."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Vượn khỉ toan qua sầu trèo bám, riêng ngươi xoay người đã tới đỉnh."
+  },
+  {
+   "Tên": "Trà đạo tĩnh thần",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Hiểu nhã thú pha trà thưởng trà, một chén trà thanh giúp người tĩnh tâm đàm đạo",
+   "Hiệu_quả": "Nước trà thanh đạm tự tay pha nấu toả hương thơm u nhã, khi ngồi đối ẩm thưởng trà cùng tiền bối cao nhân, quý tộc nhã sĩ hoặc bạn hữu Thần giới thì bầu không khí hòa thuận thư thái, sau khi uống có thể xoa dịu đôi chút sự xao động tinh thần sau trận kịch chiến.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Hái hoa lá tiên phẩm chế thành linh trà nhận được sự tán thưởng của một phương bá chủ hoặc Thần Vương",
+    "Tên_sau_tấn_giai": "Trà vận thông thiền",
+    "Hiệu_quả_sau_tấn_giai": "Một chén linh trà trôi vào cổ họng có thể gột rửa tâm ma tạp niệm, tạm thời gia tăng ngộ tính minh tưởng, trên bàn trà nói cười vui vẻ là có thể hoá giải can qua."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Bếp trúc nước sôi lửa ửng hồng, nửa chén trà thanh đàm kim cổ."
+  },
+  {
+   "Tên": "Duyên lành nhỏ bé",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Tuỳ duyên thi ân không màng báo đáp, ngày sau tình cờ nhận được quả lành bất ngờ hồi đáp",
+   "Hiệu_quả": "Trên đường gặp đồ đệ gặp nạn, thú nhỏ bị thương hay dân chúng nghèo khó liền tiện tay giúp đỡ một phen, thường vào vài tháng sau tại cửa ải, bí cảnh hoặc thành trì nào đó bất ngờ nhận được sự đền ơn giúp ích từ người được giúp hoặc trưởng bối của họ.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Một nhân vật nhỏ bé vô tình cứu giúp ngày sau trưởng thành thành cự phách một phương quay lại báo ân",
+    "Tên_sau_tấn_giai": "Thiện nhân kết thiện quả",
+    "Hiệu_quả_sau_tấn_giai": "Những mối thiện duyên nhỏ bé gieo xuống năm xưa tích tụ thành thế lực, mỗi khi lâm vào cảnh sơn cùng thuỷ kiệt luôn có cố nhân bất ngờ đưa tay tương trợ kéo lên một phen."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng nộ công địch",
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Chở người một chiếc thuyền nan tới, ngày khác xuân triều đón cánh buồm."
+  },
+  {
+   "Tên": "Giọng nói ấm áp",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Chất giọng trong trẻo êm tai đầy sức truyền cảm, ca hát an ủi khiến người như tắm gió xuân",
+   "Hiệu_quả": "Trò chuyện thường ngày hoặc khẽ cất tiếng ngân nga khiến người ta buông bỏ phòng bị sinh lòng gần gũi, khi lên đài biểu diễn nghệ thuật, trấn an bá tánh kinh hãi cùng ấu thú xao động mang lại hiệu quả rất tốt, cực kỳ được chào đón trong các dịp diễn xuất văn nghệ hoặc giao tế lễ nghi.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào phong thái tiếng hát làm say đắm nhiều đại thành trì hoặc hành tinh hành chính, thu về lượng người hâm mộ khổng lồ",
+    "Tên_sau_tấn_giai": "Người ca vịnh thịnh thế",
+    "Hiệu_quả_sau_tấn_giai": "Tiếng hát ẩn chứa sức truyền cảm ấm áp chữa lành, lưu diễn công khai có thể ngưng tụ niệm lực yêu mến bao la của đông đảo dân chúng, danh vọng vang khắp bốn biển."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Tiếng thanh một câu như xuân thuỷ, người nghe quên sầu dừng bước nghe."
+  },
+  {
+   "Tên": "Kinh mạch ứ tắc",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Vài chỗ chính kinh bẩm sinh tắc nghẽn hẹp hòi, vận công tăng tốc như chèo thuyền ngược nước",
+   "Hiệu_quả": "Hồn lực vận chuyển đi qua các then chốt ngực bụng bị đình trệ đau nhói, hiệu suất minh tưởng thường ngày giảm đi ba mươi lăm phần trăm, thi triển liên tục tức thời hồn kỹ cực kỳ dễ nghẽn khí gián đoạn; khi áp chế thì kinh mạch đau nhói tạm hoãn, xuất chiêu đơn lẻ thông thường không bị ảnh hưởng ngắt quãng.",
+   "Cái_giá": "Đột phá đại quan cấp mười gian nan gấp bội so với bạn cùng lứa, gượng ép thúc đẩy hồn lực tất tổn thương phủ tạng kinh lạc.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Uống tiên thảo kỳ trân đả thông kinh mạch hoặc nhờ cường giả Phong Hào dùng bản nguyên hùng hậu khai thông từng tấc các then chốt ứ tắc"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tiên Thiên Đạo Thai",
+    "Bách mạch cụ thông",
+    "Song hạch thiên thành"
+   ],
+   "Phong_vị": "Đá ngổn ngang sông ngăn dòng lớn, một phần chân khí chín phần nan."
+  },
+  {
+   "Tên": "Tai ương theo chân",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Nơi dừng chân dễ sinh hoạ loạn, thành trì nhỏ yên bình cũng có thể đột ngột gặp tai kiếp",
+   "Hiệu_quả": "Mỗi khi đến một thành trì, học viện hoặc doanh trại yên bình mà lưu trú hơi lâu, nơi đó cực kỳ dễ bùng phát thú triều tập kích thành, tà tu tác loạn hoặc thế lực sống mái chém giết và cuốn nhân vật chính vào tâm bão lốc xoáy; khi áp chế thì quy mô tai hoạ thu nhỏ thành xung đột cục bộ.",
+   "Cái_giá": "Cực khó tìm được một nơi đào nguyên thế ngoại để an tâm bế quan lâu dài, đi đến nơi nào thì nơi đó khói lửa bốn bề.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tự tay bình định ba trận đại tai hoạ quét qua toàn thành, dùng đại công hộ sinh trấn áp sao tai hoạ bám thân"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tử Khí Đông Lai",
+    "Cơ duyên thiên thành",
+    "Phúc trạch đồng bào"
+   ],
+   "Phong_vị": "Chân trước vừa bước vào trấn thái bình, chân sau khói lửa nổi bốn cổng."
+  },
+  {
+   "Tên": "Thiên cơ bị che khuất",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Linh giác mờ mịt như phủ sương mù, chọn đường trong bí cảnh và đặt cược cục diện thường đi chệch hướng",
+   "Hiệu_quả": "Đối mặt đường hiểm ngã rẽ, tình báo thật giả hoặc chọn phe thế lực thì trực giác liên tục mất linh, cực kỳ dễ bỏ lỡ kỳ trân ngay trước mắt mà đi lầm vào ngõ cụt; người khác bói toán suy diễn cũng khó nhìn thấu đường đi nước bước của nhân vật chính; khi áp chế thì không còn liên tục chọn vào tuyệt lộ.",
+   "Cái_giá": "Thám hiểm tìm bảo vật liên tục tay trắng hụt hẫng, phán đoán cục diện trọng đại một khi nhẹ dạ tin vào trực giác liền dễ thua sạch toàn bàn cờ.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tu thành đồng thuật phá vọng hoặc được thần linh thụy thú hệ Vận Mệnh khai điểm mê chướng ngu muội giữa mi tâm"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tử Khí Đông Lai",
+    "Thiên Cơ Nhất Tuyến",
+    "Tinh tướng chiêm bặc sư",
+    "Hồng vận tề thiên"
+   ],
+   "Phong_vị": "Sương mù che mắt lạc nam bắc, núi báu sượt vai chẳng hề hay."
+  },
+  {
+   "Tên": "Huyết mạch khô kiệt",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Tổ mạch mỏng manh lại suy thoái qua từng năm, khí huyết hồi phục chậm chạp thiếu hụt hậu kình",
+   "Hiệu_quả": "Sức mạnh huyết mạch tổ tiên trong cơ thể yếu ớt phân tán, võ hồn phụ thể hoặc thân thú chém giết quá nửa khắc đồng hồ liền thấy khí huyết phù phiếm, uy lực giảm ba mươi phần trăm; sau khi trọng thương mất máu thì khả năng tạo máu cực chậm; khi áp chế có thể miễn cưỡng duy trì một trận bộc phát bình thường.",
+   "Cái_giá": "Càng tu luyện lên cấp cao thì khiếm khuyết huyết mạch càng lộ rõ, khó lòng dựa vào Bản nguyên tự thân để đối đầu trực diện thiên kiêu huyết mạch đỉnh cấp.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tắm tinh huyết hung thú chân long cao giai cùng nguồn hoặc nuốt quả thần cố bản để thắp lại sinh cơ tổ mạch"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thái Sơ Long Tuỷ",
+    "Cổ Thú Phản Tổ",
+    "Huyết Hải Bất Khô",
+    "Khí huyết dồi dào"
+   ],
+   "Phong_vị": "Giếng cổ sắp cạn mắt suối rít, chỉ còn sót lại nửa hư danh của tộc xưa."
+  },
+  {
+   "Tên": "Thần thức phủ bụi",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Thần_linh",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Thức hải bị tầng bụi xám bao phủ, cảm tri tinh thần trì trệ và dễ bị ảo thuật thừa cơ xâm nhập",
+   "Hiệu_quả": "Khoảng cách ngoại phóng tinh thần lực thăm dò bị giảm bớt một nửa, phản ứng chậm nửa nhịp trước thích khách tàng hình và trận văn nhỏ nhặt; tỷ lệ miễn nhiễm giảm mạnh khi chịu xung kích tinh thần hoặc ảo cảnh mê hoặc thần trí; khi áp chế có thể giữ cho linh đài thanh tỉnh trong phạm vi ba trượng quanh thân.",
+   "Cái_giá": "Khi thao túng hồn đạo trận tinh vi, hiệp đồng nhiều hồn linh hoặc cảm ứng từ xa xuyên giới cực kỳ dễ kiệt quệ tâm lực dẫn đến sai sót.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Mượn dòng suối trong niệm lực Thần giới hoặc hồn cốt tinh thần chí thuần để gột rửa triệt để bụi mờ tích tụ nhiều năm trong thức hải"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Luân Hồi Túc Tuệ",
+    "Linh đài minh kính",
+    "Tinh thần hải khoát",
+    "Chư Giới Đạo Tiêu",
+    "Thần Hoả Đúc Hồn",
+    "Thần niệm chức võng"
+   ],
+   "Phong_vị": "Ngọc sáng rơi lâu trong bụi bặm, ngắm hoa trong sương mãi chẳng tường."
+  },
+  {
+   "Tên": "Đạo tâm tì vết",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Thảm bại năm xưa hay chuyện thẹn với lòng lưu lại dấu vết, khi gặp uy áp cùng nguồn gốc dễ sinh lòng khiếp sợ",
+   "Hiệu_quả": "Tận sâu đạo tâm cất giấu một vết rạn chưa lành, mỗi khi gặp lưu phái từng đánh bại mình, tuyệt cảnh tương tự hoặc chất vấn tru tâm, ra chiêu tất sinh ra một thoáng do dự lộ sơ hở, uy lực hao tổn hai mươi phần trăm; khi áp chế có thể gượng chống đỡ ổn thỏa.",
+   "Cái_giá": "Khi xung kích bình cảnh Phong Hào, Chuẩn Thần hoặc Thần giai thì ải lòng cực khó vượt qua, dễ vì một niệm lung lay mà thất bại trong gang tấc.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Đường đường chính chính đánh bại kẻ địch khởi nguồn nút thắt tâm lý, hoặc thản nhiên đền đáp món nợ năm xưa để bù đắp đạo tâm"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Nhất Kiếm Phá Vạn Pháp",
+    "Kiếm Tâm Thông Minh",
+    "Nghịch mệnh tranh phong"
+   ],
+   "Phong_vị": "Bích ngọc một tơ nứt rạn nhỏ, gió thu thổi qua cũng sinh hàn."
+  },
+  {
+   "Tên": "Nhân quả quấn thân",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Mang nợ nhiều món ân tình nặng nề cũ kỹ, hễ đến thời khắc then chốt ắt bị đòi nợ",
+   "Hiệu_quả": "Những sợi tơ nhân quả quá khứ vướng víu không dứt, mỗi khi chuẩn bị bế quan phá cảnh hoặc trước thềm đến bí cảnh đoạt bảo vật, tất có chủ nợ cũ, cố giao chịu liên luỵ tìm tới cửa ép buộc nhân vật chính thực hiện giao ước lội vào vũng nước đục; khi áp chế thì chuyện đòi nợ tạm hoãn một hai tháng.",
+   "Cái_giá": "Thân bất do kỷ liên tục bị cuốn vào cục diện chết chóc của người khác, nếu cố tình quỵt nợ không màng tới thì danh vọng sụt giảm nghiêm trọng và đạo tâm tổn hại.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Chín chết một sống liên tiếp trả xong ba món nợ ân tình nặng nề nhất năm xưa, kết thúc ân oán thế tục"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Nhân Quả Bất Nhiễm"
+   ],
+   "Phong_vị": "Ngàn sợi hồng trần nợ tình nặng, muốn rút lui đi lại níu xiêm."
+  },
+  {
+   "Tên": "Ẩn hoạ tẩu hoả",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Dòng hồn lực dị chủng trong cơ thể xung đột ngầm, nóng giận gượng ép tấn công dễ dẫn đến chân khí nghịch hành",
+   "Hiệu_quả": "Bên trong kinh mạch ẩn tàng hai luồng khí tức bất hòa, khi cảm xúc phẫn nộ, cưỡng ép ngắt tụ lực hoặc vượt cấp phát động đại chiêu, cực kỳ dễ dẫn đến hồn lực nghịch chuyển hộc máu đông cứng; khi áp chế chỉ cần bình tâm tĩnh khí ra chiêu thì không đến mức bị phản phệ ngay tại chỗ.",
+   "Cái_giá": "Tuyệt đối không dám tùy tiện bộc phát cực hạn hoặc uống lẫn các loại đan dược bá đạo, nếu không sẽ bất cứ lúc nào đối mặt với tai hoạ tẩu hoả trọng thương.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tu thành nội công cao giai âm dương điều hoà, hoặc mượn ngoại lực song tuyền băng hoả để gượng ép dung hợp khí tức dị chủng"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Âm Dương Tạo Hoá Mạch",
+    "Huyết mạch ôn hoà"
+   ],
+   "Phong_vị": "Thuỷ hoả cùng lò không nắp khoá, một phần nôn nóng hoá thiêu thân."
+  },
+  {
+   "Tên": "Cuồng thú mất trí",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Thú tính hung tợn lấn át linh trí, bị thương chảy máu cực kỳ dễ rơi vào trạng thái cuồng bạo không phân địch ta",
+   "Hiệu_quả": "Khi huyết chiến chịu thương tích vượt quá ba mươi phần trăm hoặc ngửi thấy mùi máu tanh nồng nặc, cực kỳ dễ đỏ ngầu hai mắt mất đi lý trí chiến thuật, chỉ biết theo bản năng lao vào cắn xé, cực kỳ dễ giẫm phải bẫy dụ bắt của con người hoặc làm tổn thương đồng bạn; khi áp chế có thể giữ được sự tỉnh táo cơ bản.",
+   "Cái_giá": "Khó bề thi triển phối hợp tinh vi cùng mưu kế rút lui, thường bị Hồn Sư gian xảo thả diều tiêu hao đến chết rục.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tu tập pháp môn thanh âm tĩnh tâm, hoặc trong huyết chiến tuyệt cảnh dùng ý chí gượng khoá chặt hung tính để lột xác linh trí"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vô Cấu Lưu Ly Tâm",
+    "Cuồng chiến huyết nộ",
+    "Lâm nguy không loạn"
+   ],
+   "Phong_vị": "Máu nhuộm đôi tròng thần trí tán, chỉ dựa man lực húc lưới giăng."
+  },
+  {
+   "Tên": "Khí huỷ người thương",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Mệnh cách khắc khí, binh khí, hồn đạo khí và đấu khải mang theo cực dễ bị quá tải nứt vỡ",
+   "Hiệu_quả": "Tỷ lệ nổ lò khi rèn đúc và khắc chạm tăng gấp bội, trong kịch chiến binh khí, hồn đạo khí cấp cao hoặc bộ phận đấu khải trong tay khi chịu đòn nặng cực kỳ dễ bị kẹt nứt vỡ và phản chấn làm chủ nhân bị thương; khi áp chế thì độ hao mòn khí vật chậm lại, nhưng vẫn kiêng kỵ phát động quá tải.",
+   "Cái_giá": "Chi phí sửa chữa và thay thế trang bị chẳng khác nào hố không đáy, vào thời khắc then chốt của tử đấu thường phải chịu thiệt thòi lớn vì binh khí gãy đoạn.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Dùng tinh huyết đầu quả tim của chính mình để ôn dưỡng một kiện trọng khí Thiên Đoán hoặc Thần cấp trong ba năm, hoá giải lệ khí khắc khí cụ"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí đạo Thần Tượng",
+    "Kỳ tài khí trận",
+    "Bản Sinh Linh Bảo",
+    "Đấu Khải Thiên Thành",
+    "Thiên đoán lôi cảm",
+    "Song giáp kỳ tài"
+   ],
+   "Phong_vị": "Kiếm tốt vào tay ba ngày gãy, giáp quý khoác thân nửa trận tan."
+  },
+  {
+   "Tên": "Hạ giới phản phệ",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Quy tắc vị diện bài xích chân thân cùng cực, hơi động thần uy liền dẫn tới sấm trời phản chấn",
+   "Hiệu_quả": "Khi chân thân giáng lâm hoặc phóng chiếu niệm lực vào cõi phàm trần hạ giới, phải chịu sự áp chế vị diện gấp mười lần so với thần linh thông thường, gượng ép ra tay tất sẽ dẫn phát bão tố bài xích quy tắc làm thần thể trọng thương; khi áp chế chỉ có thể hoá thành tu vi người phàm đứng ngoài quan sát không nói một lời.",
+   "Cái_giá": "Gần như không thể đích thân hạ giới che chở người thừa kế hoặc người thân bạn bè, trơ mắt nhìn thế cục phàm gian mà bó tay bó chân.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Được vị diện chi chủ và hạch tâm sinh mệnh của hạ giới chủ động công nhận tiếp nhận, rửa sạch ấn ký xâm lược ngoại lai"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần giáng vô ngại",
+    "Xuyên Giới Thần Du"
+   ],
+   "Phong_vị": "Một bước hạ chân cõi hồng trần, rợp trời lôi hoả trục thần quy."
+  },
+  {
+   "Tên": "Hàn độc nhập tuỷ",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Tuỷ xương ẩn sâu vạn năm âm hàn trần độc, gió tuyết đêm về là tứ chi đông cứng buốt lạnh thấu xương",
+   "Hiệu_quả": "Mỗi khi gặp mùa đông, đêm mưa hoặc chịu công kích hệ băng, hàn độc tuỷ xương liền lan tràn làm đông cứng khớp xương, khiến thân pháp tốc độ di chuyển cùng ra chiêu giảm mạnh ba phần; khi áp chế thường ngày vẫn có thể sưởi ấm đi lại, nhưng vẫn cực kỳ sợ hoàn cảnh băng nguyên cực hàn.",
+   "Cái_giá": "Nhanh nhẹn và lực bộc phát trường kỳ bị âm hàn liên luỵ, kéo dài không chữa sẽ từng chút một tằm ăn rỗi khí huyết sinh cơ.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Nuốt uống tiên phẩm chí dương như Liệt Hoả Hạnh Kiều Sơ, hoặc mượn Đại Nhật Chân Hoả thiêu đốt liên tục bảy ngày nhổ sạch hàn căn"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Lôi Hoả Kim Thân",
+    "Đại Nhật Kim Ô Mạch",
+    "Phượng Hoàng niết bàn huyết",
+    "Hàn thử bất xâm",
+    "Liệt huyết kháng hàn",
+    "Lông mao chống rét"
+   ],
+   "Phong_vị": "Tháng sáu nắng gắt nung không ấm, canh ba sương tuyết buốt thấu xương."
+  },
+  {
+   "Tên": "Ăn uống vô độ",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Chuyển hoá khí huyết hưng phấn khác thường, nửa ngày không ăn bữa no nê liền váng đầu kiệt sức",
+   "Hiệu_quả": "Tiêu hao thể năng và hồn lực kèm theo cảm giác đói bụng dữ dội, lượng linh mễ và huyết thịt năng lượng cao cần mỗi ngày gấp mười lần người thường; một khi đứt lương chịu đói quá một ngày liền tay chân bủn rủn, chiến lực sụt bốn phần; khi áp chế lượng ăn giảm xuống còn ba lần.",
+   "Cái_giá": "Chi phí ăn uống kinh người, khi bị vây hãm ở hoang mạc, vây thành lâu dài hoặc trong thử luyện tích cốc cực kỳ dễ là kẻ đầu tiên chết đói sụp đổ.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Luyện hoá triệt để vị hoả tăng tiến thành lò luyện khí huyết, hoặc ngưng tụ thành hồn hạch sinh sinh tự cung tự cấp"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tịch cốc thanh tu"
+   ],
+   "Phong_vị": "Nghìn vàng vung vãi quán rượu thịt, nửa ngày không ăn đói hoa mắt."
+  },
+  {
+   "Tên": "Sơ hở hoá hình",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Hoá hình trọng tu khó giấu đồng tử thú cùng vết vảy, cảm xúc kích động liền lộ sơ hở hồn thú",
+   "Hiệu_quả": "Hoá thành hình người thì sau tai, đáy mắt vẫn lưu lại đặc trưng loài thú rất nhỏ, khi dốc toàn lực thúc giục hồn kỹ hoặc trọng thương càng toả ra khí tức bản nguyên hồn thú nồng đậm, cường giả từ Hồn Thánh trở lên nhìn gần cực dễ nảy sinh nghi ngờ; khi áp chế chỉ Phong Hào mới nhìn thấu.",
+   "Cái_giá": "Trà trộn vào học viện nhân loại và thành trì lớn như đi trên băng mỏng, hơi có sơ suất làm lộ chân thân sẽ dẫn tới vây bắt tham lam.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tìm được tiên phẩm che giấu thiên cơ như Tương Tư Đoạn Trường Hồng thường đeo bên mình, hoặc đột phá bảy hoàn triệt để dung hồn"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Hoá hình ẩn tức"
+   ],
+   "Phong_vị": "Hoạ bì khôn giấu chân long nhãn, một phen phong vân lộ vảy xưa."
+  },
+  {
+   "Tên": "Hương hoả đoạn tuyệt",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Đạo thống hạ giới diệt vong tín đồ lụi tàn, không còn nửa phần niệm lực phàm trần cung dưỡng",
+   "Hiệu_quả": "Tín ngưỡng của vị diện cai quản đứt đoạn triệt để, hồi phục thần lực thường ngày chậm hơn các thần linh khác năm phần, không thể mượn lời cầu nguyện của tín chúng để cảm ứng hạ giới; sau khi tiêu hao trong thần chiến cần bế quan khổ sở trường kỳ mới có thể phục hồi; khi áp chế tổn hao giảm nhẹ.",
+   "Cái_giá": "Nội hàm thần vị ngày càng cạn kiệt và bị gạt ra rìa, ở quyền lên tiếng tại Thần giới cùng chiến lực lâu dài đều rơi vào thế yếu rõ rệt.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Chọn định vị diện hạ giới mới nổi để gieo rắc lại thần ân đạo thống, một lần nữa tụ tập trăm vạn tín chúng thành kính"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng niệm quy tông",
+    "Hương hỏa nối dài",
+    "Tín ngưỡng kim thân"
+   ],
+   "Phong_vị": "Nhân gian cổ miếu đầy cỏ hoang, chín tầng trời cao toà cô quạnh lạnh lẽo tiêu điều."
+  },
+  {
+   "Tên": "Mang ngọc rước trộm",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Bảo quang bên mình khó giấu phong thanh dễ lộ, ngẫu nhiên có được kỳ trân ắt dẫn bầy sói đói dòm ngó",
+   "Hiệu_quả": "Phàm là mua bảo vật ở đấu giá trường, đoạt được ở bí cảnh hoặc chế tạo ra đấu khải cao giai, tin tức luôn không hiểu sao bị rò rỉ truyền khắp tai cường đạo, tà tu cùng thế gia tham lam chung quanh, liên tiếp chuốc lấy tập kích ban đêm đánh lén và chặn đường giết chóc; khi áp chế truy binh giảm một nửa.",
+   "Cái_giá": "Mỗi lần thu được trọng bảo đều kèm theo một trận ác chiến, thực lực không đủ thì cầm bảo vật chẳng khác nào ôm củ khoai nóng bỏng tay đoạt mệnh.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Bố trí mai phục tiêu diệt sạch ba nhóm quân địch tham bảo chặn đường giết chóc bêu đầu thị chúng, giết đến mức lũ tiểu nhân nghe tiếng đã mất mật"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tiềm Ảnh vô tung",
+    "Chuyên gia đấu giá ngầm",
+    "Khéo giấu của riêng"
+   ],
+   "Phong_vị": "Ôm trăng sáng đi qua hắc điếm, bốn bề tiếng đao vang nửa đêm."
+  },
+  {
+   "Tên": "Cô cao rước kỵ",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Mũi nhọn thanh ngạo không khéo đón ý nịnh hót, nơi học viện quan trường cực dễ bị quyền quý ngáng chân",
+   "Hiệu_quả": "Lời nói hành vi ngay thẳng không chịu cúi đầu nịnh hót, mỗi khi bình định danh ngạch, thăng chức quân công hoặc điều phối tài nguyên, luôn dễ bị cấp trên túc lão hẹp hòi ngầm ăn chặn chèn ép, phái đi làm những việc cực khổ nguy hiểm nhất; khi áp chế chèn ép chuyển sang ngấm ngầm.",
+   "Cái_giá": "Con đường thăng tiến trong thể chế thông thường chông gai dày đặc, rất khó an hưởng mối lợi từ chỗ dựa có sẵn.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Dùng chiến tích tuyệt đối không thể tranh cãi nghiền nát mọi lời đồn cùng định kiến, khiến kẻ bề trên không thể không trông cậy"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Trưởng bối ưu ái",
+    "Muôn sao vây trăng",
+    "Phong phạm danh môn",
+    "Quốc Sĩ Vô Song"
+   ],
+   "Phong_vị": "Cây cao hơn rừng ắt bị gió dập, ngạo cốt xưa nay chuốc người ghét."
+  },
+  {
+   "Tên": "Sát nghiệp quấn tâm",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Oán khí vong hồn dưới tay uất kết nơi ấn đường, đêm khuya minh tưởng thường nghe tiếng khóc gào thê thảm",
+   "Hiệu_quả": "Huyết oán còn sót lại từ những cuộc chém giết thuở trước quấn quanh tâm thần, khi vào tĩnh thất nhập định thì bên tai tiếng quỷ khóc không ngừng khiến hồi phục tinh thần lực giảm một nửa, khi đi qua thần điện thánh khiết hoặc lĩnh vực quang minh thì toàn thân bỏng rát khó chịu; khi áp chế tiếng gào khóc dần lắng xuống.",
+   "Cái_giá": "Tính tình ngày càng lãnh đạm dễ giận, cực kỳ dễ bị tà niệm La Sát hoặc ma âm Thánh Linh Giáo dẫn dụ sa vào tà đồ.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Học được khúc phổ lễ nhạc tịnh tâm ngày đêm gột rửa trăm ngày, hoặc cứu sống lượng sinh linh vô tội gấp mười lần để triệt tiêu lệ khí"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Hạo Nhiên Chính Khí",
+    "Vô Cấu Lưu Ly Tâm",
+    "Minh tưởng tịnh tâm"
+   ],
+   "Phong_vị": "Dưới đao oan hồn tan chưa hết, ba canh ánh đèn quỷ gõ cửa."
+  },
+  {
+   "Tên": "Lãnh địa rước tai",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Sào huyệt cư ngụ luôn va phải thiên tai nhân hoạ, khó giữ yên một nơi an cư trăm năm",
+   "Hiệu_quả": "Vừa chọn thung lũng hang băng xây tổ an cư không lâu, nếu không đụng phải địa mạch phun trào, quặng mỏ lộ ra dẫn tới quân đoàn nhân loại khai thác quy mô lớn, thì cũng là hung thú mạnh hơn xông vào tu hú chiếm tổ chim khách; khi áp chế có thể tạm giữ yên ổn vài năm.",
+   "Cái_giá": "Bị ép liên tục di dời lưu lạc, không thể trường kỳ kinh doanh linh tuyền dược phố cố định để tích lũy của cải cho tộc duệ.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tu thành lĩnh vực cường hoành trấn toả một phương khí mạch non sông, hoặc dẫn dắt tộc nhân di chuyển vào sinh thái tinh có thần cấp che chở"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thụy thú lâm thế",
+    "Sơn Hải Cộng Chủ",
+    "Thú vực thiên thành"
+   ],
+   "Phong_vị": "Vừa đắp tổ mới xuân chưa ấm, móng sắt hoả hoạn lại áp sát cửa."
+  },
+  {
+   "Tên": "Oan hồn đòi nợ",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Võ hồn gia tộc truyền thừa gánh vác nợ máu tiền nhân, gặp cừu tộc đặc định ắt bị liều mạng sống chết",
+   "Hiệu_quả": "Trong huyết mạch khắc sâu ấn ký thâm thù do tiền bối gây ra, khi du lịch một khi gặp phải tông môn cừu oán cũ hoặc hậu duệ của nạn nhân, võ hồn đối phương liền sinh cảm ứng và truy sát điên cuồng đến chết mới thôi; khi áp chế phạm vi cảm ứng huyết mạch thu nhỏ rõ rệt.",
+   "Cái_giá": "Vô duyên vô cớ gánh vác tử địch nặng nề thay tiền nhân, một bộ phận thế lực trung lập cũng vì kiêng kị ác danh của tổ tiên mà xa lánh.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tra rõ chân tướng vụ án cũ của đời trước, đường đường chính chính cùng kẻ thù giải quyết nhân quả hoá giải mối thù truyền kiếp trăm năm"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Nội hàm thế gia",
+    "Duyên lành nhỏ bé"
+   ],
+   "Phong_vị": "Dao cũ cha ông hoen rỉ máu, cháu con còn chịu nỗi đòi hồn."
+  },
+  {
+   "Tên": "Ác mộng giấc ngủ",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Vào giấc ắt rơi vào ác mộng kỳ quái hung hiểm, tỉnh dậy tinh thần uể oải mồ hôi lạnh đầm đìa",
+   "Hiệu_quả": "Không thể mượn giấc ngủ bình thường để khôi phục tinh lực, mỗi đêm ác mộng liên miên hao tổn tâm thần, dẫn đến ban ngày lực chú ý đôi khi tan rã, kháng tính tinh thần giảm hai phần; khi áp chế ác mộng giảm bớt, có thể miễn cưỡng ngủ an ổn nửa đêm.",
+   "Cái_giá": "Liên tục nhiều ngày bôn tập đường dài hoặc diễn dịch trí não cường độ cao cực kỳ dễ bị thấu chi tinh thần dẫn tới choáng váng.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Luyện hoá kỳ bảo an thần định phách trấn thủ bên gối, hoặc vào Vấn Tình huyễn cảnh đích thân chém nát căn nguyên ác mộng"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Giấc ngủ ngọt ngào",
+    "Dậy sớm Tinh thần"
+   ],
+   "Phong_vị": "Khép mắt liền vào chướng Tu La, ướt đẫm lớp áo đến canh năm."
+  },
+  {
+   "Tên": "Thú hạch tự huỷ",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Thú hạch trong cơ thể bạo ngược mất cân bằng, nội trong bốn năm ắt dẫn phát sụp đổ năng lượng nổ tung thể xác",
+   "Hiệu_quả": "Nơi sâu trong thú hạch che kín vết rạn cuồng bạo, ngày thường công kích thổ tức tuy mang vài phần sắc bén nóng nảy, nhưng mỗi lần sử dụng một lần bản mệnh thú kỹ liền tăng thêm một phần sụp đổ; khi áp chế có thể mượn hàn tuyền tạm thời làm nguội thú hạch, làm chậm sự lan rộng của vết rạn.",
+   "Cái_giá": "Thú hạch giống như đại pháo hồn đạo định giờ nhét ở trước ngực, hơi bị nội ngoại giáp công kịch liệt liền có nỗi lo nổ tung trước thời hạn.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tìm được bản nguyên Sinh Mệnh Cổ Thụ đúc lại thú hạch, hoặc kịp thời hoá hình tu luyện lại để tán đi thú hạch mất khống chế"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Khai cuộc đủ một nghìn bốn trăm sáu mươi ngày, thú hạch mất cân bằng sụp đổ triệt để rồi phát nổ, nổ tung thân thú thành màn sương máu",
+    "Cảnh_báo": [
+     "Khi nằm tĩnh dưỡng thú hạch nơi ngực bụng chợt phát rung động bỏng rát, luồng khí thổ nạp lẫn tia lửa hỗn loạn.",
+     "Tiếng thú hạch nứt vỡ ngày đêm nghe rõ mồn một, dưới lớp vảy lông ngoài thân ẩn hiện huyết mang chói mắt tràn ra mất khống chế.",
+     "Hạn định bốn năm vừa điểm, thú hạch ầm ầm sụp đổ vào trong nổ tung dữ dội, dòng thác huỷ diệt nháy mắt nuốt chửng toàn thân."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Sau khi khởi đầu",
+     "Giá_trị": 1460
+    }
+   },
+   "Loại_trừ": [
+    "Vạn Cổ Thú Tổ",
+    "Vạn kiếp bất ma"
+   ],
+   "Phong_vị": "Ngực chứa lửa cuồng không chỗ phát, bốn năm quang âm hoá tro tàn."
+  },
+  {
+   "Tên": "Thần cách tàn lụi",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Bản nguyên thần cách liên tục héo úa bong tróc, tròn hai năm rơi xuống trần thế hồn phi phách tán",
+   "Hiệu_quả": "Quy tắc thần vị đang tan rã từng tấc không thể đảo ngược, hạn mức tối đa thần lực trượt dốc theo từng tháng và không thể tự nhiên hồi đầy; khi áp chế mượn thần tinh quán chú có thể tạm dừng đà tụt dốc, nhưng đại hạn tàn lụi vẫn đang đếm ngược vô tình.",
+   "Cái_giá": "Thần uy ngày trước mười phần không còn nổi năm, nếu bị đối thủ cùng giai thừa dịp bệnh tật truy sát thì càng dữ nhiều lành ít.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Hòa nhập vào thần xu sáng thế mới sinh để đúc lại thần cách, hoặc tìm được người thừa kế phù hợp để truyền vị cởi bỏ thần hoàn tàn phá"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Khai cuộc đủ bảy trăm ba mươi ngày, vệt ánh vàng cuối cùng của thần cách dập tắt triệt để, thần hồn theo đó tan rã vào hư không",
+    "Cảnh_báo": [
+     "Hào quang thần hoàn sau lưng thỉnh thoảng ảm đạm lập loè, sợi tơ quy tắc quấn quanh đầu ngón tay lặng lẽ đứt đoạn hai sợi.",
+     "Linh quang trên bề mặt thần trang bong tróc từng mảng lớn, sâu trong thần cách truyền ra hàn ý chết chóc như gỗ mục hư nát.",
+     "Khoảnh khắc tròn hai năm tới, thần hoàn sau lưng từng tấc vỡ vụn hoá khói, thần hồn cạn kiệt sắp hoàn toàn tiêu tán giữa trời đất."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Sau khi khởi đầu",
+     "Giá_trị": 730
+    }
+   },
+   "Loại_trừ": [
+    "Sáng Thế Dư Trạch",
+    "Chúng niệm quy tông",
+    "Quyền bính dư vận"
+   ],
+   "Phong_vị": "Thần hoàn phai sắc kim huy rụng, một sớm điêu tàn hoá bụi bay."
+  },
+  {
+   "Tên": "Lạc lối thời không",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Thân quấn vết rách thời không hỗn loạn, đại hạn vừa đến sẽ bị loạn lưu cưỡng ép kéo vào hư vô",
+   "Hiệu_quả": "Quanh thân thi thoảng xuất hiện vặn vẹo không gian rất nhỏ, truyền tống nhảy vọt cực kỳ dễ lệch hướng, cứ cách vài tháng lại bị lực hút dòng loạn lưu giằng xé phát đau; khi áp chế có thể mượn bảo vật trấn không nặng nề để neo giữ thân hình, tạm hoãn việc bị xé rách khỏi vị diện.",
+   "Cái_giá": "Nghiêm cấm dễ dàng đặt chân vào vết nứt không gian hoặc rìa hố đen, nếu không cực kỳ dễ dẫn động lực hút thời không bùng phát trước thời hạn.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Luyện hoá tín vật siêu thần khí hệ không gian hoặc mời cường giả Thần Vương ra tay mài phẳng triệt để vết tích đạo thời không quanh thân"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Khai cuộc đủ một nghìn không trăm chín mươi lăm ngày, vết nứt thời không xé rách triệt để cưỡng ép lôi nhân vật chính vào dòng loạn lưu chết chóc của vũ trụ",
+    "Cảnh_báo": [
+     "Thân ảnh dưới ánh mặt trời thỉnh thoảng thoáng chốc trùng ảnh hư ảo, vật nhỏ bên tay vô cớ biến mất vào hư không.",
+     "Quanh thân thỉnh thoảng nứt ra khe hẹp đen ngòm truyền tới lực hút khủng khiếp, hai chân rời đất thường cảm thấy mất trọng lượng trôi dạt.",
+     "Tròn ba năm tới, loạn lưu thời không bạo ngược xé toạc miệng lớn ngay đỉnh đầu, lực hút vô song muốn nghiền nát thân này thành tro bụi hư vô."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Sau khi khởi đầu",
+     "Giá_trị": 1095
+    }
+   },
+   "Loại_trừ": [
+    "Chư Giới Đạo Tiêu",
+    "Xuyên Giới Thần Du",
+    "Hư Không Hành Giả",
+    "Tinh tế lãnh hàng"
+   ],
+   "Phong_vị": "Trời đất tuy lớn không chỗ cắm neo, một bước hụt chân vạn kiếp lạc lối."
+  },
+  {
+   "Tên": "Ngũ suy giáng thân",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Đại kiếp tu tiên thiên nhân ngũ suy quấn thể, ngày sinh ba mươi lăm tuổi tinh khí thần cạn kiệt",
+   "Hiệu_quả": "Sau khi tuổi tác dần lớn liền lần lượt hiển hiện năm tướng suy bại y cấu, hoa tàn, dịch hãn, xú uế, Bất Lạc; khí huyết cùng dung nhan tăng tốc khô héo; khi áp chế tướng suy bại thoái lui, nhưng kiếp nạn sinh tử sinh nhật ba mươi lăm tuổi chẳng giảm mảy may.",
+   "Cái_giá": "Năng lực hồi phục và chiến lực bền bỉ suy thoái theo từng năm, đan dược trị thương dùng trên người hiệu dụng không bằng ba phần người thường.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Trước ba mươi lăm tuổi đoạt tạo hoá trời đất ngưng tụ thành kim đan hồn hạch bất hủ, hoặc tắm trong bản nguyên Vĩnh Hằng Chi Thụ để đổi mệnh"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Đúng ngày sinh nhật tròn ba mươi lăm tuổi, thiên nhân ngũ suy đồng loạt bộc phát rút cạn sợi sinh cơ cuối cùng hoá thành xương khô",
+    "Cảnh_báo": [
+     "Bên tóc mai vô cớ thêm vài lọn tóc bạc khô héo, sáng sớm thổ nạp thỉnh thoảng thấy trong ngực nặng nề tử khí.",
+     "Tướng suy bại của ngũ suy dần lộ, linh thảo hoa cài bên mình vài ngày liền héo, sinh cơ toàn thân trôi đi nhanh chóng.",
+     "Sinh nhật ba mươi lăm tuổi giáng lâm, sinh cơ ngũ tạng lục phủ đồng thời dập tắt, máu thịt khô quắt thần tốc sắp hoá xương tàn."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Tuổi",
+     "Giá_trị": 35
+    }
+   },
+   "Loại_trừ": [
+    "Sinh Sinh Tạo Hoá Thể",
+    "Vạn kiếp bất ma"
+   ],
+   "Phong_vị": "Tiên nhân còn sợ ngũ suy đến, hoa rụng hương tan mệnh muốn tàn."
+  },
+  {
+   "Tên": "Phản phệ nguyên tội",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Thần hồn vấy bẩn ác niệm nguyên tội bạo ngược, hết hạn mất khống chế sa đoạ thành ma điên huỷ diệt",
+   "Hiệu_quả": "Lửa tà nguyên tội như đố kỵ, phẫn nộ, tham lam ngày đêm thiêu đốt thần trí, ra tay càng thêm bạo ngược cực đoan; khi áp chế có thể nhờ thần vật thanh tâm phong toả tà hoả, một khi dốc toàn lực vẫn sẽ châm ngòi phản phệ cuồng bạo.",
+   "Cái_giá": "Cực kỳ dễ vì nổi trận lôi đình mà đắc tội đồng liêu Thần giới, bị Chấp Pháp Thần Điện thời khắc theo dõi phòng bị.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Mượn bản nguyên song thần Thiện Lương và Tình Tự tẩy lễ bóc tách mầm ác nguyên tội, đồng thời bế tử quan đúc lại thần tâm trong sáng"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Khai cuộc đủ chín trăm ngày, lửa ác nguyên tội triệt để nuốt chửng lý trí hoá thành cuồng ma mất khống chế, bị quy tắc Thần giới tru diệt",
+    "Cảnh_báo": [
+     "Sâu trong thần niệm thường dấy lên lửa ghen vô cớ cùng cơn thịnh nộ dữ dội, khoé mắt thỉnh thoảng lướt qua một vệt tím sẫm yêu dị.",
+     "Lời thì thầm của nguyên tội đinh tai nhức óc, thần lực nhuốm sát khí huỷ diệt, mấy bận suýt chút nữa ra tay tàn độc với người thân cận.",
+     "Đại hạn chín trăm ngày vừa đến, hắc hoả nguyên tội thiêu rụi hoàn toàn thần trí, lôi quang chấp pháp thẩm phán đã giáng xuống từ chín tầng trời."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Sau khi khởi đầu",
+     "Giá_trị": 900
+    }
+   },
+   "Loại_trừ": [
+    "Thần Đình Chấp Luật",
+    "Vô Cấu Lưu Ly Tâm",
+    "Thanh tâm quả dục"
+   ],
+   "Phong_vị": "Bảy tội ngầm sinh dưới thần toạ, một niệm thành ma vạn kiếp tro."
+  },
+  {
+   "Tên": "Thạch hoá huyết mạch",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Lời nguyền đá xám viễn cổ ẩn nấp trong huyết mạch, tứ chi từng tấc cứng đờ cuối cùng hoá đá tảng",
+   "Hiệu_quả": "Trong huyết dịch chảy xuôi lời nguyền hoá đá quỷ dị, ngón út cùng đầu ngón chân đã nổi chất đá xám trắng, độ linh hoạt thân pháp sụt giảm liên tục; khi áp chế hoá đá tạm ngừng lan rộng, da thịt bị hoá đá ngược lại mang vài phần sức chống chịu quỷ dị.",
+   "Cái_giá": "Một khi sử dụng bí kỹ khí huyết quá tải, vết đốm đá xám trắng liền theo mạch máu tăng tốc lan về phía tim.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tìm được hỗn độn tiên linh chi khí hoặc long huyết thần cấp gột rửa triệt để mạch máu toàn thân, chấn nát chú ấn hoá đá"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Đúng ngày sinh nhật tròn hai mươi tám tuổi, lời nguyền hoá đá lan tràn triệt để tới tim và đầu lâu, hoá thành một bức tượng đá không còn sinh cơ",
+    "Cảnh_báo": [
+     "Nửa đêm tỉnh giấc thấy đầu ngón tay cứng lạnh tê dại, bề mặt da lờ mờ hiện lên vân đá xám trắng li ti.",
+     "Bắp chân cùng cẳng tay một nửa phủ lên lớp vỏ đá nặng nề, khi co gập khớp xương phát ra tiếng ma sát giòn tan chói tai.",
+     "Sinh nhật hai mươi tám tuổi đến, đốm đá xám trắng nháy mắt lan khắp lồng ngực khoá chết nhịp tim, cả thân thể sắp hoàn toàn hoá đá."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Tuổi",
+     "Giá_trị": 28
+    }
+   },
+   "Loại_trừ": [
+    "Đế Hoàng Tường Vân",
+    "Thoái lân hoán vũ",
+    "Gân cốt mềm dẻo"
+   ],
+   "Phong_vị": "Nhiệt huyết từng tấc hoá thành đá, trơ trọi tượng người đứng giữa đồng hoang."
+  },
+  {
+   "Tên": "Hố đen nuốt thần",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Thần hạch bị khắc dấu ấn lực hút hố đen vũ trụ, thần lực tiết ra ngoài không ngừng cuối cùng bị nuốt chửng",
+   "Hiệu_quả": "Thần khu tựa như cái rây rò rỉ về phía hố đen chiều cao hơn, bất kỳ thần lực phát tán ra ngoài nào đều bị xoáy nước vô hình nuốt mất ba phần và không thể thu hồi; khi áp chế chỉ khi thu mình vào trong lồng hộ tráo Thần giới Trung khu ngủ say mới có thể giữ cho bản nguyên không mất.",
+   "Cái_giá": "Cực độ thiếu hụt năng lực duy trì tiếp chiến, một khi rời khỏi đại trận đơn thương độc mã ác chiến liền sẽ nhanh chóng cạn kiệt dầu đèn.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Thu thập lực lượng hỗn độn từ vụ va chạm lớn các trung khu đa giới chém đứt đường hấp dẫn hố đen, đúc lại thần hạch viên mãn"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Ấn ký hấp dẫn hố đen bùng phát triệt để, xé rách một xoáy nước sụp đổ thu nhỏ ở lồng ngực nuốt chửng thần khu cùng thần hồn sạch trơn",
+    "Cảnh_báo": [
+     "Ánh sáng quanh thần hạch hơi uốn cong, trong lúc thổ nạp luôn cảm thấy có một luồng lực hút âm lãnh ngấm ngầm kéo giật bản nguyên.",
+     "Trước ngực hiện ra ấn ký lốc xoáy đen kịt, nguyên lực trời đất xung quanh còn chưa vào cơ thể đã bị xé nát nuốt trọn.",
+     "Tử ấn hố đen hoàn toàn sụp đổ bùng nổ, lực hút khủng khiếp kéo từng tấc thần thể về phía vực sâu tăm tối không đáy."
+    ],
+    "Quy_tắc_kỳ_hạn": null
+   },
+   "Loại_trừ": [
+    "Thái Hư Cổ Thần Thể",
+    "Sáng Thế Dư Trạch"
+   ],
+   "Phong_vị": "Dẫu là chín tầng thần bất hủ, khôn thoát hư vô một miệng mồm."
+  },
+  {
+   "Tên": "Ký túc thâm uyên",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Tâm mạch ngầm gieo ma chủng vị diện thâm uyên, đột phá lên bậc cao liền xé ngực đoạt xác",
+   "Hiệu_quả": "Trong cơ thể ẩn nấp một hạt ma chủng thâm uyên hấp thu khí huyết và hồn lực lớn mạnh, khi tới gần thông đạo thâm uyên thì xao động dữ dội đồng thời dẫn tới ma vật thâm uyên trọng điểm vây công; khi áp chế dùng thuỷ tinh sinh mệnh trấn phong, tạm ngăn ma chủng hút máu.",
+   "Cái_giá": "Tu vi nhân vật chính tiến cảnh càng nhanh, ma chủng thành thục càng mạnh, thời khắc đối mặt với nỗi sợ hãi làm áo cưới cho ma đế dị giới.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Mượn thần khí thôn phệ như Hoàng Kim Long Thương hoặc bản nguyên Huyết Thần đại trận, nhổ tận gốc ma chủng trong cơ thể rồi thiêu huỷ"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Vào thời khắc đột phá cấp 80 Hồn Đấu La hoặc đại quan vạn năm, ma chủng thành thục sẽ ầm ầm phá toang tâm mạch, biến thể xác thành vực sâu ma khôi",
+    "Cảnh_báo": [
+     "Dưới da ngực thỉnh thoảng có hắc khí du tẩu, khi chém giết sinh linh ma chủng truyền ra dao động hoan lạc tham lam.",
+     "Máu dần nhuộm sắc tro đen quỷ dị, trong mơ thường thấy tiếng gọi đỏ lòm từ một trăm linh tám tầng ma vực thâm uyên.",
+     "Khoảnh khắc phá quan ma chủng mọc ra gai nhọn xé rách tâm phòng, ma khí thâm uyên bạo ngược xông thẳng vào thức hải muốn hoàn toàn xoá sổ ý thức."
+    ],
+    "Quy_tắc_kỳ_hạn": null
+   },
+   "Loại_trừ": [
+    "Tịnh uyên thánh mang",
+    "Vạn kiếp bất ma"
+   ],
+   "Phong_vị": "Dẫn sói vào nhà còn đuổi được, gieo ma vào tâm trốn ngả nào."
+  },
+  {
+   "Tên": "Đồng hoá thâm hồng",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Máu thịt lẫn vào hạt thâm hồng bất tử, nội trong năm trăm ngày sẽ bị mẫu thể cưỡng ép thu hồi",
+   "Hiệu_quả": "Khi vết thương khép miệng thỉnh thoảng ánh lên sắc đỏ thẫm yêu dị, tuy có thể tạm mượn một tia đặc tính thôn phệ để liều mạng, nhưng lại đang từng bước biến thành toạ độ phân thân của Thâm Hồng Chi Vực; khi áp chế thì đồng hoá tạm hoãn, tuyệt đối không được hấp thu năng lượng thâm hồng.",
+   "Cái_giá": "Sản sinh bài xích thiêu đốt kịch liệt với năng lượng Sáng Sinh cùng Quang Minh thần thánh, có thể bại lộ vị trí dẫn tới ma triều bất cứ lúc nào.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tắm mình trong Sáng Sinh thần hoả siêu thần cấp hoặc bản nguyên Long Thần, thiêu rụi triệt để các hạt thâm hồng trong máu thịt rồi đúc lại"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Khởi đầu tròn năm trăm ngày, máu thịt toàn thân bị hạt thâm hồng đồng hoá phân rã triệt để, hoá thành lưu quang hoà vào thâm hồng mẫu thể",
+    "Cảnh_báo": [
+     "Máu tươi chảy ra từ đầu ngón tay ẩn hiện ánh tinh thể đỏ thẫm quỷ dị, bên tai thỉnh thoảng nghe thấy tiếng gọi của mẫu thể từ tinh không xa xôi.",
+     "Nửa bên vai lưng máu thịt dần tiến tới năng lượng hoá, thần trí thường xuyên rơi vào vẻ lạnh lẽo hờ hững muốn nuốt chửng vạn vật.",
+     "Đại hạn năm trăm ngày đã đến, máu thịt toàn thân đột nhiên sôi trào phân giải thành sương sáng đỏ tươi, sắp bị hút cạn từ xa rồi chôn vùi trong hư vô."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Sau khi khởi đầu",
+     "Giá_trị": 500
+    }
+   },
+   "Loại_trừ": [
+    "Tịnh uyên thánh mang",
+    "Sinh Sinh Tạo Hoá Thể"
+   ],
+   "Phong_vị": "Thân hoá một giọt máu tươi đỏ, chung quy làm mồi bụng ma mẫu."
+  },
+  {
+   "Tên": "Đan điền vỡ nát",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Khí hải đan điền từng chịu trọng thương chí mạng sắp vỡ, trong hai năm không vá ắt phế mạng",
+   "Hiệu_quả": "Bích chướng đan điền chỉ dựa vào mấy luồng tàn khí miễn cưỡng duy trì, lượng trữ khí giảm nửa và mỗi lần thi triển hồn kỹ từ hoàn thứ tư trở lên đều đau như dao cắt; khi áp chế thì dùng kim châm phong mạch hộ trụ đan điền, chỉ có thể vận dụng hồn kỹ hoàn thấp để chu toàn.",
+   "Cái_giá": "Một khi đan điền lại chịu trọng chuỳ oanh kích chính diện, không cần đợi tới kỳ hạn cũng có thể lập tức vỡ vụn mất mạng.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Gom góp sức mạnh của tiên phẩm cố bản như Kỳ Nhung Thông Thiên Cúc cùng hồn cốt thân thể cao giai, đúc lại đan điền không tì vết"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Khởi đầu tròn bảy trăm ba mươi ngày, đan điền tàn phá vỡ nát hoàn toàn, hồn lực cuồng bạo mất khống chế nổ tung xuyên thủng ngũ tạng lục phủ mà chết",
+    "Cảnh_báo": [
+     "Đan điền bụng dưới thường thấy đau tức âm ỉ, khi thu công thở ra thỉnh thoảng có một tia mùi máu tanh dâng lên cổ họng.",
+     "Xoáy nước hồn lực trong đan điền nghiêng lệch sắp tan, hơi nâng khí một chút liền đau đến mồ hôi lạnh ướt đẫm lớp áo.",
+     "Tròn hai năm tới, bích chướng đan điền ầm ầm đứt đoạn từng tấc, hồn lực cả đời hoá thành lưỡi đao hỗn loạn nháy mắt nghiền nát sinh cơ ngũ tạng."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Sau khi khởi đầu",
+     "Giá_trị": 730
+    }
+   },
+   "Loại_trừ": [
+    "Song hạch thiên thành",
+    "Tiên Thiên Đạo Thai",
+    "Bách mạch cụ thông"
+   ],
+   "Phong_vị": "Bình ngọc giăng đầy nghìn vết nứt, sao chứa muôn hộc nước thương minh."
+  },
+  {
+   "Tên": "Băng tộc thiên tàn",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Thừa kế lời nguyền huyết mạch cực hàn thê mỹ, hai mươi sáu tuổi bản nguyên đông cứng tuyệt diệt mà qua đời",
+   "Hiệu_quả": "Khi thi triển hồn kỹ thuộc tính băng tuyết uy lực tuy tăng mười lăm phần trăm, nhưng mỗi một đòn đều đang thiêu đốt sinh cơ cốt huyết của bản thân; khi áp chế thì ở lâu nơi cực hàn băng nguyên bế quan không ra, có thể miễn cưỡng làm chậm tốc độ thấu chi bản nguyên.",
+   "Cái_giá": "Càng thường xuyên ra tay bảo vệ bạn bè, thì càng tiến gần thêm một bước tới ngày chết thành tượng băng cạn dầu kiệt sức.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Cầu được bản nguyên Học phái Sinh Mệnh thần cấp quán đỉnh tẩy tuỷ, hoặc dung hợp hồn linh hung thú hệ trị liệu mười vạn năm để thay máu"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Tròn hai mươi sáu tuổi đúng ngày sinh thần, huyết mạch thấu chi cạn kiệt hoá thành hàn băng tuyệt mệnh từ trong ra ngoài đông cứng tuyệt diệt tâm mạch",
+    "Cảnh_báo": [
+     "Mỗi lần thu hồi võ hồn đầu ngón tay đóng băng hồi lâu không tan, thân nhiệt thấp hơn người thường vài phần.",
+     "Đôi mắt cùng mái tóc dài dần nhuốm sắc trắng bệch sương tuyết, nhịp đập tâm mạch yếu ớt như nến tàn đêm đông.",
+     "Khoảnh khắc tuyết rơi vào sinh nhật hai mươi sáu tuổi, giọt máu nóng cuối cùng nơi đầu quả tim ngưng thành huyền băng, sinh cơ hoàn toàn đóng băng."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Tuổi",
+     "Giá_trị": 26
+    }
+   },
+   "Loại_trừ": [
+    "Vạn kiếp bất ma",
+    "Huyết Hải Bất Khô",
+    "Sinh Sinh Tạo Hoá Thể"
+   ],
+   "Phong_vị": "Khuynh thành phong tuyết kinh thiên hạ, ngặt nỗi hồng nhan chẳng thọ trường."
+  },
+  {
+   "Tên": "Hiến tế trăng máu",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Bát tự ngày sinh bị đại trận tà giáo khoá làm tế phẩm, rút hồn vào đêm trăng máu một năm rưỡi nữa",
+   "Hiệu_quả": "Sâu trong hồn phách bị khắc ấn ký huyết tế bí mật của Thánh Linh Giáo, mỗi dịp đêm trăng tròn lại thấy hồn thể bồng bềnh muốn rời, đồng thời không ngừng thu hút tà Hồn Sư khắp nơi vây bắt áp giải; khi áp chế thì mượn pháp khí trấn hồn để khoá hồn, tạm tránh bị trăng tròn rút lìa.",
+   "Cái_giá": "Hành tung trên la bàn bí nghi của tà Hồn Sư đặc biệt bắt mắt, màn đêm độc hành chẳng khác nào tự chui đầu vào lưới.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Trước đại hạn huyết nguyệt công phá tế đàn tà giáo huỷ đi huyết thư mắt trận, hoặc nhờ cường giả Cực Hạn xoá bỏ hồn tiêu"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Đêm huyết nguyệt treo cao khi khởi đầu tròn năm trăm bốn mươi ngày, tà trận cách không phát động cưỡng ép rút lấy tam hồn thất phách của nhân vật chính để hiến tế",
+    "Cảnh_báo": [
+     "Cứ mỗi ngày rằm trăng tròn liền hốt hoảng hụt hơi, trong bóng thỉnh thoảng lại xuất hiện thêm một huyết ảnh vặn vẹo.",
+     "Đội truy bắt tà giáo khắp nơi xuất hiện ráo riết truy lùng, giữa mày hiện lên chú văn tế tự đỏ thẫm tẩy không sạch.",
+     "Đêm đại hạn trăng máu treo trên không, tà trận vạn dặm cách không khoá chết hồn hải, vuốt quỷ thê lương đang lôi sống thần hồn ra khỏi thể xác."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Sau khi khởi đầu",
+     "Giá_trị": 540
+    }
+   },
+   "Loại_trừ": [
+    "Nhân Quả Bất Nhiễm",
+    "Hạo Nhiên Chính Khí"
+   ],
+   "Phong_vị": "Bên trời một vầng trăng đỏ thẫm, sớm đem tên chàng viết tế đàn."
+  },
+  {
+   "Tên": "Thiên Ma giải thể",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Tổ tiên từng thi triển cấm thuật để lại mầm hoạ cho huyết mạch, bốn mươi tuổi khí huyết nghịch bạo giải thể",
+   "Hiệu_quả": "Trong huyết mạch lắng đọng dư độc của cấm chú giải thể bạo liệt, khi liều mạng tuy dễ kích phát kình lực hung hãn, nhưng lại khiến huyết quản toàn thân ngày càng mong manh; khi áp chế thì kỵ nổi giận kỵ trọng thương, dùng dược thạch ôn hoà duy trì huyết quản không nứt vỡ.",
+   "Cái_giá": "Không thể chịu đựng bổ trợ tăng phúc cuồng bạo cao giai, nhục thân thời khắc nào cũng cận kề bờ vực sụp đổ do áp lực cao.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Dùng Cửu Chuyển Luyện Thể thần công rèn lại kinh lạc máu thịt toàn thân, bức sạch dư độc cấm chú của tổ tiên ra khỏi cơ thể"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Tròn bốn mươi tuổi đúng ngày sinh thần, cấm chú giải thể lắng đọng trong huyết mạch bùng nổ toàn diện, từng tấc máu thịt gân cốt toàn thân nứt toác vỡ vụn",
+    "Cảnh_báo": [
+     "Sau giao thủ dữ dội dưới da thỉnh thoảng hiện ra tơ máu li ti dạng mạng nhện, hồi lâu khó mà tiêu tan.",
+     "Các đại huyệt toàn thân thường sưng phồng như muốn nứt ra, hơi phát lực một chút lỗ chân lông liền rỉ ra những hạt máu li ti.",
+     "Đại hạn bốn mươi tuổi giáng xuống đầu, khí huyết toàn thân như rồng cuồng đứt cương cuộn trào nổ tung, nhục thân sắp từng tấc giải thể."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Tuổi",
+     "Giá_trị": 40
+    }
+   },
+   "Loại_trừ": [
+    "Cửu Chuyển Huyền Công Thể",
+    "Hỗn Độn Thần Ma Khu"
+   ],
+   "Phong_vị": "Tiền nhân một trận thiêu tinh huyết, để lại con cháu hoạ nát xương."
+  },
+  {
+   "Tên": "Săn thần tất sát",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Tên tuổi lọt vào đầu bảng phải săn của Truyền Linh hoặc Võ Hồn Điện, ngày đại thành cường giả vây bắt",
+   "Hiệu_quả": "Do mang trong mình thuộc tính cực phẩm hiếm thấy nên bị cơ cấu săn hồn tối cao của nhân loại liệt vào mục tiêu số một, tung tích vừa lộ là có đoàn săn giết cấp Phong Hào mang theo trọng pháo định trang cùng toả không đại trận truy tiễu; khi áp chế có thể ẩn náu nơi rãnh biển vực sâu để tránh đầu sóng ngọn gió.",
+   "Cái_giá": "Gần như đoạn tuyệt khả năng hoạt động công khai tại nơi cư trú của nhân loại, mỗi lần thời kỳ suy yếu khi độ kiếp đều là quỷ môn quan sinh tử.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Trực diện phản sát thủ lĩnh tối cao chủ trì truy bắt để chấn nhiếp nhân gian, hoặc kết minh ước hộ đạo với thánh địa nhân loại đỉnh tiêm"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Đúng khoảnh khắc suy yếu khi độ thiên kiếp mười vạn năm, nhiều cường giả Cực Hạn cùng Phong Hào ẩn nấp bấy lâu đồng loạt tung đòn tuyệt sát đoạt hoàn lấy cốt",
+    "Cảnh_báo": [
+     "Ngoại vi khu rừng nơi cư trú thường xuyên xuất hiện sóng hồn đạo thăm dò cao giai cùng dấu vết trinh sát tinh nhuệ ẩn nấp dòm ngó.",
+     "Nhiều toà đại thành bí mật điều động lưới toả hồn hạng nặng cùng trọng vũ khí thí thần, vòng vây thùng sắt đang lặng lẽ siết chặt.",
+     "Khoảnh khắc lôi kiếp vừa tan khí huyết cạn kiệt, đại trận toả không bốn phía chợt nổi lên, mấy đạo sát chiêu tuyệt thế đồng thời giáng thẳng xuống đầu."
+    ],
+    "Quy_tắc_kỳ_hạn": null
+   },
+   "Loại_trừ": [
+    "Thụy thú lâm thế",
+    "Vạn Cổ Thú Tổ",
+    "Hoá hình ẩn tức"
+   ],
+   "Phong_vị": "Thập diện thiên la giăng lưới lớn, chỉ chờ sấm sét dứt cơn sang."
+  },
+  {
+   "Tên": "Long oán thực cốt",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Lỡ dính phải tử oán ngập trời của Vạn Long Mộ Địa, ba năm không hoá giải ắt xương tan hồn tiêu",
+   "Hiệu_quả": "Sâu trong xương cốt vướng víu oán khí bất cam của bầy rồng ngã xuống thời thượng cổ, ngày mưa gió vạn rồng gào thét xộc thẳng thức hải, khiến xương dần sinh ra lỗ thủng ăn mòn; khi áp chế thì mượn Quang Minh long tinh trấn áp, tạm ngăn chất xương giòn xốp chuyển biến xấu.",
+   "Cái_giá": "Cận chiến va chạm cứng cực kỳ dễ gãy xương trọng thương, và tiến vào địa giới Long tộc chắc chắn bị tàn hồn thủ mộ điên cuồng tấn công.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Đi sâu vào Long Cốc hoặc Long Giới thành kính an táng trăm bộ di cốt cổ long để hoá giải oán niệm, chuyển tử oán thành Long Thần ban phúc"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Khởi đầu tròn một nghìn không trăm chín mươi lăm ngày, tử oán vạn rồng ăn sâu vào tuỷ bùng nổ triệt để ăn mòn toàn bộ xương cốt thành nước mủ",
+    "Cảnh_báo": [
+     "Đêm âm lãnh các khớp xương đau âm ỉ, bên tai ngỡ như vang vọng tiếng rên rỉ bi thương của cự long viễn cổ.",
+     "Xương cốt toàn thân ngày càng giòn yếu đau đớn kịch liệt, bề mặt cơ thể hiện lên tử khí bại hoại, thuốc men tầm thường chẳng có chuyển biến gì.",
+     "Hạn ba năm đã điểm, vạn long tử oán hoá thành ngọn hắc viêm thiêu đốt từ sâu trong tuỷ xương, muốn ăn mòn sạch sẽ toàn bộ hài cốt cùng hồn phách."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Sau khi khởi đầu",
+     "Giá_trị": 1095
+    }
+   },
+   "Loại_trừ": [
+    "Thái Sơ Long Tuỷ",
+    "Long uy lẫm nhiên",
+    "Hồn cốt duyên thâm"
+   ],
+   "Phong_vị": "Mộ cổ nhặt về tấc xương mỏng, vạn rồng khóc máu đòi mạng tàn."
+  },
+  {
+   "Tên": "Thần khảo xoá sổ",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Lỡ chạm phải hắc khảo khắc nghiệt của cổ thần tàn khuyết, quá hạn chưa qua ắt giáng thần lôi xoá sổ",
+   "Hiệu_quả": "Giữa chân mày khắc tử ấn khảo hạch bá đạo do cổ thần tàn khuyết để lại, không thể chủ động từ bỏ rút lui, đề khảo hạch hung hiểm vượt xa tiến độ tu vi thông thường; khi áp chế có thể tạm mượn thánh địa cách ly khảo hạch thúc giục, nhưng hạn chót thì bất di bất dịch.",
+   "Cái_giá": "Quỹ đạo nhân sinh bị đề khảo hạch tàn khốc gắt gao xua đuổi, bước chậm một bước là cục diện tro bụi tan biến.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Trong thời hạn cửu tử nhất sinh vượt qua thí luyện hạch tâm của tàn khảo cổ thần, hoặc thỉnh một tôn Chân Thần khác ra tay bóc tách tử ấn"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Khởi đầu tròn một nghìn hai trăm ngày vẫn chưa đạt thành đề khảo hạch tàn khốc, tử ấn thần khảo giữa chân mày sẽ kích nổ giáng xuống thần phạt diệt hồn",
+    "Cảnh_báo": [
+     "Ấn ký ám kim nơi mi tâm thi thoảng phát ra cơn đau buốt bỏng rát, trong đầu vang vọng tiếng đếm ngược hối thúc lạnh lùng vô tình.",
+     "Tử ấn thần khảo chuyển sang sắc đỏ như máu chói mắt, mỗi lần nghỉ ngơi đều chịu pháp tắc quất phạt, thần hồn lung lay sắp đổ.",
+     "Khoảnh khắc đại hạn cuối cùng đã đến, huyết ấn mi tâm ầm ầm nổ tung, uy lực phán quyết của cổ thần vô tình đánh thẳng vào linh đài xoá sổ."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Sau khi khởi đầu",
+     "Giá_trị": 1200
+    }
+   },
+   "Loại_trừ": [
+    "Thần khảo rủ lòng thương",
+    "Vị diện chung linh"
+   ],
+   "Phong_vị": "Đâu phải bậc thang đăng thần nào, cũng chịu cho người bước quay đầu."
+  },
+  {
+   "Tên": "Tà tháp toả hồn",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Một luồng phân hồn từng rơi xuống đáy Tử Thần Tháp, đại kiếp phát tác chủ hồn bị cưỡng ép kéo vào tháp",
+   "Hiệu_quả": "Thuở nhỏ từng bị bí khí tà hồn sượt qua tước đi một sợi hồn Ảnh, dẫn đến thức hải bẩm sinh khuyết mất một góc, mỗi khi đại chiến dễ sinh cảm giác hoảng hốt và đau xé rách; khi áp chế thì dùng ngọc giản trấn hồn bịt kín chỗ khuyết, phòng bị chiêu hồn khiên dẫn từ xa.",
+   "Cái_giá": "Khi đối mặt với Tử Thần tháp của Thánh Linh Giáo hoặc tà khí dạng Chiêu Hồn phiên thì kháng tính cực thấp, cực kỳ dễ bị khắc chế cách không.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Đánh lên tổng đàn tà giáo oanh toái toả hồn tà tháp đoạt lại tàn hồn, hoặc tu đến Linh Vực Cảnh chém đứt liên hệ nhân quả của phân hồn"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Vào thời khắc tà khí tế luyện viên mãn phát động chiêu hồn tuyệt sát, nương theo liên hệ phân hồn giật phăng chủ hồn của nhân vật chính khỏi thể xác luyện thành oán linh",
+    "Cảnh_báo": [
+     "Nửa đêm giật mình thức giấc thi thoảng thấy ngực trống rỗng, ngỡ như sâu thẳm hồn phách bị một sợi tơ vô hình từ xa giật kéo.",
+     "Vết rách thức hải đau nhức kịch liệt thêm, chân trời xa xa thoáng hiện oán linh thê thảm rên xiết cùng lực hút âm u lạnh lẽo của tà tháp.",
+     "Chiêu hồn tà trận toàn lực phát động, xích sắt vô hình từ hư không vươn ra khoá chặt chủ hồn, toan kéo hẳn nó ra khỏi thức hải nuốt chửng."
+    ],
+    "Quy_tắc_kỳ_hạn": null
+   },
+   "Loại_trừ": [
+    "Luân Hồi Túc Tuệ",
+    "Vô Cấu Lưu Ly Tâm",
+    "Linh đài minh kính"
+   ],
+   "Phong_vị": "Một sợi tàn hồn buộc ma tháp, ngoài muôn dặm xa khoá người sống."
   }
  ]
 };
 
-/* 气运词条摘要：由 源码/build.py 从 气运金手指/gemini交付/气运/词条库.json 摘出来，勿手改。
+/* 气运词条摘要：由 源码/build.py 从 词条库.json 与 气运扩充.json 摘出来，勿手改。
  * 变量里只存词条的效果、代价和各种条件；状态栏和正文要显示的简介、死劫三段预警（未显 / 将至 / 临头）按词条名在这里查。 */
 const LUCK_NOTES = {
  "Vị diện chung linh": {"简介":"Thiên địa rủ lòng thương, hiểm cục tự có khí số vị diện âm thầm bảo hộ"},
@@ -6621,7 +11645,231 @@ const LUCK_NOTES = {
  "Thần vẫn thiên phạt": {"简介":"Chạm húy kỵ Thần giới hoặc bị vị diện cưỡng ép bài xích, trong vòng một năm rưỡi sẽ giáng diệt thần phạt","Cảnh_báo":["Thần vị sâu thẳm hiện lên một tia vết rạn tối đen, thỉnh thoảng có sát ý băng lãnh Từ nơi cực cao của hư không quét qua.","Thần lực lưu chuyển nhiều lần bị xiềng xích vô hình lôi kéo, thương khung ẩn hiện dị tượng tài quyết Khoá chặt chân thân.","Kỳ hạn kiếp số năm trăm bốn mươi ngày đã điểm, hư không nứt toang giáng xuống diệt thần huyết lôi, Thần vị chấn động dữ dội sắp sửa sụp đổ hoàn toàn."]},
  "Tà niệm đoạt xá": {"简介":"Thức hải tiềm phục tàn hồn viễn cổ hung tàn, tròn một năm sẽ cưỡng đoạt nhục thân","Cảnh_báo":["Trong mộng thường xuyên xuất hiện mảnh vụn ký ức xa lạ đẫm máu, tỉnh dậy thỉnh thoảng thấy tay chân chốc lát không nghe theo sai bảo của mình.","Bên tai lời thì thầm âm lãnh ngày đêm không dứt, khi trọng thương mệt mỏi nơi đáy mắt lại chợt loé lên hung quang quỷ dị.","Kỳ hạn một năm kiếp số sắp điểm, tàn hồn phá vỡ bức tường thức hải hoá thành sương đen thôn thiên, ý thức bản ngã sắp sửa bị xoá sổ hoàn toàn."]},
  "Tuyệt mệnh tử khế": {"简介":"Thân vướng huyết khế vi phạm cấm kỵ thời cổ, trốn tránh hoặc bội ước tức thì thiêu hồn xoá sổ","Cảnh_báo":["Khế văn đỏ thẫm trước ngực khi ẩn khi nóng rực, tựa như có một ánh nhìn băng lãnh ngày đêm dõi chặt từng lời nói cử chỉ.","Khế văn lan đến bên cổ bắt đầu âm thầm rút cạn sinh cơ, cảnh báo thử luyện khắc nghiệt cùng Kỳ hạn cuối cùng đã cận kề trước mắt.","Huyết quang tử khế ngút trời phát nổ, xích máu xuyên thủng kinh mạch siết nghẹt sinh cơ, chỉ có liều mạng phá khế hoặc phó ước mới mong sống sót."]},
- "Chúng nộ công địch": {"简介":"Nhân quả chuốc hoạ cả cõi đều là địch, đại thế giao thoa bị chính tà hợp vây tất sát","Cảnh_báo":["Dân gian dần rộ lên lời đồn độc ác bôi nhọ Nhân vật chính, Thế lực vốn trung lập có Thái độ lạnh tanh ngấm ngầm sát ý.","Lệnh truy nã cùng tiền thưởng kếch xù từ nhiều phe dán khắp các đại thành, tai mắt bốn phía đã bắt đầu phong toả đường ra khỏi thành.","Đêm phong vân đột biến, mấy vị cường địch Phong Hào chính tà đồng loạt kéo đến hợp vây, tuyệt sát đại trận bay lên không đoạn tuyệt mọi đường lui."]}
+ "Chúng nộ công địch": {"简介":"Nhân quả chuốc hoạ cả cõi đều là địch, đại thế giao thoa bị chính tà hợp vây tất sát","Cảnh_báo":["Dân gian dần rộ lên lời đồn độc ác bôi nhọ Nhân vật chính, Thế lực vốn trung lập có Thái độ lạnh tanh ngấm ngầm sát ý.","Lệnh truy nã cùng tiền thưởng kếch xù từ nhiều phe dán khắp các đại thành, tai mắt bốn phía đã bắt đầu phong toả đường ra khỏi thành.","Đêm phong vân đột biến, mấy vị cường địch Phong Hào chính tà đồng loạt kéo đến hợp vây, tuyệt sát đại trận bay lên không đoạn tuyệt mọi đường lui."]},
+ "Tiên Thiên Đạo Thai": {"简介":"Trăm mạch tự thông khế hợp chí lý trời đất, vạn pháp chạm vào là dung hội"},
+ "Tử Khí Đông Lai": {"简介":"Hồng mông tử khí vấn vương mệnh cung, gặp dữ hoá lành lại được đại thế quy tâm"},
+ "Thái Sơ Long Tuỷ": {"简介":"Trong tuỷ xương ẩn giấu một luồng thần vận Thái Cổ Tổ Long, khí huyết trấn áp vạn linh"},
+ "Vạn Cổ Thú Tổ": {"简介":"Gánh vác khí số phục hưng của hồn thú nhất tộc, vạn thú cùng phụng thờ như thần minh"},
+ "Sáng Thế Dư Trạch": {"简介":"Thần hồn vương vấn ánh sáng le lói của sáng thế bản nguyên, thần lực sinh sôi không dứt"},
+ "Chư Giới Đạo Tiêu": {"简介":"Thần thức soi tỏ toạ độ tinh hải, du hành liên vị diện mọi việc hanh thông"},
+ "Nhất Kiếm Phá Vạn Pháp": {"简介":"Mũi nhọn thuần khiết vô song, dùng nhuệ khí tuyệt đối chém vỡ quy tắc phức tạp"},
+ "Luân Hồi Túc Tuệ": {"简介":"Linh hồn ẩn chứa nội hàm rèn giũa qua trăm kiếp, ngộ đạo phá cục siêu phàm nhập thánh"},
+ "Nhân Quả Bất Nhiễm": {"简介":"Mệnh số siêu thoát ngoài cõi hồng trần, suy diễn nguyền rủa hay tru liên thảy đều hoá không"},
+ "Hỗn Độn Thần Ma Khu": {"简介":"Nhục thân dung nạp năng lượng dị chủng cuồng bạo, hô hấp trăm khí đều hoá thành của mình"},
+ "Sinh Sinh Tạo Hoá Thể": {"简介":"Trong cơ thể ngầm dâng trào suối nguồn sinh mệnh vô tận, gãy xương trọng thương trong nháy mắt hồi xuân"},
+ "Âm Dương Tạo Hoá Mạch": {"简介":"Huyết mạch tự thành vòng tuần hoàn âm dương nhị khí, cực hàn rực lửa cùng nâng đỡ nhau hoàn hảo"},
+ "Thần Đình Chấp Luật": {"简介":"Lời nói ra ngầm hợp thiên hiến uy nghiêm, tài quyết tà tuý cùng phản nghịch thế như chẻ tre"},
+ "Chư Thiên Kỳ Duyên Khách": {"简介":"Mệnh cách ngẫu nhiên thông với khí số ngoại vực, dễ đạt kỳ trân xuyên giới cùng dị pháp chỉ điểm"},
+ "Vô Cấu Lưu Ly Tâm": {"简介":"Đạo tâm sáng tỏ không vướng bụi trần, muôn vàn tâm ma tà tuý chạm vào tự thiêu rụi"},
+ "Đế Hoàng Tường Vân": {"简介":"Khí huyết đan xen tường vân vận mệnh, hướng cát tránh hung đồng thời huyết mạch phản tổ không ngừng"},
+ "Tinh Hải Bá Chủ Mệnh": {"简介":"Khí phách nuốt trọn tinh hà vạn dặm, thống lĩnh chiến hạm chinh phạt cùng mở rộng cương thổ mọi việc hanh thông"},
+ "Thái Hư Cổ Thần Thể": {"简介":"Thể phách khế hợp bản nguyên hư không vũ trụ, vượt qua tuyệt vực nhục thân bất hủ"},
+ "Kiếm Tâm Thông Minh": {"简介":"Tâm ý trong trẻo như thanh phong trăm lần tôi luyện, cảm ngộ binh đao công phạt tiến triển nghìn dặm"},
+ "Cửu Chuyển Huyền Công Thể": {"简介":"Mỗi một lần phá cảnh tựa như đúc lại gân cốt, thể phách khí huyết bùng nổ từng tầng"},
+ "Đan Đạo Tông Sư": {"简介":"Thấu hiểu huyền cơ dược lý hoả hầu, luyện đan chế dược phẩm chất đứng đầu đương thời"},
+ "Trận Toả Càn Khôn": {"简介":"Ngực chứa cơ mưu kỳ môn trận đạo, phá cấm nhốt địch đều trong lúc cười nói"},
+ "Cổ Thú Phản Tổ": {"简介":"Thân thể ẩn giấu di mạch thần thú viễn cổ mỏng manh, tu vi càng sâu chân huyết thức tỉnh càng nhiều"},
+ "Sơn Hải Cộng Chủ": {"简介":"Hội tụ khí độ bá chủ núi rừng cùng biển cả, trăm tộc thuỷ lục đều nguyện quy tâm"},
+ "Bản Sinh Linh Bảo": {"简介":"Khi sinh ra hoặc đắc đạo có phôi thai kỳ vật bẩm sinh đi kèm, cùng chủ đồng tu cùng trưởng thành"},
+ "Thần Hoả Đúc Hồn": {"简介":"Thần hồn trải qua thần hoả thuần khiết nghìn lần tôi luyện, ngưng luyện kiên cường vượt xa cùng giai"},
+ "Thần Giới Tinh Xu": {"简介":"Mệnh số ngầm hô ứng với Thần giới trung khu, giỏi nhất bao quát đại cục điều phối nguyên lực"},
+ "Xuyên Giới Thần Du": {"简介":"Giỏi mượn khe hở hư không phóng xuất thần niệm, thấu suốt vạn giới biến ảo khôn lường"},
+ "Lôi Hoả Kim Thân": {"简介":"Gân cốt thân hoà với lôi hoả cuồng bạo, oanh kích càng tàn khốc càng có thể tôi luyện chân thân"},
+ "Thiên Cơ Nhất Tuyến": {"简介":"Giữa màn sương nguy cục luôn loé lên linh quang, chỉ thẳng sinh lộ phá cục duy nhất"},
+ "Đấu Khải Thiên Thành": {"简介":"Khí cơ huyết mạch hoà quyện tự nhiên với hợp kim có linh, ôn dưỡng đấu khải thần tốc"},
+ "Hồn Linh Cộng Chủ": {"简介":"Thức hải ôn hậu tràn đầy sức cảm hoá, hồn thú cao giai cam tâm hoá linh sinh tử đi theo"},
+ "Thôn Thiên Phệ Nguyên": {"简介":"Huyết mạch ngầm ẩn tính chất cá voi nuốt trọn của quy khư, có thể chuyển hoá năng lượng tán dật của địch bổ sung cho mình"},
+ "Hạo Nhiên Chính Khí": {"简介":"Lòng nuôi dưỡng chí cương hạo nhiên chi khí của trời đất, xua đuổi tà ma vạn quỷ không thể xâm phạm"},
+ "Thái Âm Băng Phách": {"简介":"Huyết mạch chảy xuôi bản nguyên thanh lãnh của Thái Âm, khả năng khống chế băng hàn chạm ngưỡng cực hạn"},
+ "Đại Nhật Kim Ô Mạch": {"简介":"Trong cơ thể cuộn trào chân hoả Đại Nhật rực rỡ, thiêu tà phá chướng bá liệt vô song"},
+ "Quốc Sĩ Vô Song": {"简介":"Tài lược khí độ khuất phục triều đường, rất dễ nhận được sự dốc lực nâng đỡ của một quốc gia hoặc liên bang"},
+ "Hư Không Hành Giả": {"简介":"Thể phách thân hoà với gợn sóng không gian, né tránh dịch chuyển tức thời và phá không tiềm hành bẩm sinh"},
+ "Huyết Hải Bất Khô": {"简介":"Tạng phủ tạo máu sinh cơ dồi dào như biển, huyết chiến trường kỳ càng đánh càng hăng"},
+ "Tinh Hạm Thống Soái": {"简介":"Bộ não chiến tranh vũ trụ lập thể bẩm sinh, điều khiển chiến hạm chỉ huy quần thể nhìn thấu góc chết toàn cục"},
+ "Âm luật nhập thánh": {"简介":"Cầm tiêu ca vịnh đều chở thần vận, vừa có thể xoa dịu đạo tâm vừa có thể làm loạn thần hồn quân địch"},
+ "Vạn pháp quy tông nhãn": {"简介":"Song đồng nhìn thẳng bản chất lưu chuyển năng lượng, phá giải chiêu thức nhanh hơn một bước"},
+ "Khí thôn vạn dặm": {"简介":"Bá khí vương giả tự nhiên mà thành, đối quyết trực diện trước hết đoạt mất ba phần can đảm quân địch"},
+ "Phúc địa động thiên chủ": {"简介":"Mệnh số dễ nắm giữ một phương bảo địa bí cảnh, sở hữu tư lương tu hành cuồn cuộn không dứt"},
+ "Pháp ngôn thiên hiến": {"简介":"Thần niệm nhả chữ ngầm dẫn luật lệnh trời đất, một lời thốt ra quy tắc theo cùng"},
+ "Bất khuất chiến hồn": {"简介":"Vết thương càng nặng ý chí chiến đấu càng sục sôi, tuyệt không quỳ phục trước bất kỳ cường quyền uy áp nào"},
+ "Thiên đoán lôi cảm": {"简介":"Hạ búa ăn khớp sâu sắc với mạch đập kim loại, câu thông quy tắc nguyên tố hiệu quả gấp đôi"},
+ "Thâm hải bá huyết": {"简介":"Chảy xuôi huyết thống bá chủ đỉnh cấp của đại dương xa, hàn hải thâm uyên đều là sân nhà"},
+ "Tịnh uyên thánh mang": {"简介":"Khí huyết hồn lực tự mang ánh sáng thanh lọc uế tạp, chuyên khắc chế ma vật cắn nuốt dị giới"},
+ "Ngự kiếm thừa phong": {"简介":"Nắm trọn sự kỳ diệu của ngự khí tu chân Thục Sơn, phi kiếm ngàn dặm lấy mạng kẻ địch"},
+ "Song giáp kỳ tài": {"简介":"Tinh thông liên kết đấu khải và cơ giáp hạng nặng, điều khiển song giáp lưu xuất thần nhập hóa"},
+ "Ám Khí Bách Giải": {"简介":"Thủ pháp ám khí cùng tháo lắp then máy đạt mức hoả hầu tinh thuần, tập kích quỷ quyệt khó lòng phòng bị"},
+ "Cổ thụ thân quyến": {"简介":"Khí tức rất được thần mộc cổ thụ yêu thích, tắm mình trong ân ban dồi dào của bản nguyên sinh mệnh"},
+ "Long uy lẫm nhiên": {"简介":"Huyết mạch toát ra uy nghiêm chân long thuần khiết, chiếm trọn tiên cơ trong bí cảnh Long tộc và đại bỉ"},
+ "Thần quan tuần thiên": {"简介":"Khắc cốt tuân thủ thiên điều tuần thú tinh vực, truy nã bạn thần và chỉnh đốn vị diện lão luyện quả quyết"},
+ "Thần trù bách vị": {"简介":"Dùng nấu nướng nhập đạo hoà thất tình vào dao lửa, một bàn mỹ vị có thể làm rung chuyển chư thần Phong Hào"},
+ "Tử Cực Thần Đồng": {"简介":"Đôi mắt sớm chiều hấp thụ tử khí ngưng luyện thần quang, nhìn thấu mê vọng kiêm tu đồng thuật tuyệt sát"},
+ "Huyền Ngọc Bách Độc Thủ": {"简介":"Đôi bàn tay ôn nhuận như huyền ngọc kiên cố không thể phá vỡ, cách tuyệt độc tính kịch liệt cùng hàn nhiệt xâm lấn"},
+ "Đổ thạch thiên nhãn": {"简介":"Thần thức chạm vào đá liền cảm nhận được bảo quang ẩn chứa bên trong, cắt đá thô hộp mù chắc thắng mười phần"},
+ "Thái Thản cự lực mạch": {"简介":"Thừa kế huyết vận Thái Thản thần viên của đại địa, chưởng khống trọng lực và đấm nát non cao"},
+ "Phượng Hoàng niết bàn huyết": {"简介":"Huyết mạch ẩn sâu linh tính dục hoả trùng sinh, trọng thương tuyệt cảnh ngược lại dẫn động chân hoả lột xác"},
+ "U Minh Quỷ Ảnh Bộ": {"简介":"Xương mắt cá chân cực nhẹ, thân hình phiêu hốt như Quỷ Mị, cận chiến luồn lách khó tìm thấy chân thân"},
+ "Tinh tướng chiêm bặc sư": {"简介":"Ngửa quan tinh tượng cúi xét khí cơ, khéo dẫn sức mạnh ánh sao hỗ trợ khống chế thế trận"},
+ "Hồn đạo pháo thần": {"简介":"Tinh thông trận liệt hoả pháo hồn đạo hạng nặng, hoả lực trút xuống chuẩn xác mà cuồng bạo"},
+ "Hoàng tộc quý tộc": {"简介":"Sinh ra mang khí phách long hổ của đế vương tướng tướng, thống ngự bề tôi và liên hôn kết minh cực kỳ thuận lợi"},
+ "Bách chiến túc tướng": {"简介":"Rèn giũa số mệnh thống soái thiết huyết từ núi thây biển máu, trị quân thủ thành vững như Thái Sơn"},
+ "Thú thần ban ấn": {"简介":"Mang ấn ký thiện ý của hung thú đỉnh cấp, ra vào thú vực được các đại lão che chở"},
+ "Phù lục kỳ môn": {"简介":"Thông hiểu thuật phong tồn năng lượng vào ngọc phù giấy linh, đối địch sở hữu át chủ bài nhiều vô kể"},
+ "Băng cơ ngọc cốt": {"简介":"Cơ cốt óng ánh không tì vết chẳng lưu sẹo, giữ mãi nét xuân, kháng độc và kinh mạch hanh thông"},
+ "Cuồng chiến huyết nộ": {"简介":"Máu chiến vừa sôi cơn đau tan biến, tốc độ tấn công cùng uy lực xé rách tăng vọt theo khí huyết"},
+ "Thúc đẩy linh thực": {"简介":"Đầu ngón tay tràn đầy sinh cơ ấm áp, bồi dưỡng linh thảo tiên thực tăng niên hạn cực nhanh"},
+ "Hải hồn thân quyến": {"简介":"Nhận được sự che chở sâu đậm từ vận số của Hải Dương, vượt biển đường dài sóng yên biển lặng kỳ ngộ phát sinh liên tục"},
+ "Thần niệm phân thân": {"简介":"Thức hải tinh thông thuật nhất niệm phân đôi, hành sự hai đầu thám hiểm vô cùng vững chắc"},
+ "Cổ mộ tầm u": {"简介":"Chuyên thông thấu mánh khóe phế tích bí quật thượng cổ, né tránh cấm chế tuyệt sát toàn thắng trở về"},
+ "Trùng đồng phá chướng": {"简介":"Bẩm sinh dị tượng song đồng xếp lớp, tự mang uy hiếp tinh thần và tầm nhìn chuyển động chậm"},
+ "Long kỵ hợp khế": {"简介":"Tâm linh tương thông với cự long hoặc toạ kỵ đỉnh cấp, hợp thể xung phong uy trấn tinh hải"},
+ "Tinh thần đoán cốt": {"简介":"Xương cốt ngầm khớp với nhịp điệu chu thiên tinh đẩu, tiếp dẫn ánh sao tôi luyện thân thể cứng cỏi phi thường"},
+ "Thất tình nhập đạo": {"简介":"Hỉ nộ ái ố sợ hãi đều hoá thành mũi nhọn tinh thần, khéo dẫn dụ đối thủ mất kiểm soát cảm xúc dẫn đến phá phòng"},
+ "Hoá hủ vi kỳ": {"简介":"Giỏi ngộ ra diệu dụng từ tàn thiên phế khí, đồ cũ ít người biết rơi vào tay liền toả sáng rực rỡ"},
+ "Hung uy chấn sát": {"简介":"Đôi mắt ẩn chứa lệ sát của hung thú thái cổ, một tiếng gầm thét chấn tan can đảm kẻ địch săn hồn"},
+ "Tín ngưỡng kim thân": {"简介":"Thể phách có thể tụ nguyện lực vạn dân kính ngưỡng, hoá thành khiên hộ thân kim quang chống đỡ trọng thương"},
+ "Thiếu chủ Ẩn Tông": {"简介":"Thừa hưởng y bát khí số của mật tông ẩn thế, tuyệt học hộ đạo át chủ bài thâm hậu"},
+ "Lôi đình cực tốc": {"简介":"Phản xạ thần kinh nhanh như sấm giật chớp giật, tập kích tiên thủ không ai sánh bằng"},
+ "Nguyên Tố Bác Ly": {"简介":"Trời sinh nắm giữ nhịp điệu bài xích nguyên tố, giỏi làm tan rã sự ngưng tụ thuộc tính của đối phương"},
+ "Cơ giáp thông linh": {"简介":"Điều khiển cơ giáp hồn đạo như sai bảo cánh tay, thao tác vi mô quá tải thuần thục như ý"},
+ "Tịch cốc thanh tu": {"简介":"Húp gió uống sương liền có thể duy trì sinh cơ, tuyệt cảnh bế quan không lo đứt lương"},
+ "Quan khí biện nhân": {"简介":"Thiện nghệ quan sát khí huyết thiện ác hư thực của sinh linh, nguỵ trang tà tu một mắt nhìn thấu"},
+ "Liễm hồn giả tử": {"简介":"Thời khắc nguy cấp có thể khoá chặt sinh cơ tâm mạch, giấu diếm cường địch mượn xác thoát hiểm"},
+ "Hàn thử bất xâm": {"简介":"Thân nhiệt ổn định khí huyết tự điều, giá rét khắc nghiệt hay núi lửa đều như dạo bước ngoại ô mùa xuân"},
+ "Nghĩ thái thân hoà": {"简介":"Cực kỳ giỏi mượn tu luyện tràng nghĩ thái để lĩnh ngộ, hiệu suất tiến tu học viện ngạo thị đồng trang lứa"},
+ "Tinh tế lãnh hàng": {"简介":"Tinh thông không gian nhảy vọt cùng luồng loạn lưu hải trình, viễn hành tinh hải vững vàng né tránh vẫn thạch xoáy ngầm"},
+ "Thú triều thống ngự": {"简介":"Tiếng gầm hiệu lệnh cực kỳ có uy lực điều động uy hiếp, xua đuổi bầy thú tiến thoái trật tự"},
+ "Thoái lân hoán vũ": {"简介":"Cứ cách vài năm lại rụng giáp cũ mọc vảy mới, trừ bỏ bệnh căn nội thương tăng thêm phòng ngự"},
+ "Thần vực viên đinh": {"简介":"Chăm sóc tiên thực linh tuyền Thần vực ngăn nắp rõ ràng, động phủ nhà mình nguyên lực nồng đậm"},
+ "Thần niệm chức võng": {"简介":"Thần thức dệt đan tỉ mỉ tựa thiên la, phòng bị xâm nhập cùng truyền âm cách không cực tốt"},
+ "Lôi âm sất trá": {"简介":"Trung khí hùng hậu tiếng tựa sấm rền, mở miệng thét lớn có thể làm vỡ ảo thuật và khiếp vía kẻ địch"},
+ "Kiếm hoàn ám tàng": {"简介":"Đan điền ôn dưỡng một viên kiếm hoàn kỳ kim cô đọng, thời khắc mấu chốt bộc phát xuyên tim"},
+ "Chuyên gia đấu giá ngầm": {"简介":"Tường tận quy củ các sàn đấu giá chợ đen, nặc danh đấu giá bảo vật cùng tẩu tán tang vật kín kẽ không kẽ hở"},
+ "Long huyết phí mạch": {"简介":"Trong cơ thể chảy một sợi tinh huyết á long xao động, bộc phát xung phong thế như chẻ tre"},
+ "Thanh phong vũ cốt": {"简介":"Xương cốt rỗng ruột nhẹ dẻo tựa thần cầm, ngự phong lượn lờ cùng đổi hướng trên cao cực kỳ linh hoạt"},
+ "Bách thảo y tâm": {"简介":"Lòng nhân tinh thâm thông hiểu y lý kinh lạc, điều dưỡng nội thương võ hồn diệu thủ hồi xuân"},
+ "Thiết bích thủ ngự": {"简介":"Thủ thế trầm ổn giọt nước khó lọt, khi bảo bọc đồng bạn tiềm năng phòng ngự tăng gấp bội"},
+ "Phúc trạch đồng bào": {"简介":"Tự mang khí trường cát tường vượng đội, tổ đội rèn luyện cùng người khác thương vong ít thu hoạch nhiều"},
+ "Tông môn trụ thạch": {"简介":"Cột trụ vững chắc trời sinh của tông môn, xử lý tông vụ cùng truyền công dạy trò ngăn nắp ngay ngắn"},
+ "Phá cấm linh chỉ": {"简介":"Xúc cảm đầu ngón tay nhạy bén tuyệt luân, mở khoá phá trận tháo dỡ cơ quan búng tay là xong"},
+ "Huyết khế cộng sinh": {"简介":"Cực kỳ giỏi ký kết huyết khế bình đẳng cộng sinh, người và thú làm bạn hoạn nạn có nhau bổ trợ tu vi"},
+ "Thân hoà âm ảnh": {"简介":"Huyết mạch thân cận góc tối u ám, bên trong bóng ảnh chữa thương ẩn nấp đều nhận gia tăng"},
+ "Lôi đình thối mạch": {"简介":"Thành trong kinh mạch phủ tia điện yếu ớt, hồn lực cuồn cuộn mãnh liệt lại kháng tê liệt"},
+ "Cổ quyển thông dịch": {"简介":"Bác cổ thông kim giỏi nhận diện mật văn trên bia tàn, bí ẩn ít người biết đọc qua là hiểu"},
+ "Quân đoàn vinh diệu": {"简介":"Khí số quân ngũ hanh thông, dấn thân vào quân đội biên cương chiến hạm cực dễ lập công nhận huân chương"},
+ "Thực thiết kỳ vị": {"简介":"Túi dạ dày có thể nung chảy kim loại quặng hiếm, hoá tinh hoa kim thạch thành mũi nhọn của vảy vuốt"},
+ "Hải uyên tiềm hành": {"简介":"Thích ứng áp suất nước u tối nơi biển sâu, dưới nước thu liễm hơi thở săn giết không tiếng không vết"},
+ "Thanh tâm quả dục": {"简介":"Không động lòng trước tiền tài sắc đẹp hư danh, mị hoặc dụ dỗ cùng cạm bẫy tham niệm đều vô hiệu"},
+ "Tuyệt lộ kỳ binh": {"简介":"Tư duy vượt ra ngoài khuôn mẫu thông thường, nghịch cảnh luôn tung ra kỳ chiêu thần quỷ khó lường"},
+ "Đấu thiên liệp thủ": {"简介":"Khứu giác làm nhiệm vụ ngoại cần chuẩn xác, tiễu trừ mục tiêu nguy cơ cao luôn nhận được chiến lợi phẩm phong phú"},
+ "Phong linh thân quyến": {"简介":"Quanh thân thường quấn quýt gió nhẹ thanh linh, nghe gió đoán vị trí đồng thời thuật bắn tên cùng thân pháp đều tăng"},
+ "Cổ khí cộng minh": {"简介":"Dễ dàng khiến cổ khí phủ bụi nhận chủ, kích phát dư uy của khí hồn do tiền nhân lưu lại"},
+ "Hồng nhan tri kỷ": {"简介":"Đãi người chân thành ôn hoà, dễ được tài nữ giai nhân hoặc tuấn kiệt dốc lòng giúp đỡ"},
+ "Bách mạch cụ thông": {"简介":"Kỳ kinh bát mạch trời sinh rộng rãi thông suốt, tu tập nội công như Huyền Thiên Công cực nhanh"},
+ "Tuần liệp thần vệ": {"简介":"Dày dạn diễn tập chiến trận Thần giới, kết trận công thủ cùng truy tung bắt giữ vững vàng lão luyện"},
+ "Đại địa mạch động": {"简介":"Hai chân đạp đất liền nối khí thế dày nặng của núi non, hạ bàn vững chắc lại mượn đất hồi khí"},
+ "Ảo vụ mê tung": {"简介":"Khéo mượn mây mù hơi nước bố trí chướng ngại, khốn địch hay rút lui đều có kỳ hiệu"},
+ "Tay nghề thiên đoán": {"简介":"Cảm giác búa vững vàng chắc chắn, bách đoán thiên đoán tinh luyện kim loại hiếm hiếm khi thất thủ"},
+ "Tiên phong quân trận": {"简介":"Xung phong sa trường dũng hãn quả cảm, dẫn tiểu đội phá trận cực kỳ dễ chấn hưng sĩ khí"},
+ "Cao thủ Tinh Võng": {"简介":"Ý thức đối chiến trên chiến võng ảo hạng nhất, mài giũa kinh nghiệm thực chiến không thương tổn cực nhanh"},
+ "Ngủ đông dưỡng nguyên": {"简介":"Giỏi mượn giấc ngủ sâu thu liễm tiêu hao, chữa lành trọng thương và tích luỹ niên hạn vững chắc"},
+ "Tay săn cừ khôi": {"简介":"Thấu hiểu đạo truy tung mai phục nơi hoang dã, nấp ở cuối hướng gió một đòn ắt trúng"},
+ "Người giữ miếu thần từ": {"简介":"Có duyên xưa với miếu thần linh cổ xưa, thành kính lưu trú dễ nhận được chút thần quyến yếu ớt"},
+ "Gân cốt mềm dẻo": {"简介":"Khớp xương dây chằng mềm như không xương, tháo lực giãy thoát trói buộc cực kỳ linh hoạt"},
+ "Tắm thuốc cố bản": {"简介":"Biết phối vị thang thuốc cường thân, ngày qua tháng lại bồi đắp thể phách sơ trung giai vững chắc"},
+ "Hàng hải lướt sóng": {"简介":"Biết hải đồ thông hiểu hải lưu hướng gió, viễn dương đi thuyền không say không lạc rất được thuyền gia kính trọng"},
+ "Giáp cứng hộ lưng": {"简介":"Da thịt xương sống ngầm mang huyết thống giáp kiên cố, khả năng phòng bị tập kích sau lưng xuất chúng"},
+ "Nhanh trí khéo biến": {"简介":"Đầu óc xoay chuyển cực nhanh, khi bị gặng hỏi lộ tẩy hay tình huống lúng túng bất ngờ luôn có thể dàn xếp êm thấm"},
+ "Trọng hứa khinh tài": {"简介":"Đãi bạn bè hào phóng không bao giờ so đo tính toán, lúc nguy cấp luôn có người chịu trả ân tình"},
+ "Khéo sửa hồn đạo": {"简介":"Tinh thông cấp tốc sửa chữa hồn đạo khí và cơ giáp nơi chiến địa, tiết kiệm bền bỉ cực ít trục trặc"},
+ "Liệt huyết kháng hàn": {"简介":"Di truyền huyết thống chịu rét Bắc cảnh, tác chiến ngày mưa tuyết chân tay quyết không đông cứng"},
+ "Ẩn thân cỏ cây": {"简介":"Khí tức hoà hợp hoa cỏ trong rừng, ẩn phục giữa lùm cây gần như cùng sắc với cỏ cây"},
+ "Dạ dày chịu độc": {"简介":"Hệ tiêu hoá đường ruột bá đạo khoẻ khoắn, đồ sống lạnh tạp thực cùng quả mọng hơi có độc đều có thể lót dạ"},
+ "Kín miệng như bưng": {"简介":"Miệng kín lòng vững xem trọng mật tín, cực hình bức cung hay gài bẫy moi lời đều không cạy nổi miệng"},
+ "Khéo kết giao phu xe": {"简介":"Nhiều người quen ở hãng xe phường thuyền và dịch trạm, lên đường chở hàng nhanh chóng lại đỡ lo"},
+ "Khổ tu không ngừng": {"简介":"Chịu được tịch mịch mười năm đèn sách, ngày qua ngày mài giũa công phu căn bản"},
+ "Khéo nhận tuấn mã": {"简介":"Hiểu đạo xem ngựa thuần thú, thuần dưỡng thú cưỡi đi lại và chiến sủng dễ như trở bàn tay"},
+ "Mây nhàn Thần giới": {"简介":"Không màng tranh giành bè phái thần quyền, giữa cuộc chính tranh chư thần thường có thể siêu nhiên tránh hoạ"},
+ "Linh giác tuần sơn": {"简介":"Nhạy cảm với mùi lạ và hàn khí kim loại trong lãnh địa, né tránh đội săn hồn từ sớm"},
+ "Duyên với đồng môn sư huynh": {"简介":"Mới vào sư môn liền được lòng sư huynh sư tỷ, luận bàn chỉ chiêu dốc hết túi truyền dạy"},
+ "Khéo giấu của riêng": {"简介":"Thỏ khôn ba hang quen chừa đường lui, gặp nạn bị bắt cũng giữ được con bài tẩy cốt lõi"},
+ "Hơi thở dài sâu": {"简介":"Dung tích phổi kinh người thở ra hít vào cực chậm, chịu đựng tốt môi trường thiếu dưỡng khí vùng cao và khói độc"},
+ "Thẩm thời đo thế": {"简介":"Nắm bắt chừng mực tiến thoái cực chuẩn, thấy thế không ổn rút lui dứt khoát quyết không gượng chống"},
+ "Móng sắc phá giáp": {"简介":"Móng vuốt xương cốt sắc bén cứng cỏi, áp sát xé toạc giáp nhẹ khiên chắn mang tính xuyên thấu cao"},
+ "Vi quang trị liệu": {"简介":"Huyết mạch mang theo một tia ấm áp dịu dàng, vết thương nhẹ va quẹt và thấu chi hồn lực hồi phục nhanh"},
+ "Thông hành đường quan": {"简介":"Giấy tờ lộ dẫn đầy đủ đúng quy định, qua ải vào thành hiếm khi bị quan thuế thị vệ cố ý gây khó dễ"},
+ "Cát tinh săn hoàn": {"简介":"Vào rừng săn hồn vận may khá thuận, dễ gặp hồn thú đơn độc hợp thuộc tính"},
+ "Hạ bàn vững chãi": {"简介":"Eo ngựa hợp nhất tấn công cực vững, đỡ trực diện va đụng khó bị lảo đảo ngã gục"},
+ "Ghi thù khắc cốt": {"简介":"Chịu thiệt bị ám toán ghi tạc trong lòng, tái chiến cựu địch chiêu chiêu đều nhắm thẳng chỗ đau của đối phương"},
+ "Đãi vàng chợ phiên": {"简介":"Thích dạo sạp hàng đồ cũ quán tạp hoá, thỉnh thoảng có thể dùng tiền đồng đãi được đồ thật"},
+ "Thấu hiểu lòng người": {"简介":"Biết nhìn sắc mặt ôn hoà chu đáo, xoa dịu đồng đội nản lòng rất có ngón nghề"},
+ "Bước chân thoăn thoắt": {"简介":"Chân khoẻ không bị phồng rộp, ngày đi trăm dặm đường núi vẫn cứ nhanh nhẹn"},
+ "Giấc ngủ ngọt ngào": {"简介":"Chạm gối liền ngủ ít gặp ác mộng, ngủ ngắn hai canh giờ liền hồi phục tràn trề"},
+ "Biết cỏ hái nấm": {"简介":"Nhận biết nấm quả thảo dược thường gặp nơi rừng núi, ngủ ngoài hoang dã chẳng lo thiếu thức ăn tươi và thuốc trị thương"},
+ "Giọng nói sang sảng": {"简介":"Nói năng rõ ràng sức xuyên thấu mạnh, giữa phố xá ồn ào hay chiến trường hô vang chữ chữ lọt tai"},
+ "Kim chỉ vá may": {"简介":"Khéo tay may vá áo giáp đồ da, võ phục áo choàng rách hỏng chớp mắt vá lại chỉnh tề"},
+ "Thạo câu cá tôm": {"简介":"Buông cần bên nước chẳng bao giờ về tay không, vừa tĩnh tâm dưỡng tính vừa thu hoạch thuỷ sản tươi ngon"},
+ "Trí nhớ cực tốt": {"简介":"Mặt người từng gặp và tên từng nghe đều ghi nhớ không quên, hiếm khi nhận nhầm thất lễ"},
+ "Nhóm lửa dựng trại": {"简介":"Trời mưa gió vẫn có thể gom củi khô nhóm lửa bập bùng, chọn chỗ hạ trại vừa chắn gió vừa chống côn trùng"},
+ "Có duyên với trẻ nhỏ": {"简介":"Trẻ nhỏ trong thôn trấn gặp thấy thân thiện không sợ hãi, thường từ lời trẻ thơ mà nghe ngóng được tin chuẩn xác"},
+ "Thạo huýt sáo": {"简介":"Tiếng sáo trong trẻo biến hoá, dùng làm ám hiệu liên lạc trong rừng hay gọi thú cưng cực kỳ tiện tay"},
+ "Lông da bóng mượt": {"简介":"Lớp vảy lông da óng mượt sạch sẽ không dính bùn đất, dáng vẻ bắt mắt khiến người yêu thích"},
+ "Tập tính trữ thức ăn": {"简介":"Thích giấu linh quả trong hốc cây khe đá ở lãnh địa, lúc đói kém dưỡng thương không lo thiếu lương thực"},
+ "Thần thị cẩn nghiêm": {"简介":"Thông thạo điển nghi lễ nghi của Thần giới, trực gác thần điện và truyền tuyên pháp chỉ chưa từng sai sót"},
+ "Nhặt sao biển mây": {"简介":"Dạo bước bên rìa biển mây Thần giới, đôi khi nhặt được tinh thể niệm lực ngưng kết vụn vỡ"},
+ "Thạo nấu cháo thuốc": {"简介":"Lửa nhỏ ninh nhừ canh cháo gạo thuốc cực bổ tỳ vị, thích hợp nhất để tẩm bổ lúc mới khỏi bệnh"},
+ "Phát âm tròn vành rõ chữ": {"简介":"Thông thạo phương ngôn, quan thoại và giọng quý tộc các nước, bôn ba xứ người không lộ vẻ xa lạ"},
+ "Tay vững thạo bắn": {"简介":"Nâng nỏ cầm súng cánh tay không run, Gia Cát Thần Nỏ và súng tia chuẩn quy cách có độ chuẩn xác cao"},
+ "Chịu nắng kháng gió": {"简介":"Dày dạn dãi nắng dầm mưa da dẻ bền bỉ, nắng gắt gô-bi hay gió biển không làm tổn thương da"},
+ "Thạo tính sổ sách": {"简介":"Tính nhẩm cực nhanh sổ sách rành mạch, quán xuyến kinh phí tiểu đội và thu chi công xưởng không chút sai sót"},
+ "Răng sắc bén cứng cáp": {"简介":"Hàm răng lực cắn mạnh lại cứng cáp chống mòn, gặm xương xé da chẳng tốn chút sức"},
+ "Cảnh giác đêm hôm": {"简介":"Ngủ nông vẫn để tâm nghe ngóng, cửa phòng bị cạy khẽ hay ngoài lều có tiếng động lạ lập tức mở mắt"},
+ "Tiện đường đi nhờ": {"简介":"Đi xa thường gặp thuyền xe thuận đường hoặc đoàn buôn đồng hành, vừa đỡ tốn sức vừa thêm người tương trợ"},
+ "Sức bền công độc sinh": {"简介":"Xuất thân hàn vi chân tay tháo vát, vừa học vừa làm không kiêu ngạo không tự ti khiến sư trưởng thêm tiếc tài"},
+ "Lông mao chống rét": {"简介":"Lông tơ dày mịn giữ nhiệt tốt, ngâm mình trong nước đá rũ khô là ấm lại"},
+ "Thạo phân biệt thật giả": {"简介":"Với đồng bạc giả, bột thuốc kém chất lượng và huy hiệu giả thì mắt tinh tay chuẩn, không mắc mưu lừa vặt"},
+ "Xóm giềng hoà thuận": {"简介":"Dừng chân dựng nhà cực kỳ được lòng người, hàng xóm bạn cùng phòng sẵn lòng giúp trông nhà canh gác"},
+ "Leo trèo linh hoạt": {"简介":"Mười ngón bám giữ chắc khoẻ, trèo cây vượt tường leo vách đá vừa nhanh nhẹn vừa vững vàng"},
+ "Trà đạo tĩnh thần": {"简介":"Hiểu nhã thú pha trà thưởng trà, một chén trà thanh giúp người tĩnh tâm đàm đạo"},
+ "Duyên lành nhỏ bé": {"简介":"Tuỳ duyên thi ân không màng báo đáp, ngày sau tình cờ nhận được quả lành bất ngờ hồi đáp"},
+ "Giọng nói ấm áp": {"简介":"Chất giọng trong trẻo êm tai đầy sức truyền cảm, ca hát an ủi khiến người như tắm gió xuân"},
+ "Kinh mạch ứ tắc": {"简介":"Vài chỗ chính kinh bẩm sinh tắc nghẽn hẹp hòi, vận công tăng tốc như chèo thuyền ngược nước"},
+ "Tai ương theo chân": {"简介":"Nơi dừng chân dễ sinh hoạ loạn, thành trì nhỏ yên bình cũng có thể đột ngột gặp tai kiếp"},
+ "Thiên cơ bị che khuất": {"简介":"Linh giác mờ mịt như phủ sương mù, chọn đường trong bí cảnh và đặt cược cục diện thường đi chệch hướng"},
+ "Huyết mạch khô kiệt": {"简介":"Tổ mạch mỏng manh lại suy thoái qua từng năm, khí huyết hồi phục chậm chạp thiếu hụt hậu kình"},
+ "Thần thức phủ bụi": {"简介":"Thức hải bị tầng bụi xám bao phủ, cảm tri tinh thần trì trệ và dễ bị ảo thuật thừa cơ xâm nhập"},
+ "Đạo tâm tì vết": {"简介":"Thảm bại năm xưa hay chuyện thẹn với lòng lưu lại dấu vết, khi gặp uy áp cùng nguồn gốc dễ sinh lòng khiếp sợ"},
+ "Nhân quả quấn thân": {"简介":"Mang nợ nhiều món ân tình nặng nề cũ kỹ, hễ đến thời khắc then chốt ắt bị đòi nợ"},
+ "Ẩn hoạ tẩu hoả": {"简介":"Dòng hồn lực dị chủng trong cơ thể xung đột ngầm, nóng giận gượng ép tấn công dễ dẫn đến chân khí nghịch hành"},
+ "Cuồng thú mất trí": {"简介":"Thú tính hung tợn lấn át linh trí, bị thương chảy máu cực kỳ dễ rơi vào trạng thái cuồng bạo không phân địch ta"},
+ "Khí huỷ người thương": {"简介":"Mệnh cách khắc khí, binh khí, hồn đạo khí và đấu khải mang theo cực dễ bị quá tải nứt vỡ"},
+ "Hạ giới phản phệ": {"简介":"Quy tắc vị diện bài xích chân thân cùng cực, hơi động thần uy liền dẫn tới sấm trời phản chấn"},
+ "Hàn độc nhập tuỷ": {"简介":"Tuỷ xương ẩn sâu vạn năm âm hàn trần độc, gió tuyết đêm về là tứ chi đông cứng buốt lạnh thấu xương"},
+ "Ăn uống vô độ": {"简介":"Chuyển hoá khí huyết hưng phấn khác thường, nửa ngày không ăn bữa no nê liền váng đầu kiệt sức"},
+ "Sơ hở hoá hình": {"简介":"Hoá hình trọng tu khó giấu đồng tử thú cùng vết vảy, cảm xúc kích động liền lộ sơ hở hồn thú"},
+ "Hương hoả đoạn tuyệt": {"简介":"Đạo thống hạ giới diệt vong tín đồ lụi tàn, không còn nửa phần niệm lực phàm trần cung dưỡng"},
+ "Mang ngọc rước trộm": {"简介":"Bảo quang bên mình khó giấu phong thanh dễ lộ, ngẫu nhiên có được kỳ trân ắt dẫn bầy sói đói dòm ngó"},
+ "Cô cao rước kỵ": {"简介":"Mũi nhọn thanh ngạo không khéo đón ý nịnh hót, nơi học viện quan trường cực dễ bị quyền quý ngáng chân"},
+ "Sát nghiệp quấn tâm": {"简介":"Oán khí vong hồn dưới tay uất kết nơi ấn đường, đêm khuya minh tưởng thường nghe tiếng khóc gào thê thảm"},
+ "Lãnh địa rước tai": {"简介":"Sào huyệt cư ngụ luôn va phải thiên tai nhân hoạ, khó giữ yên một nơi an cư trăm năm"},
+ "Oan hồn đòi nợ": {"简介":"Võ hồn gia tộc truyền thừa gánh vác nợ máu tiền nhân, gặp cừu tộc đặc định ắt bị liều mạng sống chết"},
+ "Ác mộng giấc ngủ": {"简介":"Vào giấc ắt rơi vào ác mộng kỳ quái hung hiểm, tỉnh dậy tinh thần uể oải mồ hôi lạnh đầm đìa"},
+ "Thú hạch tự huỷ": {"简介":"Thú hạch trong cơ thể bạo ngược mất cân bằng, nội trong bốn năm ắt dẫn phát sụp đổ năng lượng nổ tung thể xác","Cảnh_báo":["Khi nằm tĩnh dưỡng thú hạch nơi ngực bụng chợt phát rung động bỏng rát, luồng khí thổ nạp lẫn tia lửa hỗn loạn.","Tiếng thú hạch nứt vỡ ngày đêm nghe rõ mồn một, dưới lớp vảy lông ngoài thân ẩn hiện huyết mang chói mắt tràn ra mất khống chế.","Hạn định bốn năm vừa điểm, thú hạch ầm ầm sụp đổ vào trong nổ tung dữ dội, dòng thác huỷ diệt nháy mắt nuốt chửng toàn thân."]},
+ "Thần cách tàn lụi": {"简介":"Bản nguyên thần cách liên tục héo úa bong tróc, tròn hai năm rơi xuống trần thế hồn phi phách tán","Cảnh_báo":["Hào quang thần hoàn sau lưng thỉnh thoảng ảm đạm lập loè, sợi tơ quy tắc quấn quanh đầu ngón tay lặng lẽ đứt đoạn hai sợi.","Linh quang trên bề mặt thần trang bong tróc từng mảng lớn, sâu trong thần cách truyền ra hàn ý chết chóc như gỗ mục hư nát.","Khoảnh khắc tròn hai năm tới, thần hoàn sau lưng từng tấc vỡ vụn hoá khói, thần hồn cạn kiệt sắp hoàn toàn tiêu tán giữa trời đất."]},
+ "Lạc lối thời không": {"简介":"Thân quấn vết rách thời không hỗn loạn, đại hạn vừa đến sẽ bị loạn lưu cưỡng ép kéo vào hư vô","Cảnh_báo":["Thân ảnh dưới ánh mặt trời thỉnh thoảng thoáng chốc trùng ảnh hư ảo, vật nhỏ bên tay vô cớ biến mất vào hư không.","Quanh thân thỉnh thoảng nứt ra khe hẹp đen ngòm truyền tới lực hút khủng khiếp, hai chân rời đất thường cảm thấy mất trọng lượng trôi dạt.","Tròn ba năm tới, loạn lưu thời không bạo ngược xé toạc miệng lớn ngay đỉnh đầu, lực hút vô song muốn nghiền nát thân này thành tro bụi hư vô."]},
+ "Ngũ suy giáng thân": {"简介":"Đại kiếp tu tiên thiên nhân ngũ suy quấn thể, ngày sinh ba mươi lăm tuổi tinh khí thần cạn kiệt","Cảnh_báo":["Bên tóc mai vô cớ thêm vài lọn tóc bạc khô héo, sáng sớm thổ nạp thỉnh thoảng thấy trong ngực nặng nề tử khí.","Tướng suy bại của ngũ suy dần lộ, linh thảo hoa cài bên mình vài ngày liền héo, sinh cơ toàn thân trôi đi nhanh chóng.","Sinh nhật ba mươi lăm tuổi giáng lâm, sinh cơ ngũ tạng lục phủ đồng thời dập tắt, máu thịt khô quắt thần tốc sắp hoá xương tàn."]},
+ "Phản phệ nguyên tội": {"简介":"Thần hồn vấy bẩn ác niệm nguyên tội bạo ngược, hết hạn mất khống chế sa đoạ thành ma điên huỷ diệt","Cảnh_báo":["Sâu trong thần niệm thường dấy lên lửa ghen vô cớ cùng cơn thịnh nộ dữ dội, khoé mắt thỉnh thoảng lướt qua một vệt tím sẫm yêu dị.","Lời thì thầm của nguyên tội đinh tai nhức óc, thần lực nhuốm sát khí huỷ diệt, mấy bận suýt chút nữa ra tay tàn độc với người thân cận.","Đại hạn chín trăm ngày vừa đến, hắc hoả nguyên tội thiêu rụi hoàn toàn thần trí, lôi quang chấp pháp thẩm phán đã giáng xuống từ chín tầng trời."]},
+ "Thạch hoá huyết mạch": {"简介":"Lời nguyền đá xám viễn cổ ẩn nấp trong huyết mạch, tứ chi từng tấc cứng đờ cuối cùng hoá đá tảng","Cảnh_báo":["Nửa đêm tỉnh giấc thấy đầu ngón tay cứng lạnh tê dại, bề mặt da lờ mờ hiện lên vân đá xám trắng li ti.","Bắp chân cùng cẳng tay một nửa phủ lên lớp vỏ đá nặng nề, khi co gập khớp xương phát ra tiếng ma sát giòn tan chói tai.","Sinh nhật hai mươi tám tuổi đến, đốm đá xám trắng nháy mắt lan khắp lồng ngực khoá chết nhịp tim, cả thân thể sắp hoàn toàn hoá đá."]},
+ "Hố đen nuốt thần": {"简介":"Thần hạch bị khắc dấu ấn lực hút hố đen vũ trụ, thần lực tiết ra ngoài không ngừng cuối cùng bị nuốt chửng","Cảnh_báo":["Ánh sáng quanh thần hạch hơi uốn cong, trong lúc thổ nạp luôn cảm thấy có một luồng lực hút âm lãnh ngấm ngầm kéo giật bản nguyên.","Trước ngực hiện ra ấn ký lốc xoáy đen kịt, nguyên lực trời đất xung quanh còn chưa vào cơ thể đã bị xé nát nuốt trọn.","Tử ấn hố đen hoàn toàn sụp đổ bùng nổ, lực hút khủng khiếp kéo từng tấc thần thể về phía vực sâu tăm tối không đáy."]},
+ "Ký túc thâm uyên": {"简介":"Tâm mạch ngầm gieo ma chủng vị diện thâm uyên, đột phá lên bậc cao liền xé ngực đoạt xác","Cảnh_báo":["Dưới da ngực thỉnh thoảng có hắc khí du tẩu, khi chém giết sinh linh ma chủng truyền ra dao động hoan lạc tham lam.","Máu dần nhuộm sắc tro đen quỷ dị, trong mơ thường thấy tiếng gọi đỏ lòm từ một trăm linh tám tầng ma vực thâm uyên.","Khoảnh khắc phá quan ma chủng mọc ra gai nhọn xé rách tâm phòng, ma khí thâm uyên bạo ngược xông thẳng vào thức hải muốn hoàn toàn xoá sổ ý thức."]},
+ "Đồng hoá thâm hồng": {"简介":"Máu thịt lẫn vào hạt thâm hồng bất tử, nội trong năm trăm ngày sẽ bị mẫu thể cưỡng ép thu hồi","Cảnh_báo":["Máu tươi chảy ra từ đầu ngón tay ẩn hiện ánh tinh thể đỏ thẫm quỷ dị, bên tai thỉnh thoảng nghe thấy tiếng gọi của mẫu thể từ tinh không xa xôi.","Nửa bên vai lưng máu thịt dần tiến tới năng lượng hoá, thần trí thường xuyên rơi vào vẻ lạnh lẽo hờ hững muốn nuốt chửng vạn vật.","Đại hạn năm trăm ngày đã đến, máu thịt toàn thân đột nhiên sôi trào phân giải thành sương sáng đỏ tươi, sắp bị hút cạn từ xa rồi chôn vùi trong hư vô."]},
+ "Đan điền vỡ nát": {"简介":"Khí hải đan điền từng chịu trọng thương chí mạng sắp vỡ, trong hai năm không vá ắt phế mạng","Cảnh_báo":["Đan điền bụng dưới thường thấy đau tức âm ỉ, khi thu công thở ra thỉnh thoảng có một tia mùi máu tanh dâng lên cổ họng.","Xoáy nước hồn lực trong đan điền nghiêng lệch sắp tan, hơi nâng khí một chút liền đau đến mồ hôi lạnh ướt đẫm lớp áo.","Tròn hai năm tới, bích chướng đan điền ầm ầm đứt đoạn từng tấc, hồn lực cả đời hoá thành lưỡi đao hỗn loạn nháy mắt nghiền nát sinh cơ ngũ tạng."]},
+ "Băng tộc thiên tàn": {"简介":"Thừa kế lời nguyền huyết mạch cực hàn thê mỹ, hai mươi sáu tuổi bản nguyên đông cứng tuyệt diệt mà qua đời","Cảnh_báo":["Mỗi lần thu hồi võ hồn đầu ngón tay đóng băng hồi lâu không tan, thân nhiệt thấp hơn người thường vài phần.","Đôi mắt cùng mái tóc dài dần nhuốm sắc trắng bệch sương tuyết, nhịp đập tâm mạch yếu ớt như nến tàn đêm đông.","Khoảnh khắc tuyết rơi vào sinh nhật hai mươi sáu tuổi, giọt máu nóng cuối cùng nơi đầu quả tim ngưng thành huyền băng, sinh cơ hoàn toàn đóng băng."]},
+ "Hiến tế trăng máu": {"简介":"Bát tự ngày sinh bị đại trận tà giáo khoá làm tế phẩm, rút hồn vào đêm trăng máu một năm rưỡi nữa","Cảnh_báo":["Cứ mỗi ngày rằm trăng tròn liền hốt hoảng hụt hơi, trong bóng thỉnh thoảng lại xuất hiện thêm một huyết ảnh vặn vẹo.","Đội truy bắt tà giáo khắp nơi xuất hiện ráo riết truy lùng, giữa mày hiện lên chú văn tế tự đỏ thẫm tẩy không sạch.","Đêm đại hạn trăng máu treo trên không, tà trận vạn dặm cách không khoá chết hồn hải, vuốt quỷ thê lương đang lôi sống thần hồn ra khỏi thể xác."]},
+ "Thiên Ma giải thể": {"简介":"Tổ tiên từng thi triển cấm thuật để lại mầm hoạ cho huyết mạch, bốn mươi tuổi khí huyết nghịch bạo giải thể","Cảnh_báo":["Sau giao thủ dữ dội dưới da thỉnh thoảng hiện ra tơ máu li ti dạng mạng nhện, hồi lâu khó mà tiêu tan.","Các đại huyệt toàn thân thường sưng phồng như muốn nứt ra, hơi phát lực một chút lỗ chân lông liền rỉ ra những hạt máu li ti.","Đại hạn bốn mươi tuổi giáng xuống đầu, khí huyết toàn thân như rồng cuồng đứt cương cuộn trào nổ tung, nhục thân sắp từng tấc giải thể."]},
+ "Săn thần tất sát": {"简介":"Tên tuổi lọt vào đầu bảng phải săn của Truyền Linh hoặc Võ Hồn Điện, ngày đại thành cường giả vây bắt","Cảnh_báo":["Ngoại vi khu rừng nơi cư trú thường xuyên xuất hiện sóng hồn đạo thăm dò cao giai cùng dấu vết trinh sát tinh nhuệ ẩn nấp dòm ngó.","Nhiều toà đại thành bí mật điều động lưới toả hồn hạng nặng cùng trọng vũ khí thí thần, vòng vây thùng sắt đang lặng lẽ siết chặt.","Khoảnh khắc lôi kiếp vừa tan khí huyết cạn kiệt, đại trận toả không bốn phía chợt nổi lên, mấy đạo sát chiêu tuyệt thế đồng thời giáng thẳng xuống đầu."]},
+ "Long oán thực cốt": {"简介":"Lỡ dính phải tử oán ngập trời của Vạn Long Mộ Địa, ba năm không hoá giải ắt xương tan hồn tiêu","Cảnh_báo":["Đêm âm lãnh các khớp xương đau âm ỉ, bên tai ngỡ như vang vọng tiếng rên rỉ bi thương của cự long viễn cổ.","Xương cốt toàn thân ngày càng giòn yếu đau đớn kịch liệt, bề mặt cơ thể hiện lên tử khí bại hoại, thuốc men tầm thường chẳng có chuyển biến gì.","Hạn ba năm đã điểm, vạn long tử oán hoá thành ngọn hắc viêm thiêu đốt từ sâu trong tuỷ xương, muốn ăn mòn sạch sẽ toàn bộ hài cốt cùng hồn phách."]},
+ "Thần khảo xoá sổ": {"简介":"Lỡ chạm phải hắc khảo khắc nghiệt của cổ thần tàn khuyết, quá hạn chưa qua ắt giáng thần lôi xoá sổ","Cảnh_báo":["Ấn ký ám kim nơi mi tâm thi thoảng phát ra cơn đau buốt bỏng rát, trong đầu vang vọng tiếng đếm ngược hối thúc lạnh lùng vô tình.","Tử ấn thần khảo chuyển sang sắc đỏ như máu chói mắt, mỗi lần nghỉ ngơi đều chịu pháp tắc quất phạt, thần hồn lung lay sắp đổ.","Khoảnh khắc đại hạn cuối cùng đã đến, huyết ấn mi tâm ầm ầm nổ tung, uy lực phán quyết của cổ thần vô tình đánh thẳng vào linh đài xoá sổ."]},
+ "Tà tháp toả hồn": {"简介":"Một luồng phân hồn từng rơi xuống đáy Tử Thần Tháp, đại kiếp phát tác chủ hồn bị cưỡng ép kéo vào tháp","Cảnh_báo":["Nửa đêm giật mình thức giấc thi thoảng thấy ngực trống rỗng, ngỡ như sâu thẳm hồn phách bị một sợi tơ vô hình từ xa giật kéo.","Vết rách thức hải đau nhức kịch liệt thêm, chân trời xa xa thoáng hiện oán linh thê thảm rên xiết cùng lực hút âm u lạnh lẽo của tà tháp.","Chiêu hồn tà trận toàn lực phát động, xích sắt vô hình từ hư không vươn ra khoá chặt chủ hồn, toan kéo hẳn nó ra khỏi thức hải nuốt chửng."]}
 };
 
 /* 气运 · 共用规则（纯函数，不碰 DOM、不碰宿主）
@@ -7573,14 +12821,22 @@ function gfRewardSchema(z, K) {
     Phẩm_giai: K.pickNull(GF_REWARD_TIERS, null),
     Nguồn: K.pick(GF_REWARD_SOURCES, 'Nhiệm_vụ'),
     Xuất_xứ: K.str('斗罗', 40),
+    Phân_loại: K.pre((v) => (typeof v === 'string' && v.trim() ? K.clipStr(v.trim(), 8) : undefined), z.string().optional()).catch(undefined),
+    Số_lượng: K.pre((v) => {
+      const n = Number(v);
+      return Number.isFinite(n) && Math.round(n) > 1 ? Math.min(9999, Math.round(n)) : undefined;
+    }, z.number().optional()).catch(undefined),
     Ghi_chú: K.str('', 480),
     Điểm_rơi: K.pick(GF_DROP_TARGETS, 'khác'),
     Ngày: K.str('', 24),
     Trạng_thái: K.pick(['Chờ_nhập', 'đã nhập'], 'Chờ_nhập'),
     Từ_điều: K.pre((v) => (gfIsPlainObj(v) ? v : undefined), luckObj.optional()).catch(undefined),
   }).transform((r) => {
-    if (!r.Từ_điều) { const o = { ...r }; delete o.Từ_điều; return o; }
-    return r;
+    const o = { ...r };
+    if (!o.Từ_điều) delete o.Từ_điều;
+    if (!o.Phân_loại) delete o.Phân_loại;
+    if (!(o.Số_lượng > 1)) delete o.Số_lượng;
+    return o;
   });
 }
 
@@ -7604,7 +12860,7 @@ function gfCommonShape(z, K, gfType, tones, opts) {
     Trạng_thái: K.pick(GF_TASK_STATES, 'đang tiến hành'),
   });
   const logSchema = z.object({
-    Tên: K.str('', 20),
+    Tên: K.str('', 24),
     Điểm_rơi: K.pick(GF_DROP_TARGETS, 'khác'),
     Ngày: K.str('', 24),
   });
@@ -7614,8 +12870,9 @@ function gfCommonShape(z, K, gfType, tones, opts) {
     Nhắc_nhở: K.str('', 160),
     Khẩu_khí: toneSchema,
     Nhiệm_vụ: K.list(taskSchema, 8),
-    Chờ_nhập: K.list(gfRewardSchema(z, K), 20),
-    Sổ_đã_nhập: K.headList(logSchema, 12),
+    Chờ_nhập: K.list(gfRewardSchema(z, K), 999),
+    Sổ_đã_nhập: K.headList(logSchema, 50),
+    Tóm_tắt_nhập_thẳng: K.strList(120, 36),
   };
 }
 
@@ -7656,19 +12913,120 @@ function gfFixDropTarget(target, part) {
   return target;
 }
 
-/** 追加一条待入账（保留最新 20 条，按 B7 修正落点） */
+/** 追加一条待入账（上限 999 条绝不截断丢件；同名同落点的行囊/钱包可堆叠合并数量，按 B7 修正落点） */
 function gfPushPending(G, reward, part) {
-  const item = { ...reward, Điểm_rơi: gfFixDropTarget(reward.Điểm_rơi || 'khác', part), Trạng_thái: 'Chờ_nhập' };
+  const drop = gfFixDropTarget(reward.Điểm_rơi || 'khác', part);
+  const addQty = Math.max(1, Math.round(Number(reward.Số_lượng) || 1));
+  const item = { ...reward, Điểm_rơi: drop, Trạng_thái: 'Chờ_nhập' };
+  if (addQty > 1) item.Số_lượng = addQty; else delete item.Số_lượng;
   const list = Array.isArray(G.Chờ_nhập) ? G.Chờ_nhập.slice() : [];
+  if (drop === 'Hành_trang' || drop === 'Ví_tiền') {
+    const idx = list.findIndex((x) => x && x.Trạng_thái === 'Chờ_nhập' && x.Tên === item.Tên && x.Điểm_rơi === drop && !x.Từ_điều);
+    if (idx >= 0) {
+      const curQty = Math.max(1, Math.round(Number(list[idx].Số_lượng) || 1));
+      list[idx] = { ...list[idx], Số_lượng: Math.min(9999, curQty + addQty) };
+      G.Chờ_nhập = list.slice(-999);
+      return list[idx];
+    }
+  }
   list.push(item);
-  G.Chờ_nhập = list.slice(-20);
+  G.Chờ_nhập = list.slice(-999);
   return item;
+}
+
+const GF_AI_PENDING_CAP = 12;
+const GF_WALLET_TIER_VAL = Object.freeze({ Bạch: 100, Hoàng: 500, Tử: 2500, Hồng: 12000, Kim: 60000, Thải: 300000 });
+
+/** ADR 0015：当单层待入账超过 12 条（如连抽 20～100 次）时，超额的常规确定性落点（行囊 / 钱包 / 自带词条对象的气运）
+ *  由脚本直接安全写入 stat 主线变量并记入 入账记录 + 直入摘要，留 ≤12 条高阶/复杂落点给 AI 双向对账，保证 100% 全部到账 */
+function gfAutoSettleBulk(stat, cap = GF_AI_PENDING_CAP) {
+  const G = stat && stat.Bàn_Tay_Vàng;
+  if (!G || !Array.isArray(G.Chờ_nhập)) return [];
+  const pend = G.Chờ_nhập.filter((r) => r && r.Trạng_thái === 'Chờ_nhập');
+  if (pend.length <= cap) return [];
+  const part = (stat.Thời_không && stat.Thời_không.Bộ_hiện_tại) || 'Đấu La 1';
+  const today = (stat.Thời_không && stat.Thời_không.Ngày_thế_giới) || '';
+  const tierRank = (t) => { const i = GF_TIER_UP.indexOf(t); return i < 0 ? -1 : i; };
+
+  // 判断一条奖励能否由脚本安全直入
+  const canAuto = (r) => {
+    const drop = gfFixDropTarget(r.Điểm_rơi || 'khác', part);
+    if (drop === 'Hành_trang' || drop === 'Ví_tiền') return true;
+    if (drop === 'Khí_vận' && gfIsPlainObj(r.Từ_điều)) {
+      const hero = stat.Nhân_vật_chính || (stat.Nhân_vật_chính = {});
+      const luck = hero.Khí_vận && gfIsPlainObj(hero.Khí_vận) ? hero.Khí_vận : (hero.Khí_vận = { Từ_điều: {}, Kết_cục: null });
+      const bag = gfIsPlainObj(luck.Từ_điều) ? luck.Từ_điều : (luck.Từ_điều = {});
+      if (bag[r.Tên] || Object.keys(bag).length >= 9) return false;
+      if (r.Phẩm_giai === 'Thải' && Object.values(bag).filter((x) => x && x.Phẩm_giai === 'Thải').length >= 2) return false;
+      return true;
+    }
+    return false;
+  };
+
+  // 优先把不可直入的复杂落点（武魂/魂环/魂骨/功法等）和高品阶留在待入账给 AI 写；低品阶常规项先直入
+  const indexed = G.Chờ_nhập.map((r, idx) => ({ r, idx }));
+  const autoCands = indexed
+    .filter(({ r }) => r && r.Trạng_thái === 'Chờ_nhập' && canAuto(r))
+    .sort((a, b) => tierRank(a.r.Phẩm_giai) - tierRank(b.r.Phẩm_giai) || a.idx - b.idx);
+
+  let needSettle = pend.length - cap;
+  const settledIdx = new Set();
+  const summaries = Array.isArray(G.Tóm_tắt_nhập_thẳng) ? G.Tóm_tắt_nhập_thẳng.slice() : [];
+  const log = Array.isArray(G.Sổ_đã_nhập) ? G.Sổ_đã_nhập.slice() : [];
+
+  for (const { r, idx } of autoCands) {
+    if (needSettle <= 0) break;
+    const drop = gfFixDropTarget(r.Điểm_rơi || 'khác', part);
+    const qty = Math.max(1, Math.round(Number(r.Số_lượng) || 1));
+    if (drop === 'Hành_trang') {
+      if (!gfIsPlainObj(stat.Hành_trang)) stat.Hành_trang = {};
+      const ex = gfIsPlainObj(stat.Hành_trang[r.Tên]) ? stat.Hành_trang[r.Tên] : null;
+      if (ex) {
+        ex.Số_lượng = Math.min(1e9, Math.max(1, Number(ex.Số_lượng) || 1) + qty);
+      } else {
+        stat.Hành_trang[r.Tên] = {
+          Phân_loại: r.Phân_loại || 'Kỳ trân',
+          Số_lượng: qty,
+          Ghi_chú: r.Ghi_chú || `${r.Xuất_xứ && r.Xuất_xứ !== '斗罗' ? `Xuyên giới (${r.Xuất_xứ}）·` : ''}${r.Phẩm_giai || ''}Giai phần thưởng`,
+          ...(r.Phẩm_giai ? { Phẩm_cấp: `${r.Phẩm_giai}阶` } : {}),
+        };
+      }
+    } else if (drop === 'Ví_tiền') {
+      if (!gfIsPlainObj(stat.Ví_tiền)) stat.Ví_tiền = {};
+      const coin = (part === 'Đấu La 3' || part === 'Đấu La 4') ? 'Đồng liên bang' : 'Kim hồn tệ';
+      const mult = (part === 'Đấu La 3' || part === 'Đấu La 4') ? 50 : 1;
+      const mNum = /(\d+)\s*(万|vạn)?\s*(金魂币|联邦币|斗罗币|星罗币|Kim hồn tệ|Đồng liên bang|Đấu La tệ|Tinh La tệ)/u.exec(String(r.Ghi_chú || '') + String(r.Tên || ''));
+      const unitVal = mNum
+        ? Number(mNum[1]) * (mNum[2] ? 10000 : 1)
+        : (GF_WALLET_TIER_VAL[r.Phẩm_giai] || 200) * mult;
+      const curCoin = mNum && mNum[3] ? mNum[3] : coin;
+      stat.Ví_tiền[curCoin] = Math.max(0, Number(stat.Ví_tiền[curCoin]) || 0) + unitVal * qty;
+    } else if (drop === 'Khí_vận' && gfIsPlainObj(r.Từ_điều)) {
+      const bag = stat.Nhân_vật_chính.Khí_vận.Từ_điều;
+      if (bag[r.Tên] || Object.keys(bag).length >= 9) continue;
+      if (r.Phẩm_giai === 'Thải' && Object.values(bag).filter((x) => x && x.Phẩm_giai === 'Thải').length >= 2) continue;
+      bag[r.Tên] = { ...JSON.parse(JSON.stringify(r.Từ_điều)), Nguồn: r.Nguồn || 'Rút Thăm', Ngày_nhận: r.Ngày || today };
+    } else {
+      continue;
+    }
+    settledIdx.add(idx);
+    needSettle -= 1;
+    const label = qty > 1 ? `${r.Tên}×${qty}` : r.Tên;
+    log.unshift({ Tên: label.slice(0, 24), Điểm_rơi: drop, Ngày: r.Ngày || today });
+    summaries.push(`${label}（${r.Phẩm_giai ? r.Phẩm_giai + ' giai→' : '→'}${drop}）`.slice(0, 36));
+  }
+
+  if (!settledIdx.size) return [];
+  G.Chờ_nhập = G.Chờ_nhập.filter((_, i) => !settledIdx.has(i));
+  G.Sổ_đã_nhập = log.slice(0, 50);
+  G.Tóm_tắt_nhập_thẳng = [...new Set(summaries)].slice(-120);
+  return [...settledIdx];
 }
 
 /** 每轮更新后的通用把关（所有金手指在自己的 onUpdated 之前执行）：
  *  - 保护口吻、入账记录不被 AI 篡改
  *  - 任务：进行中上限 3 条（超出不收）；过期还在进行中的改“已失败”
- *  - 待入账：B7 神界/英雄 钱包→行囊；状态“已入账”的条目（含当轮新增直标已入账 B5）挪入入账记录（最新在前，上限 12） */
+ *  - 待入账：B7 神界/英雄 钱包→行囊；状态“已入账”的条目（含当轮新增直标已入账 B5）挪入入账记录（最新在前，上限 50）；本轮消费完清空 直入摘要 */
 function gfOnUpdatedCommon(gfType, after, before) {
   const G = after && after.Bàn_Tay_Vàng;
   if (!G || G.Loại !== gfType) return;
@@ -7677,10 +13035,11 @@ function gfOnUpdatedCommon(gfType, after, before) {
   const todayStr = (after.Thời_không && after.Thời_không.Ngày_thế_giới) || '';
   const todayKey = dateKey(todayStr);
 
-  // 1. 口吻、气运知情与入账记录由玩家面板或脚本写，AI 更新不覆盖
+  // 1. 口吻、气运知情与入账记录由玩家面板或脚本写，AI 更新不覆盖；上一轮的直入摘要在本轮正文生成后清空
   if (prevG && gfIsPlainObj(prevG.Khẩu_khí)) G.Khẩu_khí = JSON.parse(JSON.stringify(prevG.Khẩu_khí));
   if (prevG && typeof prevG.Biết_khí_vận === 'boolean') G.Biết_khí_vận = prevG.Biết_khí_vận;
   const log = prevG && Array.isArray(prevG.Sổ_đã_nhập) ? JSON.parse(JSON.stringify(prevG.Sổ_đã_nhập)) : (Array.isArray(G.Sổ_đã_nhập) ? G.Sổ_đã_nhập.slice() : []);
+  G.Tóm_tắt_nhập_thẳng = [];
 
   // 2. 任务：保留原有进行中 + 新增进行中至多 3 条，超出不收；到期未完成改已失败
   const prevActive = new Set((prevG && Array.isArray(prevG.Nhiệm_vụ) ? prevG.Nhiệm_vụ : []).filter((t) => t.Trạng_thái === 'đang tiến hành').map((t) => t.Tiêu_đề));
@@ -7714,13 +13073,14 @@ function gfOnUpdatedCommon(gfType, after, before) {
   for (const r of (Array.isArray(G.Chờ_nhập) ? G.Chờ_nhập : [])) {
     const fixed = { ...r, Điểm_rơi: gfFixDropTarget(r.Điểm_rơi, part) };
     if (fixed.Trạng_thái === 'đã nhập') {
-      log.unshift({ Tên: fixed.Tên, Điểm_rơi: fixed.Điểm_rơi, Ngày: fixed.Ngày || todayStr });
+      const label = fixed.Số_lượng > 1 ? `${fixed.Tên}×${fixed.Số_lượng}` : fixed.Tên;
+      log.unshift({ Tên: label.slice(0, 24), Điểm_rơi: fixed.Điểm_rơi, Ngày: fixed.Ngày || todayStr });
     } else {
       pending.push(fixed);
     }
   }
-  G.Chờ_nhập = pending.slice(-20);
-  G.Sổ_đã_nhập = log.slice(0, 12);
+  G.Chờ_nhập = pending.slice(-999);
+  G.Sổ_đã_nhập = log.slice(0, 50);
 }
 
 /** 按权重表掷品阶：table = [['彩', 0.5], ['金', 4], ...] */
@@ -7780,12 +13140,27 @@ function gfPickLuckReward(luckLib, stat, tier, source, today, rand = Math.random
   };
 }
 
+/** 推断奖品大类（供十连/连抽分散类别，避免一发十连全是丹药或全是兵器） */
+function gfPrizeCategory(x) {
+  if (!x) return 'khác';
+  if (x.Phân_loại) return x.Phân_loại;
+  const n = String(x.Tên || '') + ' ' + String(x.Ghi_chú || '');
+  if (/记忆|心得|手札|体悟|战忆|感悟|[Kk]ý ức|[Tt]âm đắc|[Tt]hủ trát|[Tt]hể ngộ|[Cc]hiến ức|[Cc]ảm ngộ/u.test(n)) return 'Ký ức tu hành';
+  if (/丹|汤|丸|散|液|露|酒|面|果|草|芝|莲|参|花|[Đđ]an dược|[Đđ]an\b|[Ll]inh đan|[Tt]hang\b|[Hh]oàn\b|[Tt]ửu|[Tt]iên thảo|[Ll]inh thảo|[Ll]inh quả|[Tt]iên quả|[Ll]inh chi|[Ll]iên hoa|[Nn]hân sâm|[Dd]ược/u.test(n)) return 'Đan dược linh thực';
+  if (/功|诀|经|法|术|剑意|呼吸|步|瞳|[Cc]ông pháp|[Tt]âm pháp|[Qq]uyết|[Cc]hân kinh|[Bb]í thuật|[Kk]iếm ý|[Hh]ô hấp|[Bb]ộ pháp|[Tt]hân pháp|[Đđ]ồng thuật/u.test(n) || x.Điểm_rơi === 'Công_pháp') return 'Công_pháp';
+  if (/精血|血脉|骨|髓|魂环|兽魂|[Tt]inh huyết|[Hh]uyết mạch|[Hh]ồn cốt|[Cc]ốt tuỷ|[Cc]ốt tủy|[Hh]ồn hoàn|[Tt]hú hồn/u.test(n) || x.Điểm_rơi === 'Hồn_cốt' || x.Điểm_rơi === 'Hồn_hoàn') return 'Huyết mạch cốt hoàn';
+  if (/图|方|卷|谱|阵|[Bb]ản đồ|[Đđ]an phương|[Bb]í quyển|[Qq]uyển trục|[Tt]àn quyển|[Đđ]ồ phổ|[Kk]iếm phổ|[Tt]rận đồ|[Tt]rận pháp|[Bb]ản vẽ/u.test(n)) return 'Bí quyển bản vẽ';
+  if (/剑|刀|枪|锤|盾|甲|针|炮|镜|塔|鼎|钟|印|尺|刃|[Kk]iếm|[Đđ]ao|[Tt]rường thương|[Cc]huỳ|[Cc]hùy|[Tt]huẫn|[Kk]hiên|[Cc]hiến giáp|[Hh]ộ giáp|[Pp]háo|[Bb]ảo kính|[Bb]ảo tháp|[Đđ]ỉnh\b|[Cc]hung\b|[Bb]ảo ấn|[Tt]hước|[Ll]ưỡi/u.test(n)) return 'Pháp bảo khí vật';
+  return x.Điểm_rơi || 'Kỳ vật';
+}
+
 /** 从通用奖池抽一件指定品阶奖品：
  *  - B6：非深蓝加点过滤落点“面板”
  *  - 按主角等效等级算强度段（1–5），无命中退回最近强度段
+ *  - 防重复与连抽打散：本局已出过的奖品降权至 1/20（新品优先）；同次连抽（batch）内重名降权至 0.001，同作品/同类别超额自动降权分散
  *  - B8：抽到紫及以上且原奖品落点不是“气运”时，有 10% 概率改成同品阶气运词条（带 词条 原文，审查第二段 B6）
  *  - B7：神界与英雄部把“钱包”落点转“行囊” */
-function gfRollPoolReward({ pool, luckLib, stat, gfType, tier, source, rand = Math.random, luckChance = 0.1 }) {
+function gfRollPoolReward({ pool, luckLib, stat, gfType, tier, source, rand = Math.random, luckChance = 0.1, seen = null, batch = null }) {
   const part = (stat && stat.Thời_không && stat.Thời_không.Bộ_hiện_tại) || null;
   const today = (stat && stat.Thời_không && stat.Thời_không.Ngày_thế_giới) || '';
   const band = gfStrengthBand(gfHeroEq(stat));
@@ -7803,12 +13178,58 @@ function gfRollPoolReward({ pool, luckLib, stat, gfType, tier, source, rand = Ma
       else if (dist === bestDist) cand.push(x);
     }
   }
-  const picked = cand.length ? cand[Math.floor(rand() * cand.length)] : null;
+
+  let picked = null;
+  if (cand.length === 1) {
+    picked = cand[0];
+  } else if (cand.length > 1) {
+    const seenSet = seen && typeof seen.has === 'function' ? seen : null;
+    const hasCustomWeight = !!(seenSet && seenSet.size) || !!batch;
+    if (!hasCustomWeight) {
+      picked = cand[Math.floor(rand() * cand.length)];
+    } else {
+      let totalW = 0;
+      const weights = cand.map((x) => {
+        let w = 1;
+        if (batch && batch.names && batch.names.has(x.Tên)) w *= 0.001;
+        else if (seenSet && seenSet.has(x.Tên)) w *= 0.05;
+        if (batch && batch.sources) {
+          const src = x.Xuất_xứ || '斗罗';
+          const cnt = batch.sources.get(src) || 0;
+          const lim = src === '斗罗' ? 2 : 1;
+          if (cnt >= lim) w *= 0.15;
+        }
+        if (batch && batch.cats) {
+          const cat = gfPrizeCategory(x);
+          if ((batch.cats.get(cat) || 0) >= 2) w *= 0.25;
+        }
+        totalW += w;
+        return w;
+      });
+      if (!(totalW > 0)) {
+        picked = cand[Math.floor(rand() * cand.length)];
+      } else {
+        let roll = rand() * totalW;
+        picked = cand[cand.length - 1];
+        for (let i = 0; i < cand.length; i += 1) {
+          roll -= weights[i];
+          if (roll < 0) { picked = cand[i]; break; }
+        }
+      }
+    }
+  }
+
   const highTier = GF_TIER_UP.indexOf(tier) >= GF_TIER_UP.indexOf('Tử');
   // B8：原奖品落点已是“气运”时跳过 10% 替换，免得叠两次
   if (highTier && (!picked || picked.Điểm_rơi !== 'Khí_vận') && rand() < luckChance) {
     const lr = gfPickLuckReward(luckLib, stat, tier, source, today, rand);
-    if (lr) return lr;
+    if (lr) {
+      if (batch) {
+        if (batch.names) batch.names.add(lr.Tên);
+        if (batch.cats) batch.cats.set('Khí_vận', (batch.cats.get('Khí_vận') || 0) + 1);
+      }
+      return lr;
+    }
   }
   if (!picked) {
     return {
@@ -7822,7 +13243,14 @@ function gfRollPoolReward({ pool, luckLib, stat, gfType, tier, source, rand = Ma
       Trạng_thái: 'Chờ_nhập',
     };
   }
-  return {
+  if (batch) {
+    const src = picked.Xuất_xứ || '斗罗';
+    const cat = gfPrizeCategory(picked);
+    if (batch.names) batch.names.add(picked.Tên);
+    if (batch.sources) batch.sources.set(src, (batch.sources.get(src) || 0) + 1);
+    if (batch.cats) batch.cats.set(cat, (batch.cats.get(cat) || 0) + 1);
+  }
+  const out = {
     Tên: picked.Tên,
     Phẩm_giai: picked.Phẩm_giai,
     Nguồn: source,
@@ -7832,6 +13260,8 @@ function gfRollPoolReward({ pool, luckLib, stat, gfType, tier, source, rand = Ma
     Ngày: today,
     Trạng_thái: 'Chờ_nhập',
   };
+  if (picked.Phân_loại) out.Phân_loại = picked.Phân_loại;
+  return out;
 }
 
 /** 改口吻（系统页随时可改） */
@@ -8171,8 +13601,9 @@ function DLGF_SHARED(GF, INFO, BRIDGE) {
   // ── 待入账 ──
   function rewardCard(r, cls = '') {
     const cross = r.Xuất_xứ && r.Xuất_xứ !== '斗罗';
+    const qty = Number(r.Số_lượng) > 1 ? ` ×${Math.round(Number(r.Số_lượng))}` : '';
     return `<article class="jp-rw ${cls}"${r.Phẩm_giai ? ` data-tier="${esc(r.Phẩm_giai)}"` : ''}>
-      <div class="jp-rw-h">${r.Phẩm_giai ? `<span class="jp-rw-t">${esc(r.Phẩm_giai)}</span>` : ''}<b>${esc(r.Tên)}</b>${cross ? `<span class="jp-rw-x">Liên giới · ${esc(r.Xuất_xứ)}</span>` : ''}</div>
+      <div class="jp-rw-h">${r.Phẩm_giai ? `<span class="jp-rw-t">${esc(r.Phẩm_giai)}</span>` : ''}<b>${esc(r.Tên)}${esc(qty)}</b>${cross ? `<span class="jp-rw-x">${r['Trứng phục sinh'] ? 'Trứng phục sinh · ' : 'Xuyên giới · '}${esc(r.Xuất_xứ)}</span>` : ''}</div>
       ${r.Ghi_chú ? `<p>${esc(r.Ghi_chú)}</p>` : ''}
       <div class="jp-rw-f"><span class="to">${esc(String(r.Điểm_rơi || 'khác').replace(/_/gu, ' '))}</span><span>${esc(String(r.Nguồn || '').replace(/_/gu, ' '))} · ${short(r.Ngày)}</span>${r.Trạng_thái === 'Chờ_nhập' ? '<span class="wait">Chờ chính văn ghi nhận</span>' : ''}</div>
     </article>`;
@@ -8182,9 +13613,11 @@ function DLGF_SHARED(GF, INFO, BRIDGE) {
     // 待入账按时间追加在末尾，显示时最新排最前
     const list = (Array.isArray(G.Chờ_nhập) ? G.Chờ_nhập : []).filter((r) => r.Trạng_thái === 'Chờ_nhập').slice().reverse();
     const log = Array.isArray(G.Sổ_đã_nhập) ? G.Sổ_đã_nhập : [];
-    return `<section class="jp-sec" data-part="ledger"><h5 class="jp-st">Chờ nhập<em>${list.length} món · ghi nhận trong chính văn lượt sau</em></h5>
+    const autoList = Array.isArray(G.Tóm_tắt_nhập_thẳng) ? G.Tóm_tắt_nhập_thẳng : [];
+    return `<section class="jp-sec" data-part="ledger"><h5 class="jp-st">Chờ nhập<em>${list.length} Món chờ hạ cánh${autoList.length ? ` · Tầng này đã vào thẳng ${autoList.length} sự kiện` : ''}</em></h5>
+      ${autoList.length ? `<p class="jp-none" style="margin-bottom:8px;color:var(--ok)">Đã tự động vào túi (đã có hiệu lực trong ba lô/ví tiền/khí vận, chính văn lượt kế sẽ khái quát tiện thể):${esc(autoList.slice(-12).join('、'))}${autoList.length > 12 ? ` 等 ${autoList.length} sự kiện` : ''}</p>` : ''}
       ${list.length ? `<div class="jp-lg">${list.map((r, i) => rewardCard(r, i < freshCount ? 'new' : '')).join('')}</div>` : '<p class="jp-none">Không có thứ gì đang chờ ghi nhận.</p>'}
-      ${log.length ? `<ol class="jp-log">${log.slice(0, 4).map((x) => `<li><b>${esc(x.Tên)}</b><span>→ ${esc(String(x.Điểm_rơi || '').replace(/_/gu, ' '))}</span><time>${short(x.Ngày)}</time></li>`).join('')}</ol>` : ''}
+      ${log.length ? `<ol class="jp-log">${log.slice(0, 8).map((x) => `<li><b>${esc(x.Tên)}</b><span>→ ${esc(String(x.Điểm_rơi || '').replace(/_/gu, ' '))}</span><time>${short(x.Ngày)}</time></li>`).join('')}</ol>` : ''}
     </section>`;
   }
 
