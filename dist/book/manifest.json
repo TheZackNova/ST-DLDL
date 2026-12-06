@@ -1,10 +1,10 @@
 {
  "名": "Vũ trụ Đấu La",
- "Phiên bản sách": "956ec7a071d5",
- "Nhãn": "2.1.2",
- "条数": 1408,
- "字节": 35837596,
- "传输字节": 9698600,
+ "Phiên bản sách": "fa0449757ca9",
+ "Nhãn": "2.1.3",
+ "条数": 1563,
+ "字节": 36397276,
+ "传输字节": 9763462,
  "分片": [
   {
    "文件": "part-01.json.gz",
@@ -50,9 +50,9 @@
   },
   {
    "文件": "part-08.json.gz",
-   "条数": 181,
-   "字节": 983345,
-   "h53": "1ab9b774b55faf"
+   "条数": 336,
+   "字节": 1543025,
+   "h53": "0b7307e5b2e4d8"
   }
  ],
  "Bản gốc đã biết": {
@@ -4305,6 +4305,471 @@
   ],
   "[mvu_update]Hạt nhân tự sự·Đệ Tứ Thiên Tai·Quy tắc cập nhật biến": [
    "1354a03cee4091"
+  ],
+  "Bản đồ Đấu La: Quy tắc định vị": [
+   "1c3e0676ac071f"
+  ],
+  "Bản đồ Đấu La: Bảng địa danh theo bộ (chỉ gửi bộ hiện tại)": [
+   "1dea99db1a9774"
+  ],
+  "Bản đồ Đấu La: An Đông Ni Áo Thành": [
+   "1f734ee6d28db0"
+  ],
+  "Bản đồ Đấu La: Ngạo Lai Thành": [
+   "155332a8ec8043"
+  ],
+  "Bản đồ Đấu La: Ngạo Thiên Thành": [
+   "1ac4b2c1ba3932"
+  ],
+  "Bản đồ Đấu La: Áo Thần Thành": [
+   "18bf6bf7c7bc6c"
+  ],
+  "Bản đồ Đấu La: Áo Khắc Thành": [
+   "106e4b0a603450"
+  ],
+  "Bản đồ Đấu La: Ba Lạp Khắc Thành": [
+   "0fa92583c17d96"
+  ],
+  "Bản đồ Đấu La: Đường Môn Ba Thục": [
+   "09993854408b0d"
+  ],
+  "Bản đồ Đấu La: Căn cứ bán nguyệt": [
+   "067b2d6d4d13e6"
+  ],
+  "Bản đồ Đấu La: Bảo Kiếm Thành": [
+   "10c31ee7fc66dc"
+  ],
+  "Bản đồ Đấu La: Bắc Địa Thành": [
+   "0405e3ac8cc476"
+  ],
+  "Bản đồ Đấu La: Bắc Đẩu Thành": [
+   "1003055e1d66d5"
+  ],
+  "Bản đồ Đấu La: Bắc Hải Thành": [
+   "1cd08f502ea3a4"
+  ],
+  "Bản đồ Đấu La: Căn cứ Quân đoàn Bắc Hải": [
+   "10ca9a183267fc"
+  ],
+  "Bản đồ Đấu La: Lối vào đường bộ hướng bắc": [
+   "15211db670f803"
+  ],
+  "Bản đồ Đấu La: Bôn Lang Thành": [
+   "11fca1496d5862"
+  ],
+  "Bản đồ Đấu La: Băng Hải": [
+   "03f91e36bcf4a6"
+  ],
+  "Bản đồ Đấu La: Thung lũng Băng Hoả Song Tuyền": [
+   "01829777b7420c"
+  ],
+  "Bản đồ Đấu La: Trụ sở Truyền Linh Tháp": [
+   "14590296e37a2b"
+  ],
+  "Bản đồ Đấu La: Kho căn cứ lớn": [
+   "0c9c86fa10d747"
+  ],
+  "Bản đồ Đấu La: Địa Long Sơn Thành": [
+   "071c41e4ca025d"
+  ],
+  "Bản đồ Đấu La: Mẫu hạm Hạm đội 7": [
+   "0b03ccba70cc14"
+  ],
+  "Bản đồ Đấu La: Đông A Mặc Nhĩ Tư Thành": [
+   "0ace76a423b7a9"
+  ],
+  "Bản đồ Đấu La: Đông Hải Thành": [
+   "08215d22f2db55"
+  ],
+  "Bản đồ Đấu La: Đông Dương Thành": [
+   "12cf37b226e595"
+  ],
+  "Bản đồ Đấu La: Thành Bắc Đấu Linh": [
+   "176f5357e08ea1"
+  ],
+  "Bản đồ Đấu La: Thành Đông Đấu Linh": [
+   "1f0f1cbfd90185"
+  ],
+  "Bản đồ Đấu La: Thành Nam Ngạn Đấu Linh": [
+   "17ca570d06d7be"
+  ],
+  "Bản đồ Đấu La: Thành Tây Đấu Linh": [
+   "1892b8dab64cbf"
+  ],
+  "Bản đồ Đấu La: Điểm tụ cư Độc Nhãn Tượng Bì Tộc": [
+   "04980db3f44179"
+  ],
+  "Bản đồ Đấu La: Pháp Nhĩ Khắc Tư Thành": [
+   "142068e67b46bc"
+  ],
+  "Bản đồ Đấu La: Pháp Tư Nặc Thành": [
+   "03028967cc27dd"
+  ],
+  "Bản đồ Đấu La: Phong Long Thành": [
+   "17fd1c474f8708"
+  ],
+  "Bản đồ Đấu La: Phong Diệp Thành": [
+   "17b9eccb891d15"
+  ],
+  "Bản đồ Đấu La: Canh Tân Thành": [
+   "1ba7e861bff236"
+  ],
+  "Bản đồ Đấu La: Cổ Lôi Thành": [
+   "17fb3edc4a1feb"
+  ],
+  "Bản đồ Đấu La: Quang Ám Song Hồ": [
+   "1994c3f37d4a66"
+  ],
+  "Bản đồ Đấu La: Thành Cáp Đức Lương": [
+   "102f0e28650d01"
+  ],
+  "Bản đồ Đấu La: Thành Cáp Căn Đạt Tư": [
+   "13d5a6fa27a672"
+  ],
+  "Bản đồ Đấu La: Hải Lục Thành": [
+   "040c0225d9e2c8"
+  ],
+  "Bản đồ Đấu La: Đại điện Hải Thần": [
+   "015bd3a48098c1"
+  ],
+  "Bản đồ Đấu La: Hải Thần Đảo": [
+   "17e9005a759320"
+  ],
+  "Bản đồ Đấu La: Hải Thần Hồ (mới)": [
+   "1dc902c73d4c79"
+  ],
+  "Bản đồ Đấu La: Hải Dương Thành": [
+   "02922e5240eaee"
+  ],
+  "Bản đồ Đấu La: Hải Duyệt Thành": [
+   "06281c25c0d683"
+  ],
+  "Bản đồ Đấu La: Hãn Hải Thành": [
+   "01627cf229837b"
+  ],
+  "Bản đồ Đấu La: Hạo Thiên Phong": [
+   "0e26eeb55c8bcb"
+  ],
+  "Bản đồ Đấu La: Hạo Thiên Tông": [
+   "03e9a0d5c38133"
+  ],
+  "Bản đồ Đấu La: Hắc Giác Thành": [
+   "1558f8a1a797a0"
+  ],
+  "Bản đồ Đấu La: Bãi săn bắn hoàng gia": [
+   "0110eaa240ae1f"
+  ],
+  "Bản đồ Đấu La: Huỷ Diệt Thần Điện": [
+   "0be04ac0b51c0a"
+  ],
+  "Bản đồ Đấu La: Cơ Lý Khắc Thuỵ Tư Thành": [
+   "14fdb8461e2bdf"
+  ],
+  "Bản đồ Đấu La: Thị trấn biên giới Cực Bắc": [
+   "1b914ea3bbe0f5"
+  ],
+  "Bản đồ Đấu La: Băng Nguyên Cực Bắc": [
+   "0e8c4937dbfead"
+  ],
+  "Bản đồ Đấu La: Cực Bắc Hạch Tâm Quyển": [
+   "1c2fcb9db17988"
+  ],
+  "Bản đồ Đấu La: Khu mỏ Cực Bắc": [
+   "0c12e8949addc6"
+  ],
+  "Bản đồ Đấu La: Thông đạo Cực Bắc": [
+   "1523455f66a042"
+  ],
+  "Bản đồ Đấu La: Gia Lăng Quan": [
+   "0c33c677e9f2ee"
+  ],
+  "Bản đồ Đấu La: Sở giao dịch": [
+   "1f488777ecc93e"
+  ],
+  "Bản đồ Đấu La: Tộc địa Tinh Linh": [
+   "1f3d2d72caec5e"
+  ],
+  "Bản đồ Đấu La: Cảng Tinh La cũ": [
+   "127171e49a1831"
+  ],
+  "Bản đồ Đấu La: Trạm biên phòng biên giới hai nước": [
+   "0b5bc9696deaa4"
+  ],
+  "Bản đồ Đấu La: Bồn địa Liệt Hoả": [
+   "0ed80f61450aae"
+  ],
+  "Bản đồ Đấu La: Chợ Liệp Hồn Sâm Lâm": [
+   "13c36dc44656cb"
+  ],
+  "Bản đồ Đấu La: Linh Ba Thành": [
+   "0300c9ae1f8835"
+  ],
+  "Bản đồ Đấu La: Linh Đấu Thành": [
+   "0415d2c745a9af"
+  ],
+  "Bản đồ Đấu La: Lăng Thiên Thành": [
+   "1456ddeb42f399"
+  ],
+  "Bản đồ Đấu La: Long Thành": [
+   "001f41c2951383"
+  ],
+  "Bản đồ Đấu La: Long Mộ": [
+   "0de9eded9207e2"
+  ],
+  "Bản đồ Đấu La: Long Tam": [
+   "07fe63fd79e2ad"
+  ],
+  "Bản đồ Đấu La: Hài Cốt Long Thần": [
+   "1da514554b0ea6"
+  ],
+  "Bản đồ Đấu La: Long Hưng Thành": [
+   "0f66ea423bef12"
+  ],
+  "Bản đồ Đấu La: Long Viêm Thành": [
+   "0a0f3f9346249b"
+  ],
+  "Bản đồ Đấu La: Căn Cứ Long Nguyên Tinh": [
+   "16681c4464b73f"
+  ],
+  "Bản đồ Đấu La: Lạc Nhật Sâm Lâm": [
+   "07ddc145f63fb1"
+  ],
+  "Bản đồ Đấu La: Minh Đô": [
+   "124b03b76323dc"
+  ],
+  "Bản đồ Đấu La: Minh Đô Tây Sơn": [
+   "0cfa9a219eb1ce"
+  ],
+  "Bản đồ Đấu La: Minh Đấu Sơn Mạch": [
+   "04842c6ef89280"
+  ],
+  "Bản đồ Đấu La: Đảo Ma Quỷ": [
+   "01024efbe635f9"
+  ],
+  "Bản đồ Đấu La: Đại thành phương nam": [
+   "0eb5b3263cef7d"
+  ],
+  "Bản đồ Đấu La: Trấn nhỏ phương nam": [
+   "17c0dfcde56480"
+  ],
+  "Bản đồ Đấu La: Nặc Đinh Thành": [
+   "05a41b97c0c185"
+  ],
+  "Bản đồ Đấu La: Bội Lạp Cát Thành": [
+   "1c2f298fac1660"
+  ],
+  "Bản đồ Đấu La: Thung lũng thác nước": [
+   "031da1012b4c25"
+  ],
+  "Bản đồ Đấu La: Thất Bảo Lưu Ly Tông": [
+   "060017a2fb66f4"
+  ],
+  "Bản đồ Đấu La: Nhật Thăng Thành": [
+   "172c8fb4f21aea"
+  ],
+  "Bản đồ Đấu La: Cảng Nhật Nguyệt": [
+   "09d00629d24c92"
+  ],
+  "Bản đồ Đấu La: Thuỵ Long Thành": [
+   "157c5c91ee740f"
+  ],
+  "Bản đồ Đấu La: Sâm La Thành": [
+   "1339b971273a7f"
+  ],
+  "Bản đồ Đấu La: Sát Lục Chi Đô": [
+   "1b37600f486e09"
+  ],
+  "Bản đồ Đấu La: Khu mỏ ngoài núi": [
+   "19a484afaa506e"
+  ],
+  "Bản đồ Đấu La: Thượng Lăng Thành": [
+   "1c6163c34d7db6"
+  ],
+  "Bản đồ Đấu La: Ủy ban Thần giới": [
+   "135b0db07a7c2f"
+  ],
+  "Bản đồ Đấu La: Thần Cấm Chi Địa": [
+   "0be3fb9223eab9"
+  ],
+  "Bản đồ Đấu La: Vương đình Thần Ma Tộc": [
+   "0c2109d62dd453"
+  ],
+  "Bản đồ Đấu La: Thăng Long Thành": [
+   "18d70fc24d9fdd"
+  ],
+  "Bản đồ Đấu La: Sinh Mệnh Sâm Lâm": [
+   "112c965084baa4"
+  ],
+  "Bản đồ Đấu La: Thánh Hồn Thôn": [
+   "1aeaaad3b7c11b"
+  ],
+  "Bản đồ Đấu La: Thánh Vương Thành": [
+   "02442dabd2e45e"
+  ],
+  "Bản đồ Đấu La: Thành thứ 8 rèn luyện 10 thành": [
+   "1c130fdce16028"
+  ],
+  "Bản đồ Đấu La: Thành thứ 9 rèn luyện 10 thành": [
+   "1691d0e3acded3"
+  ],
+  "Bản đồ Đấu La: Thành thứ 6 rèn luyện 10 thành": [
+   "05e2d90403309d"
+  ],
+  "Bản đồ Đấu La: Thành thứ 7 rèn luyện 10 thành": [
+   "009f6ffb7d50cc"
+  ],
+  "Bản đồ Đấu La: Thành thứ 3 rèn luyện 10 thành": [
+   "1785c8beb79209"
+  ],
+  "Bản đồ Đấu La: Thành thứ 5 rèn luyện 10 thành": [
+   "03d255c1c2a505"
+  ],
+  "Bản đồ Đấu La: Sử Lai Khắc Thành": [
+   "1cd75caab9f8ef"
+  ],
+  "Bản đồ Đấu La: Sử Lai Khắc Tân Thành": [
+   "1b79c5d91b025a"
+  ],
+  "Bản đồ Đấu La: Di chỉ cũ Học viện Sử Lai Khắc": [
+   "0aa12928013ffc"
+  ],
+  "Bản đồ Đấu La: Thuỷ Vân Quan": [
+   "1c4a3d5748d4de"
+  ],
+  "Bản đồ Đấu La: Tác Thác Thành": [
+   "0613a3eab6c681"
+  ],
+  "Bản đồ Đấu La: Thị trấn Đường Môn": [
+   "0e67e6f2083144"
+  ],
+  "Bản đồ Đấu La: Sào huyệt Đường Lang tộc": [
+   "0576bf5ff9e952"
+  ],
+  "Bản đồ Đấu La: Thiên Định Thành": [
+   "107de3cdf9e587"
+  ],
+  "Bản đồ Đấu La: Thiên Đấu Thành": [
+   "1287bfef38173f"
+  ],
+  "Bản đồ Đấu La: Thiên Đấu Thành (Đấu Linh)": [
+   "12e5b366636e64"
+  ],
+  "Bản đồ Đấu La: Thiên Hải Thành": [
+   "01f34abacfaba0"
+  ],
+  "Bản đồ Đấu La: Thiên Hoà Cung Thành": [
+   "02eebd26cdf8ce"
+  ],
+  "Bản đồ Đấu La: Thiên Linh Thành": [
+   "0c5391784d1d8d"
+  ],
+  "Bản đồ Đấu La: Thiên Long Thành": [
+   "09eea7d7833bf1"
+  ],
+  "Bản đồ Đấu La: Thiên La Thành": [
+   "08aa7821904622"
+  ],
+  "Bản đồ Đấu La: Thiên Mã Thành": [
+   "106953e0fb18c6"
+  ],
+  "Bản đồ Đấu La: Cảng Thiên Mã": [
+   "188189f4285319"
+  ],
+  "Bản đồ Đấu La: Thiên Minh Thành": [
+   "08d3ca160b95fb"
+  ],
+  "Bản đồ Đấu La: Thiên Sứ Thần Điện": [
+   "1f135a5afc3cdd"
+  ],
+  "Bản đồ Đấu La: Thiên Sương Thành": [
+   "0e3ee861a16e35"
+  ],
+  "Bản đồ Đấu La: Thiên Tinh Thành": [
+   "02fa8a3e4a4533"
+  ],
+  "Bản đồ Đấu La: Ôn Triệt Tư Đặc Thành": [
+   "1a3414bd36573d"
+  ],
+  "Bản đồ Đấu La: Võ Hồn Thành": [
+   "125f1e8e1390d7"
+  ],
+  "Bản đồ Đấu La: Tây A Mặc Nhĩ Tư Thành": [
+   "0e5d325d9d39fc"
+  ],
+  "Bản đồ Đấu La: Tây Nhĩ Duy Tư Thành": [
+   "15cf4a1ea5fc09"
+  ],
+  "Bản đồ Đấu La: Tây Lỗ Thành": [
+   "0a7ecf1d569486"
+  ],
+  "Bản đồ Đấu La: Tây Sơn": [
+   "1a29cccd8784eb"
+  ],
+  "Bản đồ Đấu La: Tiêu Vân Thành": [
+   "0b9350b2bab1ca"
+  ],
+  "Bản đồ Đấu La: Tà Ma Sâm Lâm": [
+   "1d1e19683e25df"
+  ],
+  "Bản đồ Đấu La: Tinh Đấu Đại Sâm Lâm": [
+   "18f920b7d051ee"
+  ],
+  "Bản đồ Đấu La: Thị trấn nhỏ ngoại vi Tinh Đấu": [
+   "07a4321b6838a7"
+  ],
+  "Bản đồ Đấu La: Thành phía bắc Tinh La": [
+   "0ffd75d0adaa25"
+  ],
+  "Bản đồ Đấu La: Trạm kiểm soát bắc cương Tinh La": [
+   "120fae194844a6"
+  ],
+  "Bản đồ Đấu La: Tinh La Thành": [
+   "08dafaeebce85a"
+  ],
+  "Bản đồ Đấu La: Khu phố cũ Tinh La Thành": [
+   "1ab87147638f1d"
+  ],
+  "Bản đồ Đấu La: Thành phía nam Tinh La": [
+   "12d17816934da9"
+  ],
+  "Bản đồ Đấu La: Thành phố cảng bờ tây Tinh La": [
+   "0c69257a931b0c"
+  ],
+  "Bản đồ Đấu La: Tinh Diệu Thành": [
+   "09e8a12969e0a1"
+  ],
+  "Bản đồ Đấu La: Tuyết Linh Thành": [
+   "0a115f7fd812b8"
+  ],
+  "Bản đồ Đấu La: Quân đoàn Huyết Thần": [
+   "0e9932fe5b3a01"
+  ],
+  "Bản đồ Đấu La: Doanh trại cũ Quân đoàn Huyết Thần": [
+   "10225be0f4dc2a"
+  ],
+  "Bản đồ Đấu La: Vùng núi Yết Hầu": [
+   "1aa5cc0a99d0b4"
+  ],
+  "Bản đồ Đấu La: Y Đức Phu Thành": [
+   "09395b1c9b0e44"
+  ],
+  "Bản đồ Đấu La: Ngự Minh Thành": [
+   "04b38cd4e0e923"
+  ],
+  "Bản đồ Đấu La: Núi hoang Nguyên Ân": [
+   "09a4bf1eff7622"
+  ],
+  "Bản đồ Đấu La: Vân La Thành": [
+   "0ad2fed350e397"
+  ],
+  "Bản đồ Đấu La: Trấn Mãng Thành": [
+   "1c426d5f676f51"
+  ],
+  "Bản đồ Đấu La: Tử La Thành": [
+   "0971a6558f2e45"
+  ],
+  "Bản đồ Đấu La: Đảo Tử Trân Châu": [
+   "0055aa249633fa"
   ]
  }
 }
