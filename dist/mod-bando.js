@@ -1,4 +1,4 @@
-// 斗罗远程正文 mod-bando.js 2.1.3
+// 斗罗远程正文 mod-bando.js 2.1.4
 (() => {
   // 斗罗地图：给「斗罗宇宙」卡用的大陆地图（独立的酒馆助手脚本，不改卡）。
   //  · 不用位置标记：直接读卡的 MVU 变量（时空.地点、时空.当前部、时空.时层、人物.位置 / 在场），按当前是第几部自动换图
@@ -58,7 +58,8 @@
   // tách chữ dính ("CáchLâm Phong")
   function __textVi(s) {
     s = String(s ?? '');
-    if (!/[一-鿿（）。，、：；！？]/.test(s)) return s;
+    // no Chinese: only the glue fixes (pieces like `Và${name}Ở cùng nhau`, "Trên bản đồ:Thiên")
+    if (!/[一-鿿（）。，、：；！？]/.test(s)) return s.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, '$1 $2').replace(/([:;])(\p{L})/gu, '$1 $2');
     const L = /[\p{L}\p{N}]/u;
     // whole names with a bracket part first ("联邦中部（史莱克城一带）" is one name in the table)
     s = s.replace(/[一-鿿][一-鿿0-9]*（[^（）\n]{1,24}）/g, (m, i, all) => { const v = __VI_NAMES[m]; return v ? (i > 0 && L.test(all[i - 1]) ? ' ' : '') + v : m; });
@@ -3610,7 +3611,7 @@
       const b = !p.raw && !p.here ? '' : !at ? '<span class="dm-badge warn">Không tìm thấy trên bản đồ</span>' : at.exact ? '' : '<span class="dm-badge">Chỉ nhận diện đại khái</span>';
       return `<div class="dm-card${p.main ? ' on' : ''}" style="--pc:${p.main ? PCOL[0] : PCOL[1 + hash32(p.name) % 7]}"><div class="dm-row"><span class="dm-av">${esc([...p.name][0] || '?')}</span>
         <div class="dm-grow"><b>${esc(__vi(p.name))}</b>${p.main ? '<span class="dm-badge">Nhân vật chính</span>' : p.here ? '<span class="dm-badge">Có mặt</span>' : ''}${b}
-        <div class="dm-sub">${esc(p.here && !p.main ? `Và${snap.me}Ở cùng nhau${p.raw ? ` · ${p.raw}` : ''}` : p.raw || 'Vị trí chưa ghi')}</div>
+        <div class="dm-sub">${esc(p.here && !p.main ? `Đi cùng ${snap.me}${p.raw ? ` · ${p.raw}` : ''}` : p.raw || 'Vị trí chưa ghi')}</div>
         ${at ? `<div class="dm-sub">Trên bản đồ:${esc(at.label)}${wn && at.w !== 'douluo' ? `（${esc(wn)}）` : ''}${far ? ` · ${far}` : ''}</div>` : ''}</div></div>
         <div class="dm-row dm-wrap" style="margin-top:8px;padding-left:42px">${at ? `<button type="button" class="dm-btn" data-act="person-go" data-i="${i}">◎ Định vị</button>` : ''}
         ${p.raw && (!at || !at.exact) ? `<button type="button" class="dm-btn ghost" data-act="person-pin" data-i="${i}" title="Nhấp một cái trên bản đồ để lưu tên địa điểm này thành địa điểm tự định nghĩa">📌 Định vị cho địa điểm này</button>` : ''}</div></div>`;
@@ -3619,7 +3620,7 @@
   function showWorld() {
     const d = E();
     const eras = `<div class="dm-h">Thời đại</div><div class="dm-chips"><button type="button" class="dm-chip${set.era === 'auto' ? ' on' : ''}" data-act="era" data-v="auto">Theo cốt truyện${set.era === 'auto' && snap.has ? `（Hiện tại là${esc(snap.era)}）` : ''}</button>`
-      + ERAS.filter(e => RAW[e]).map(e => `<button type="button" class="dm-chip${set.era === e || (set.era === 'auto' && view.era === e && !snap.has) ? ' on' : ''}" data-act="era" data-v="${e}">${esc(e)}</button>`).join('') + '</div>'
+      + ERAS.filter(e => RAW[e]).map(e => `<button type="button" class="dm-chip${set.era === e || (set.era === 'auto' && view.era === e && !snap.has) ? ' on' : ''}" data-act="era" data-v="${e}">${esc({ 斗1: 'Đấu La 1', 斗2: 'Đấu La 2', 神界: 'Thần giới', 斗3: 'Đấu La 3', 斗4: 'Đấu La 4' }[e] || e)}</button>`).join('') + '</div>'
       + `<p class="dm-tip">Khi chọn 「Theo cốt truyện」, bản đồ tự động đổi hình theo phần hiện tại được ghi trong thẻ. Chọn thủ công một phần có thể xem trước thời đại khác, sau đó bấm 「Theo cốt truyện」 để quay lại.</p>`;
     if (!d) return paint(eras);
     paint(eras + `<div class="dm-h">${esc(ERA_NAME[view.era])} · ${d.worlds.length} Tấm bản đồ</div>` + d.worlds.map(w => `<div class="dm-card${w.id === view.world ? ' on' : ''}"><div class="dm-row"><div class="dm-grow"><b>${esc(__vi(w.name))}</b><span class="dm-badge">${esc(w.kind)}</span>

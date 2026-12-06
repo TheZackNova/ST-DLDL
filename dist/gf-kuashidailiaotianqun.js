@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-kuashidailiaotianqun.js 2.1.3
+// 斗罗远程正文 gf-kuashidailiaotianqun.js 2.1.4
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -2952,7 +2952,7 @@ const GF_DEF = (() => {
       const r = await act('Phát_ngôn', { Văn_bản: g.text }, stat, env);
       return r && r.ok ? { ...r, Quà: g.gift } : r;
     }
-    if (action !== 'Phát_ngôn' && action !== '活跃') return { ok: false, why: `Thao tác không được hỗ trợ:${action}` };
+    if (action !== 'Phát_ngôn' && action !== '活跃' && action !== 'Phát lì xì') return { ok: false, why: `Thao tác không được hỗ trợ:${action}` };
     const isSendPk = action === 'Phát lì xì';
     let sendItem = null, sendQty = 1, sendTarget = 'Chia ngẫu nhiên', sendWish = '', sendHeavy = false;
     if (isSendPk) {
