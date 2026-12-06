@@ -1,4 +1,4 @@
-// 斗罗远程正文 story-window.js 2.1.0
+// 斗罗远程正文 story-window.js 2.1.1
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -1337,7 +1337,7 @@ function parseActText(text) { const __ACTLBL = { 'Bối cảnh': 'Cảnh', 'Cả
   return out;
 }
 
-const DL_BOOK = {"repo": "TheZackNova/ST-DLDL", "major": 2, "min": "2.1.0", "cdns": ["https://testingcf.jsdelivr.net/gh/", "https://cdn.jsdelivr.net/gh/", "https://fastly.jsdelivr.net/gh/"], "channels": ["https://testingcf.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://cdn.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://fastly.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://raw.githubusercontent.com/TheZackNova/ST-DLDL/main/channels.json"], "wait": 4000};
+const DL_BOOK = {"repo": "TheZackNova/ST-DLDL", "major": 2, "min": "2.1.1", "cdns": ["https://testingcf.jsdelivr.net/gh/", "https://cdn.jsdelivr.net/gh/", "https://fastly.jsdelivr.net/gh/"], "channels": ["https://testingcf.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://cdn.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://fastly.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://raw.githubusercontent.com/TheZackNova/ST-DLDL/main/channels.json"], "wait": 4000};
 /* 斗罗世界书：远程安装与更新（设计见 变量系统/远程世界书/设计.md）
  * 卡里可以不带世界书（轻量版），开局页或剧情窗口面板从 jsDelivr 下载整本，按酒馆自己“导入卡内世界书”的三步写进去：
  *   convertCharacterBook → saveWorldInfo(名, 数据, true) → updateWorldInfoList（都在 SillyTavern.getContext() 里）。
@@ -1470,7 +1470,7 @@ function checkManifest(m) {
   if (!Array.isArray(m.分片) || !m.分片.length) bad('分片');
   let n = 0;
   for (const p of m.分片) {
-    if (!p || typeof p.文件 !== 'string' || !/^part-\d{2}\.json$/.test(p.文件)) bad('Tên tệp phân mảnh');
+    if (!p || typeof p.文件 !== 'string' || !/^part-\d{2}\.json(?:\.gz)?$/.test(p.文件)) bad('Tên tệp phân mảnh');
     if (typeof p.h53 !== 'string' || !/^[0-9a-f]{14}$/.test(p.h53)) bad('Mã hash phân mảnh');
     if (!Number.isInteger(p.条数) || p.条数 <= 0) bad('Số mục phân mảnh');
     n += p.条数;
@@ -1495,6 +1495,15 @@ function checkPart(text, meta) {
 }
 
 /** 下载与写入。deps：{ W 主窗口, cfg: DL_BOOK, ctx() 酒馆上下文, api(name) 酒馆助手函数, generating() 正在生成？ } */
+/** Bản Việt: phần worldbook có thể là gzip (part-NN.json.gz); kiểm bằng hai byte đầu, không dựa vào đuôi tệp hay header. */
+async function __dlBookText(W, r) {
+  const buf = new W.Uint8Array(await r.arrayBuffer());
+  if (buf.length < 2 || buf[0] !== 0x1f || buf[1] !== 0x8b) return new W.TextDecoder('utf-8').decode(buf);
+  if (typeof W.DecompressionStream !== 'function') throw new Error('Trình duyệt không giải nén được gzip (thiếu DecompressionStream): hãy cập nhật trình duyệt hoặc dùng bản thẻ đầy đủ.');
+  const stream = new W.Blob([buf]).stream().pipeThrough(new W.DecompressionStream('gzip'));
+  return await new W.Response(stream).text();
+}
+
 function bookFlow(deps) {
   const { W, cfg } = deps;
   const HEAD_WAIT = (cfg && cfg.headWait) || 15000;
@@ -1519,7 +1528,7 @@ function bookFlow(deps) {
         const r = await W.fetch(url, { signal: ac.signal });
         W.clearTimeout(t);
         if (!r.ok) throw new Error('HTTP ' + r.status);
-        return check(await r.text());
+        return check(await __dlBookText(W, r));
       } catch (e) {
         W.clearTimeout(t);
         errors.push(cdn.replace(/^https:\/\/|\/gh\/$/g, '') + ' ' + (e && e.name === 'AbortError' ? 'quá giờ' : (e && e.message) || e));

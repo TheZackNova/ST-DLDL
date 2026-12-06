@@ -1,4 +1,4 @@
-// 斗罗远程正文 core-galgame.js 2.1.0
+// 斗罗远程正文 core-galgame.js 2.1.1
 import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
 
 const W = (() => { try { return window.parent && window.parent !== window && window.parent.document ? window.parent : window; } catch { return window; } })();
