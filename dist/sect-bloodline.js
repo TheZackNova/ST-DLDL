@@ -1,4 +1,4 @@
-// 斗罗远程正文 sect-bloodline.js 3.0.0
+// 斗罗远程正文 sect-bloodline.js 3.0.1
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -1868,14 +1868,14 @@ function detectProseBattleViolation(proseText, verdict) {
   const issues = [];
   if (!verdict.Cho_phép_giết && verdict.Tên_phe_địch) {
     const esc = verdict.Tên_phe_địch.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
-    const killRe = new RegExp(`(?:${esc}[^。！？\\n]{0,18}(?:当场毙命|生机断绝|魂飞魄散|灰飞烟灭|轰杀成渣|尸骨无存|倒地气绝|陨落身死|彻底断气))|(?:(?:斩杀|击毙|轰杀|抹杀)了?[^。！？\\n]{0,8}${esc})`, 'u');
-    if (killRe.test(text)) issues.push(`Văn xuôi nghi ngờ viết chết 「${verdict.Tên_phe_địch}」（Phán quyết vòng này 【${verdict.Mức}】Cấm giết）`);
+    const killRe = new RegExp(`(?:${esc}[^。！？\\n]{0,18}(?:当场毙命|生机断绝|魂飞魄散|灰飞烟灭|轰杀成渣|尸骨无存|倒地气绝|陨落身死|彻底断气))|(?:(?:斩杀|击毙|轰杀|抹杀)了?[^。！？\\n]{0,8}${esc})|(?:${esc}[^。！？.!?\n]{0,40}(?:chết tại chỗ|chết ngay tại chỗ|chết hẳn|chết không toàn thây|tắt thở|đứt hơi|tuyệt khí|sinh cơ đoạn tuyệt|sinh cơ đứt đoạn|hồn phi phách tán|tan thành tro bụi|hôi phi yên diệt|tan xương nát thịt|thịt nát xương tan|không còn xác|vẫn lạc|thân tử đạo tiêu))|(?:(?:trảm sát|chém chết|giết chết|đánh chết|kết liễu|xoá sổ|xóa sổ|mạt sát|oanh sát|đập chết|bóp chết|đâm chết|miểu sát)[^。！？.!?\n]{0,20}${esc})`, 'iu');
+    if (killRe.test(text)) issues.push(`Chính văn nghi đã viết chết 「${verdict.Tên_phe_địch}」 (phán quyết vòng này【${verdict.Mức}】cấm giết)`);
   }
-  if (verdict.Chế_độ === 'Gặp gỡ lập hồ sơ' && /成功吸收了?.*魂环|魂环缓缓升起并融/u.test(text)) {
+  if (verdict.Chế_độ === 'Gặp gỡ lập hồ sơ' && /成功吸收了?.*魂环|魂环缓缓升起并融|hấp thu thành công.{0,40}hồn hoàn|hồn hoàn.{0,20}(?:bay lên|dâng lên|chậm rãi bay lên).{0,20}(?:dung nhập|hoà vào|hòa vào)/iu.test(text)) {
     issues.push('Hiệp đầu gặp gỡ lập hồ sơ nghi vấn trực tiếp bỏ qua chiến đấu hấp thu hồn hoàn');
   }
-  if ((verdict.Mức === 'bị cản mang thương' || verdict.Mức === 'tan vỡ trọng thương') && /毫发无伤地?击溃|一招秒杀|摧枯拉朽般击败/u.test(text)) {
-    issues.push(`Phán quyết vòng này là 【${verdict.Mức}], nhưng chính văn lại xuất hiện miêu tả đơn phương nghiền ép chiến thắng`);
+  if ((verdict.Mức === 'bị cản mang thương' || verdict.Mức === 'tan vỡ trọng thương') && /毫发无伤地?击溃|一招秒杀|摧枯拉朽般击败|không hề hấn gì mà (?:đánh tan|đánh bại|đánh bay)|lông tóc không tổn hao|một chiêu (?:giết|miểu sát|hạ gục|đánh bại)|thế như chẻ tre (?:đánh bại|đánh tan|đè bẹp)/iu.test(text)) {
+    issues.push(`Phán quyết vòng này là 【${verdict.Mức}】, nhưng chính văn lại tả cảnh đơn phương nghiền ép giành thắng`);
   }
   return issues;
 }
