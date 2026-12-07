@@ -770,5 +770,40 @@
    "mod-bando.js": "efbb4c4c36cd1ff35573667877e8df7ada0ed250fb2f3c2d793490bcb66643c4",
    "sect-bloodline.js": "1019ed911e84addcb7c6014326bb8e76345c91b9652a0b9e346801051c47fc4d"
   }
+ },
+ "3.0.0": {
+  "book": {
+   "Phiên bản sách": "81a2f9cde247",
+   "entries": 1563,
+   "parts": 8
+  },
+  "files": {
+   "floor.js": "07b198b93a2b25ec674464fb277a16b7af5e16bade766a4a08035848cf6faf24",
+   "zod.js": "f7eae610a798384cd794faa21df60b3829c1c704afb768edd55b7c74c23a6501",
+   "story-window.js": "b950df27a2bc341f408772964eb7a814d09460520ba68569c29a7b28fe007ea6",
+   "opening.js": "40aade134410904fd2d12e96710ab0577f1603a20b419b8c9271042a080c6259",
+   "workshop.js": "38b5043059b919343ef6763b4c7a1c062afdfea8570578bac65604256f8f7584",
+   "phone.js": "de7d9e6abbe1608279142bd4865172618410acdd16fc7d2beadc54cb65fec015",
+   "status-bar.js": "4ab0bb91b5804228af2adafa5181b0446fcfe068b5350dd47ee0775b94a7e17a",
+   "core-wannianheimu.js": "0b17b98a3eb19949f1dac8b2c04739e731d3244eef6c8fa0449a798189756064",
+   "core-quanyuanjiahao.js": "cd816e60cba41a18d056c6b76ad7b7f10863a478b8da4a21599ac413459eb763",
+   "core-shenjiewuran.js": "050208d756f1d2c6370a4011785b9917cb52359cb3cb664d88e499a369fddc42",
+   "core-zuojianqiukong.js": "6d77b55dab65092f7b0335a51146498c1f1eb30e4b4c700d10bed5f88735183b",
+   "core-zhushenweiguan.js": "5ff004528f1a8f76c437f724d1e334388e93c7cb6e51d97ee9874af41b816b6e",
+   "core-yiguanxiuluo.js": "cd32c7fd4db6b554a2a402cfbbfc74c12f20305542b7fa4ec469dbb37d74e781",
+   "core-zhutianliechang.js": "cdc9301e306d30b47a96e564397b61973e4910daebeceaa84411c9d4417b55b2",
+   "core-galgame.js": "65cb401759f193d0a4ad86e8a2c894f436a1a203b87b2588510785f2b1b34b68",
+   "core-thientai.js": "f89976a4d62db6e2353c4da8d341c0eedc1d0e8300238d05e49f5b69ce351630",
+   "gf-weilaimoniqi.js": "578e6f806ae881f9b0e52a557625c8d188b3bef2fa5bd9738e80be7e780ccf5a",
+   "gf-shenlanjiadian.js": "b3209d60226c93824224df73717bde1033ca54379f3d4b6a173a624af74091e3",
+   "gf-zhutiandaida.js": "532ae985ea19cc1c31deed7aa771f07e2e25a021247e5b3feca89d792c76e030",
+   "gf-qiandaodaka.js": "544d97a2982c43091837b05c5bd5b7a71c7c3bfaf711fabfedb51dc7439bdda0",
+   "gf-choujiang.js": "710114a93ad52fff7cdd748dac28bd64ee3832341fbea97dd892e6f0efbe78d1",
+   "gf-kuashidailiaotianqun.js": "851ea6515f123b6dcb1838bcb53b3ba15fda0d1e5f65d7cd2e9e8024b30784bd",
+   "gf-wanjieluntan.js": "f6b359d64924d4770694ff99ed889a2e23cb3893ee984ff968bd1d8ea078efc9",
+   "gf-xuyen-khong.js": "51e91a8eefd343a6d1e6633d7faac85c3601dda1294b54e96f4eade186c711dd",
+   "mod-bando.js": "dac26bf7606b413f2b3624f3cdcc86ca409cabf218e845c992c068a519a94e69",
+   "sect-bloodline.js": "7caf19a7d6ef35233b2baee11c9b11f15cdc6b5e51fabe7010adcea22d578929"
+  }
  }
 }

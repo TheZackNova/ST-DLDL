@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-choujiang.js 2.1.8
+// 斗罗远程正文 gf-choujiang.js 3.0.0
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -43,8 +43,8 @@ function __cnNumberZh(n) {
   n = Math.round(n);
   if (n < 10000) return cnSmall(n);
   const wan = Math.floor(n / 10000), rest = n % 10000;
-  if (wan >= 10000) return cnNumber(Math.floor(wan / 10000)) + '亿' + (wan % 10000 ? cnSmall(wan % 10000) + '万' : '');
-  return cnSmall(wan) + '万' + (rest ? (rest < 1000 ? '零' : '') + cnSmall(rest) : '');
+  if (wan >= 10000) return cnNumber(Math.floor(wan / 10000)) + ' ức' + (wan % 10000 ? cnSmall(wan % 10000) + ' vạn' : '');
+  return cnSmall(wan) + ' vạn' + (rest ? (rest < 1000 ? '零' : '') + cnSmall(rest) : '');
 }
 
 // “3.2万”“十万年”“32000”“二十万” → 数字；认不出返回 null
@@ -267,9 +267,8 @@ function pianTable(index) {
   return rows;
 }
 
-// ───────── 力量尺度（ADR 0003）─────────
-const QUALITY_BONUS = Object.freeze({ phế: -5, 'bình thường': 0, 'ưu tú': 2, 'đỉnh cấp': 5, Thần_cấp: 10, 'siêu thần cấp': 15 });
-const GOD_LEVEL = Object.freeze({ 'thần quan': 99, 'thần cấp ba': 100, 'thần cấp hai': 110, 'thần cấp một': 120, 'Thần Vương': 150 });
+// ───────── 力量辅助（3.0.0 综合战力与对抗骰详见 共用/战力.js，ADR 0016）─────────
+const GOD_LEVEL = Object.freeze({ 'thần quan': 99, 'thần cấp ba': 100, 'thần cấp hai': 110, 'thần cấp một': 120, 'Chuẩn Thần Vương': 135, 'Thần Vương': 150 });
 const BEAST_POINTS = [[10, 10], [100, 24], [1e3, 44], [1e4, 70], [5e4, 86], [1e5, 95], [1e6, 109]];
 const FIERCE_POINTS = [[2e5, 98], [3e5, 100], [4e5, 101], [5e5, 103], [7e5, 105], [8e5, 108], [9e5, 108], [9.9e5, 109], [1e6, 109]];
 const NON_COMBAT_BEAST = /天梦冰蚕|非战斗魂兽|不擅战斗|无战斗力|无攻击力/u;
@@ -294,7 +293,7 @@ function linInterp(points, x) {
   }
   return points[points.length - 1][1];
 }
-// 魂兽修为年限 → 等效等级：十年 10、百年 24、千年 44、万年 70、十万年 95、凶兽 98–108（80万年帝天 108）、百万年战力型 109
+// 魂兽修为年限 → 魂力池容量参考阶（供 maxSoulPower 派生蓝条上限用）
 function beastLevel(years, fierce) {
   if (!isNum(years) || years <= 0) return 0;
   if (years >= 1e6) return 109;
@@ -309,113 +308,13 @@ function activeSoul(p) {
 }
 const hasSeat = (p) => !!(p && p.Thần_đồ && p.Thần_đồ.Thần_vị);
 const isTrueGod = (p) => hasSeat(p) || !!(p && p.Thần_giai && GOD_LEVEL[p.Thần_giai] >= 100);
-// 常态等效等级 = 原作数值折算 + 武魂品质（95 级以上不计）；天梦冰蚕等非战斗魂兽肉搏折算封顶 65
-function normalLevel(p, part) {
-  let base = 0;
-  if (isNum(p.Cấp_hồn_lực)) base = p.Cấp_hồn_lực;
-  else if (isNum(p.Niên_hạn_tu_vi)) {
-    base = beastLevel(p.Niên_hạn_tu_vi, p.Hung_thú);
-    if (isNonCombatBeast(p)) base = Math.min(base, 65);
-  }
-  const seat = p.Thần_đồ && p.Thần_đồ.Thần_vị;
-  if (seat && part !== 'Đấu La 4' && GOD_LEVEL[seat.Thần_giai]) base = Math.max(base, GOD_LEVEL[seat.Thần_giai]);
-  if (!seat && part !== 'Đấu La 4' && GOD_LEVEL[p.Thần_giai]) base = Math.max(base, GOD_LEVEL[p.Thần_giai]);
-  let q = 0;
-  if (isNum(p.Cấp_hồn_lực)) {
-    const w = activeSoul(p);
-    if (w) {
-      if (base < 95) q = QUALITY_BONUS[w.Phẩm_chất] || 0;
-      else if (w.Phẩm_chất === 'siêu thần cấp' && base < 120) q = 5;
-    }
-  }
-  return Math.max(0, Math.round(base + q + peakBonus(p, part, base + q)));
-}
-// 极限阶位（§27.5，本卡规则）：只给 99 级、未成神的人；准半神 +0、半神 +2、准神 +4，精神力到神元境再 +1。
-// 斗4 100 级就是神级，这一加成在斗4 不越过 99（准神在斗4 叫“半步神级”，只作显示）
 const PEAK_TIERS = Object.freeze(['chuẩn bán thần', 'bán thần', 'chuẩn thần']);
-const PEAK_BONUS = Object.freeze({ 'chuẩn bán thần': 0, 'bán thần': 2, 'chuẩn thần': 4 });
-function peakBonus(p, part, sofar) {
-  if (p.Cấp_hồn_lực !== 99 || isTrueGod(p) || (p.Thần_giai && GOD_LEVEL[p.Thần_giai])) return 0;
-  let b = PEAK_BONUS[p.Bậc_cực_hạn] || 0;
-  const sp = p.Tinh_thần_lực || {};
-  if (!sp.Thần_thức && spiritRealm(sp.Điểm_số, part) === 'Thần Nguyên cảnh') b += 1;
-  if (part === 'Đấu La 4') b = Math.max(0, Math.min(b, 99 - sofar));
-  return b;
-}
 // 极限阶位的显示：斗3（及神界、英雄）用原名；斗4 准神叫半步神级、另两层不另标；斗1、斗2 不出现这三个词
 function peakLabel(tier, part) {
   if (!PEAK_TIERS.includes(tier)) return null;
   if (part === 'Đấu La 1' || part === 'Đấu La 2') return null;
   if (part === 'Đấu La 4') return tier === 'chuẩn thần' ? 'Bán bước thần cấp' : null;
   return tier;
-}
-// 斗铠 1–6 字宿主等级衰减曲线：严格单调不倒挂，1–3 字凡间封顶 99，4 字准神（99+4字=105），6 字不单靠斗铠破 140 神王线
-const ARMOR_BONUS_PTS = Object.freeze({
-  1: [[10, 8], [50, 8], [70, 6], [80, 4], [90, 2], [98, 1], [99, 0]],
-  2: [[10, 13], [60, 13], [70, 10], [80, 7], [90, 4], [95, 2], [98, 1], [99, 0]],
-  3: [[10, 18], [60, 18], [70, 15], [80, 11], [90, 6], [95, 3], [98, 1], [99, 0]],
-  4: [[10, 22], [70, 22], [80, 17], [85, 14], [90, 11], [95, 8], [99, 6], [100, 5], [110, 3], [120, 2], [150, 1]],
-  5: [[10, 26], [70, 26], [80, 19], [90, 14], [95, 11], [99, 9], [100, 9], [110, 7], [120, 5], [130, 3], [140, 2], [150, 2]],
-  6: [[10, 30], [70, 30], [80, 23], [90, 17], [95, 14], [99, 12], [100, 12], [110, 10], [120, 8], [130, 6], [135, 4], [140, 3], [150, 3]],
-});
-function armorBonus(words, normal, fit = null, isCore = false) {
-  const w = clampN(Math.round(Number(words) || 0), 1, 6);
-  const lv = Math.max(0, Number(normal) || 0);
-  const raw = linInterp(ARMOR_BONUS_PTS[w], lv);
-  const coreMul = isCore ? 0.6 : 1;
-  const fitMul = isNum(fit) ? clampN(0.5 + 0.5 * (clampN(fit, 0, 100) / 100), 0.5, 1) : 1;
-  let b = Math.round(raw * coreMul * fitMul);
-  if (w <= 3) {
-    if (lv >= 99) return 0;
-    b = Math.min(b, Math.max(0, 99 - Math.round(lv)));
-  }
-  if (w >= 4 && !isCore && lv >= 85 && lv < 99 && (fit == null || fit >= 60)) {
-    b = Math.max(b, 99 - Math.round(lv));
-  }
-  if (lv < 140 && Math.round(lv) + b >= 140) b = Math.max(0, 139 - Math.round(lv));
-  return Math.max(0, b);
-}
-// 当前 = 常态 + 加成（取最高）与保底取大 − 限制（累加），再压上限
-function currentLevel(normal, effects) {
-  let bonus = 0, floor = -Infinity, minus = 0, cap = Infinity;
-  for (const [, e] of entriesOf(effects)) {
-    const v = isNum(e && e.Trị_số) ? e.Trị_số : 0;
-    if (e.Loại === 'gia thành') bonus = Math.max(bonus, v);
-    else if (e.Loại === 'mức sàn') floor = Math.max(floor, v);
-    else if (e.Loại === 'Hạn_chế') minus += v;
-    else if (e.Loại === 'mức trần') cap = Math.min(cap, v);
-  }
-  return Math.max(0, Math.round(Math.min(Math.max(normal + bonus, floor) - minus, cap)));
-}
-
-// 档差（本卡规则）：差 <5 势均力敌；5–10 差距明显；11–20 压制；>20 碾压；90 级以上每级按 3 级算；跨大层次直接碾压
-// 斗1–斗3 及神界/英雄中，100–109 为准神/高阶凶兽战力带，仅凝聚神位/神阶者算“神”，避免无神位凶兽或准神误触神凡免疫
-const adjLevel = (x) => (x <= 90 ? x : 90 + (x - 90) * 3);
-function bigTier(eq, part, seat) {
-  if (part === 'Đấu La 4') return eq >= 150 ? 4 : eq >= 120 ? 3 : eq >= 110 ? 2 : eq >= 100 ? 1 : 0;
-  return seat ? 1 : 0;
-}
-const TIER_NAME = Object.freeze({ 'Đấu La 4': ['phi thần', 'Thần_cấp', 'chân thần', 'siêu thần', 'Thần Vương'], khác: ['phàm nhân', 'thần'] });
-const NEED = Object.freeze({ 'ngang tài ngang sức': 0, 'chênh lệch rõ': 1, 'áp chế': 2, 'nghiền ép': null });
-const bandOf = (a) => (a < 5 ? 'ngang tài ngang sức' : a <= 10 ? 'chênh lệch rõ' : a <= 20 ? 'áp chế' : 'nghiền ép');
-/** h、o：{ 当前, 常态, 神位(bool) }。差值 = 主角当前 − 对方当前（原始等级差）；局面按折算后的差判定；
- *  大层次按常态与神位定，斗铠、领域这类临时加成不会把人抬成“神”。 */
-function gapOf(h, o, part) {
-  const d = h.Hiện_tại - o.Hiện_tại, a = Math.abs(adjLevel(h.Hiện_tại) - adjLevel(o.Hiện_tại));
-  const nh = isNum(h.Thường_thái) ? h.Thường_thái : h.Hiện_tại, no = isNum(o.Thường_thái) ? o.Thường_thái : o.Hiện_tại;
-  const th = bigTier(nh, part, h.Thần_vị), to = bigTier(no, part, o.Thần_vị);
-  const names = part === 'Đấu La 4' ? TIER_NAME['Đấu La 4'] : TIER_NAME.khác;
-  if (th !== to) {
-    return { Cục_thế: 'nghiền ép', Hiệu_số: d, Bên_mạnh: th > to ? 'Nhân_vật_chính' : 'đối phương', Cần_điều_kiện_vượt_cấp: null, Ghi_chú: `Xuyên tầng thứ lớn: ${names[th]} đấu ${names[to]}, chỉ có thể chạy, trì hoãn, cầu viện hoặc đàm phán` };
-  }
-  if (part === 'Đấu La 4' && th > 0 && !!h.Thần_vị !== !!o.Thần_vị) {
-    return { Cục_thế: 'chênh lệch rõ', Hiệu_số: d, Bên_mạnh: h.Thần_vị ? 'Nhân_vật_chính' : 'đối phương', Cần_điều_kiện_vượt_cấp: 1, Ghi_chú: 'Người có thần vị đối với dã thần cùng giai' };
-  }
-  const Cục_thế = bandOf(a);
-  return {
-    Cục_thế, Hiệu_số: d, Bên_mạnh: a < 5 ? 'tương đương' : d > 0 ? 'Nhân_vật_chính' : 'đối phương', Cần_điều_kiện_vượt_cấp: NEED[Cục_thế],
-    Ghi_chú: Cục_thế !== bandOf(Math.abs(d)) ? `Cấp 90 trở lên mỗi cấp tính là 3 cấp (sau khi quy đổi chênh lệch ${a}）` : '',
-  };
 }
 
 // ───────── 称号、下一道坎、精神力境界 ─────────
@@ -677,6 +576,1311 @@ function parseWalletHint(text, part) {
     return hit ? out : null;
   }
   return null;
+}
+
+/* 斗罗变量 · 3.0.0 全维度综合战力与 2d10 对抗骰裁决引擎（纯函数，不碰 DOM / z / 宿主）
+ * 依赖（同一作用域）：共用/规则.js；宗门血脉加载后可读 bloodTier / BLOOD_TIERS。
+ * 设计依据：ADR 0016（废除等效等级，改用全维度乘算战力、2d10 对抗骰与四闸防口胡裁决）。
+ */
+
+// ───────── 1. 基准修为战力标尺与双向折算 ─────────
+// 裸装 + 同级标准最佳配环下的修为基准锚点（对数线性插值，严格单调递增）
+const BASE_POWER_PTS = Object.freeze([
+  [0, 8], [1, 15], [10, 100], [20, 300], [30, 1000], [40, 3200],
+  [50, 10000], [60, 32000], [70, 120000], [80, 400000], [89, 1100000],
+  [90, 1500000], [91, 2200000], [92, 3300000], [93, 5000000], [94, 7500000],
+  [95, 16000000], [96, 24000000], [97, 36000000], [98, 55000000], [99, 90000000],
+  [100, 800000000], [110, 3000000000], [120, 12000000000], [135, 50000000000],
+  [150, 200000000000], [160, 500000000000],
+]);
+
+// 99 级极限斗罗三阶基准（准半神 9,000万 / 半神 1.5亿 / 准神 2.6亿；神元境再拔高 18%）
+const PEAK_BASE_POWER = Object.freeze({ 'chuẩn bán thần': 90000000, 'bán thần': 150000000, 'chuẩn thần': 260000000 });
+
+// 神位神阶基准（斗1–斗3 及神界/英雄；斗4 100+ 级与神阶取高）
+const GOD_BASE_POWER = Object.freeze({
+  'thần quan': 90000000,
+  'thần cấp ba': 800000000,
+  'thần cấp hai': 3000000000,
+  'thần cấp một': 12000000000,
+  'Chuẩn Thần Vương': 50000000000,
+  'Thần Vương': 200000000000,
+});
+
+// 魂兽与凶兽修为年限基准（已内含该年限魂兽常规体魄与本族基础血脉；帝天 80 万年常态约 3.8 亿）
+const BEAST_POWER_PTS = Object.freeze([
+  [1, 15], [10, 100], [100, 250], [1000, 4500], [10000, 120000],
+  [50000, 650000], [99999, 9500000], [100000, 18000000], [199999, 48000000],
+]);
+const FIERCE_POWER_PTS = Object.freeze([
+  [200000, 65000000], [300000, 100000000], [400000, 135000000],
+  [500000, 190000000], [700000, 280000000], [800000, 380000000],
+  [900000, 430000000], [990000, 480000000], [1000000, 520000000],
+]);
+
+// 对数空间的线性插值（y 取对数，保证指数曲线平滑）
+function expInterp(points, x) {
+  if (x <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i += 1) {
+    const [x0, y0] = points[i - 1], [x1, y1] = points[i];
+    if (x <= x1) {
+      const t = x1 === x0 ? 0 : (x - x0) / (x1 - x0);
+      return Math.exp(Math.log(y0) + t * (Math.log(y1) - Math.log(y0)));
+    }
+  }
+  const [x0, y0] = points[points.length - 2], [x1, y1] = points[points.length - 1];
+  const slope = (Math.log(y1) - Math.log(y0)) / Math.max(1, x1 - x0);
+  return Math.exp(Math.log(y1) + Math.min(30, x - x1) * slope);
+}
+
+// x 与 y 均取对数插值（用于魂兽年限）
+function logLogInterp(points, x) {
+  if (x <= points[0][0]) return points[0][1];
+  for (let i = 1; i < points.length; i += 1) {
+    const [x0, y0] = points[i - 1], [x1, y1] = points[i];
+    if (x <= x1) {
+      const t = (Math.log10(Math.max(1, x)) - Math.log10(Math.max(1, x0))) / Math.max(1e-9, Math.log10(x1) - Math.log10(x0));
+      return Math.exp(Math.log(y0) + t * (Math.log(y1) - Math.log(y0)));
+    }
+  }
+  return points[points.length - 1][1];
+}
+
+/** 任意修为参考等级（0–160）对应的标准基准战力 */
+function basePowerAtLv(lv) {
+  if (!isNum(lv) || lv <= 0) return 8;
+  return Math.round(expInterp(BASE_POWER_PTS, clampN(lv, 0, 165)));
+}
+
+/** 由战力数值反推连续参考阶数（0–160，保留 1 位小数；供折算境界、宗门实力与旧成就条件无损映射） */
+function realmLvOfPower(power) {
+  const p = isNum(power) ? Math.max(8, power) : 8;
+  if (p <= BASE_POWER_PTS[0][1]) return 0;
+  for (let i = 1; i < BASE_POWER_PTS.length; i += 1) {
+    const [x0, y0] = BASE_POWER_PTS[i - 1], [x1, y1] = BASE_POWER_PTS[i];
+    if (p <= y1) {
+      // 99 级（9000万）与 100 级神级（8亿）之间是准神/高阶凶兽战力带（映射为 99.0–99.9，满 8 亿才算破百入神级）
+      if (x0 === 99 && x1 === 100) {
+        if (p < y1) {
+          const r = (Math.log(p) - Math.log(y0)) / (Math.log(y1) - Math.log(y0));
+          return Math.round((99 + r * 0.9) * 10) / 10;
+        }
+        return 100;
+      }
+      const t = (Math.log(p) - Math.log(y0)) / Math.max(1e-9, Math.log(y1) - Math.log(y0));
+      return Math.round((x0 + t * (x1 - x0)) * 10) / 10;
+    }
+  }
+  return 160;
+}
+
+/** 战力大数字可读化：850 / 3,200 / 12.5万 / 1,850万 / 3.80亿 / 2,000亿 */
+function fmtPower(n) {
+  if (!isNum(n) || n <= 0) return '0';
+  const v = Math.round(n);
+  if (v < 10000) return v.toLocaleString('vi-VN');
+  if (v < 100000000) {
+    const w = v / 10000;
+    const s = w >= 100 ? Math.round(w).toLocaleString('vi-VN') : w >= 10 ? w.toFixed(1).replace(/\.0$/, '') : w.toFixed(2).replace(/\.?0+$/, '');
+    return s + ' vạn';
+  }
+  const y = v / 100000000;
+  if (y >= 10000) {
+    const wy = y / 10000;
+    return (wy >= 100 ? Math.round(wy).toLocaleString('vi-VN') : wy.toFixed(1).replace(/\.0$/, '')) + ' vạn ức';
+  }
+  const s = y >= 100 ? Math.round(y).toLocaleString('vi-VN') : y >= 10 ? y.toFixed(1).replace(/\.0$/, '') : y.toFixed(2).replace(/0$/, '').replace(/\.$/, '');
+  return s + ' ức';
+}
+
+/** 战力数值 → 直观折算境界评语（只读辅助显示，不参与判定） */
+function realmTextOfPower(power, part) {
+  if (!isNum(power) || power <= 0) return 'Phàm tục chưa nhập lưu';
+  const p1 = part === 'Đấu La 1';
+  if (power >= 150000000000) return 'Chiến lực cảnh giới Thần Vương';
+  if (power >= 40000000000) return part === 'Đấu La 4' ? 'Xấp xỉ chuẩn Thần Vương (cấp 135+)' : 'Chiến lực bán bộ Thần Vương';
+  if (power >= 9500000000) return part === 'Đấu La 4' ? 'Xấp xỉ siêu thần cấp (cấp 120+)' : 'Xấp xỉ thần kỳ cấp một';
+  if (power >= 2400000000) return part === 'Đấu La 4' ? 'Xấp xỉ chân thần cấp (cấp 110+)' : 'Xấp xỉ thần kỳ cấp hai';
+  if (power >= 720000000) return part === 'Đấu La 4' ? 'Xấp xỉ thần cấp (cấp 100+)' : 'Xấp xỉ thần kỳ cấp ba';
+  if (power >= 450000000) return 'Cực cảnh bán bộ chân thần';
+  if (power >= 230000000) return part === 'Đấu La 4' ? 'Xấp xỉ bán bộ thần cấp' : 'Xấp xỉ chuẩn thần cấp 99';
+  if (power >= 135000000) return p1 ? 'Xấp xỉ Tuyệt Thế Đấu La cấp 99 cao đoạn' : 'Xấp xỉ bán thần cấp 99';
+  if (power >= 80000000) return p1 ? 'Xấp xỉ Tuyệt Thế Đấu La cấp 99' : 'Xấp xỉ Cực Hạn Đấu La cấp 99';
+  const lv = Math.max(1, Math.min(98, Math.round(realmLvOfPower(power))));
+  if (lv >= 95) return `Xấp xỉ ${p1 ? 'Đỉnh Phong Đấu La' : 'Siêu Cấp Đấu La'} cấp ${lv}`;
+  if (lv >= 91) return `Xấp xỉ Phong Hào Đấu La cấp ${lv}`;
+  if (lv === 90) return 'Xấp xỉ chuẩn Phong Hào cấp 90';
+  const idx = clampN(Math.ceil(lv / 10) - 1, 0, 8);
+  const titles = ['Hồn Sĩ', 'Hồn Sư', 'Đại Hồn Sư', 'Hồn Tôn', 'Hồn Tông', 'Hồn Vương', 'Hồn Đế', 'Hồn Thánh', 'Hồn Đấu La'];
+  return `Xấp xỉ ${titles[idx]} cấp ${lv}`;
+}
+
+/** 魂兽修为年限 → 基准战力 */
+function beastBasePower(years, fierce) {
+  if (!isNum(years) || years <= 0) return 10;
+  if (years >= 1000000) return Math.round(520000000 * Math.pow(years / 1000000, 0.6));
+  if (fierce || years >= 200000) return Math.round(logLogInterp(FIERCE_POWER_PTS, Math.max(years, 200000)));
+  return Math.round(logLogInterp(BEAST_POWER_PTS, years));
+}
+
+// ───────── 2. 三大乘区全维度战力拆解 ─────────
+// 温和递减压缩：防止单一子项叠到离谱，同时不设死板硬上限
+function softGain(x, knee = 0.8, tail = 0.45) {
+  if (!isNum(x) || x <= 0) return x || 0;
+  return x <= knee ? x : knee + (x - knee) * tail;
+}
+
+const SOUL_QUALITY_GAIN = Object.freeze({
+  phế: -0.30, 'bình thường': 0, 'ưu tú': 0.12, 'đỉnh cấp': 0.28, Thần_cấp: 0.65, 'siêu thần cấp': 1.20,
+});
+const BLOOD_TIER_GAIN = Object.freeze({
+  'phàm huyết': 0.04, 'linh huyết': 0.10, 'chân linh': 0.22, 'đế hoàng': 0.42, 'chí tôn': 0.72, 'thái sơ': 1.25,
+});
+// 魂兽本体基准已含自身年限对应的常规血脉，仅超出年限预期的上位血脉计额外本源增幅
+function beastExpectedBloodGain(years, fierce) {
+  if (!isNum(years) || years <= 0) return 0;
+  if (years >= 700000) return 0.55;
+  if (fierce || years >= 200000) return 0.35;
+  if (years >= 100000) return 0.22;
+  if (years >= 10000) return 0.10;
+  return 0.04;
+}
+
+const LUCK_COMBAT_RE = /战力|交战|对敌|杀伐|破防|攻伐|强攻|暴击|锋芒|霸体|不败|越阶|越级|死战|血战|神威|剑意|枪意|拳意|锤意|无敌|护体|减伤|压制对手/u;
+const LUCK_COMBAT_TIER = Object.freeze({ Bạch: 0.03, Hoàng: 0.06, Tử: 0.10, Hồng: 0.16, Kim: 0.25, Thải: 0.38, Ách: -0.08, Tuyệt: -0.12 });
+
+// 标准最佳配环各环参考年限（两黄两紫五黑）
+const STD_RING_YEARS = Object.freeze([400, 700, 1500, 4500, 10000, 20000, 40000, 65000, 90000]);
+const BONE_SLOT_WEIGHT = Object.freeze({ thân: 1.5, 'ngoại phụ': 1.35, đầu: 1.3, 'tay phải': 1.1, 'tay trái': 1.0, 'chân trái': 0.9, 'chân phải': 0.9 });
+const CORE_FORM_GAIN = Object.freeze({ Hồn_hạch: 0.12, 'tinh thần hồn hạch': 0.14, 'đồng vị cộng hưởng': 0.18, 'âm dương hỗ bổ': 0.24, 'long hạch': 0.26, 'tam hồn hạch': 0.30 });
+const SELF_SKILL_GAIN = Object.freeze({ 'sơ thành': 0.04, 'tiểu thành': 0.08, 'đại thành': 0.14, 'viên mãn': 0.22 });
+
+// 斗铠 1–6 字穿戴乘数（在宿主修为阶数上平滑衰减：低阶跨大阶，高阶稳步增幅且不虚胖）
+const ARMOR_MUL_PTS = Object.freeze({
+  1: [[10, 2.20], [50, 1.85], [70, 1.45], [80, 1.28], [90, 1.15], [99, 1.05], [120, 1.02]],
+  2: [[10, 3.20], [60, 2.40], [70, 1.85], [80, 1.52], [90, 1.28], [95, 1.15], [99, 1.08], [120, 1.03]],
+  3: [[10, 4.50], [60, 3.40], [70, 2.50], [80, 1.90], [90, 1.52], [95, 1.32], [99, 1.18], [120, 1.06]],
+  4: [[10, 6.50], [70, 4.50], [80, 3.20], [90, 2.45], [95, 2.15], [99, 1.95], [100, 1.55], [110, 1.32], [120, 1.18], [150, 1.08]],
+  5: [[70, 5.50], [90, 3.10], [99, 2.40], [100, 1.95], [110, 1.62], [120, 1.38], [135, 1.22], [150, 1.12]],
+  6: [[70, 7.00], [90, 3.80], [99, 2.95], [100, 2.45], [110, 2.05], [120, 1.75], [135, 1.48], [150, 1.25]],
+});
+
+const MECH_POWER_FLOOR = Object.freeze({ Bạch: 300, Hoàng: 3500, Tử: 25000, Hắc: 250000, Hồng: 2500000 });
+const ARTIFACT_SUPER_RE = /海神三叉戟|三叉戟|修罗剑|修罗魔剑|修罗血剑|黄金龙枪|白银龙枪|银龙枪|天圣裂渊戟|龙神核心|龙神之心|永恒之眼|三界审判之剑|混沌之剑|恨地无环|审判天平|超神器/u;
+const ARTIFACT_HALF_RE = /半神器|伪神器|神器雏形|残片|仿品/u;
+const ARTIFACT_GAIN = Object.freeze({ 'bán thần khí': 0.25, Thần_khí: 0.75, 'Siêu thần khí': 1.85 });
+
+const FUSION_SUPER_RE = /龙神变|九彩神龙|双神龙变|神王融合/u;
+const FUSION_GOD_RE = /双神共存|复活之光|璀璨中的凋零|黄金之路|极冻中的炽烈|天帝之锤|紫金蝶龙变|冰霜中的独舞|女神蝶/u;
+const FUSION_TOP_RE = /幽冥白虎|妖魅|冰雪飘零|黄金圣龙|天罗地网/u;
+const FUSION_TIER_MUL = Object.freeze({ 'bình thường': 1.8, 'đỉnh cấp': 2.8, Thần_cấp: 4.5, 'siêu thần cấp': 8.0 });
+
+// 一次性杀器：定装魂导炮弹（1–12级）单发威能峰值 & 绝世唐门暗器表
+const SHELL_PEAK_POWER = Object.freeze({
+  1: 250, 2: 800, 3: 2800, 4: 9000, 5: 35000, 6: 150000,
+  7: 800000, 8: 6000000, 9: 180000000, 10: 700000000, 11: 2500000000, 12: 8500000000,
+});
+const HIDDEN_WEAPONS = Object.freeze([
+  { 名: 'Quan Âm Hữu Lệ', Khớp: /观音有泪/u, Đỉnh_điểm: 450000000, Pháp_tắc_phá_phòng: true, Cạn_hồn_lực: true, Cần_tứ_tuyệt: true, Ghi_chú: 'Bỏ qua phòng ngự xuyên thấu một điểm, đánh trúng có thể vượt giai trọng thương chân thần (chịu ràng buộc bởi tính bất tử của thần khu không thể hạ gục tức khắc chân thần đầy máu), dùng xong hồn lực về không' },
+  { 名: 'Phật Nộ Đường Liên', Khớp: /佛怒唐莲/u, Đỉnh_điểm: 35000000, Pháp_tắc_phá_phòng: false, Cạn_hồn_lực: false, Cần_tứ_tuyệt: false, Ghi_chú: 'Cơ quan tuyệt đỉnh Đường Môn oanh tạc diện rộng, đủ để trọng thương hoặc oanh sát Phong Hào Đấu La tầm thường' },
+  { 名: 'Bồ Đề Huyết', Khớp: /菩提血/u, Đỉnh_điểm: 22000000, Pháp_tắc_phá_phòng: true, Cạn_hồn_lực: false, Cần_tứ_tuyệt: true, Ghi_chú: 'Ngưng huyết hoá tinh phá phòng tập kích bất ngờ' },
+  { 名: 'Diêm Vương Thiếp', Khớp: /阎王帖/u, Đỉnh_điểm: 12000000, Pháp_tắc_phá_phòng: false, Cạn_hồn_lực: false, Cần_tứ_tuyệt: false, Ghi_chú: 'Châm bám xương kịch độc Cực trí, người không có thần quang hộ thể hoặc thanh tẩy Cực trí trúng đòn ắt trọng thương' },
+  { 名: 'Bạo Vũ Lê Hoa Châm', Khớp: /暴雨梨花针/u, Đỉnh_điểm: 9000000, Pháp_tắc_phá_phòng: false, Cạn_hồn_lực: false, Cần_tứ_tuyệt: false, Ghi_chú: 'Hai mươi bảy phát liên châu bắn dồn phá cương khí hộ thể' },
+  { 名: 'Khổng Tước Linh', Khớp: /孔雀翎/u, Đỉnh_điểm: 1800000, Pháp_tắc_phá_phòng: false, Cạn_hồn_lực: false, Cần_tứ_tuyệt: false, Ghi_chú: 'Ba trăm sáu mươi lăm ám khí hình nan quạt bao phủ cường giả trung hạ giai' },
+  { 名: 'Tử Mẫu Truy Hồn Đoạt Mệnh Đảm', Khớp: /追魂夺命胆/u, Đỉnh_điểm: 450000, Pháp_tắc_phá_phòng: false, Cạn_hồn_lực: false, Cần_tứ_tuyệt: false, Ghi_chú: 'Tập kích bất ngờ song cầu sương độc' },
+  { 名: 'Gia Cát Thần Nỏ', Khớp: /诸葛神弩/u, Đỉnh_điểm: 35000, Pháp_tắc_phá_phòng: false, Cạn_hồn_lực: false, Cần_tứ_tuyệt: false, Ghi_chú: 'Nỏ mạnh cơ quan đồng loạt bắn uy hiếp dưới Hồn Tông' },
+]);
+
+function inferArtifactTier(name, rawTier, desc) {
+  if (rawTier === 'bán thần khí' || rawTier === 'Thần_khí' || rawTier === 'Siêu thần khí') return rawTier;
+  const text = `${name || ''} ${desc || ''}`;
+  if (ARTIFACT_SUPER_RE.test(text)) return 'Siêu thần khí';
+  if (ARTIFACT_HALF_RE.test(text)) return 'bán thần khí';
+  return 'Thần_khí';
+}
+
+function inferFusionTier(name, rawTier, desc) {
+  if (rawTier === 'bình thường' || rawTier === 'đỉnh cấp' || rawTier === 'Thần_cấp' || rawTier === 'siêu thần cấp') return rawTier;
+  const text = `${name || ''} ${desc || ''}`;
+  if (FUSION_SUPER_RE.test(text)) return 'siêu thần cấp';
+  if (FUSION_GOD_RE.test(text)) return 'Thần_cấp';
+  if (FUSION_TOP_RE.test(text)) return 'đỉnh cấp';
+  return 'bình thường';
+}
+
+/** 生命大层次编号：斗4 以前 0=凡俗, 1=持神位真神, 2=神王；斗4 0=非神, 1=神级, 2=真神, 3=超神, 4=神王 */
+function lifeTierOf(p, part) {
+  const seat = p && p.Thần_đồ && p.Thần_đồ.Thần_vị;
+  const rank = (seat && seat.Thần_giai) || (p && p.Thần_giai) || '';
+  const L = p && isNum(p.Cấp_hồn_lực) ? p.Cấp_hồn_lực : 0;
+  if (part === 'Đấu La 4') {
+    if (rank === 'Thần Vương' || L >= 150) return 4;
+    if (rank === 'Chuẩn Thần Vương' || rank === 'thần cấp một' || L >= 120) return 3;
+    if (rank === 'thần cấp hai' || L >= 110) return 2;
+    if (rank === 'thần cấp ba' || L >= 100) return 1;
+    return 0;
+  }
+  if (rank === 'Thần Vương') return 2;
+  if (seat || (rank && GOD_BASE_POWER[rank] >= 800000000)) return 1;
+  return 0;
+}
+
+/** 计算人物修为基准战力（尚未乘三大配置乘区） */
+function calcBasePower(p, part) {
+  if (!p) return 10;
+  let base = 10;
+  const isBeast = !isNum(p.Cấp_hồn_lực) && isNum(p.Niên_hạn_tu_vi);
+  if (isNum(p.Cấp_hồn_lực)) {
+    base = basePowerAtLv(p.Cấp_hồn_lực);
+    if (p.Cấp_hồn_lực === 99 && !isTrueGod(p)) {
+      if (PEAK_BASE_POWER[p.Bậc_cực_hạn]) base = Math.max(base, PEAK_BASE_POWER[p.Bậc_cực_hạn]);
+      const sp = p.Tinh_thần_lực || {};
+      if (!sp.Thần_thức && spiritRealm(sp.Điểm_số, part) === 'Thần Nguyên cảnh') base = Math.round(base * 1.18);
+    }
+  } else if (isBeast) {
+    base = beastBasePower(p.Niên_hạn_tu_vi, p.Hung_thú);
+    if (isNonCombatBeast(p)) base = Math.min(base, 45000);
+  }
+  const seat = p.Thần_đồ && p.Thần_đồ.Thần_vị;
+  if (seat && GOD_BASE_POWER[seat.Thần_giai]) base = Math.max(base, GOD_BASE_POWER[seat.Thần_giai]);
+  if (!seat && p.Thần_giai && GOD_BASE_POWER[p.Thần_giai]) base = Math.max(base, GOD_BASE_POWER[p.Thần_giai]);
+  // 斗4 无神位野神同阶底蕴弱于持神位正神约 25%
+  if (part === 'Đấu La 4' && p.Thần_đồ && p.Thần_đồ.Dã_thần && !seat && isNum(p.Cấp_hồn_lực) && p.Cấp_hồn_lực >= 100) {
+    base = Math.round(base * 0.75);
+  }
+  return Math.max(8, Math.round(base));
+}
+
+/** 计算乘区一：天赋本源区（武魂品质、双生三生底蕴、血脉品阶×浓度×觉醒、战斗气运词条） */
+function calcOriginMultiplier(p, details) {
+  let sum = 0;
+  const isBeastOnly = !isNum(p && p.Cấp_hồn_lực) && isNum(p && p.Niên_hạn_tu_vi);
+  const souls = entriesOf(p && p.Võ_hồn).filter(([, w]) => w && w.Hình_thái !== 'Huyết_mạch');
+  const bloodRings = entriesOf(p && p.Võ_hồn).filter(([, w]) => w && w.Hình_thái === 'Huyết_mạch');
+
+  if (souls.length) {
+    const cur = activeSoul(p) || souls[0][1];
+    const qg = SOUL_QUALITY_GAIN[cur && cur.Phẩm_chất] ?? 0;
+    if (qg !== 0) {
+      sum += qg;
+      details.push(`Võ hồn ${cur.Phẩm_chất} ${qg > 0 ? '+' : ''}${Math.round(qg * 100)}%`);
+    }
+    if (souls.length >= 2) {
+      let extra = souls.length >= 3 ? 0.22 : 0.12;
+      const subRings = souls.filter(([, w]) => w !== cur).reduce((n, [, w]) => n + ((w && w.Hồn_hoàn && w.Hồn_hoàn.length) || 0), 0);
+      if (subRings > 0) extra += Math.min(0.14, subRings * 0.015);
+      sum += extra;
+      details.push(`Nội tình võ hồn ${souls.length >= 3 ? 'tam sinh' : 'song sinh'} +${Math.round(extra * 100)}%`);
+    }
+  }
+  if (isNum(p && p.Hồn_lực_tiên_thiên) && p.Hồn_lực_tiên_thiên >= 10) {
+    const inn = p.Hồn_lực_tiên_thiên >= 20 ? 0.12 : 0.05;
+    sum += inn;
+  }
+
+  // 血脉（主血脉全额，其余副血脉折半；纯魂兽扣除自身年限已含的常规血脉底数防双算）
+  const bList = entriesOf(p && p.Huyết_mạch).map(([bn, b]) => {
+    const tier = (b && b.Phẩm_giai) || (typeof bloodTier === 'function' && b ? bloodTier(b.Nguồn_vị, b.Nồng_độ) : 'phàm huyết');
+    const baseG = BLOOD_TIER_GAIN[tier] || 0.04;
+    const pur = clampN(isNum(b && b.Nồng_độ) ? b.Nồng_độ : 60, 0, 100);
+    const cap = Math.max(1, isNum(b && b.Giới_hạn_thức_tỉnh) && b.Giới_hạn_thức_tỉnh > 0 ? b.Giới_hạn_thức_tỉnh : 9);
+    const wake = clampN(isNum(b && b.Tầng_thức_tỉnh) ? b.Tầng_thức_tỉnh : 0, 0, cap);
+    const g = baseG * (0.55 + 0.45 * (pur / 100)) * (0.55 + 0.45 * (wake / cap));
+    return { bn, tier, g };
+  }).sort((a, b) => b.g - a.g);
+
+  if (bList.length) {
+    let bg = bList[0].g + bList.slice(1).reduce((acc, x) => acc + x.g * 0.45, 0);
+    if (isBeastOnly) bg = Math.max(0, bg - beastExpectedBloodGain(p.Niên_hạn_tu_vi, p.Hung_thú));
+    bg = softGain(bg, 1.0, 0.5);
+    if (bg >= 0.02) {
+      sum += bg;
+      details.push(`${bList[0].bn} (${bList[0].tier}) +${Math.round(bg * 100)}%`);
+    }
+  }
+  // 金龙王/血脉魂环额外气血威能
+  let brCount = 0;
+  for (const [, bw] of bloodRings) brCount += ((bw && bw.Hồn_hoàn) || []).length;
+  if (brCount > 0) {
+    const brg = Math.min(0.64, brCount * 0.07);
+    sum += brg;
+    details.push(`Huyết mạch hồn hoàn ×${brCount} +${Math.round(brg * 100)}%`);
+  }
+
+  // 战斗相关气运词条（仅主角有，受控上限）
+  if (p && p.Khí_vận && isObj(p.Khí_vận.Từ_điều)) {
+    let lg = 0;
+    for (const [, e] of entriesOf(p.Khí_vận.Từ_điều)) {
+      if (!e || e.Trạng_thái !== 'hiệu lực') continue;
+      if (e.Phẩm_giai === 'Ách' || e.Phẩm_giai === 'Tuyệt') {
+        if (/虚弱|重伤|反噬|体弱|折损/u.test(e.Cái_giá || e.Hiệu_quả || '')) lg += LUCK_COMBAT_TIER[e.Phẩm_giai] || -0.08;
+      } else if (e.Phân_loại === 'thể chất' || e.Phân_loại === 'Huyết_mạch' || LUCK_COMBAT_RE.test(e.Hiệu_quả || '')) {
+        lg += LUCK_COMBAT_TIER[e.Phẩm_giai] || 0.04;
+      }
+    }
+    lg = clampN(lg, -0.25, 0.55);
+    if (Math.abs(lg) >= 0.02) {
+      sum += lg;
+      details.push(`Khí vận mệnh cách ${lg > 0 ? '+' : ''}${Math.round(lg * 100)}%`);
+    }
+  }
+
+  return Math.max(0.55, Math.round((1 + softGain(sum, 0.85, 0.40)) * 1000) / 1000);
+}
+
+/** 计算乘区二：修为构筑区（魂环年限偏离［未填环NPC按标准配环兜底］、六部位+外附魂骨、魂核形态、有意识魂灵、精神力越阶、功法与自创魂技） */
+function calcBuildMultiplier(p, part, details) {
+  let sum = 0;
+  const isBeastOnly = !isNum(p && p.Cấp_hồn_lực) && isNum(p && p.Niên_hạn_tu_vi);
+  const w = activeSoul(p);
+
+  // 2.1 魂环配置偏离（未记魂环的环位偏离记 0 = 默认享受标准最佳配环，NPC 简档绝不亏模）
+  if (w && Array.isArray(w.Hồn_hoàn) && w.Hồn_hoàn.length) {
+    let rg = 0;
+    w.Hồn_hoàn.forEach((r, idx) => {
+      if (!r) return;
+      if (r.Thần_cấp) { rg += 0.20; return; }
+      const y = isNum(r.Niên_hạn) ? r.Niên_hạn : null;
+      if (y != null && y >= 1000000) { rg += 0.34; return; }
+      if (r.Hung_thú || (y != null && y >= 200000)) {
+        const yy = Math.max(200000, y || 200000);
+        rg += 0.18 + 0.07 * Math.log10(yy / 100000);
+        return;
+      }
+      if (y != null && y >= 100000) {
+        const gl = Math.max(1, Math.floor(y / 100000));
+        rg += 0.13 + 0.025 * (gl - 1);
+        return;
+      }
+      if (y != null && y > 0 && idx < STD_RING_YEARS.length) {
+        const std = STD_RING_YEARS[idx];
+        rg += clampN(0.055 * Math.log10(Math.max(10, y) / std), -0.05, 0.13);
+      }
+    });
+    rg = softGain(rg, 0.85, 0.5);
+    if (Math.abs(rg) >= 0.03) {
+      sum += rg;
+      details.push(`Cấu hình hồn hoàn ${rg > 0 ? '+' : ''}${Math.round(rg * 100)}%`);
+    }
+  }
+
+  // 2.2 魂骨总成（躯干 > 外附 > 头 > 右臂 > 左臂 > 双腿 + 六件套共鸣）
+  const bones = entriesOf(p && p.Hồn_cốt);
+  if (bones.length) {
+    let bg = 0, mainSlots = 0;
+    for (const [slot, b] of bones) {
+      if (!b) continue;
+      const wt = BONE_SLOT_WEIGHT[slot] || 1.0;
+      if (slot !== 'ngoại phụ' && BONE_SLOT_WEIGHT[slot]) mainSlots += 1;
+      const y = isNum(b.Niên_hạn) ? b.Niên_hạn : 10000;
+      let unit = 0.055;
+      if (y >= 1000000) unit = 0.26;
+      else if (y >= 200000) unit = 0.18 + 0.04 * Math.log10(y / 200000);
+      else if (y >= 100000) unit = 0.13;
+      else if (y >= 50000) unit = 0.085;
+      else if (y >= 10000) unit = 0.055;
+      else unit = 0.03;
+      bg += unit * wt;
+    }
+    if (mainSlots >= 6) bg += 0.30; // 全身六魂骨共鸣
+    bg = softGain(bg, 0.80, 0.5);
+    if (bg >= 0.02) {
+      sum += bg;
+      details.push(`Hồn cốt ×${bones.length}${mainSlots >= 6 ? '(Cộng hưởng trọn bộ)' : ''} +${Math.round(bg * 100)}%`);
+    }
+  }
+
+  // 2.3 魂核形态（开裂/受损/封印反扣；高阶凶兽基准已含 1 颗本命兽核）
+  const cores = Array.isArray(p && p.Hồn_hạch) ? p.Hồn_hạch : [];
+  if (cores.length) {
+    let cg = 0;
+    for (const c of cores) {
+      if (!c) continue;
+      if (c.Giai_đoạn === 'ngưng thành') cg += CORE_FORM_GAIN[c.Hình_thái] || 0.12;
+      else if (c.Giai_đoạn === 'sơ hình') cg += 0.04;
+      else if (c.Giai_đoạn === 'nứt vỡ') cg -= 0.16;
+      else if (c.Giai_đoạn === 'tổn hại') cg -= 0.10;
+      else if (c.Giai_đoạn === 'phong ấn') cg -= 0.06;
+    }
+    if (isBeastOnly && p.Niên_hạn_tu_vi >= 100000 && cg > 0) cg = Math.max(0, cg - 0.16);
+    cg = clampN(cg, -0.35, 0.72);
+    if (Math.abs(cg) >= 0.03) {
+      sum += cg;
+      details.push(`Hồn hạch ×${cores.length} ${cg > 0 ? '+' : ''}${Math.round(cg * 100)}%`);
+    }
+  }
+
+  // 2.4 有意识高阶魂灵助战
+  let spg = 0;
+  for (const [, sw] of entriesOf(p && p.Võ_hồn)) {
+    for (const [, sp] of entriesOf(sw && sw.Hồn_linh)) {
+      if (!sp || sp.Trạng_thái !== 'vận hành' || sp.Có_ý_thức === false) continue;
+      const y = isNum(sp.Niên_hạn) ? sp.Niên_hạn : 0;
+      if (y >= 1000000) spg += 0.14;
+      else if (sp.Hung_thú || y >= 200000) spg += 0.10;
+      else if (y >= 100000) spg += 0.06;
+      else if (y >= 10000) spg += 0.025;
+    }
+  }
+  spg = Math.min(0.38, spg);
+  if (spg >= 0.03) {
+    sum += spg;
+    details.push(`Hồn linh phối hợp +${Math.round(spg * 100)}%`);
+  }
+
+  // 2.5 精神力境界越阶与提前修出神识
+  const sp = (p && p.Tinh_thần_lực) || {};
+  const L = isNum(p && p.Cấp_hồn_lực) ? p.Cấp_hồn_lực : isBeastOnly ? Math.min(99, realmLvOfPower(beastBasePower(p.Niên_hạn_tu_vi, p.Hung_thú))) : 0;
+  if (sp.Thần_thức && !isTrueGod(p) && L < 100) {
+    sum += 0.45;
+    details.push('Thân phàm tu ra thần thức +45%');
+  } else if (isNum(sp.Điểm_số) && L > 0 && L < 100) {
+    const curRealm = SPIRIT_REALMS.indexOf(spiritRealm(sp.Điểm_số, part));
+    const expRealm = L < 20 ? 0 : L < 45 ? 1 : L < 70 ? 2 : L < 88 ? 3 : L < 98 ? 4 : 5;
+    const diff = curRealm - expRealm;
+    if (diff > 0) {
+      const sg = Math.min(0.32, diff * 0.11);
+      sum += sg;
+      details.push(`Tinh thần vượt cấp (${SPIRIT_REALMS[curRealm]}) +${Math.round(sg * 100)}%`);
+    }
+  }
+
+  // 2.6 功法与自创魂技（取最高前 3 招熟练度 + 运转功法）
+  let artG = 0;
+  for (const [, a] of entriesOf(p && p.Công_pháp)) {
+    if (!a || (a.Nhãn_công_pháp && a.Nhãn_công_pháp.Đang_vận_hành === false)) continue;
+    const txt = `${a.Độ_thuần_thục || ''} ${a.Số_tầng || ''}`;
+    if (/圆满|浩瀚|大成|入微|第九|第八|第七|极境/u.test(txt)) artG += 0.08;
+    else if (/精通|小成|第六|第五|第四|芥子/u.test(txt)) artG += 0.05;
+    else artG += 0.025;
+  }
+  artG = Math.min(0.24, artG);
+
+  const moveScores = entriesOf(p && p.Hồn_kỹ_tự_sáng).map(([, m]) => {
+    const prof = String((m && m.Độ_thuần_thục) || '');
+    for (const [k, v] of Object.entries(SELF_SKILL_GAIN)) if (prof.includes(k)) return v;
+    return 0.05;
+  }).sort((a, b) => b - a);
+  const moveG = Math.min(0.42, moveScores.slice(0, 3).reduce((a, b) => a + b, 0));
+  if (artG + moveG >= 0.03) {
+    sum += artG + moveG;
+    details.push(`Công pháp và tuyệt học tự tạo +${Math.round((artG + moveG) * 100)}%`);
+  }
+
+  return Math.max(0.60, Math.round((1 + softGain(sum, 0.90, 0.32)) * 1000) / 1000);
+}
+
+/** 穿戴斗铠独立乘数（含字数衰减、核心部件与契合度） */
+function calcArmorMul(armor, refLv) {
+  if (!armor || armor.Trạng_thái !== 'đang mặc') return 1;
+  const w = clampN(Math.round(Number(armor.Số_chữ) || 1), 1, 6);
+  const fullMul = linInterp(ARMOR_MUL_PTS[w], Math.max(10, refLv));
+  const gain = Math.max(0, fullMul - 1);
+  const coreK = /核心|[Hh]ạch tâm|[Cc]ốt lõi/u.test(armor.Hình_thái || '') ? 0.6 : 1;
+  const fitK = isNum(armor.Độ_khế_hợp) ? clampN(0.5 + 0.5 * (clampN(armor.Độ_khế_hợp, 0, 100) / 100), 0.5, 1) : 1;
+  return 1 + gain * coreK * fitK;
+}
+
+/** 整理枚举化与自动生效状态（封死 AI 手写 +999 超模加成） */
+const MANUAL_BUFF_MAP = Object.freeze({
+  'tăng phúc nhỏ': 0.15, 'tăng phúc phụ trợ': 0.30, 'bí pháp bộc phát': 0.35, 'nổ hoàn tử chiến': 0.75,
+});
+const MANUAL_DEBUFF_MAP = Object.freeze({
+  'bị khống chế nhẹ': 0.15, 'trọng thương bị khống chế': 0.35, 'pháp tắc phong cấm': 0.60,
+});
+
+function manualEffectRate(name, e) {
+  if (!e || e.Tự_động) return 0;
+  const label = `${name || ''} ${e.Mức || ''} ${e.Nguồn || ''}`;
+  if (e.Loại === 'Hạn_chế') {
+    if (e.Mức && MANUAL_DEBUFF_MAP[e.Mức]) return -MANUAL_DEBUFF_MAP[e.Mức];
+    if (/封禁|封印|禁锢/u.test(label)) return -0.55;
+    if (/重伤|重创|反噬/u.test(label)) return -0.35;
+    const raw = Math.abs(Number(e.Trị_số) || 0);
+    return -clampN(raw > 1 ? raw / 100 : raw || 0.15, 0.05, 0.65);
+  }
+  if (e.Loại === 'gia thành') {
+    if (/炸环/u.test(label)) return 0.75;
+    if (e.Mức && MANUAL_BUFF_MAP[e.Mức]) return Math.min(0.35, MANUAL_BUFF_MAP[e.Mức]);
+    const raw = Number(e.Trị_số) || 0;
+    // 旧式写 +5/+10 转为温和比例，严禁超过 +35%
+    const rate = raw > 1 ? Math.min(0.35, raw * 0.025) : raw;
+    return clampN(rate, 0, 0.35);
+  }
+  return 0;
+}
+
+/** 计算单人完整战力面板（常态战力、实战战力、折算境界、乘区拆解与超神器凡人负荷；双人融合技在 finishRoot 二次合算） */
+function calcPersonPower(p, part) {
+  const details = [];
+  const base = calcBasePower(p, part);
+  const mOrigin = calcOriginMultiplier(p, details);
+  const mBuild = calcBuildMultiplier(p, part, details);
+  const normal = Math.max(5, Math.round(base * mOrigin * mBuild));
+  const refLv = realmLvOfPower(normal);
+
+  // 乘区三：临场武装与状态折损
+  let stateAdd = 0;
+  let armorMul = 1;
+  let mechFloor = 0;
+  const g = (p && p.Trang_bị) || {};
+
+  // 武魂真身展开
+  for (const [wn, w] of entriesOf(p && p.Võ_hồn)) {
+    if (w && w.Võ_hồn_chân_thân === 'đang triển khai') {
+      const avatarG = w.Phẩm_chất === 'siêu thần cấp' ? 0.48 : w.Phẩm_chất === 'Thần_cấp' ? 0.40 : 0.32;
+      stateAdd += avatarG;
+      details.push(`${wn}: chân thân triển khai +${Math.round(avatarG * 100)}%`);
+      break;
+    }
+  }
+
+  // 领域展开
+  for (const [dn, d] of entriesOf(p && p.Lĩnh_vực)) {
+    if (!d || d.Trạng_thái !== 'đang triển khai') continue;
+    const pct = clampN(Number(d.Phần_trăm_gia_thành) || 0, 0, 200);
+    const dg = (d.Tầng_thứ === 'Thần_cấp' ? 0.60 : 0.22) + (pct / 100) * 0.35;
+    stateAdd += dg;
+    details.push(`${dn}: triển khai +${Math.round(dg * 100)}%`);
+  }
+
+  // 斗铠与机甲（支持双甲流协同）
+  if (g.Đấu_khải && g.Đấu_khải.Trạng_thái === 'đang mặc') {
+    armorMul = calcArmorMul(g.Đấu_khải, refLv);
+    if (armorMul > 1.01) details.push(`Mặc đấu khải ${cnSmall(g.Đấu_khải.Số_chữ)} chữ ×${armorMul.toFixed(2)}`);
+  }
+  if (g.Cơ_giáp && /驾驶|出战|启动|启用|作战|[Ll]ái|[Xx]uất chiến|[Kk]hởi động|[Kk]ích hoạt|[Tt]ác chiến/u.test(g.Cơ_giáp.Trạng_thái || '')) {
+    mechFloor = MECH_POWER_FLOOR[g.Cơ_giáp.Màu] || 0;
+  }
+
+  // 神器与超神器（取当前装备中增幅最高的一件；凡人低亲和催动超神器产生反噬负荷）
+  let bestArt = null;
+  let superBacklash = null;
+  for (const [an, art] of entriesOf(p && p.Thần_đồ && p.Thần_đồ.Thần_khí)) {
+    if (!art || art.Đang_trang_bị === false) continue;
+    const tier = inferArtifactTier(an, art.Phẩm_cấp, art.Ghi_chú);
+    const aff = clampN(isNum(art.Độ_thân_hoà) ? art.Độ_thân_hoà : 50, 0, 100);
+    const affK = 0.35 + 0.65 * (aff / 100);
+    const ag = (ARTIFACT_GAIN[tier] || 0.5) * affK;
+    if (!bestArt || ag > bestArt.ag) bestArt = { an, tier, aff, ag };
+  }
+  if (bestArt) {
+    stateAdd += bestArt.ag;
+    details.push(`Cầm ${bestArt.tier}「${bestArt.an}」+${Math.round(bestArt.ag * 100)}%`);
+    if (bestArt.tier === 'Siêu thần khí' && lifeTierOf(p, part) === 0 && bestArt.aff < 80) {
+      const hpCost = Math.max(5, Math.round((80 - bestArt.aff) * 0.35));
+      superBacklash = { Thần_khí: bestArt.an, Độ_thân_hoà: bestArt.aff, Khí_huyết_trừ_mỗi_vòng: hpCost, Ghi_chú: `Phàm thân độ thân hoà thấp (${bestArt.aff}%) Cưỡng ép giục sinh Siêu thần khí, mỗi hiệp phản phệ khí huyết ${hpCost}%` };
+    }
+  }
+
+  // 手写临场生效状态（严格受控）
+  let manualBuff = 0, manualDebuff = 0;
+  for (const [en, ef] of entriesOf(p && p.Hiệu_ứng_đang_có)) {
+    const r = manualEffectRate(en, ef);
+    if (r > 0) manualBuff = Math.max(manualBuff, r);
+    else if (r < 0) manualDebuff += -r;
+  }
+  stateAdd += manualBuff;
+
+  let combat = normal * armorMul * (1 + stateAdd);
+  if (mechFloor > 0) {
+    if (armorMul > 1.01) combat = Math.max(combat, mechFloor) * 1.18; // 双甲流协同
+    else combat = Math.max(combat, mechFloor);
+  }
+
+  // 伤势、气血、魂力枯竭与受限折损
+  let penaltyMul = Math.max(0.25, 1 - Math.min(0.75, manualDebuff));
+  const res = (p && p.Tài_nguyên) || {};
+  const hp = isNum(res.Khí_huyết_hình_chiếu) ? res.Khí_huyết_hình_chiếu : isNum(res.Khí_huyết) ? res.Khí_huyết : 100;
+  const wounds = Array.isArray(p && p.Thương_thế) ? p.Thương_thế.join(' ') : '';
+  if (hp <= 0 || /濒死/u.test(wounds)) penaltyMul *= 0.25;
+  else if (hp <= 20 || /重伤|经脉寸断|本源重创/u.test(wounds)) penaltyMul *= 0.58;
+  else if (hp < 50) penaltyMul *= 0.85;
+
+  if (isNum(res.Hồn_lực) && res.Hồn_lực <= 0) {
+    penaltyMul *= 0.24; // 魂力枯竭无法动用魂技与领域
+    details.push('Cạn hồn lực ×0.24');
+  }
+  combat = Math.max(1, Math.round(combat * penaltyMul));
+
+  return {
+    Thường_thái: normal,
+    Thực_chiến: combat,
+    Văn_bản_thường_thái: fmtPower(normal),
+    Văn_bản_thực_chiến: fmtPower(combat),
+    Bậc_quy_đổi: realmLvOfPower(combat),
+    Cảnh_giới_quy_đổi: realmTextOfPower(combat, part),
+    Vùng_hệ_số: {
+      Cơ_chuẩn: base,
+      Bản_nguyên: mOrigin,
+      Cấu_trúc: mBuild,
+      Trạng_thái: Math.round((combat / Math.max(1, normal)) * 100) / 100,
+      Chi_tiết: details.slice(0, 8),
+    },
+    Phụ_tải_siêu_thần_khí: superBacklash,
+  };
+}
+
+/** 武魂融合技施展合算：双人（或自体双神王血脉）合并实战战力 × 融合倍率（如九彩神龙变直入百亿级） */
+function applyActiveFusions(root, part) {
+  if (!root || !root.Nhân_vật_chính) return;
+  const allPeople = { [root.Nhân_vật_chính.Họ_tên || 'Nhân_vật_chính']: root.Nhân_vật_chính, ...(root.Nhân_vật || {}) };
+  const applyOne = (who) => {
+    if (!who || !who.Chiến_lực) return;
+    for (const [fn, fu] of entriesOf(who.Kỹ_năng_dung_hợp)) {
+      if (!fu || fu.Trạng_thái !== 'đang thi triển') continue;
+      const tier = inferFusionTier(fn, fu.Phẩm_cấp, fu.Hiệu_quả);
+      const fit = clampN(isNum(fu.Độ_khế_hợp) ? fu.Độ_khế_hợp : 80, 0, 100);
+      const mul = (FUSION_TIER_MUL[tier] || 1.8) * (0.6 + 0.4 * (fit / 100));
+      let partnerSum = 0;
+      const partners = Array.isArray(fu.Cộng_sự) ? fu.Cộng_sự : [];
+      for (const pn of partners) {
+        const partner = allPeople[pn];
+        if (partner && partner !== who && partner.Chiến_lực) partnerSum += partner.Chiến_lực.Thực_chiến;
+      }
+      const fused = Math.round((who.Chiến_lực.Thực_chiến + partnerSum) * mul);
+      if (fused > who.Chiến_lực.Thực_chiến) {
+        who.Chiến_lực.Thực_chiến = fused;
+        who.Chiến_lực.Văn_bản_thực_chiến = fmtPower(fused);
+        who.Chiến_lực.Bậc_quy_đổi = realmLvOfPower(fused);
+        who.Chiến_lực.Cảnh_giới_quy_đổi = realmTextOfPower(fused, part);
+        who.Chiến_lực.Vùng_hệ_số.Trạng_thái = Math.round((fused / Math.max(1, who.Chiến_lực.Thường_thái)) * 100) / 100;
+        who.Chiến_lực.Vùng_hệ_số.Chi_tiết = [`Kỹ năng dung hợp võ hồn 「${fn}」（${tier}·×${mul.toFixed(1)}）`, ...who.Chiến_lực.Vùng_hệ_số.Chi_tiết].slice(0, 8);
+      }
+      break;
+    }
+  };
+  applyOne(root.Nhân_vật_chính);
+  for (const [, npc] of entriesOf(root.Nhân_vật)) applyOne(npc);
+}
+
+// ───────── 3. 战力比值对比与 2d10 对抗骰检定引擎 ─────────
+function comparePower(heroPower, foePower) {
+  const hp = Math.max(1, Number(heroPower) || 1);
+  const fp = Math.max(1, Number(foePower) || 1);
+  const ratio = hp / fp;
+  const logR = Math.log10(ratio);
+  const deltaP = clampN(Math.round(8 * logR), -24, 24);
+  const fmtRatio = ratio >= 100 ? Math.round(ratio) + 'x' : ratio >= 10 ? ratio.toFixed(1) + 'x' : ratio.toFixed(2) + 'x';
+  let Cục_thế;
+  if (ratio >= 30) Cục_thế = 'nghiền ép tuyệt đối';
+  else if (ratio >= 10) Cục_thế = 'nghiền ép';
+  else if (ratio >= 3.2) Cục_thế = 'áp chế vững';
+  else if (ratio >= 1.5) Cục_thế = 'chiếm ưu';
+  else if (ratio > 0.66) Cục_thế = 'ngang tài ngang sức';
+  else if (ratio > 0.31) Cục_thế = 'hơi lép vế';
+  else if (ratio > 0.10) Cục_thế = 'bị địch áp chế';
+  else if (ratio > 0.033) Cục_thế = 'bị địch nghiền ép';
+  else Cục_thế = 'tuyệt cảnh thiên tiệm';
+
+  const Bên_mạnh = ratio > 1.25 ? 'Nhân_vật_chính' : ratio < 0.8 ? 'đối phương' : 'tương đương';
+  const Chế_độ_thoát_thân = deltaP <= -12;
+  const invText = ratio >= 1 ? `Thực chiến nhân vật chính khoảng bằng đối phương ${fmtRatio}` : `Thực chiến đối phương khoảng bằng nhân vật chính ${(1 / ratio >= 100 ? Math.round(1 / ratio) : (1 / ratio).toFixed(1))} 倍`;
+  return {
+    Bội_suất: Math.round(ratio * 100) / 100,
+    Văn_bản_bội_suất: fmtRatio,
+    Cục_thế,
+    Bên_mạnh,
+    Hiệu_chỉnh_xúc_xắc: deltaP,
+    Chế_độ_thoát_thân,
+    Ghi_chú: `${invText}(Hiệu chỉnh chiến lực xúc xắc đối kháng ${deltaP >= 0 ? '+' + deltaP : deltaP}）`,
+  };
+}
+
+// 属性克制与极致属性压制（纯代码核查，不靠 AI 自报）
+const COUNTER_PAIRS = Object.freeze([
+  [/光明|神圣|太阳|圣光/u, /黑暗|邪恶|死灵|怨灵|深渊|鬼/u],
+  [/冰|寒|雪/u, /火|炎|炽/u],
+  [/至阳|纯阳|烈阳/u, /至阴|极阴|幽冥/u],
+  [/生命|创生/u, /死亡|寂灭|毁灭/u],
+  [/雷|雷霆|天雷/u, /邪|阴魂|死灵/u],
+]);
+
+function extractSoulAttrs(p) {
+  const normal = [], ultimate = [];
+  for (const [, w] of entriesOf(p && p.Võ_hồn)) {
+    for (const a of (w && w.Thuộc_tính) || []) {
+      if (!a || !a.Tên) continue;
+      normal.push(a.Tên);
+      if (a.Cực_trí) ultimate.push(a.Tên);
+    }
+  }
+  return { normal, ultimate };
+}
+
+function calcAttrMod(hero, foe) {
+  const ha = extractSoulAttrs(hero), fa = extractSoulAttrs(foe);
+  let mod = 0;
+  const notes = [];
+  // 极致属性对同属性非极致压制 (+2 / -2)
+  for (const u of ha.ultimate) {
+    if (fa.normal.includes(u) && !fa.ultimate.includes(u)) { mod += 2; notes.push(`Cực trí chi${u}Áp chế cùng thuộc tính +2`); break; }
+  }
+  for (const u of fa.ultimate) {
+    if (ha.normal.includes(u) && !ha.ultimate.includes(u)) { mod -= 2; notes.push(`Bị Cực trí chi của địch${u}Áp chế -2`); break; }
+  }
+  // 属性相克（极致克普通得 +2，普通互克不白赚除非单向高纯度）
+  for (const [rA, rB] of COUNTER_PAIRS) {
+    const hUltA = ha.ultimate.some((x) => rA.test(x)), fHasB = fa.normal.some((x) => rB.test(x)), fUltB = fa.ultimate.some((x) => rB.test(x));
+    const hUltB = ha.ultimate.some((x) => rB.test(x)), fHasA = fa.normal.some((x) => rA.test(x)), fUltA = fa.ultimate.some((x) => rA.test(x));
+    if ((hUltA && fHasB && !fUltB) || (hUltB && fHasA && !fUltA)) { mod += 2; notes.push('Khắc chế Thuộc tính Cực trí +2'); break; }
+    if ((fUltA && ha.normal.some((x) => rB.test(x)) && !hUltB) || (fUltB && ha.normal.some((x) => rA.test(x)) && !hUltA)) { mod -= 2; notes.push('Bị Thuộc tính Cực trí của địch khắc chế -2'); break; }
+  }
+  return { mod: clampN(mod, -3, 3), notes };
+}
+
+/** 检查主角是否满足唐门四绝（观音有泪满威能前置） */
+function hasTangFourArts(hero) {
+  const arts = Object.keys((hero && hero.Công_pháp) || {}).join(' ');
+  let hit = 0;
+  for (const re of [/玄天功/u, /紫极魔瞳/u, /鬼影迷踪/u, /玄玉手|控鹤擒龙/u]) if (re.test(arts)) hit += 1;
+  return hit >= 3;
+}
+
+/** 识别主角本轮是否可用并动用了定装炮弹或绝世暗器（必须核验库存真实存在！） */
+function resolveDisposableWeapon(stat, tacticWeaponName, userText) {
+  const h = (stat && stat.Nhân_vật_chính) || {};
+  const shells = (h.Trang_bị && h.Trang_bị.Đạn_pháo_định_trang) || {};
+  const bag = (stat && stat.Hành_trang) || {};
+  const query = `${tacticWeaponName || ''} ${userText || ''}`.trim();
+  if (!query) return null;
+
+  // 1. 先核对定装魂导炮弹库存
+  for (const [sn, sh] of entriesOf(shells)) {
+    if (!sh || !(sh.Số_lượng > 0)) continue;
+    if ((tacticWeaponName && tacticWeaponName === sn) || (sn.length >= 2 && query.includes(sn))) {
+      const lv = clampN(Math.round(Number(sh.Cấp) || 1), 1, 12);
+      return {
+        Phân_loại: 'Đạn_pháo_định_trang', Tên: sn, Cấp: lv, Đỉnh_điểm: SHELL_PEAK_POWER[lv] || 1000,
+        Pháp_tắc_phá_phòng: lv >= 12, Cạn_hồn_lực: false, Đường_dẫn_kho: 'Đạn_pháo_định_trang', Ghi_chú: `${lv}Cấp đạn pháo hồn đạo định trang đỉnh điểm một phát ${fmtPower(SHELL_PEAK_POWER[lv] || 1000)}`,
+      };
+    }
+  }
+  // 2. 再核对行囊里的唐门绝世暗器/一次性重宝
+  for (const hw of HIDDEN_WEAPONS) {
+    if (!hw.Khớp.test(query)) continue;
+    const bagHit = entriesOf(bag).find(([bn, it]) => it && it.Số_lượng > 0 && hw.Khớp.test(bn));
+    if (!bagHit) continue;
+    let peak = hw.Đỉnh_điểm;
+    let canPierce = hw.Pháp_tắc_phá_phòng;
+    if (hw.Cần_tứ_tuyệt && !hasTangFourArts(h)) {
+      peak = Math.round(peak * 0.15);
+      canPierce = false;
+    }
+    return {
+      Phân_loại: 'Ám khí tuyệt thế', Tên: bagHit[0], Đỉnh_điểm: peak, Pháp_tắc_phá_phòng: canPierce, Cạn_hồn_lực: hw.Cạn_hồn_lực,
+      Đường_dẫn_kho: 'Hành_trang', Ghi_chú: hw.Ghi_chú + (hw.Cần_tứ_tuyệt && !canPierce ? '(Chưa tu thành Đường Môn tứ tuyệt, chưa thể kích hoạt cực cảnh bỏ qua phòng ngự)' : ''),
+    };
+  }
+  return null;
+}
+
+const TERRAIN_MOD = Object.freeze({ 'sân nhà đại ưu': 2, 'có chút địa lợi': 1, 'trung lập': 0, 'địa hình bất lợi': -1, 'tuyệt địa bị khống chế': -2 });
+const INIT_MOD = Object.freeze({ 'đánh lén đắc thủ': 2, 'chiếm tiên cơ': 1, 'giao phong bình thường': 0, 'bị tập kích vội vàng': -2, 'trúng phục bị khống chế': -3 });
+const FOE_STATE_MOD = Object.freeze({ 'vận hành': 0, 'khinh địch sơ ý': 2, 'phân tâm bị khống chế': 2, 'tử chiến cuồng bạo': -1 });
+const TACTIC_META = Object.freeze({
+  'giao phong thông thường': { mod: 0, atkScale: 1, defScale: 1, label: 'giao phong thông thường' },
+  'toàn lực cường công': { mod: 1, atkScale: 1.25, defScale: 1.25, label: 'Toàn lực cường công (thương tổn đôi bên khuếch đại, tiêu hao hồn lực nhân đôi)' },
+  'du đấu súc thế': { mod: 0, atkScale: 0.5, defScale: 0.55, poiseNext: 2, label: 'Du đấu súc thế (thương tổn hiệp này giảm nửa, súc thế hiệp sau +2)' },
+  'tử thủ ngạnh kháng': { mod: 1, atkScale: 0.2, defScale: 0.45, label: 'Tử thủ ngạnh kháng (từ bỏ cường công, hạ thấp đáng kể thương tổn bản thân)' },
+  'át chủ bài sát khí': { mod: 1, atkScale: 1.35, defScale: 1.1, label: 'Át chủ bài sát khí (dốc sức tung một kích)' },
+  'cưỡng hành phá vây': { mod: 0, atkScale: 0, defScale: 0.7, escape: true, label: 'Cưỡng hành phá vây (chuyên gieo kiểm tra rời khỏi chiến trường)' },
+});
+
+function roll2d10(rand = Math.random) {
+  const d1 = 1 + Math.floor(rand() * 10);
+  const d2 = 1 + Math.floor(rand() * 10);
+  const crit = d1 === 10 && d2 === 10 ? 2 : d1 === 1 && d2 === 1 ? -2 : 0;
+  return { d1, d2, sum: d1 + d2, crit, total: d1 + d2 + crit };
+}
+
+/** 真随机生成《本轮战斗裁决单》（核心函数：发给 AI 前锁定，事后由 guardBattle 逐项执法） */
+function rollBattleVerdict(stat, opts = {}) {
+  const rand = typeof opts.rand === 'function' ? opts.rand : Math.random;
+  const userText = String(opts.userText || '');
+  const part = (stat && stat.Thời_không && stat.Thời_không.Bộ_hiện_tại) || 'Đấu La 1';
+  const H = (stat && stat.Nhân_vật_chính) || {};
+  const B = (stat && stat.Chiến_đấu) || {};
+  const heroP = (H.Chiến_lực && H.Chiến_lực.Thực_chiến) || calcPersonPower(H, part).Thực_chiến;
+
+  // 确定主目标对手（已在 战斗.对手 中，或突发袭击命中在场/已建档 NPC）
+  let oppName = opts.targetName || null;
+  let oppObj = null;
+  let linkedNpc = null;
+  const oppEntries = entriesOf(B.Đối_thủ);
+  if (B.Đang_giao_chiến && oppEntries.length) {
+    const picked = (B.Chiến_thuật && B.Chiến_thuật.Mục_tiêu && B.Đối_thủ[B.Chiến_thuật.Mục_tiêu]) ? [B.Chiến_thuật.Mục_tiêu, B.Đối_thủ[B.Chiến_thuật.Mục_tiêu]]
+      : oppEntries.slice().sort((a, b) => ((b[1].Chiến_lực && b[1].Chiến_lực.Thực_chiến) || 0) - ((a[1].Chiến_lực && a[1].Chiến_lực.Thực_chiến) || 0))[0];
+    [oppName, oppObj] = picked;
+    linkedNpc = oppObj && oppObj.Hồ_sơ && stat.Nhân_vật ? stat.Nhân_vật[oppObj.Hồ_sơ] : null;
+  } else if (opts.ambushNpc && stat && stat.Nhân_vật && stat.Nhân_vật[opts.ambushNpc]) {
+    oppName = opts.ambushNpc;
+    linkedNpc = stat.Nhân_vật[oppName];
+  }
+
+  // 遭遇未知野怪/未建档对手：立档拦截门（严禁首轮无档案直接秒杀，除非明确为低阶杂鱼）
+  if (!oppObj && !linkedNpc) {
+    if (!opts.encounterUnknown) return null;
+    return {
+      Chế_độ: 'Gặp gỡ lập hồ sơ',
+      Hiệp: 1,
+      Tên_phe_ta: H.Họ_tên || 'Nhân_vật_chính',
+      Tên_phe_địch: 'Đối thủ mới đụng độ',
+      Chiến_lực_phe_ta: heroP,
+      Chiến_lực_phe_địch: null,
+      Văn_bản_bội_suất: 'Chờ lập hồ sơ',
+      Chiến_thuật: 'Dò xét khi đụng độ',
+      Xúc_xắc_phe_ta: null,
+      Xúc_xắc_phe_địch: null,
+      Chi_tiết_hiệu_chỉnh: ['Kẻ địch mới chưa lập hồ sơ: Hiệp đầu chỉ cho phép công khai cấu hình địch và ghi vào /Chiến_đấu/Đối_thủ, nghiêm cấm hiệp đầu trực tiếp đánh chết hoặc định đoạt thắng bại chung cuộc'],
+      Điểm_thắng_ròng: 0,
+      Mức: 'chạm trán đối trì',
+      Phe_địch_trừ_máu: [0, 12],
+      Phe_ta_trừ_máu: [0, 12],
+      Cho_phép_giết: false,
+      Cho_phép_kết_thúc_trận: false,
+      Hạ_cấp_do_người_chơi_vượt_quyền: !!opts.godModding,
+      Sát_khí_sử_dụng: null,
+      拦截: [],
+    };
+  }
+
+  const foeProfile = linkedNpc || oppObj;
+  const foeP = (oppObj && oppObj.Chiến_lực && oppObj.Chiến_lực.Thực_chiến)
+    || (linkedNpc && linkedNpc.Chiến_lực && linkedNpc.Chiến_lực.Thực_chiến)
+    || calcPersonPower(foeProfile, part).Thực_chiến;
+
+  // 碾压低两阶以上的蝼蚁（>= 50 倍且非神级对手）：免掷骰直接放行摧枯拉朽
+  if (heroP / Math.max(1, foeP) >= 50 && lifeTierOf(foeProfile, part) === 0) {
+    return {
+      Chế_độ: 'Nghiền ép dọn sân',
+      Hiệp: (Number(B.Hiệp) || 0) + 1,
+      Tên_phe_ta: H.Họ_tên || 'Nhân_vật_chính',
+      Tên_phe_địch: oppName,
+      Chiến_lực_phe_ta: heroP,
+      Chiến_lực_phe_địch: foeP,
+      Văn_bản_bội_suất: comparePower(heroP, foeP).Văn_bản_bội_suất,
+      Chiến_thuật: 'Nghiền ép ra tay',
+      Xúc_xắc_phe_ta: null,
+      Xúc_xắc_phe_địch: null,
+      Chi_tiết_hiệu_chỉnh: [`Chiến lực thực chiến nghiền ép vượt 50 lần (${fmtPower(heroP)} vs ${fmtPower(foeP)}), Miễn kiểm định một hiệp chế địch`],
+      Điểm_thắng_ròng: 20,
+      Mức: 'thế như chẻ tre',
+      Phe_địch_trừ_máu: [50, 100],
+      Phe_ta_trừ_máu: [0, 0],
+      Cho_phép_giết: true,
+      Cho_phép_kết_thúc_trận: true,
+      Hạ_cấp_do_người_chơi_vượt_quyền: false,
+      Sát_khí_sử_dụng: null,
+      拦截: [],
+    };
+  }
+
+  const tacKey = (B.Chiến_thuật && TACTIC_META[B.Chiến_thuật.Mệnh_lệnh]) ? B.Chiến_thuật.Mệnh_lệnh : (opts.forceEscape ? 'cưỡng hành phá vây' : 'giao phong thông thường');
+  const tac = TACTIC_META[tacKey];
+  const weapon = resolveDisposableWeapon(stat, B.Chiến_thuật && B.Chiến_thuật.Sát_khí, userText);
+  const effHeroP = weapon ? Math.max(heroP, weapon.Đỉnh_điểm) : heroP;
+
+  const cmp = comparePower(effHeroP, foeP);
+  const mods = [];
+  let myMod = 0;
+
+  // 1. 战力对数修正 ΔP
+  mods.push(`Tỷ lệ chiến lực ${cmp.Văn_bản_bội_suất}（ΔP ${cmp.Hiệu_chỉnh_xúc_xắc >= 0 ? '+' + cmp.Hiệu_chỉnh_xúc_xắc : cmp.Hiệu_chỉnh_xúc_xắc}）`);
+  if (weapon) mods.push(`动用${weapon.Phân_loại}「${weapon.Tên}」（Đỉnh điểm ${fmtPower(weapon.Đỉnh_điểm)}）`);
+
+  // 2. 脚本确定性态势：血脉压制/威压、属性/极致克制、参战人数围攻、做减求空空度、游斗蓄势、战术修正
+  const press = oppObj && oppObj.Áp_chế_huyết_mạch;
+  if (press && press.方向) {
+    const pm = press.威压 ? 1 : Math.min(3, Math.max(1, press.阶差 || 1));
+    if (press.方向 === 'Ta áp người') { myMod += pm; mods.push(`血脉${press.威压 ? '威压' : 'áp chế'} +${pm}`); }
+    else { myMod -= pm; mods.push(`Bị huyết mạch của địch${press.威压 ? '威压' : 'áp chế'} -${pm}`); }
+  }
+  const attr = calcAttrMod(H, foeProfile);
+  if (attr.mod !== 0) { myMod += attr.mod; mods.push(...attr.notes); }
+
+  const allyCnt = 1 + (Array.isArray(B.Phe_ta) ? B.Phe_ta.filter((n) => n && n !== H.Họ_tên).length : 0);
+  const foeCnt = Math.max(1, oppEntries.length);
+  if (allyCnt > foeCnt) { const m = Math.min(3, allyCnt - foeCnt); myMod += m; mods.push(`我方${allyCnt}打${foeCnt}Hợp kích +${m}`); }
+  else if (foeCnt > allyCnt) { const m = Math.min(3, foeCnt - allyCnt); myMod -= m; mods.push(`以${allyCnt}敌${foeCnt}Bị bao vây -${m}`); }
+
+  if (stat && stat.Hạt_nhân_tự_sự && stat.Hạt_nhân_tự_sự.Hạt_nhân === 'Tố Giảm Cầu Không' && isNum(stat.Hạt_nhân_tự_sự.Độ_không) && stat.Hạt_nhân_tự_sự.Độ_không >= 25) {
+    const km = Math.min(3, Math.floor(stat.Hạt_nhân_tự_sự.Độ_không / 30));
+    if (km > 0) { myMod += km; mods.push(`Tố Giảm Cầu Không · Trừng minh sơ hở +${km}`); }
+  }
+  if (isNum(B.Súc_thế) && B.Súc_thế > 0) {
+    const poise = clampN(B.Súc_thế, 0, 4);
+    myMod += poise;
+    mods.push(`Hiệp trước du đấu súc thế +${poise}`);
+  }
+  if (tac.mod !== 0) { myMod += tac.mod; mods.push(`${tacKey} +${tac.mod}`); }
+
+  // 3. 受控剧情态势枚举（AI 仅能选档位，绝不能填数字；先手仅第 1 回合有效）
+  const sit = B.Thế_trận || {};
+  const roundNo = (Number(B.Hiệp) || 0) + 1;
+  const terM = TERRAIN_MOD[sit.Địa_lợi] || 0;
+  if (terM !== 0) { myMod += terM; mods.push(`Địa lợi ·${sit.Địa_lợi} ${terM > 0 ? '+' + terM : terM}`); }
+  if (roundNo === 1) {
+    const iniKey = opts.ambushNpc && (!sit.Tiên_thủ || sit.Tiên_thủ === 'giao phong bình thường') ? 'chiếm tiên cơ' : sit.Tiên_thủ;
+    const iniM = INIT_MOD[iniKey] || 0;
+    if (iniM !== 0) { myMod += iniM; mods.push(`Hiệp đầu tiên thủ ·${iniKey} ${iniM > 0 ? '+' + iniM : iniM}`); }
+  }
+  const fsM = FOE_STATE_MOD[sit.Trạng_thái_địch] || 0;
+  if (fsM !== 0) { myMod += fsM; mods.push(`敌方${sit.Trạng_thái_địch} ${fsM > 0 ? '+' + fsM : fsM}`); }
+
+  const myRoll = roll2d10(rand);
+  const foeRoll = roll2d10(rand);
+
+  // 分支 A：法则破防绝世暗器（如观音有泪奇袭一级神千仞雪！）
+  if (weapon && weapon.Pháp_tắc_phá_phòng && cmp.Hiệu_chỉnh_xúc_xắc <= -6) {
+    const spiritLv = SPIRIT_REALMS.indexOf((H.Tinh_thần_lực && H.Tinh_thần_lực.Cảnh_giới) || '');
+    const eyeMod = (H.Tinh_thần_lực && H.Tinh_thần_lực.Thần_thức ? 4 : Math.max(0, spiritLv - 2)) + (FOE_STATE_MOD[sit.Trạng_thái_địch] || 0) + (roundNo === 1 ? 2 : 0);
+    const foeGuard = lifeTierOf(foeProfile, part) >= 2 ? 6 : lifeTierOf(foeProfile, part) >= 1 ? 3 : 1;
+    const pierceNet = (myRoll.total + eyeMod) - (foeRoll.total + foeGuard);
+    mods.push(`Kiểm định xuyên thấu pháp tắc phá phòng (Hiệu chỉnh nhãn thuật tinh thần +${eyeMod} vs Cảnh giác hộ thể của địch +${foeGuard}）`);
+    const foeIsGod = lifeTierOf(foeProfile, part) >= 1;
+    const hit = pierceNet >= 0;
+    return {
+      Chế_độ: 'Pháp_tắc_phá_phòng',
+      Hiệp: roundNo,
+      Tên_phe_ta: H.Họ_tên || 'Nhân_vật_chính',
+      Tên_phe_địch: oppName,
+      Chiến_lực_phe_ta: heroP,
+      Chiến_lực_phe_địch: foeP,
+      Văn_bản_bội_suất: cmp.Văn_bản_bội_suất,
+      Chiến_thuật: `${tacKey}·${weapon.Tên}`,
+      Xúc_xắc_phe_ta: myRoll,
+      Xúc_xắc_phe_địch: foeRoll,
+      Chi_tiết_hiệu_chỉnh: mods,
+      Điểm_thắng_ròng: pierceNet,
+      Mức: hit ? 'Phá phòng trọng thương' : 'Phá phòng chệch hướng',
+      Phe_địch_trừ_máu: hit ? [15, 32] : [0, 5],
+      Khí_huyết_tối_thiểu_của_địch: foeIsGod ? 50 : 1, // 神躯不死性：观音有泪可洞穿重创真神，但不秒杀满血真神
+      Phe_ta_trừ_máu: hit ? [0, 20] : [15, 45],
+      Cho_phép_giết: hit && !foeIsGod,
+      Cho_phép_kết_thúc_trận: false,
+      Hạ_cấp_do_người_chơi_vượt_quyền: !!opts.godModding,
+      Sát_khí_sử_dụng: weapon,
+      Súc_thế_vòng_sau: 0,
+      拦截: [],
+    };
+  }
+
+  // 分支 B：强行突围 或 战力悬殊超 30 倍（净差距 <= -12）锁死正面胜率 → 转为「生机/脱身检定」
+  const totalAdv = cmp.Hiệu_chỉnh_xúc_xắc + myMod;
+  if (tac.escape || totalAdv <= -12) {
+    let escMod = clampN(Math.round(totalAdv * 0.25), -6, 4);
+    const activeW = activeSoul(H);
+    if (activeW && /敏攻|空间|飞行/u.test(`${activeW.Hệ || ''} ${(activeW.Thuộc_tính || []).map((a) => a.Tên).join(' ')}`)) {
+      escMod += 2;
+      mods.push('Mẫn công/Không gian cơ động phá vây +2');
+    }
+    if (/鬼影迷踪|瞬移|空间传送|瀚海乾坤罩|隐身/u.test(Object.keys(H.Công_pháp || {}).join(' ') + ' ' + userText)) {
+      escMod += 2;
+      mods.push('Thân pháp bí bảo yểm trợ +2');
+    }
+    const escNet = (myRoll.total + escMod) - foeRoll.total;
+    let tier, myLoss, canEnd;
+    if (escNet >= 2) { tier = 'Thoát thân thành công'; myLoss = [0, 18]; canEnd = true; }
+    else if (escNet >= -4) { tier = 'Khổ sở chống đỡ quần thảo'; myLoss = [12, 35]; canEnd = false; }
+    else { tier = 'Phá vây mang thương'; myLoss = [30, 75]; canEnd = false; }
+    if (!tac.escape) mods.push('Thực lực chênh lệch hơn 30 lần: Tỉ lệ thắng trực diện khoá cứng thành 0, Tự động chuyển thành kiểm tra sinh cơ thoát thân');
+    return {
+      Chế_độ: 'Kiểm tra thoát thân',
+      Hiệp: roundNo,
+      Tên_phe_ta: H.Họ_tên || 'Nhân_vật_chính',
+      Tên_phe_địch: oppName,
+      Chiến_lực_phe_ta: effHeroP,
+      Chiến_lực_phe_địch: foeP,
+      Văn_bản_bội_suất: cmp.Văn_bản_bội_suất,
+      Chiến_thuật: tac.escape ? 'cưỡng hành phá vây' : 'Quần thảo nơi tuyệt cảnh',
+      Xúc_xắc_phe_ta: myRoll,
+      Xúc_xắc_phe_địch: foeRoll,
+      Chi_tiết_hiệu_chỉnh: mods,
+      Điểm_thắng_ròng: escNet,
+      Mức: tier,
+      Phe_địch_trừ_máu: [0, 3], // 悬殊局/逃跑局严禁反伤秒杀强敌
+      Phe_ta_trừ_máu: myLoss,
+      Cho_phép_giết: false,
+      Cho_phép_kết_thúc_trận: canEnd,
+      Hạ_cấp_do_người_chơi_vượt_quyền: !!opts.godModding,
+      Sát_khí_sử_dụng: weapon,
+      Súc_thế_vòng_sau: 0,
+      拦截: [],
+    };
+  }
+
+  // 分支 C：常规 2d10 正面对抗裁决（受战力倍率差封顶：落后 5 倍以上就算双 10 也最多打到占优/平手，绝不越十倍秒人）
+  let net = (myRoll.total + totalAdv) - foeRoll.total;
+  if (cmp.Hiệu_chỉnh_xúc_xắc <= -6) net = Math.min(net, 3);  // 差 5.6 倍以上最多均势周旋，禁止摧枯拉朽秒强敌
+  else if (cmp.Hiệu_chỉnh_xúc_xắc <= -4) net = Math.min(net, 8); // 差 3.2 倍以上最多占优破防，须多回合磨血或动用杀器
+
+  let tier, foeLoss, myLoss, allowKill = false, allowEnd = false;
+  if (net >= 9) {
+    tier = 'thế như chẻ tre'; foeLoss = [35, 100]; myLoss = [0, 5]; allowKill = true; allowEnd = true;
+  } else if (net >= 4) {
+    tier = 'chiếm ưu phá phòng'; foeLoss = [15, 35]; myLoss = [0, 10];
+  } else if (net >= -3) {
+    tier = 'cân sức đổi đòn'; foeLoss = [5, 18]; myLoss = [5, 18];
+  } else if (net >= -8) {
+    tier = 'bị cản mang thương'; foeLoss = [0, 10]; myLoss = [15, 35];
+  } else {
+    tier = 'tan vỡ trọng thương'; foeLoss = [0, 5]; myLoss = [35, 85]; allowEnd = true; // 可重伤昏迷/被俘/败退收战
+  }
+
+  const scaleRange = ([lo, hi], k) => [Math.round(lo * k), Math.min(100, Math.round(hi * k))];
+  foeLoss = scaleRange(foeLoss, tac.atkScale);
+  myLoss = scaleRange(myLoss, tac.defScale);
+
+  // 若敌方当前剩余气血扣完已 <= 0，占优破防也允许终结战斗
+  const curFoeHp = isNum(foeProfile && foeProfile.Tài_nguyên && foeProfile.Tài_nguyên.Khí_huyết) ? foeProfile.Tài_nguyên.Khí_huyết : 100;
+  if (curFoeHp - foeLoss[1] <= 0 && net >= 4) {
+    allowKill = lifeTierOf(foeProfile, part) <= lifeTierOf(H, part) || effHeroP >= foeP * 0.8;
+    allowEnd = true;
+  }
+
+  return {
+    Chế_độ: 'Đối kháng trực diện',
+    Hiệp: roundNo,
+    Tên_phe_ta: H.Họ_tên || 'Nhân_vật_chính',
+    Tên_phe_địch: oppName,
+    Chiến_lực_phe_ta: effHeroP,
+    Chiến_lực_phe_địch: foeP,
+    Văn_bản_bội_suất: cmp.Văn_bản_bội_suất,
+    Chiến_thuật: tacKey,
+    Xúc_xắc_phe_ta: myRoll,
+    Xúc_xắc_phe_địch: foeRoll,
+    Chi_tiết_hiệu_chỉnh: mods,
+    Điểm_thắng_ròng: net,
+    Mức: tier,
+    Phe_địch_trừ_máu: foeLoss,
+    Phe_ta_trừ_máu: myLoss,
+    Cho_phép_giết: allowKill,
+    Cho_phép_kết_thúc_trận: allowEnd,
+    Hạ_cấp_do_người_chơi_vượt_quyền: !!opts.godModding,
+    Sát_khí_sử_dụng: weapon,
+    Súc_thế_vòng_sau: tac.poiseNext ? clampN((Number(B.Súc_thế) || 0) + tac.poiseNext, 0, 4) : 0,
+    拦截: [],
+  };
+}
+
+/** 构造注入发前系统提示词的《本轮战斗裁决单》硬指令文本 */
+function formatVerdictPrompt(v) {
+  if (!v) return '';
+  if (v.Chế_độ === 'Gặp gỡ lập hồ sơ') {
+    return [
+      '<本轮战斗裁决单>',
+      '【Tập lệnh chặn cứng · Cửa lập hồ sơ khi đụng độ địch mới】',
+      '- Phát hiện hiệp này đã kích hoạt xung đột với mục tiêu chưa lập hồ sơ. Do tu vi và cấu hình của địch chưa được ghi vào biến, hiệp này nghiêm cấm trực tiếp định đoạt thắng bại, nghiêm cấm giết ngay trong chớp mắt, nghiêm cấm trực tiếp hấp thu hồn hoàn hoặc hồn cốt!',
+      '- Vòng này bắt buộc thực hiện: ① Trong chính văn công khai hồn hoàn/Niên hạn/Thân phận của đối thủ, đôi bên chỉ thăm dò đối đầu bước đầu (Khí huyết song phương khấu trừ đều không được vượt quá 12%); ② Thiết lập đối thủ trong JSONPatch vào /Chiến_đấu/Đối_thủ/<Tên> và đặt /Chiến_đấu/Đang_giao_chiến thành true; ③ Từ vòng sau do xúc xắc đối kháng ngẫu nhiên thực của tập lệnh chính thức phán quyết thắng bại.',
+      '- Trước khi hạ bút viết <content>, bắt buộc phải xuất <战斗审查> thuật lại hạn chế này. Mọi hành vi trừ máu, đánh chết và kết thúc trận vi phạm lệnh này sẽ bị tập lệnh cưỡng chế hoàn tác!',
+      '</本轮战斗裁决单>',
+    ].join('\n');
+  }
+  const diceLine = v.Xúc_xắc_phe_ta && v.Xúc_xắc_phe_địch
+    ? `Phe ta 2d10 [${v.Xúc_xắc_phe_ta.d1}+${v.Xúc_xắc_phe_ta.d2}${v.Xúc_xắc_phe_ta.crit ? (v.Xúc_xắc_phe_ta.crit > 0 ? ' Hai số mười đại vận +2' : ' Hai số một thất thủ -2') : ''}] vs Phe địch 2d10 [${v.Xúc_xắc_phe_địch.d1}+${v.Xúc_xắc_phe_địch.d2}${v.Xúc_xắc_phe_địch.crit ? (v.Xúc_xắc_phe_địch.crit > 0 ? ' +2' : ' -2') : ''}]｜Điểm thắng ròng ${v.Điểm_thắng_ròng >= 0 ? '+' + v.Điểm_thắng_ròng : v.Điểm_thắng_ròng}`
+    : 'Chiến lực chênh lệch miễn kiểm tra';
+  const lines = [
+    '<本轮战斗裁决单>',
+    `【Ngẫu nhiên thực tế của script đã khoá · Hiệp thứ ${v.Hiệp} hiệp · ${v.Chế_độ}】`,
+    `- Đối trận:${v.Tên_phe_ta}(Chiến lực thực chiến ${fmtPower(v.Chiến_lực_phe_ta)}） vs ${v.Tên_phe_địch}(Chiến lực thực chiến ${fmtPower(v.Chiến_lực_phe_địch)}, Tỷ lệ chiến lực ${v.Văn_bản_bội_suất})｜Chiến thuật:${v.Chiến_thuật}`,
+    `- Đổ xắc:${diceLine}`,
+    `- Hiệu chỉnh:${(v.Chi_tiết_hiệu_chỉnh || []).join('；')}`,
+    `- Mức phán quyết cuối cùng: 【${v.Mức}】`,
+    `- Khoá cứng biến động khí huyết: Vòng này khí huyết phe địch bắt buộc khấu trừ ${v.Phe_địch_trừ_máu[0]}%～${v.Phe_địch_trừ_máu[1]}%${v.Khí_huyết_tối_thiểu_của_địch ? `(Mức sàn thần khu không thấp hơn ${v.Khí_huyết_tối_thiểu_của_địch}%）` : ''}; Khí huyết phe ta bắt buộc khấu trừ ${v.Phe_ta_trừ_máu[0]}%～${v.Phe_ta_trừ_máu[1]}%。`,
+    `- Ranh giới sinh tử và kết thúc trận: Cho phép giết phe địch＝${v.Cho_phép_giết ? 'Đúng (Khí huyết về không có thể đánh chết)' : '【Tuyệt đối cấm! Nghiêm cấm viết chết, mạt sát, đánh nổ hoặc lưu trữ kẻ địch】'}; Cho phép kết thúc chiến đấu＝${v.Cho_phép_kết_thúc_trận ? 'Đúng (Thỏa mãn bại lui/thoát thân/đánh tan thì có thể kết thúc trận)' : '【Cấm kết thúc trận! /Chiến_đấu/Đang_giao_chiến bắt buộc duy trì true】'}。`,
+  ];
+  if (v.Hạ_cấp_do_người_chơi_vượt_quyền) {
+    lines.push('- 【Hạ cấp tuyên cáo vượt quyền】: Mọi mô tả tất trúng/giết tức khắc/không thương tích trong đầu vào hiệp này của người chơi đều xem như ý đồ xuất chiêu chủ quan của nhân vật, Kết quả giao đấu thực tế bắt buộc phải 100% phục tùng phiếu phán quyết này【' + v.Mức + '】！');
+  }
+  if (v.Sát_khí_sử_dụng && v.Sát_khí_sử_dụng.Cạn_hồn_lực) {
+    lines.push(`- 【Cái giá của sát khí】: 「${v.Sát_khí_sử_dụng.Tên}」Sau khi kích hoạt tiêu hao cạn hồn lực toàn thân, vòng này hồn lực nhân vật chính bắt buộc về 0 tiến vào cạn hồn lực, đồng thời kho lưu trữ giảm 1!`);
+  }
+  lines.push('- Thiết luật hạ bút: Bắt buộc trước <content> phải viết một đoạn <战斗审查> (thuật lại Mức phán quyết vòng này, khoảng Khí huyết còn lại cho phép của đôi bên, cam kết không vượt ranh giới), sau đó miêu tả trong chính văn <content> và sửa đổi biến <UpdateVariable> bắt buộc phải khớp khít từng ly từng tí với phiếu phán quyết, nghiêm cấm lâm trận đốn ngộ phịa để lật kèo! Dữ liệu vượt ranh giới sẽ bị tập lệnh guardBattle cưỡng chế hoàn tác!');
+  lines.push('</本轮战斗裁决单>');
+  return lines.join('\n');
+}
+
+// ───────── 4. 第 3 道铁闸：guardBattle 事后变量硬回滚 ─────────
+function guardBattle(prev, next, verdict) {
+  if (!next || !isObj(next.Nhân_vật_chính) || !isObj(next.Chiến_đấu)) return null;
+  const log = [];
+  const H = next.Nhân_vật_chính;
+  const prevH = (prev && prev.Nhân_vật_chính) || {};
+  const B = next.Chiến_đấu;
+  const prevB = (prev && prev.Chiến_đấu) || {};
+  const part = (next.Thời_không && next.Thời_không.Bộ_hiện_tại) || 'Đấu La 1';
+  const hpField = (next.Thời_không && next.Thời_không.Tầng_thời_không === 'thế giới ảo') ? 'Khí_huyết_hình_chiếu' : 'Khí_huyết';
+
+  // 若无发前裁决单但本轮在战斗中，仍做基础防假账（禁无事由战中狂飙大境界、禁超神器漏扣负荷）
+  if (!verdict) {
+    B.Phán_quyết = null;
+    return null;
+  }
+
+  const copy = (x) => JSON.parse(JSON.stringify(x));
+  const getHp = (p) => {
+    const r = (p && p.Tài_nguyên) || {};
+    return isNum(r[hpField]) ? r[hpField] : isNum(r.Khí_huyết) ? r.Khí_huyết : 100;
+  };
+  const setHp = (p, val) => {
+    if (!p || !isObj(p.Tài_nguyên)) return;
+    const v = clampN(Math.round(val), 0, 100);
+    if (hpField === 'Khí_huyết_hình_chiếu' && p.Tài_nguyên.Khí_huyết_hình_chiếu != null) p.Tài_nguyên.Khí_huyết_hình_chiếu = v;
+    else p.Tài_nguyên.Khí_huyết = v;
+  };
+
+  // 1. 遭遇立档门执法：禁止首轮不立档就直接写死或收战
+  if (verdict.Chế_độ === 'Gặp gỡ lập hồ sơ') {
+    if (prev && isObj(prev.Nhân_vật)) {
+      for (const [nm, oldNpc] of entriesOf(prev.Nhân_vật)) {
+        if (!(nm in (next.Nhân_vật || {}))) {
+          next.Nhân_vật[nm] = copy(oldNpc);
+          if (next.Lưu_trữ_nhân_vật && nm in next.Lưu_trữ_nhân_vật) delete next.Lưu_trữ_nhân_vật[nm];
+          log.push(`Chạm trán vòng đầu cấm giết: Đã khôi phục nhân vật 「${nm}」`);
+        }
+      }
+    }
+    for (const [on, o] of entriesOf(B.Đối_thủ)) {
+      if (getHp(o) < 88) { setHp(o, 90); log.push(`Chạm trán vòng đầu thử thách mức trần: Đã chỉnh 「${on}」Khí huyết hồi lại thành 90`); }
+    }
+    const recorded = copy(verdict);
+    recorded.拦截 = log.slice();
+    B.Phán_quyết = recorded;
+    B.Hiệp = Math.max(1, Number(B.Hiệp) || 1);
+    B.Chiến_thuật = null;
+    return log.length ? log : null;
+  }
+
+  // 2. 禁止非法击杀/删除人物归档
+  const oppName = verdict.Tên_phe_địch;
+  if (!verdict.Cho_phép_giết && prev && isObj(prev.Nhân_vật)) {
+    for (const [nm, oldNpc] of entriesOf(prev.Nhân_vật)) {
+      const isTarget = nm === oppName || (prevB.Đối_thủ && Object.values(prevB.Đối_thủ).some((o) => o && o.Hồ_sơ === nm));
+      if (isTarget && !(nm in (next.Nhân_vật || {}))) {
+        next.Nhân_vật[nm] = copy(oldNpc);
+        if (next.Lưu_trữ_nhân_vật && nm in next.Lưu_trữ_nhân_vật) delete next.Lưu_trữ_nhân_vật[nm];
+        log.push(`Phán quyết không cho phép giết: Đã chặn và khôi phục nhân vật bị xóa bỏ vượt quyền 「${nm}」`);
+      }
+    }
+  }
+
+  // 3. 禁止未经许可擅自关闭 交战中
+  if (!verdict.Cho_phép_kết_thúc_trận && prevB.Đang_giao_chiến && !B.Đang_giao_chiến) {
+    B.Đang_giao_chiến = true;
+    if (!Object.keys(B.Đối_thủ || {}).length && isObj(prevB.Đối_thủ)) B.Đối_thủ = copy(prevB.Đối_thủ);
+    log.push(`Phán quyết vòng này 【${verdict.Mức}】Chưa đạt điều kiện chung cuộc hoặc thoát thân: Đã chặn tự ý kết thúc trận, khôi phục Đang giao chiến`);
+  }
+
+  // 4. 双方气血变动硬区间钳制
+  const prevHeroHp = getHp(prevH);
+  const wantHeroMin = Math.max(0, prevHeroHp - verdict.Phe_ta_trừ_máu[1]);
+  const wantHeroMax = Math.max(0, prevHeroHp - verdict.Phe_ta_trừ_máu[0]);
+  // 非气运死劫下主角濒死保底锁 1，避免单次烂骰坏档
+  const doomDead = !!(H.Khí_vận && H.Khí_vận.Kết_cục && H.Khí_vận.Kết_cục.Đã_kết_thúc);
+  const heroFloor = doomDead ? 0 : Math.max(1, wantHeroMin);
+  const curHeroHp = getHp(H);
+  if (curHeroHp < heroFloor || curHeroHp > Math.max(heroFloor, wantHeroMax)) {
+    const fixed = clampN(curHeroHp, heroFloor, Math.max(heroFloor, wantHeroMax));
+    setHp(H, fixed);
+    log.push(`Khí huyết nhân vật chính vượt khỏi khoảng phán quyết ［${heroFloor}～${Math.max(heroFloor, wantHeroMax)}］: Đã từ ${curHeroHp} Hiệu chỉnh thành ${fixed}`);
+  }
+  if (verdict.Mức === 'tan vỡ trọng thương' && Array.isArray(H.Thương_thế) && !H.Thương_thế.some((s) => /重伤|重创|濒死/u.test(s))) {
+    H.Thương_thế.push('Giao chiến tan vỡ trọng thương');
+  }
+
+  // 敌方气血钳制（同步对手表与关联 NPC 档案）
+  const prevOpp = (prevB.Đối_thủ && prevB.Đối_thủ[oppName]) || (prev && prev.Nhân_vật && prev.Nhân_vật[oppName]) || null;
+  const curOpp = (B.Đối_thủ && B.Đối_thủ[oppName]) || null;
+  const curLinked = (curOpp && curOpp.Hồ_sơ && next.Nhân_vật && next.Nhân_vật[curOpp.Hồ_sơ]) || (next.Nhân_vật && next.Nhân_vật[oppName]) || null;
+  if (curOpp || curLinked) {
+    const prevFoeHp = prevOpp ? getHp(prevOpp) : 100;
+    const minByRule = verdict.Cho_phép_giết ? 0 : Math.max(1, verdict.Khí_huyết_tối_thiểu_của_địch || 1);
+    const foeMin = Math.max(minByRule, prevFoeHp - verdict.Phe_địch_trừ_máu[1]);
+    const foeMax = Math.max(foeMin, prevFoeHp - verdict.Phe_địch_trừ_máu[0]);
+    const rawFoeHp = curOpp ? getHp(curOpp) : getHp(curLinked);
+    if (rawFoeHp < foeMin || rawFoeHp > foeMax) {
+      const fixedFoe = clampN(rawFoeHp, foeMin, foeMax);
+      if (curOpp) setHp(curOpp, fixedFoe);
+      if (curLinked) setHp(curLinked, fixedFoe);
+      log.push(`Phe địch 「${oppName}」Khí huyết vượt khỏi khoảng phán quyết ［${foeMin}～${foeMax}］: Đã từ ${rawFoeHp} Hiệu chỉnh thành ${fixedFoe}`);
+    }
+  }
+
+  // 5. 一次性杀器库存核销与耗空魂力代价、凡人超神器反噬
+  const wp = verdict.Sát_khí_sử_dụng;
+  if (wp) {
+    if (wp.Đường_dẫn_kho === 'Đạn_pháo_định_trang') {
+      const prevCnt = (prevH.Trang_bị && prevH.Trang_bị.Đạn_pháo_định_trang && prevH.Trang_bị.Đạn_pháo_định_trang[wp.Tên] && prevH.Trang_bị.Đạn_pháo_định_trang[wp.Tên].Số_lượng) || 0;
+      const curSh = H.Trang_bị && H.Trang_bị.Đạn_pháo_định_trang && H.Trang_bị.Đạn_pháo_định_trang[wp.Tên];
+      if (curSh && curSh.Số_lượng >= prevCnt && prevCnt > 0) {
+        curSh.Số_lượng = prevCnt - 1;
+        if (curSh.Số_lượng <= 0) delete H.Trang_bị.Đạn_pháo_định_trang[wp.Tên];
+        log.push(`Tự động huỷ bỏ đạn pháo định trang dùng trong vòng này 「${wp.Tên}」×1`);
+      }
+    } else if (wp.Đường_dẫn_kho === 'Hành_trang') {
+      const prevCnt = (prev && prev.Hành_trang && prev.Hành_trang[wp.Tên] && prev.Hành_trang[wp.Tên].Số_lượng) || 0;
+      const curIt = next.Hành_trang && next.Hành_trang[wp.Tên];
+      if (curIt && curIt.Số_lượng >= prevCnt && prevCnt > 0) {
+        curIt.Số_lượng = prevCnt - 1;
+        if (curIt.Số_lượng <= 0) delete next.Hành_trang[wp.Tên];
+        log.push(`Tự động huỷ bỏ ám khí dùng trong vòng này 「${wp.Tên}」×1`);
+      }
+    }
+    if (wp.Cạn_hồn_lực && H.Tài_nguyên && H.Tài_nguyên.Hồn_lực > 0) {
+      H.Tài_nguyên.Hồn_lực = 0;
+      log.push(`「${wp.Tên}」Tiêu hao cạn hồn lực toàn thân: Hồn lực nhân vật chính đã về không (cạn hồn lực)`);
+    }
+  }
+  const back = H.Chiến_lực && H.Chiến_lực.Phụ_tải_siêu_thần_khí;
+  if (back && B.Đang_giao_chiến) {
+    const afterBack = Math.max(1, getHp(H) - back.Khí_huyết_trừ_mỗi_vòng);
+    if (getHp(H) > afterBack && curHeroHp >= prevHeroHp) {
+      setHp(H, afterBack);
+      log.push(`${back.Ghi_chú}(Khí huyết -${back.Khí_huyết_trừ_mỗi_vòng}）`);
+    }
+  }
+
+  // 6. 更新回合、蓄势与脱身成功自动收战，盖上不可伪造的脚本裁决章
+  if (verdict.Mức === 'Thoát thân thành công') {
+    B.Đang_giao_chiến = false;
+    B.Đối_thủ = {};
+    B.Hiệp = 0;
+    B.Súc_thế = 0;
+  } else if (B.Đang_giao_chiến) {
+    B.Hiệp = verdict.Hiệp;
+    B.Súc_thế = verdict.Súc_thế_vòng_sau || 0;
+  } else {
+    B.Hiệp = 0;
+    B.Súc_thế = 0;
+  }
+  B.Chiến_thuật = null;
+  const stamped = copy(verdict);
+  stamped.拦截 = log.slice();
+  B.Phán_quyết = stamped;
+  if (log.length && typeof sbcNote === 'function') {
+    for (const item of log) sbcNote(`【Kiểm soát phán quyết chiến đấu】${item}, Vòng tiếp theo văn xuôi phải nối tiếp theo trạng thái thật sau khi hiệu chỉnh.`);
+  }
+  return log.length ? log : null;
+}
+
+/** 第 4 道铁闸辅助：检测 <content> 正文是否出现严重违背本轮裁决单的口胡字眼 */
+function detectProseBattleViolation(proseText, verdict) {
+  if (!verdict || !proseText) return [];
+  const text = String(proseText);
+  const issues = [];
+  if (!verdict.Cho_phép_giết && verdict.Tên_phe_địch) {
+    const esc = verdict.Tên_phe_địch.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+    const killRe = new RegExp(`(?:${esc}[^。！？\\n]{0,18}(?:当场毙命|生机断绝|魂飞魄散|灰飞烟灭|轰杀成渣|尸骨无存|倒地气绝|陨落身死|彻底断气))|(?:(?:斩杀|击毙|轰杀|抹杀)了?[^。！？\\n]{0,8}${esc})`, 'u');
+    if (killRe.test(text)) issues.push(`Văn xuôi nghi ngờ viết chết 「${verdict.Tên_phe_địch}」（Phán quyết vòng này 【${verdict.Mức}】Cấm giết）`);
+  }
+  if (verdict.Chế_độ === 'Gặp gỡ lập hồ sơ' && /成功吸收了?.*魂环|魂环缓缓升起并融/u.test(text)) {
+    issues.push('Hiệp đầu gặp gỡ lập hồ sơ nghi vấn trực tiếp bỏ qua chiến đấu hấp thu hồn hoàn');
+  }
+  if ((verdict.Mức === 'bị cản mang thương' || verdict.Mức === 'tan vỡ trọng thương') && /毫发无伤地?击溃|一招秒杀|摧枯拉朽般击败/u.test(text)) {
+    issues.push(`Phán quyết vòng này là 【${verdict.Mức}], nhưng chính văn lại xuất hiện miêu tả đơn phương nghiền ép chiến thắng`);
+  }
+  return issues;
 }
 
 /* 气运 · 共用规则（纯函数，不碰 DOM、不碰宿主）
@@ -1472,8 +2676,8 @@ function gfToneFromPreset(gfType, presetObj, win) {
   };
 }
 
-/* 气运词条库：由 源码/build.py 从 气运金手指/gemini交付/气运/词条库.json 原样转来，勿手改（第一段审查通过，接线不改内容）。
- * 改词条去改 Gemini 那份，再跑一次 build.py。 */
+/* 气运词条库：由 源码/build.py 从 气运金手指/gemini交付/气运/词条库.json 与 扩充数据/气运扩充.json 合并生成，勿手改。
+ * 改扩充词条去改 扩充数据/气运扩充.json，再跑一次 build.py。 */
 const LUCK_LIB = {
  "Từ_điều": [
   {
@@ -4134,6 +5338,5030 @@ const LUCK_LIB = {
     "Phong phạm danh môn"
    ],
    "Phong_vị": "Thiên hạ đều bảo ngươi đáng chết, vậy thì xem đao của ai gãy trước."
+  },
+  {
+   "Tên": "Tiên Thiên Đạo Thai",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Trăm mạch tự thông khế hợp chí lý trời đất, vạn pháp chạm vào là dung hội",
+   "Hiệu_quả": "Kinh mạch tự nhiên cộng hưởng với pháp tắc thiên địa, hiệu suất minh tưởng thổ nạp cùng lĩnh ngộ chiến kỹ tự sáng tạo tăng gấp bội; hấp thu hồn hoàn, luyện hoá tiên thảo hoặc tham ngộ công pháp dị giới đều không chút trở ngại, pháp tắc áp chế cùng đại cảnh giới giảm bảy phần đối với bản thân.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vị diện ghét bỏ",
+    "Phễu rò hồn lực",
+    "Kinh mạch ứ tắc"
+   ],
+   "Phong_vị": "Chưa vào đạo môn thân đã hợp, một hơi hít thở thảy thiên âm."
+  },
+  {
+   "Tên": "Tử Khí Đông Lai",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Hồng mông tử khí vấn vương mệnh cung, gặp dữ hoá lành lại được đại thế quy tâm",
+   "Hiệu_quả": "Mỗi khi bị cuốn vào biến cục cấp đại lục hoặc phong ba vượt giới, tất có nhân vật mấu chốt hoặc bí tân thuận thế phá cục chủ động giao hội; lúc cầu sinh nơi tuyệt cảnh thi thoảng thiên tượng địa lợi nghiêng về phe mình, tham ngộ truyền thừa cao giai cùng đề thi thần khảo bỗng chốc thông suốt.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vận rủi quấn thân",
+    "Tai ương theo chân",
+    "Thiên cơ bị che khuất"
+   ],
+   "Phong_vị": "Tử khí mênh mang ba vạn dặm, phong vân thảy làm đá lót chân."
+  },
+  {
+   "Tên": "Thái Sơ Long Tuỷ",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Trong tuỷ xương ẩn giấu một luồng thần vận Thái Cổ Tổ Long, khí huyết trấn áp vạn linh",
+   "Hiệu_quả": "Long uy mênh mông thuần khiết, đối mặt mọi kẻ địch thuộc họ rồng, á long cùng các loài thú đều có uy áp huyết mạch áp đảo, khiến chiến lực đối phương giảm trên hai phần; khả năng hồi phục nhục thân cùng chống chịu đòn đánh đứng đầu cùng giai, độ thân hoà các nguyên tố thuỷ, hoả, phong, lôi đều xuất sắc.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Huyết mạch bài xích",
+    "Xương tàn gầy guộc",
+    "Huyết mạch khô kiệt"
+   ],
+   "Phong_vị": "Một giọt tổ tuỷ kinh vạn cổ, bầy rồng cúi đầu chẳng dám kêu."
+  },
+  {
+   "Tên": "Vạn Cổ Thú Tổ",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Gánh vác khí số phục hưng của hồn thú nhất tộc, vạn thú cùng phụng thờ như thần minh",
+   "Hiệu_quả": "Đi đến bất kỳ tinh vực hay rừng rậm nào có hồn thú tụ cư đều nhận được lễ ngộ cao nhất, hung thú cũng nguyện dốc lòng hộ đạo; sức cảm triệu cực mạnh khi thống lĩnh thú triều hoặc kết minh ước bình đẳng với cường giả nhân loại, khi vượt đại kiếp mười vạn năm được sinh cơ vị diện che chở.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thú huyết dụ săn",
+    "Thiên kiếp tăng gấp bội",
+    "Thú hạch tự huỷ"
+   ],
+   "Phong_vị": "Sơn hải vạn linh còn một mối, thảy gửi thân chàng giữa ngón tay."
+  },
+  {
+   "Tên": "Sáng Thế Dư Trạch",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Thần hồn vương vấn ánh sáng le lói của sáng thế bản nguyên, thần lực sinh sôi không dứt",
+   "Hiệu_quả": "Nơi sâu thẳm thần hạch chảy xuôi ánh tà dương ôn nhuận của sáng thế, tốc độ tự phục hồi thần lực sau hao tổn kịch chiến tăng gấp bội, dù ở nơi loạn lưu thời không hay tuyệt vực hố đen cũng có thể giữ vững bản nguyên không tan; điều hoà xung đột thần lực dị chủng cùng chữa trị thần khí bị tổn hại dễ như trở bàn tay.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần vẫn thiên phạt",
+    "Thần vị nứt vỡ",
+    "Thần cách tàn lụi"
+   ],
+   "Phong_vị": "Hỗn Độn sơ khai lưu một sợi, vạn giới sụp đổ riêng ta tồn."
+  },
+  {
+   "Tên": "Chư Giới Đạo Tiêu",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Thần thức soi tỏ toạ độ tinh hải, du hành liên vị diện mọi việc hanh thông",
+   "Hiệu_quả": "Trời sinh cảm ứng vết nứt vị diện chư thiên cùng các tiết điểm không gian, hao tổn khi hình chiếu vượt giới, khai mở thông đạo không gian cùng xuyên qua loạn lưu giảm một nửa và tuyệt đối không lạc lối; cực kỳ dễ dàng tìm được thần tinh vô chủ cùng di trạch cổ thần trong tinh vực tàn phá hoặc di tích dị giới.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Lạc lối thời không",
+    "Thần thức phủ bụi"
+   ],
+   "Phong_vị": "Ức vạn ngân hà đều có lối, một niệm đặt xuống ấy đường về."
+  },
+  {
+   "Tên": "Nhất Kiếm Phá Vạn Pháp",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Mũi nhọn thuần khiết vô song, dùng nhuệ khí tuyệt đối chém vỡ quy tắc phức tạp",
+   "Hiệu_quả": "Tâm ý công phạt cô đọng tột cùng, đối mặt hồn kỹ hộ thể, màn chắn phòng ngự liên động, huyễn trận cùng lĩnh vực phong toả cùng đại cảnh giới, chiêu thức tự mang khả năng xuyên thấu phá phòng ngự hung hãn; trong quyết đấu sinh tử chiêu thức càng tinh giản, sát thương bộc phát càng kinh thế hãi tục.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tâm ma phệ hồn",
+    "Đạo tâm tì vết"
+   ],
+   "Phong_vị": "Mặc ngươi ngàn nỗi thần thông diệu, ta tự vung gươm một kiếm phân."
+  },
+  {
+   "Tên": "Luân Hồi Túc Tuệ",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Linh hồn ẩn chứa nội hàm rèn giũa qua trăm kiếp, ngộ đạo phá cục siêu phàm nhập thánh",
+   "Hiệu_quả": "Thuở sớm đã có tâm cảnh già dặn thông suốt, nghiền ngẫm công pháp huyền ảo, trận văn, y độc cùng chiến kỹ như thể ôn lại chuyện xưa; đối mặt đoạt xá, tẩy não cùng năm tháng xói mòn vững như bàn thạch, mỗi khi gặp bình cảnh đại cảnh giới cực kỳ dễ dàng suy một ra ba một hơi nhìn thấu.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tà niệm đoạt xá",
+    "Tâm ma phệ hồn",
+    "Thần thức phủ bụi"
+   ],
+   "Phong_vị": "Đạp biến ngàn non không vướng bụi, mở mắt nhìn lại ngắm hôm nay."
+  },
+  {
+   "Tên": "Nhân Quả Bất Nhiễm",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Mệnh số siêu thoát ngoài cõi hồng trần, suy diễn nguyền rủa hay tru liên thảy đều hoá không",
+   "Hiệu_quả": "Các thuật nhòm ngó vận mệnh, nguyền rủa huyết mạch, ấn ký truy tung linh hồn cùng gieo rắc vận rủi cùng đại cảnh giới rơi xuống thân đều bị trượt đi sạch sẽ; sau khi ngầm ra tay đoạt bảo hoặc trảm địch cực khó bị bói toán truy nguyên lai lịch, không gánh nồi oan chết thay vô cớ.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Túc địch đòi mạng",
+    "Nợ máu khó đền",
+    "Chúng nộ công địch",
+    "Nhân quả quấn thân"
+   ],
+   "Phong_vị": "Hồng trần vạn trượng muôn tơ lưới, lá chẳng dính thân vượt bến hàn."
+  },
+  {
+   "Tên": "Hỗn Độn Thần Ma Khu",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú",
+    "Thần_linh"
+   ],
+   "简介": "Nhục thân dung nạp năng lượng dị chủng cuồng bạo, hô hấp trăm khí đều hoá thành của mình",
+   "Hiệu_quả": "Thể phách sâu thẳm như vực, có thể an toàn hấp nạp băng hoả cực cảnh, dư uy lôi kiếp cho đến năng lượng dị chủng sau khi tinh lọc để tôi thể mà không tổn hại bản nguyên; cận chiến giáp lá cà khí huyết như biển, cường công cùng đại cảnh giới khó lòng phá vỡ phòng ngự nhục thân dù chỉ nửa phần.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc",
+    "Thân tàn chết yểu",
+    "Thân thể hoàn phệ"
+   ],
+   "Phong_vị": "Thôn thổ âm dương nung trăm khí, nhục thân thành thánh trấn bát hoang."
+  },
+  {
+   "Tên": "Sinh Sinh Tạo Hoá Thể",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Trong cơ thể ngầm dâng trào suối nguồn sinh mệnh vô tận, gãy xương trọng thương trong nháy mắt hồi xuân",
+   "Hiệu_quả": "Độ thân hoà sinh mệnh đạt tới hoá cảnh, chỉ cần tâm mạch và thức hải chưa hoàn toàn tiêu biến, trọng thương cụt chi cũng có thể mượn sinh cơ trời đất chậm rãi nối liền phục hồi; thọ nguyên dồi dào lâu dài, lúc truyền khí cứu chữa đồng bạn hấp hối hiệu quả sánh ngang thần dược tuyệt thế.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thân tàn chết yểu",
+    "Xương tàn gầy guộc",
+    "Ngũ suy giáng thân"
+   ],
+   "Phong_vị": "Cây khô gặp người sinh lá biếc, chín phen chết vẫn giữ tấc xuân."
+  },
+  {
+   "Tên": "Âm Dương Tạo Hoá Mạch",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Huyết mạch tự thành vòng tuần hoàn âm dương nhị khí, cực hàn rực lửa cùng nâng đỡ nhau hoàn hảo",
+   "Hiệu_quả": "Xung đột thuộc tính đối lập gay gắt trong cơ thể hoá bài xích thành tương sinh, thi triển đòn tấn công thuộc tính phức hợp uy năng tăng gấp bội; bước vào bảo địa cực cảnh như Băng Hoả Lưỡng Nghi Nhãn, triều tịch song tinh tựa về bụng mẹ, ngưng luyện song hồn hạch âm dương tương bổ nước chảy thành sông.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Huyết mạch bài xích",
+    "Ẩn hoạ tẩu hoả"
+   ],
+   "Phong_vị": "Tay trái huyền băng tay phải hoả, hai khí lượn vòng hoá thái cực."
+  },
+  {
+   "Tên": "Thần Đình Chấp Luật",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Lời nói ra ngầm hợp thiên hiến uy nghiêm, tài quyết tà tuý cùng phản nghịch thế như chẻ tre",
+   "Hiệu_quả": "Khi đối mặt tà thần đoạ lạc, ma vật vực sâu Thâm Hồng hoặc kẻ địch bội ước, sát thương thần lực cùng trấn áp trật tự tăng mạnh; uy vọng vang dội khi chủ trì Thần giới nghị sự hoặc hiệu lệnh tuần liệp chư thần, phong cấm pháp tắc bố trí vững như bàn thạch.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần vẫn thiên phạt",
+    "Phản phệ nguyên tội"
+   ],
+   "Phong_vị": "Tay nắm thiên hiến tuần tinh hải, vạn tà nghe tiếng thảy đền tội."
+  },
+  {
+   "Tên": "Chư Thiên Kỳ Duyên Khách",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Mệnh cách ngẫu nhiên thông với khí số ngoại vực, dễ đạt kỳ trân xuyên giới cùng dị pháp chỉ điểm",
+   "Hiệu_quả": "Khi du ngoạn di tích thượng cổ, khe nứt không gian hoặc hội đấu giá lớn, cực kỳ dễ gặp được dị vực kỳ vật, tàn thiên bí thuật hoặc ảnh lưu niệm tiên hiền lưu lạc đến giới này; luyện hoá kỳ trân vượt giới hoàn toàn không bị trở ngại dị ứng vị diện, nội tình vượt xa cùng trang lứa.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vị diện ghét bỏ",
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Hàng rào một cõi khôn cầm giữ, tự có ngọc tiên núi khác về."
+  },
+  {
+   "Tên": "Vô Cấu Lưu Ly Tâm",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Đạo tâm sáng tỏ không vướng bụi trần, muôn vàn tâm ma tà tuý chạm vào tự thiêu rụi",
+   "Hiệu_quả": "Miễn dịch toàn bộ tâm ma quấy nhiễu, oán linh phản phệ, ma khí vực sâu xâm nhiễm cùng hình phạt khảo vấn ái tình cùng đại cảnh giới; tinh thần lực thuần tuý ôn nhuận, chẳng những phá cảnh không lo tẩu hoả nhập ma, lại càng có thể dùng thần niệm tinh khiết cảm hoá sinh linh cuồng bạo.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tâm ma phệ hồn",
+    "Tà niệm đoạt xá",
+    "Cuồng thú mất trí"
+   ],
+   "Phong_vị": "Thân như bồ đề tâm tựa gương, mặc cho mưa ma rụng thềm không."
+  },
+  {
+   "Tên": "Đế Hoàng Tường Vân",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Khí huyết đan xen tường vân vận mệnh, hướng cát tránh hung đồng thời huyết mạch phản tổ không ngừng",
+   "Hiệu_quả": "Mỗi khi vượt qua một ngưỡng cửa vạn năm hoặc mười vạn năm, huyết mạch tất sẽ nghênh đón một lần phản tổ thuần hoá tầng sâu và thức tỉnh bí kỹ thiên phú; có thể cảm nhận mơ hồ tấm lưới săn giết đe doạ tính mạng để kịp thời cao chạy xa bay, linh khí cùng sự sinh trưởng của linh thực nơi sơn hải mình cư trú tăng gấp bội.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thú huyết dụ săn",
+    "Vận rủi quấn thân",
+    "Thạch hoá huyết mạch"
+   ],
+   "Phong_vị": "Mây lành che đỉnh đi non nước, vạn thuở ngút ngàn hoá thánh thai."
+  },
+  {
+   "Tên": "Tinh Hải Bá Chủ Mệnh",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Khí phách nuốt trọn tinh hà vạn dặm, thống lĩnh chiến hạm chinh phạt cùng mở rộng cương thổ mọi việc hanh thông",
+   "Hiệu_quả": "Khi nắm giữ quân đoàn khổng lồ, hạm đội không gian hoặc liên minh liên đại lục, khả năng diễn toán đại cục cùng quyết đoán lâm trận như có thần trợ; tăng cường khí thế cho toàn quân trong các chiến cuộc hoành tráng như chiến trường liên hành tinh, quyết chiến vị diện, cực kỳ dễ lập nên chiến công bất thế.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh",
+    "Thiên Sát Cô Tinh"
+   ],
+   "Phong_vị": "Cờ dong ngọn chỉ tinh thần rụng, vạn dặm ngân hà nhập bản đồ."
+  },
+  {
+   "Tên": "Thái Hư Cổ Thần Thể",
+   "Phẩm_giai": "Thải",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Thần_linh",
+    "hồn thú"
+   ],
+   "简介": "Thể phách khế hợp bản nguyên hư không vũ trụ, vượt qua tuyệt vực nhục thân bất hủ",
+   "Hiệu_quả": "Không sợ trọng lực bội số cao, chân không cực hàn cùng không gian xé rách, cường độ nhục thân sánh ngang thần trang phẩm chất cao cùng giai; hiệu suất thôn thổ lực lượng tinh thần cùng thiên địa nguyên lực cực cao, tỷ lệ sống sót tăng vọt khi chịu dư chấn của siêu thần khí hoặc trận oanh kích của hợp kích chiến trận.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc",
+    "Hố đen nuốt thần"
+   ],
+   "Phong_vị": "Đạp nát hư không ngàn vạn dặm, sống lưng sắt của cổ thần tự hiên ngang."
+  },
+  {
+   "Tên": "Kiếm Tâm Thông Minh",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Tâm ý trong trẻo như thanh phong trăm lần tôi luyện, cảm ngộ binh đao công phạt tiến triển nghìn dặm",
+   "Hiệu_quả": "Phàm là sử dụng võ hồn hoặc thần binh sắc bén như đao, kiếm, thương, kích, cảnh giới nhân khí hợp nhất tự nhiên mà thành, tốc độ ra chiêu cùng việc bắt thấu sơ hở tăng ba phần; cực kỳ dễ lĩnh ngộ hình thức ban đầu của kiếm ý trong quyết đấu sinh tử, đánh tan mị hoặc tinh thần cùng giai.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào lưỡi đao kiếm trên tay trực diện đánh vỡ lĩnh vực hộ thân của một cao giai Phong Hào hoặc thần quan",
+    "Tên_sau_tấn_giai": "Vô thượng kiếm ý",
+    "Hiệu_quả_sau_tấn_giai": "Vạn vật vào tay đều có thể làm kiếm, đòn công chưa tới kiếm áp buốt giá đã rạch rách khí cơ đối thủ trước, uy năng chiến kỹ kiếm đạo tự sáng tạo sánh ngang hồn kỹ mười vạn năm."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Đạo tâm tì vết",
+    "Tâm ma phệ hồn"
+   ],
+   "Phong_vị": "Ba thước thanh phong ôm giấu kín, một mai rời vỏ lạnh cửu châu."
+  },
+  {
+   "Tên": "Cửu Chuyển Huyền Công Thể",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Mỗi một lần phá cảnh tựa như đúc lại gân cốt, thể phách khí huyết bùng nổ từng tầng",
+   "Hiệu_quả": "Mỗi khi đột phá ải mười cấp hồn hoàn hoặc ngưỡng cửa tu vi vạn năm, khí huyết nhục thân cùng độ dẻo dai của kinh mạch liền lột xác thêm một lần; sức mạnh cận chiến cùng khả năng chống chấn thương áp đảo cùng giai, chịu đựng xung kích từ hồn hoàn số năm cao dư dả dễ dàng.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhục thân trực diện ngạnh kháng một đòn của cường công cấp Phong Hào hoặc hung thú mười vạn năm mà không lùi",
+    "Tên_sau_tấn_giai": "Bát cửu huyền khu",
+    "Hiệu_quả_sau_tấn_giai": "Gân cốt như đúc bằng thần kim, lưỡi dao tầm thường cùng pháo đạn hồn đạo định trang dưới cấp 5 khó lòng đả thương nửa phần, khí huyết vận chuyển trăm khớp thương tích ngầm tự lành."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc",
+    "Thân tàn chết yểu"
+   ],
+   "Phong_vị": "Một chuyển một tầng trời đất rộng, chín chuyển công thành nhục thân tôn."
+  },
+  {
+   "Tên": "Đan Đạo Tông Sư",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Thấu hiểu huyền cơ dược lý hoả hầu, luyện đan chế dược phẩm chất đứng đầu đương thời",
+   "Hiệu_quả": "Khi điều chế đan dược, dược dục bí truyền hoặc tinh lọc tinh hoa tiên thảo tuyệt đối không hỏng nguyên liệu, dược hiệu đan thành tăng năm phần lại sạch bóng đan độc; cực kỳ dễ nhờ vào tuyệt kỹ đan dược cứu mạng thần hồ kỳ kỹ mà kết giao thâm sâu cùng các cường giả Phong Hào và đại tông môn.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tự tay luyện thành một lò bảo đan tuyệt phẩm đủ để nghịch chuyển sinh tử hoặc tẩy tuỷ dịch cân",
+    "Tên_sau_tấn_giai": "Tạo hoá đan thánh",
+    "Hiệu_quả_sau_tấn_giai": "Linh thảo trăm năm bình thường vào lò cũng có thể hoá mục nát thành thần kỳ, bảo đan luyện ra có thể vững chắc hồn hạch, làm chậm thọ nguyên cạn kiệt, khiến cường giả thiên hạ tranh nhau cầu thuốc."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Độc mạch phản phệ",
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Trong lửa văn võ hoà nhật nguyệt, một viên kim đan chữa bệnh trầm."
+  },
+  {
+   "Tên": "Trận Toả Càn Khôn",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Ngực chứa cơ mưu kỳ môn trận đạo, phá cấm nhốt địch đều trong lúc cười nói",
+   "Hiệu_quả": "Diễn toán hộ sơn đại trận, phòng tuyến hồn đạo liên động hoặc cấm chế di tích viễn cổ thần tốc vô ngần, luôn có thể liếc mắt nhận ra trận nhãn sinh môn; mượn địa mạch cùng khí vật đơn giản bày trận trước, có thể lấy yếu vây mạnh cầm chân kình địch cao hơn một tiểu giai.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Chủ trì hoặc một mình phá vỡ một toà đại trận cấp Chuẩn Thần và xoay chuyển càn khôn đại chiến",
+    "Tên_sau_tấn_giai": "Trận đạo thiên sư",
+    "Hiệu_quả_sau_tấn_giai": "Phất tay khắc hoa văn là có thể mượn đại thế thiên địa thành trận, thủ trận vững như thành đồng, sát trận ngầm giấu sấm sét, ngay cả cấm chế loại phong toả không gian cũng có thể tháo giải ra vào."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khắc tinh mù đường"
+   ],
+   "Phong_vị": "Vài hòn đá tảng bày tinh đẩu, trăm vạn hùng binh khốn đáy hang."
+  },
+  {
+   "Tên": "Cổ Thú Phản Tổ",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Thân thể ẩn giấu di mạch thần thú viễn cổ mỏng manh, tu vi càng sâu chân huyết thức tỉnh càng nhiều",
+   "Hiệu_quả": "Cùng với số năm tu vi tăng trưởng sẽ từng bước thức tỉnh chiến kỹ cùng dị tướng vảy lông của tổ tiên viễn cổ, vượt cấp chém giết hồn thú vạn năm tầm thường như thò tay vào túi lấy đồ; khi tiếp xúc những nơi di trạch cổ như Long Cốc, Sinh Mệnh Chi Hồ, tốc độ thuần hoá huyết mạch tăng vọt gấp bội.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Thức tỉnh hoàn toàn bản mệnh chân huyết của tổ tiên trong di tích cổ thần thú hoặc độ kiếp sinh tử",
+    "Tên_sau_tấn_giai": "Hoang cổ thánh thú",
+    "Hiệu_quả_sau_tấn_giai": "Tầng thứ huyết mạch nhảy vọt vào hàng ngũ hung thú đỉnh cấp, uy áp hơi thở tự mang hình thái ban đầu của pháp tắc, khả năng kháng thiên kiếp cùng nội tình tiên thiên sau khi hoá hình đều tăng vọt."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Huyết mạch bài xích",
+    "Huyết mạch khô kiệt"
+   ],
+   "Phong_vị": "Đừng khinh ấu thú lân giáp mỏng, máu thức mới hay thái cổ tôn."
+  },
+  {
+   "Tên": "Sơn Hải Cộng Chủ",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Hội tụ khí độ bá chủ núi rừng cùng biển cả, trăm tộc thuỷ lục đều nguyện quy tâm",
+   "Hiệu_quả": "Dù ẩn thân trong rừng rậm đại lục hay biển sâu đại dương đều không có cảm giác khó chịu với môi trường, thu phục thuộc hạ hồn thú dị tộc cùng quy nhất lãnh địa thuỷ lục làm ít công to; các tộc đàn dưới trướng sinh sôi nảy nở nhanh hơn, gặp loài người đại cử vây quét thì bầy thú bốn phương hưởng ứng nhanh chóng.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Quy nhất ít nhất hai tộc đàn hồn thú lập nên lãnh địa tự trị vững chắc",
+    "Tên_sau_tấn_giai": "Vạn Trạch Thú Tôn",
+    "Hiệu_quả_sau_tấn_giai": "Hiệu lệnh vang tới đâu núi rừng biển sâu cộng hưởng tới đó, tác chiến trong lãnh địa toàn thể phe ta hồi phục khí huyết và hồn lực tăng vọt, kẻ địch tự tiện xâm nhập nơi nơi đều bị địa mạch thiên tượng cản trở."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh",
+    "Thú huyết dụ săn"
+   ],
+   "Phong_vị": "Vượt núi băng biển đều là đất ta, trăm tộc đàn ca phụng một tôn."
+  },
+  {
+   "Tên": "Bản Sinh Linh Bảo",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "hồn thú",
+    "Thần_linh"
+   ],
+   "简介": "Khi sinh ra hoặc đắc đạo có phôi thai kỳ vật bẩm sinh đi kèm, cùng chủ đồng tu cùng trưởng thành",
+   "Hiệu_quả": "Tính mệnh cùng tu luyện một kiện bạn sinh kỳ trân hoặc phôi thai thần binh vốn trời sinh phù hợp với bản nguyên, lấy khí huyết và thần thức ngày đêm ôn dưỡng tuyệt đối không bài xích; khi lâm địch thúc giục như cánh tay sai bảo ngón tay, vừa có thể tăng phúc tuyệt kỹ bản mệnh, lúc nguy cấp cũng có thể bảo hộ tâm mạch và thức hải.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Thu thập thần tài hiếm thấy cùng thiên kiếp tẩy lễ giúp bạn sinh linh bảo hoàn thành thuế biến chung cực",
+    "Tên_sau_tấn_giai": "Tiên Thiên Chí Bảo Chủ",
+    "Hiệu_quả_sau_tấn_giai": "Linh tính của bảo vật bạn sinh đại thành, có thể tự chủ hộ chủ đỡ đòn đánh lén và nâng cao giới hạn công phạt lên rất nhiều, giao dung hoàn mỹ với lĩnh vực của bản thân không tỳ vết."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí huỷ người thương",
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Trong thai mang sẵn ngọc tiên thiên, cùng ta bay bổng tận chín tầng mây."
+  },
+  {
+   "Tên": "Thần Hoả Đúc Hồn",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Thần hồn trải qua thần hoả thuần khiết nghìn lần tôi luyện, ngưng luyện kiên cường vượt xa cùng giai",
+   "Hiệu_quả": "Thần thức và thần hồn có mật độ cực cao, khi gánh chịu phản phệ xuyên giới, nguyên tội ăn mòn hoặc lực hút hố đen vẫn vững vàng không lay động; thúc giục thần kỹ hệ linh hồn uy năng càng mạnh mẽ, dù cho phân ra một luồng thần niệm xuống hạ giới lưu lại hình ảnh cũng có thể trải qua vạn năm bất diệt.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Bảo hộ thần hồn không chút tổn hại trước áp lực cấp Thần Vương hoặc sự cọ rửa của tuyệt cảnh vũ trụ",
+    "Tên_sau_tấn_giai": "Bất Diệt Thần Hồn",
+    "Hiệu_quả_sau_tấn_giai": "Thần hồn kiên cố như kim cương vĩnh hằng, miễn nhiễm mọi tà thuật huỷ diệt thần thức cùng cấp thần, khi trọng thương lâm nguy chỉ cần một điểm chân linh là có thể niết bàn tụ lại thần khu."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần thức phủ bụi",
+    "Tà niệm đoạt xá"
+   ],
+   "Phong_vị": "Thần hoả thiêu đốt ngàn vạn lần, giữ được vàng thật chiếu sáng đại thiên."
+  },
+  {
+   "Tên": "Thần Giới Tinh Xu",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Mệnh số ngầm hô ứng với Thần giới trung khu, giỏi nhất bao quát đại cục điều phối nguyên lực",
+   "Hiệu_quả": "Khi ở Thần giới hoặc dựa vào thần trận tác chiến, hiệu suất hấp thu nguyên lực đất trời và điều động cột niệm lực tăng ba phần; khi chủ trì chiến trận chư thần hợp kích hoặc củng cố thông đạo vị diện thì hao tổn giảm mạnh, rất dễ giành được sự tín nhiệm của chư thần trong uỷ ban.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Xoay chuyển càn khôn vững vàng giữ chắc phòng tuyến trung khu trong cơn nguy khốn tồn vong của Thần giới",
+    "Tên_sau_tấn_giai": "Chưởng Xu Tinh Tôn",
+    "Hiệu_quả_sau_tấn_giai": "Cộng hưởng sâu sắc với trung khu Thần giới, có thể mượn dư lực đại trận che chở đồng liêu tránh bị trọng thương, khi điều hoà tần số bản nguyên của các Thần giới khác nhau thì như cá gặp nước."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần vị nứt vỡ",
+    "Chúng bạn xa lánh"
+   ],
+   "Phong_vị": "Tay vỗ trăm cột ngân hà vững, một niệm sóng yên định thần châu."
+  },
+  {
+   "Tên": "Xuyên Giới Thần Du",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Giỏi mượn khe hở hư không phóng xuất thần niệm, thấu suốt vạn giới biến ảo khôn lường",
+   "Hiệu_quả": "Thần thức có thể nương theo sợi dây tín ngưỡng yếu ớt hoặc gợn sóng không gian để trông xa về hạ giới và tinh vực lân cận, phát hiện sớm sự thẩm thấu của vực sâu, Thâm Hồng hoặc mầm mống truyền thừa; khi cách không ban phát tín vật chỉ dẫn không dễ vi phạm thiết luật Thần giới dẫn tới sự tài quyết.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Cách giới bố cục hoá giải thành công một trận hạo kiếp diệt thế ở hạ giới hoặc bồi dưỡng ra thần mới",
+    "Tên_sau_tấn_giai": "Vạn Giới Thuỳ Điếu Khách",
+    "Hiệu_quả_sau_tấn_giai": "Thần niệm xuyên hành chư thiên như xem đường chỉ tay, cách giới hạ cờ chuẩn xác không dấu vết, đạo thống hạ giới khí vận hưng thịnh phản dưỡng lượng lớn niệm lực thuần khiết cho bản thân."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Hạ giới phản phệ",
+    "Lạc lối thời không"
+   ],
+   "Phong_vị": "Thân ngồi trên gác cao trong mây, thần du ức vạn dặm non sông."
+  },
+  {
+   "Tên": "Lôi Hoả Kim Thân",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Gân cốt thân hoà với lôi hoả cuồng bạo, oanh kích càng tàn khốc càng có thể tôi luyện chân thân",
+   "Hiệu_quả": "Kháng tính đối với sấm sét, Liệt Diễm và xung kích phát nổ cực cao, khi thi triển hồn kỹ hệ cương mãnh bộc liệt uy lực tăng hai phần; khi gặp phải lôi kiếp Thiên Đúc, nguyên tố chi kiếp hoặc lôi hoả vây công, có thể mượn ngoại lực tôi luyện thể phách phản dưỡng hồn lực bản thân.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tắm mình trong nguyên tố đại kiếp hoặc tuyệt sát lôi hoả cấp Phong Hào mà mảy may không tổn hại",
+    "Tên_sau_tấn_giai": "Lôi Hoả Thánh Khu",
+    "Hiệu_quả_sau_tấn_giai": "Bề mặt cơ thể thường uẩn chứa bất diệt lôi hoả cương khí, kẻ địch áp sát xâm phạm tất chịu tê liệt, thiêu đốt và phản chấn, công thế bùng nổ có cả cực tốc của sấm lẫn cuồng bạo của lửa."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc",
+    "Hàn độc nhập tuỷ"
+   ],
+   "Phong_vị": "Cuồng lôi làm trống lửa làm áo, bước khỏi tro tàn khí thế càng hùng."
+  },
+  {
+   "Tên": "Thiên Cơ Nhất Tuyến",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Giữa màn sương nguy cục luôn loé lên linh quang, chỉ thẳng sinh lộ phá cục duy nhất",
+   "Hiệu_quả": "Khi rơi vào sát cục liên hoàn, nút thắt chính trị hay đường cùng bí cảnh tưởng như không thể hoá giải, trực giác luôn có thể bắt trọn một sơ hở mỏng manh dễ bị bỏ qua nhất; chọn đường, đặt cược vào đại thế hoặc rút lui sớm khỏi hiểm địa thường vừa vặn thuận theo thiên thời.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhờ trực giác đi trước một bước ba lần dẫn dắt đồng bạn tránh khỏi tai hoạ ngập đầu và trở tay lật ngược tình thế",
+    "Tên_sau_tấn_giai": "Đỗng Tất Thiên Cơ",
+    "Hiệu_quả_sau_tấn_giai": "Đại kiếp chưa phát mà tơ hào chẳng giấu, đối với âm mưu hợp vây nhằm vào bản thân có điềm báo trước vài ngày, luôn có thể cướp trước lúc thu lưới nhảy ra khỏi bàn cờ phản chế người đánh cờ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vận rủi quấn thân",
+    "Thiên cơ bị che khuất"
+   ],
+   "Phong_vị": "Đại đạo năm mươi trốn mất một, lại khiến kẻ tinh mắt nhặt được chân cơ."
+  },
+  {
+   "Tên": "Đấu Khải Thiên Thành",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Khí cơ huyết mạch hoà quyện tự nhiên với hợp kim có linh, ôn dưỡng đấu khải thần tốc",
+   "Hiệu_quả": "Khi dung hợp đấu khải từ một đến bốn chữ cho tới giai vị cao hơn, độ phù hợp giữa ấn ký khí huyết bản thân và linh tính kim loại trời sinh viên mãn, uy năng tăng phúc vượt mức cùng giai hai phần; khi xung kích dung hợp bộ kiện Hồn Đúc, Thiên Đúc rất hiếm khi chịu phản phệ nguyên tố.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tập hợp đủ toàn bộ đấu khải bốn chữ giai vị cao và ôn dưỡng ra cộng hưởng khí linh hoàn chỉnh",
+    "Tên_sau_tấn_giai": "Thần Khải Hợp Nhất",
+    "Hiệu_quả_sau_tấn_giai": "Đấu khải trong chớp mắt phụ thể không tiêu hao hồn lực dư thừa, dưới trạng thái người và giáp hợp nhất thì lĩnh vực cùng phòng ngự tăng gấp bội, càng có thể thuận lợi tiến hoá thuế biến sang thần cấp song giáp lưu."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí huỷ người thương",
+    "Huyết mạch bài xích"
+   ],
+   "Phong_vị": "Thần thiết có linh chọn minh chủ, khoác hoàng kim giáp chiến chín tầng trời."
+  },
+  {
+   "Tên": "Hồn Linh Cộng Chủ",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Thức hải ôn hậu tràn đầy sức cảm hoá, hồn thú cao giai cam tâm hoá linh sinh tử đi theo",
+   "Hiệu_quả": "Khi ký kết khế ước hồn linh hao tổn tinh thần bản nguyên giảm mạnh, có thể gánh vác thêm một tôn hồn linh có độ phù hợp cao mà không bị chật chội; khi rèn luyện ở Thăng Linh Đài, Vạn Thú Đài hoặc Tinh cầu Tinh Linh, rất dễ giành được sự ưu ái nhận chủ của di mạch hung thú và hồn thú có linh trí.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Sở hữu ít nhất hai tôn hồn linh cấp bậc mười vạn năm và đạt tới tâm ý hoàn toàn tương thông",
+    "Tên_sau_tấn_giai": "Vạn Linh Quy Khế",
+    "Hiệu_quả_sau_tấn_giai": "Các hồn linh dưới trướng có thể hiệp đồng xuất chiến tạo thành chiến trận hợp kích, hồn linh theo chủ nhân đột phá đồng bộ phản tổ tiến hoá, thực chiến tương đương có thêm vài trợ thủ cùng giai."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thân thể hoàn phệ",
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Một tờ sinh tử khế đồng tâm, trăm thú reo mừng vào thức hải."
+  },
+  {
+   "Tên": "Thôn Thiên Phệ Nguyên",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Huyết mạch ngầm ẩn tính chất cá voi nuốt trọn của quy khư, có thể chuyển hoá năng lượng tán dật của địch bổ sung cho mình",
+   "Hiệu_quả": "Khi đỡ đòn hoặc đánh tan công thế nguyên tố không chí mạng trong kịch chiến, có thể thuận thế thôn phệ hấp thu một hai phần năng lượng tan tác trong đó để hồi phục hồn lực và khí huyết bản thân; khi thanh trừ năng lượng vực sâu hoặc luyện hoá tinh hạch tỷ lệ hấp thu chuyển hoá cao đến kinh người.",
+   "Cái_giá": "Nếu tham công cưỡng ép nuốt tà năng ô uế vượt xa đại cảnh giới bản thân, dễ dẫn tới kinh mạch căng trướng đau nhức cần tĩnh tu vài ngày để bài trừ cặn bã.",
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào năng lực thôn phệ hấp thu lấy chiến dưỡng chiến đánh bại quần địch trong một trận vây công kéo dài",
+    "Tên_sau_tấn_giai": "Quy Khư Kình Thôn",
+    "Hiệu_quả_sau_tấn_giai": "Quanh thân có thể mở ra vòng xoáy thôn phệ cỡ nhỏ, làm suy yếu uy năng làn đạn năng lượng tầm xa của địch và liên tục không ngừng phản dưỡng bản thân, khả năng duy trì trong hỗn chiến gần như vô giải."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Phễu rò hồn lực",
+    "Huyết mạch bài xích"
+   ],
+   "Phong_vị": "Trăm sông chảy ngược vào Quy Khư, mũi nhọn quân thù thành lương thực trong túi."
+  },
+  {
+   "Tên": "Hạo Nhiên Chính Khí",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Lòng nuôi dưỡng chí cương hạo nhiên chi khí của trời đất, xua đuổi tà ma vạn quỷ không thể xâm phạm",
+   "Hiệu_quả": "Khi đối mặt với Tà Hồn Sư, oán linh, nguyền rủa tử khí và hủ hoá vực sâu, đòn tấn công tự mang gia số khắc chế đường hoàng, bản thân chịu âm độc ăn mòn giảm mạnh; khi trượng nghĩa lên tiếng và bảo hộ thương sinh đạo tâm càng thêm viên mãn, phá cảnh thuận buồm xuôi gió.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Trực diện càn quét sạch một sào huyệt Tà Hồn Sư cỡ lớn hoặc chém giết ma đầu cấp Chuẩn Thần",
+    "Tên_sau_tấn_giai": "Chính Khí Trường Tồn",
+    "Hiệu_quả_sau_tấn_giai": "Nhất ngôn nhất hành tự sinh kim quang hạo nhiên, oán linh giai thấp chạm vào liền tan rã, tà tu cùng giai trước mặt người này mười phần tà công khó thi triển được bảy phần."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Sát khí lộ ra ngoài",
+    "Tà niệm đoạt xá",
+    "Tâm ma phệ hồn"
+   ],
+   "Phong_vị": "Một chút hạo nhiên lưu cõi lòng, nhân gian đâu sợ khí yêu tà."
+  },
+  {
+   "Tên": "Thái Âm Băng Phách",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Huyết mạch chảy xuôi bản nguyên thanh lãnh của Thái Âm, khả năng khống chế băng hàn chạm ngưỡng cực hạn",
+   "Hiệu_quả": "Độ thân hoà thuộc tính băng tuyết và thái âm cực cao, trong tuyệt cảnh cực hàn chiến lực và hồi khí tăng gấp bội; hàn khí phát ra có thể làm chậm sự vận chuyển kinh mạch hồn lực của đối thủ cùng giai, đêm trăng tròn thổ nạp tu luyện càng có điều kỳ diệu làm ít công to.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Luyện hoá Vạn Tải Huyền Băng Tuỷ hoặc kỳ trân bản nguyên Cực Bắc đẩy hàn ý lên tới cực hạn",
+    "Tên_sau_tấn_giai": "Quảng Hàn Thánh Mạch",
+    "Hiệu_quả_sau_tấn_giai": "Hàn ý thấu thẳng thần hồn, ngọn lửa tầm thường và hồn lực hộ thể khó chống cự giá lạnh, khi triển khai băng phong khống chế toàn sân trong vòng trăm trượng vạn vật đều ngưng trệ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Đại Nhật Kim Ô Mạch"
+   ],
+   "Phong_vị": "Trăng sáng rơi vào lòng ngưng đọng thành tuyết, một hơi thở thổi đông cứng muôn trùng núi."
+  },
+  {
+   "Tên": "Đại Nhật Kim Ô Mạch",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Trong cơ thể cuộn trào chân hoả Đại Nhật rực rỡ, thiêu tà phá chướng bá liệt vô song",
+   "Hiệu_quả": "Uy năng thuộc tính quang minh và liệt hoả cực thịnh, dưới bầu trời trong ban ngày khả năng hồi phục hồn lực và lực bộc phát nâng cao rõ rệt; chí dương chân hoả trời sinh khắc chế mọi chướng khí kịch độc, ảo sương vong linh cùng khống chế âm hàn, công thế rực lửa khó cản.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Triệt để thuần hoá dương hoả trong cơ thể ở tuyệt địa nóng bỏng hoặc trong trận chiến dưới vầng thái dương",
+    "Tên_sau_tấn_giai": "Phần Thiên Thánh Mạch",
+    "Hiệu_quả_sau_tấn_giai": "Cử thủ đầu túc như vầng thái dương vắt ngang trời, nhiệt độ cực hạn có thể nung chảy giáp kim loại tầm thường và cấm chế băng phong cùng giai, tà tuý sương độc chạm lửa liền cháy tiêu."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thái Âm Băng Phách",
+    "Hàn độc nhập tuỷ"
+   ],
+   "Phong_vị": "Trong lồng ngực treo một vầng thái dương, thiêu sạch mây lạnh vạn dặm u ám."
+  },
+  {
+   "Tên": "Quốc Sĩ Vô Song",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Tài lược khí độ khuất phục triều đường, rất dễ nhận được sự dốc lực nâng đỡ của một quốc gia hoặc liên bang",
+   "Hiệu_quả": "Khi dấn thân vào triều đường đế quốc, quân chính liên bang hoặc học phủ siêu cấp, sách lược cùng chiến tích dâng lên rất dễ được người chấp chính tối cao trọng dụng, tước vị quân hàm và phân bổ tài nguyên chiến lược đều thuận buồm xuôi gió; khi thống ngự quân đoàn chính quy thì quân tâm vững như bàn thạch.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Chủ trì một trận quyết chiến chiến lược định đoạt vận nước hoặc cục diện liên hành tinh",
+    "Tên_sau_tấn_giai": "Kình Thiên Bạch Ngọc Trụ",
+    "Hiệu_quả_sau_tấn_giai": "Thân gánh trọng vọng quân chính của một nước một giới, có thể hợp pháp điều động bảo tàng quốc khố đỉnh tiêm cùng phụng sự hộ quốc hiệp chiến, thanh uy lan tới kẻ địch chính trị chẳng dám manh động."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng nộ công địch",
+    "Chúng bạn xa lánh"
+   ],
+   "Phong_vị": "Cả sảnh áo tía đều ngoái lại, an nguy thiên hạ buộc nơi thân."
+  },
+  {
+   "Tên": "Hư Không Hành Giả",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Thể phách thân hoà với gợn sóng không gian, né tránh dịch chuyển tức thời và phá không tiềm hành bẩm sinh",
+   "Hiệu_quả": "Cảm tri cực kỳ tỉ mỉ về dao động không gian, điểm rơi thuấn di và quỹ đạo không gian thiết cát của địch ánh lên trong tâm trí từ sớm; bản thân thi triển thân pháp hoặc chiến kỹ hệ không gian hao tổn giảm mạnh, cực khó bị kết giới hoặc trọng lực trường khoá chết đường lui hoàn toàn.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Xé toạc khe nứt rút lui an toàn trong tuyệt trận phong toả không gian",
+    "Tên_sau_tấn_giai": "Đạp Không Thần Hành",
+    "Hiệu_quả_sau_tấn_giai": "Một bước sải ra như hoà vào hư không nhảy vọt, mẫn công cùng giai chẳng thể với tới, càng có thể mượn độ lệch không gian cự ly siêu nhỏ hoá giải oanh kích khoá chết chí mạng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Lạc lối thời không",
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Gang tấc biển trời xoay theo bước, chỉ để bóng tàn cười kẻ đuổi."
+  },
+  {
+   "Tên": "Huyết Hải Bất Khô",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Tạng phủ tạo máu sinh cơ dồi dào như biển, huyết chiến trường kỳ càng đánh càng hăng",
+   "Hiệu_quả": "Tổng lượng khí huyết cao gấp nhiều lần cùng giai, sau khi trọng thương mất máu có thể nhanh chóng tái sinh bù đắp, thời gian suy yếu sau khi thi triển kỹ năng bộc phát khí huyết hoặc kỹ năng dung hợp huyết hồn rút ngắn hơn phân nửa; có kháng tính cường hoành đối với tà kỹ hệ hút máu và tê cóng cực hàn.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Liên tiếp đánh bại từ năm kình địch cùng giai trở lên trong trận huyết chiến luân xa mà vẫn sừng sững không ngã",
+    "Tên_sau_tấn_giai": "Bất Hạc Huyết Uyên",
+    "Hiệu_quả_sau_tấn_giai": "Khí huyết cuồn cuộn tiếng vang như sấm rền, chỉ cần còn lưu một hơi chân khí là có thể tiếp tục cận chiến cường độ cao, máu tươi bắn tung toé cũng có thể hoá thành sóng khí nóng rực ép lui địch áp sát."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc",
+    "Thân tàn chết yểu",
+    "Huyết mạch khô kiệt"
+   ],
+   "Phong_vị": "Ngàn vết trăm lỗ chẳng hề sợ, trong lồng ngực tự có vạn khoảnh triều."
+  },
+  {
+   "Tên": "Tinh Hạm Thống Soái",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Bộ não chiến tranh vũ trụ lập thể bẩm sinh, điều khiển chiến hạm chỉ huy quần thể nhìn thấu góc chết toàn cục",
+   "Hiệu_quả": "Khi điều khiển chiến cơ, chiến hạm sinh thái hoặc chỉ huy hạm đội hồn đạo cỡ lớn, năng lực tính toán đa tuyến cùng dự đoán đường đạn đứng đầu cùng thế hệ; có thể chuẩn xác nắm bắt khoảng trống nạp năng lượng hộ tráo của mẫu hạm địch để tổ chức đợt bắn đồng loạt chí mạng, tăng phúc hiệp đồng đoàn chiến rõ rệt.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Chỉ huy hạm đội hoặc chiến đoàn ở thế yếu lấy ít thắng nhiều trong hội chiến quy mô lớn",
+    "Tên_sau_tấn_giai": "Tinh Hà Đốc Quân",
+    "Hiệu_quả_sau_tấn_giai": "Một lòng trăm dụng chưởng khống toàn bộ chiến trường lập thể, hạm đội và biên đội cơ giáp dưới trướng né tránh tập hoả như một thể, khiến phòng tuyến của cường địch lo trước mất sau."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Đầu ngón khẽ điểm tinh đồ chuyển, vạn pháo tề minh nát địch doanh."
+  },
+  {
+   "Tên": "Âm luật nhập thánh",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Cầm tiêu ca vịnh đều chở thần vận, vừa có thể xoa dịu đạo tâm vừa có thể làm loạn thần hồn quân địch",
+   "Hiệu_quả": "Đem tiếng nhạc hoặc tiếng hát hoà vào hồn lực thần thức, đối với quân ta có thể thanh lọc trạng thái tiêu cực trên diện rộng, nâng cao ý chí chiến đấu và hồi khí, đối với quân địch thì luồn lách quấy nhiễu nhịp độ hồn kỹ của chúng; Cực kỳ dễ dàng nhờ phong thái thiên lại thu hoạch vạn người kính ngưỡng.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào một khúc thần âm hoá giải công thế của cường địch hoặc cứu chữa toàn quân trước trận thiên quân vạn mã",
+    "Tên_sau_tấn_giai": "Thiên Lại Thần Âm",
+    "Hiệu_quả_sau_tấn_giai": "Thất tình lục dục phó hết vào huyền ca, một khúc tấu lên liền hoá thành âm ba lĩnh vực bao trùm toàn trường, phớt lờ khiên giáp vật lý thông thường, trực tiếp rung chuyển lõi tinh thần của đối thủ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Mười ngón gảy đàn kinh phong vũ, một khúc thanh ca động cửu châu."
+  },
+  {
+   "Tên": "Vạn pháp quy tông nhãn",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Song đồng nhìn thẳng bản chất lưu chuyển năng lượng, phá giải chiêu thức nhanh hơn một bước",
+   "Hiệu_quả": "Trong vòng ba chiêu giao thủ liền có thể nhìn thấu điểm phát lực và sơ hở hồi chiêu của hồn kỹ, ma pháp hoặc công pháp dị giới đối phương; Khi quan sát cao nhân diễn võ hoặc bia khắc di tích cực kỳ dễ dàng suy diễn ra biến chiêu tinh diệu thích hợp với bản thân.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Vạn pháp thế gian ngàn bộ mặt, vào trong mắt ta một đạo thông."
+  },
+  {
+   "Tên": "Khí thôn vạn dặm",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Bá khí vương giả tự nhiên mà thành, đối quyết trực diện trước hết đoạt mất ba phần can đảm quân địch",
+   "Hiệu_quả": "Khi bộc phát khí thế toàn lực tựa như núi cao đè xuống, đối thủ cùng giai tâm chí hơi yếu chưa đánh đã sợ, phát huy thất thường; Khi lôi đài tỷ võ, tông môn khiêu chiến hoặc đơn đả độc đấu trước trận hai quân, phong mang khí diễm càng thịnh thì uy năng chiêu thức càng mạnh.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Liên tiếp chiến thắng quần hùng đoạt giải quán quân trên đỉnh lôi đài vạn người chú mục",
+    "Tên_sau_tấn_giai": "Bá Tuyệt Thiên Hạ",
+    "Hiệu_quả_sau_tấn_giai": "Bá khí hoá thành uy áp thực chất quét ngang bát phương, có thể cưỡng ép làm gián đoạn hồn kỹ súc lực của đối thủ kém một bậc, khiến tướng sĩ toàn quân nhiệt huyết sôi trào tử chiến không lùi."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Mặt mày hiền lành",
+    "Thần uy liễm trần"
+   ],
+   "Phong_vị": "Ngửa mặt thét dài phong vân chuyển, trong triệu quân kia kẻ nào đương."
+  },
+  {
+   "Tên": "Phúc địa động thiên chủ",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Mệnh số dễ nắm giữ một phương bảo địa bí cảnh, sở hữu tư lương tu hành cuồn cuộn không dứt",
+   "Hiệu_quả": "Cực kỳ dễ dàng phát hiện và thuận lý thành chương tiếp quản quyền khống chế dược cốc ẩn mật, bán vị diện, tiểu thế giới hoặc mỏ khoáng vô chủ; Khi bế quan tu luyện, bồi dưỡng linh thực và dàn xếp thân hữu tại trú địa hoặc bí cảnh của bản thân thì tính an toàn và sản lượng tăng gấp bội.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Thế ngoại tự tàng càn khôn nhỏ, linh tuyền tiên thảo mặc quân trồng."
+  },
+  {
+   "Tên": "Pháp ngôn thiên hiến",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Thần niệm nhả chữ ngầm dẫn luật lệnh trời đất, một lời thốt ra quy tắc theo cùng",
+   "Hiệu_quả": "Khi thúc giục quyền bính thần vị thi triển ngôn linh cấm cố, trục xuất hoặc thủ hộ, đối thủ dưới cùng giai cực khó giãy giụa thoát khỏi; Khi kết minh thệ ước với Thần Vương dị giới hoặc bá chủ hạ giới tự mang lực ước thúc quy tắc, kẻ vi thệ ắt gặp phản phệ thần hồn trầm trọng.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần vị nứt vỡ"
+   ],
+   "Phong_vị": "Kim khẩu khẽ mở thành thiết luật, nhật nguyệt tinh thần chẳng dám cãi."
+  },
+  {
+   "Tên": "Bất khuất chiến hồn",
+   "Phẩm_giai": "Kim",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Vết thương càng nặng ý chí chiến đấu càng sục sôi, tuyệt không quỳ phục trước bất kỳ cường quyền uy áp nào",
+   "Hiệu_quả": "Miễn nhiễm triệt để uy áp huyết mạch và tinh thần thuộc loại quỳ gối quy phục; Khi tính mạng hấp hối, hồn lực cạn đáy không những chiến lực không giảm, mà còn có thể ép ra ý chí chiến đấu tiềm ẩn tung ra đòn tuyệt địa phản kích vượt xa bình thường, liên tục tạo nên kỳ tích lội ngược dòng lật kèo.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tử chiến không lùi dưới tuyệt sát của cường địch vượt tiểu giai và cuối cùng sống sót giành chiến thắng",
+    "Tên_sau_tấn_giai": "Chiến Thiên Đấu Địa",
+    "Hiệu_quả_sau_tấn_giai": "Ở trạng thái tàn huyết, thống giác hoá trọn thành chiến lực bạo liệt, ý chí hộ thân có thể gượng chống thêm một lần trọng thương chí mạng không ngã, chấn nhiếp mật địch toàn trường."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tâm ma phệ hồn"
+   ],
+   "Phong_vị": "Đầu rơi có thể máu có chảy, gối này vạn cổ chẳng từng cong."
+  },
+  {
+   "Tên": "Thiên đoán lôi cảm",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Hạ búa ăn khớp sâu sắc với mạch đập kim loại, câu thông quy tắc nguyên tố hiệu quả gấp đôi",
+   "Hiệu_quả": "Khi từ Thiên Đoán Hữu Linh tiến tới Linh Đoán, Hồn Đoán thậm chí xung kích Thiên Đoán, cảm tri cực kỳ rõ ràng về vân thớ bên trong và tiếng vang sinh mệnh của kim loại hiếm; Khi dẫn lôi kiếp nguyên tố hạ xuống tôi kim thì tỷ lệ thành công tăng vọt, chế tạo phôi liệu đấu khải cao giai thuận buồm xuôi gió.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Đích thân hoàn thành một lần Hồn Đoán cực phẩm hoặc lần đầu dẫn động kiếp nạn Thiên Đoán thất thải",
+    "Tên_sau_tấn_giai": "Kim Hồn Cộng Minh",
+    "Hiệu_quả_sau_tấn_giai": "Vạn vật kim hiếm vào tay liền như bạn cũ reo vang, dồn búa súc lực như mây trôi nước chảy, hợp kim hữu linh cao giai đúc ra tự mang một tia linh vận hộ chủ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí huỷ người thương"
+   ],
+   "Phong_vị": "Một búa gõ tỉnh ngàn năm thiết, lôi cát thất thải giáng đài rèn."
+  },
+  {
+   "Tên": "Thâm hải bá huyết",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Chảy xuôi huyết thống bá chủ đỉnh cấp của đại dương xa, hàn hải thâm uyên đều là sân nhà",
+   "Hiệu_quả": "Khi ở trong môi trường biển cả, hồ nước hoặc mưa bão, toàn bộ thuộc tính và hồi phục hồn lực tăng 25%, phớt lờ áp lực vạn mét biển sâu; Có uy hiếp huyết mạch rõ rệt đối với hải hồn thú tầm thường và Hồn Sư thuộc tính thuỷ, xoay xở thuỷ chiến mau lẹ tuyệt luân.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Chính diện đánh bại một đầu hải hồn thú mười vạn năm hoặc Phong Hào hải Hồn Sư nơi viễn dương biển sâu",
+    "Tên_sau_tấn_giai": "Hãn Hải Hoàng Mạch",
+    "Hiệu_quả_sau_tấn_giai": "Một tiếng thét có thể dẫn sóng giận trăm trượng trợ thế, uy năng công thủ hệ thuỷ tăng vọt, dù tác chiến trên lục địa cũng có thể ngưng tụ hơi nước hoá thành chiến vực biển sâu cỡ nhỏ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Huyết mạch bài xích"
+   ],
+   "Phong_vị": "Biển giận sóng cuồng ngàn muôn trượng, trở mình liền hoá Định Hải Vương."
+  },
+  {
+   "Tên": "Tịnh uyên thánh mang",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Khí huyết hồn lực tự mang ánh sáng thanh lọc uế tạp, chuyên khắc chế ma vật cắn nuốt dị giới",
+   "Hiệu_quả": "Khi giao chiến với sinh vật thâm uyên, quyến thuộc thâm hồng hoặc tà tuý vong linh, chiêu thức có thể ngăn chặn một phần năng lượng chảy ngược của chúng và gây trọng thương bỏng rát; Bản thân cực khó bị phụ thể ma hoặc thâm hồng chi khí ký sinh đồng hoá, quân công tích luỹ cực nhanh.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Trảm sát cường địch cấp Đế Vương thâm uyên hoặc cấp Chân Thần thâm hồng lập nên chiến công hiển hách",
+    "Tên_sau_tấn_giai": "Phá Ma Thần Huy",
+    "Hiệu_quả_sau_tấn_giai": "Thánh mang tịnh uế ngưng tụ như thực chất, có thể tịnh hoá triệt để sương mù ma quái ăn mòn trong phạm vi nhỏ và cứu chữa đồng bạn bị ma khí xâm nhiễm, khiến ma vật dị giới trông thấy đã kinh sợ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Ký túc thâm uyên",
+    "Đồng hoá thâm hồng"
+   ],
+   "Phong_vị": "Một tia trừng minh xé đêm tối, trảm tận tà ma chẳng lưu vết."
+  },
+  {
+   "Tên": "Ngự kiếm thừa phong",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Nắm trọn sự kỳ diệu của ngự khí tu chân Thục Sơn, phi kiếm ngàn dặm lấy mạng kẻ địch",
+   "Hiệu_quả": "Có thể dùng tinh thần lực dung hợp hồn lực để từ xa ngự khống khí võ hồn, phi đao hoặc phi kiếm hồn đạo, chuyển hướng linh hoạt truy kích đối thủ ngoài trăm trượng; Khi chưa đến bảy hoàn hoặc chưa mang hồn đạo khí phi hành, cũng có thể ngự khí lướt trên không trong thời gian ngắn để thoát hiểm.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dùng phi kiếm hoặc thuật ngự khí vượt cấp chém rơi một kình địch thiện chiến trên không",
+    "Tên_sau_tấn_giai": "Kiếm Độn Thiên Lý",
+    "Hiệu_quả_sau_tấn_giai": "Ngự khí hoá cầu vồng trong chớp mắt trăm trượng, có thể phân thần điều khiển vài chuôi phi nhận kết thành kiếm trận xoắn giết cường địch, truy đuổi và kỳ tập trên không trung đứng đầu cùng giai."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Cưỡi gió đạp kiếm trên thanh vân, trăm bước sao bay nát giáp sắt."
+  },
+  {
+   "Tên": "Song giáp kỳ tài",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Tinh thông liên kết đấu khải và cơ giáp hạng nặng, điều khiển song giáp lưu xuất thần nhập hóa",
+   "Hiệu_quả": "Khi mặc đấu khải đồng bộ điều khiển cơ giáp hồn đạo cao giai, mạch năng lượng hoà mạng liền mạch, tính cơ động và hoả lực phát ra của cơ giáp nâng cao thêm 20%; Cho dù giáp ngoài của cơ giáp bị hao tổn, cũng có thể chuẩn xác bỏ vỏ phản kích, mảy may không thương tổn.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Điều khiển cơ giáp từ cấp Đen trở lên phối hợp với đấu khải chính diện đánh tan đối thủ cấp Siêu Cấp Đấu La",
+    "Tên_sau_tấn_giai": "Song Giáp Nhân Hoàng",
+    "Hiệu_quả_sau_tấn_giai": "Lĩnh vực đấu khải có thể trực tiếp kéo dài bao trùm toàn bộ cơ giáp cấp Thần hoặc cấp Đỏ, thực hiện người - khải - cơ tam vị nhất thể chân chính, vượt giai kháng cự cường địch."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí huỷ người thương"
+   ],
+   "Phong_vị": "Trong khoác thần khải ngoài cưỡi rồng, dòng thác thép gang một tướng đương."
+  },
+  {
+   "Tên": "Ám Khí Bách Giải",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Thủ pháp ám khí cùng tháo lắp then máy đạt mức hoả hầu tinh thuần, tập kích quỷ quyệt khó lòng phòng bị",
+   "Hiệu_quả": "Khi thi triển phất thủ tiễn, truy hồn tiêu hoặc ám khí tử mẫu thì ẩn tế không tiếng động và tự mang đường vòng tránh phòng ngự, cực kỳ dễ dàng đánh trúng góc chết phòng ngự của địch dưới sự yểm trợ của giao phong hồn kỹ chính diện; Tốc độ lắp ráp và bảo dưỡng ám khí cơ quan chính xác cao tăng gấp bội.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhờ thủ pháp phối hợp với ám khí tuyệt thế trọng thương cường địch cao hơn một đại giai trong tử cục",
+    "Tên_sau_tấn_giai": "Mạn Thiên Hoa Vũ",
+    "Hiệu_quả_sau_tấn_giai": "Hai tay phóng cùng lúc mấy chục mai ám khí nhắm vào các đại huyệt quanh thân, càng có thể rót hoàn mỹ thuộc tính hồn lực của bản thân vào sát khí cơ quan, khiến cường giả Phong Hào cũng không dám khinh suất."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Hàn tinh đáy tay áo kinh quỷ thần, nơi rơi không tiếng thấy phong hầu."
+  },
+  {
+   "Tên": "Cổ thụ thân quyến",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Khí tức rất được thần mộc cổ thụ yêu thích, tắm mình trong ân ban dồi dào của bản nguyên sinh mệnh",
+   "Hiệu_quả": "Khi đến gần Hoàng Kim Cổ Thụ, Vĩnh Hằng Chi Thụ, Tinh Linh Cổ Thụ hoặc hồn thú thực vật vạn năm, cực kỳ dễ dàng nhận được thiện ý rủ lòng và linh lộ biếu tặng; Hiệu suất trị thương và minh tưởng ở nơi cỏ cây rậm rạp tăng 40%, độ thân hoà hệ thực vật cực tốt.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhận được sự công nhận ban phúc từ một gốc thần mộc mười vạn năm trở lên hoặc hạt nhân Sinh Mệnh Học Phái",
+    "Tên_sau_tấn_giai": "Thần Mộc Quyến Giả",
+    "Hiệu_quả_sau_tấn_giai": "Trong cơ thể thường trú một luồng sinh cơ bản nguyên thần mộc, chẳng những bách bệnh ám thương không lưu lại, mà còn có thể dẫn động cỏ cây xung quanh sinh trưởng điên cuồng để quấn địch hộ thân khi nguy cấp."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vị diện ghét bỏ",
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Vạn thuở thần mộc rủ lá biếc, riêng ban bóng râm chở che thân."
+  },
+  {
+   "Tên": "Long uy lẫm nhiên",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Huyết mạch toát ra uy nghiêm chân long thuần khiết, chiếm trọn tiên cơ trong bí cảnh Long tộc và đại bỉ",
+   "Hiệu_quả": "Khi phóng thích khí cơ ẩn hiện hư ảnh rồng ngâm, có áp chế bẩm sinh đối với á long và loài thú thông thường; Khi tiến vào Long Cốc, Long Nguyên Tinh hoặc Thăng Long Đài ở Thiên Long Tinh, hiệu suất hấp thu long vân long tinh và chịu đựng long lực thối mạch vượt xa người thường.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Hấp thu một khối chân long hồn cốt hoặc liên tiếp phá vỡ kỷ lục tại thánh địa Long tộc như Thăng Long Đài",
+    "Tên_sau_tấn_giai": "Chân Long Thiên Uy",
+    "Hiệu_quả_sau_tấn_giai": "Long huyết sôi trào có thể hoá thành vảy rồng hộ thể dày đặc, sức mạnh và kháng tính nguyên tố đồng loạt tăng lên, trước mặt Thượng Vị Long tộc cũng có thể ngồi ngang hàng không lộ sơ hở."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Huyết mạch bài xích"
+   ],
+   "Phong_vị": "Một tiếng thét trong phong vân khởi, vảy vàng thấp thoáng thấu xương lạnh."
+  },
+  {
+   "Tên": "Thần quan tuần thiên",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Khắc cốt tuân thủ thiên điều tuần thú tinh vực, truy nã bạn thần và chỉnh đốn vị diện lão luyện quả quyết",
+   "Hiệu_quả": "Khi chấp hành nhiệm vụ tuần tra của Ủy ban Thần giới, trấn thủ cấm địa hoặc đánh chặn vượt biên không gian, phạm vi khoá định của thần thức mở rộng 50%; Kết trận hợp kích với đồng liêu ăn ý mười phần, tấn thăng công huân và nhận ban thưởng bổng lộc thần tinh đặc biệt thuận lợi.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Lập đại công hộ giới nhận Thần Vương khen thưởng và tấn thăng danh sách thần chức cao hơn",
+    "Tên_sau_tấn_giai": "Thiên Tuần Thần Tướng",
+    "Hiệu_quả_sau_tấn_giai": "Khoác chấp pháp thần giáp uy phong lẫm liệt, truy săn tàn địch vượt qua tinh hải cũng khó thoát khỏi pháp nhãn, chính diện đụng độ cuồng đồ cao hơn một giai cũng có thể thủ vững đợi tiếp viện."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần vẫn thiên phạt"
+   ],
+   "Phong_vị": "Giáp bạc cầm mâu tuần chín tầng trời, dám khiến si mị thảy lẩn trốn."
+  },
+  {
+   "Tên": "Thần trù bách vị",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Dùng nấu nướng nhập đạo hoà thất tình vào dao lửa, một bàn mỹ vị có thể làm rung chuyển chư thần Phong Hào",
+   "Hiệu_quả": "Tinh thông dùng thiên tài địa bảo, nguyên liệu hồn thú cao giai nấu thành linh thiện thần hào, dùng xong chẳng những đại bổ khí huyết hồn lực, bình phục tâm ma bực dọc, mà còn có thể khiến cường giả ẩn thế khó tính thậm chí Chủ Thần nguyên tố ăn uống no nê mà kết mối thâm giao.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dùng một bàn tiệc linh thiện tuyệt thế hoá giải ân oán giữa hai bên cường giả hoặc làm rung động tồn tại cấp Thần",
+    "Tên_sau_tấn_giai": "Thực Đạo Thông Thần",
+    "Hiệu_quả_sau_tấn_giai": "Đao ý Bào Đinh có thể dùng vào thực chiến phá phòng, thần hào bảy mối trăm vị nấu ra có thể tạm thời trao cho toàn đội trạng thái tăng ích mạnh mẽ, nhân mạch thông suốt bốn bể."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Mũi đao băng hoả nêm trăm vị, một âu canh tiên đổi thâm giao."
+  },
+  {
+   "Tên": "Tử Cực Thần Đồng",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Đôi mắt sớm chiều hấp thụ tử khí ngưng luyện thần quang, nhìn thấu mê vọng kiêm tu đồng thuật tuyệt sát",
+   "Hiệu_quả": "Thị lực nhập vi có thể nhìn rõ cánh muỗi rung động và quỹ đạo đạn mạc cơ giáp tốc độ cao ngoài trăm trượng, miễn nhiễm mù do ánh sáng mạnh và huyễn thuật trung - hạ giai; Khổ tu thì song đồng có thể ngưng tụ gai nhọn tinh thần đột kích thức hải đối thủ, khiến đối phương thất thần trong nháy mắt.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tu luyện đồng thuật đến cảnh giới Hạo Hãn Nhập Vi và dựa vào ánh mắt trọng thương cường địch cùng giai",
+    "Tên_sau_tấn_giai": "Tu La Ma Đồng",
+    "Hiệu_quả_sau_tấn_giai": "Đôi mắt ngưng thị như kiếm sắc vô hình đâm thẳng linh hồn, có thể nháy mắt hoá giải hồn kỹ súc lực của địch và nhìn thấu mọi ngụy trang lén lút cùng chỗ mỏng manh của trận pháp."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Sớm uống một luồng tím từ đông lại, mắt ngời khép mở phá ngàn ảo ảnh."
+  },
+  {
+   "Tên": "Huyền Ngọc Bách Độc Thủ",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Đôi bàn tay ôn nhuận như huyền ngọc kiên cố không thể phá vỡ, cách tuyệt độc tính kịch liệt cùng hàn nhiệt xâm lấn",
+   "Hiệu_quả": "Kinh mạch hai tay dị thường, tay không hái tiên thảo liệt hoả cực hàn, tháo dỡ cơ quan kịch độc hay đỡ đòn chém lưỡi sắc đều không mảy may thương tổn; khi cận chiến cầm nã điểm mạch, chưởng kình âm nhu ngưng thực, cực dễ chấn đứt điểm nút hồn lực hộ thân của địch.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhờ đôi tay trần tay không đoạt bạch nhẫn đánh bại cường địch cao giai hoặc Phong Hào khí võ hồn",
+    "Tên_sau_tấn_giai": "Trích Tinh Thần Thủ",
+    "Hiệu_quả_sau_tấn_giai": "Đôi chưởng trắng muốt như thần ngọc, vừa có thể tay không đỡ trực diện đao hồn đạo cao giai và ăn mòn kịch độc, vừa có thể cách không dắt dẫn hoá giải cú đánh búa tạ của địch."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Độc mạch phản phệ",
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Lật tay như ngọc úp tay sương, trăm độc nghìn đao chẳng vướng xiêm y."
+  },
+  {
+   "Tên": "Đổ thạch thiên nhãn",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Thần thức chạm vào đá liền cảm nhận được bảo quang ẩn chứa bên trong, cắt đá thô hộp mù chắc thắng mười phần",
+   "Hiệu_quả": "Trước sòng bạc đá nguyên thạch, đống đá phế khoáng mạch, chợ đen dưới lòng đất hay hộp đá di tích cổ, có thể cảm ứng mơ hồ độ mạnh yếu của long tinh, kim loại hiếm cùng kỳ trân phong ấn dưới lớp vỏ đá; nhiều lần lấy vốn cực nhỏ cắt ra thần tài giá trên trời chấn động toàn trường.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Cắt ra tuyệt thế kỳ trân tại sòng bạc đá hoàng gia quy mô lớn hoặc sàn đấu giá liên hành tinh, danh chấn một phương",
+    "Tên_sau_tấn_giai": "Tầm Bảo Thần Đồng",
+    "Hiệu_quả_sau_tấn_giai": "Bất kỳ vỏ đá, tráp chì hay cấm chế che chắn nào cũng khó giấu được bảo khí, bước vào hành tinh khoáng sản hoặc di tích nửa ngày là có thể khoá chuẩn xác bảo tàng cốt lõi nhất của cả vùng đất."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tán Tài Đồng Tử",
+    "Vận rủi quấn thân"
+   ],
+   "Phong_vị": "Đá tảng tấc dày che mắt phàm, riêng thấy thần tinh nhả thuỵ quang."
+  },
+  {
+   "Tên": "Thái Thản cự lực mạch",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Thừa kế huyết vận Thái Thản thần viên của đại địa, chưởng khống trọng lực và đấm nát non cao",
+   "Hiệu_quả": "Mật độ xương cùng lực bộc phát của hai tay đáng kinh ngạc, bẩm sinh thân hoà với đại địa và biến hoá trọng lực; thân ở hành tinh trọng lực cao hoặc trong trường khống chế trọng lực vẫn hành động tự nhiên, vung quyền oanh kích có thể nén không khí bộc phát kình lực pháo không khí đinh tai nhức óc.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Hoàn thành đột phá ở thí luyện trường trọng lực gấp mười lần trở lên hoặc chính diện oanh nát trọng thuẫn cùng giai",
+    "Tên_sau_tấn_giai": "Hám Thế Thái Thản",
+    "Hiệu_quả_sau_tấn_giai": "Dậm đất là có thể dẫn động trọng lực trăm trượng xung quanh sụt mạnh áp chế quần địch nhảy vọt, song quyền cương mãnh vô song, đối đầu trực diện cự long cùng cơ giáp hạng nặng chẳng rơi vào thế hạ phong."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Đôi tay vung mạnh nghìn cân rớt, đạp nứt non xanh vạn hẻm vang."
+  },
+  {
+   "Tên": "Phượng Hoàng niết bàn huyết",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Huyết mạch ẩn sâu linh tính dục hoả trùng sinh, trọng thương tuyệt cảnh ngược lại dẫn động chân hoả lột xác",
+   "Hiệu_quả": "Độ thân hoà hoả diễm cực cao và giảm mạnh sợ độc; mỗi bộ khi gặp phải trọng thương cận kề cái chết một lần, phượng huyết tiềm ẩn trong cơ thể có thể nhen nhóm ngọn lửa niết bàn ôn hoà bảo vệ sinh cơ, sau khi lành vết thương độ thuần khiết của hồn lực và phẩm chất hoả diễm ắt sẽ có một lần nhảy vọt.",
+   "Cái_giá": "Trong thời gian niết bàn trị thương cần chìm vào giấc ngủ sâu lột xác mấy ngày, nếu không có nơi an toàn hoặc bạn đồng hành hộ pháp thì dễ bị thừa cơ đột nhập.",
+   "Tấn_giai": {
+    "Điều_kiện": "Trải qua một lần niết bàn sinh tử thực sự để phục hồi trọng thương và đột phá đại cảnh giới",
+    "Tên_sau_tấn_giai": "Bất Tử Thần Hoàng Mạch",
+    "Hiệu_quả_sau_tấn_giai": "Niết bàn chân hoả thuần khiết thần thánh, trọng thương thường nhật đều có thể hoá hoả mau lành, thế công hoả diễm kèm theo thiêu đốt sinh sôi không dứt, cực khó bị thuỷ băng dập tắt."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thân tàn chết yểu",
+    "Hàn độc nhập tuỷ"
+   ],
+   "Phong_vị": "Lửa dữ thiêu tàn lông cũ kỹ, tiếng hót trong trẻo vút chín tầng trời."
+  },
+  {
+   "Tên": "U Minh Quỷ Ảnh Bộ",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Xương mắt cá chân cực nhẹ, thân hình phiêu hốt như Quỷ Mị, cận chiến luồn lách khó tìm thấy chân thân",
+   "Hiệu_quả": "Cận chiến né tránh đổi hướng không hề có điềm báo, có thể kéo ra vài tàn ảnh chân thực trong gang tấc làm mê hoặc khoá định của đối thủ; tỉ lệ bạo kích khi đâm sau lưng và tập kích mạn sườn tăng mạnh, đối mặt oanh tạc đạn mạc diện rộng luôn có thể lướt ra từ kẽ hở nhỏ hẹp.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dưới sự vây công của mấy cường địch cùng giai vẫn di chuyển không chút tổn hại và phản sát từ hai người trở lên",
+    "Tên_sau_tấn_giai": "Huyễn Ảnh Phân Thân Bộ",
+    "Hiệu_quả_sau_tấn_giai": "Khi di chuyển tốc độ cao, tàn ảnh lưu lại vài nhịp thở khó phân thật giả, khoá định tinh thần của địch cũng thường bị tàn ảnh dẫn dụ trật hướng, ám sát thoát thân đến đi như gió."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Rõ ràng người đứng ngoài ba thước, thoắt cái đã đến lạnh sống lưng."
+  },
+  {
+   "Tên": "Tinh tướng chiêm bặc sư",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Ngửa quan tinh tượng cúi xét khí cơ, khéo dẫn sức mạnh ánh sao hỗ trợ khống chế thế trận",
+   "Hiệu_quả": "Dưới bầu trời sao ban đêm, hồi phục hồn lực và tinh thần lực tăng nhanh ba phần, khi thi triển hồn kỹ khống chế hoặc phụ trợ có thể mượn ánh sao định thân khoá địch; mỗi khi viễn hành hoặc trước đại chiến quan tinh trong đêm, thường có thể bói toán mơ hồ phương vị cát hung của chuyến đi này để chu toàn vạn sự.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Mượn đại thế tinh thần khoá chặt thắng cục trên bầu trời sao rực rỡ hoặc chiến trường không gian",
+    "Tên_sau_tấn_giai": "Tinh Thần Tư Mệnh",
+    "Hiệu_quả_sau_tấn_giai": "Dù ngày hay đêm đều có thể câu thông tinh lực chín tầng trời giáng xuống gia trì, xích khoá ánh sao khiến cường địch cùng giai khó lòng giãy giụa thoát ra, điềm báo cát hung càng thêm rõ ràng ứng nghiệm."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thiên cơ bị che khuất"
+   ],
+   "Phong_vị": "Đêm ngắm Bắc Đẩu tường tiến thoái, muôn vì tinh tú rụng bàn cờ."
+  },
+  {
+   "Tên": "Hồn đạo pháo thần",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Tinh thông trận liệt hoả pháo hồn đạo hạng nặng, hoả lực trút xuống chuẩn xác mà cuồng bạo",
+   "Hiệu_quả": "Khi lắp đặt và nạp năng lượng cho pháo hồn đạo định trang, trận địa pháo liên động hoặc pháo phụ chiến hạm, tốc độ tăng nhanh ba phần, nguy cơ quá nhiệt nổ nòng hạ xuống cực thấp; cực kỳ giỏi tính toán độ đón đầu bao phủ đạn mạc, dùng hoả lực tầm xa cuồng bạo áp chế cường địch không ngóc đầu lên nổi.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Thống ngự trận địa pháo hồn đạo hoặc mạng lưới hoả lực một người đánh tan chính diện chiến đoàn át chủ bài của địch",
+    "Tên_sau_tấn_giai": "Huỷ Diệt Pháo Hoàng",
+    "Hiệu_quả_sau_tấn_giai": "Có thể đồng thời phân tâm điều khiển mấy chục khẩu hoả pháo hồn đạo cao giai bắn đan xen cùng lúc, tỉ lệ nén năng lượng cực cao, khiến hộ tráo phòng ngự thông thường chạm vào là tan vỡ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí huỷ người thương"
+   ],
+   "Phong_vị": "Trăm cỗ pháo nặng cùng nạp năng, sấm gầm chớp giật quét sườn non."
+  },
+  {
+   "Tên": "Hoàng tộc quý tộc",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Sinh ra mang khí phách long hổ của đế vương tướng tướng, thống ngự bề tôi và liên hôn kết minh cực kỳ thuận lợi",
+   "Hiệu_quả": "Xoay sở giữa hoàng thất đế quốc, hào tộc tinh hệ hoặc đại phái Thần giới như cá gặp nước, cực dễ đạt được tước lộc cao giai, lễ ngộ ngoại giao cùng sự ủng hộ liên hôn chính thương; khi hiệu lệnh gia thần vệ đội thì lệnh ra phải theo cấm thì phải dừng, uy nghiêm thâm sâu.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nắm giữ quyền bính tối cao của một phiên quốc, hành tinh hành chính hoặc hào tộc đỉnh cấp",
+    "Tên_sau_tấn_giai": "Tử Vi Đế Tinh",
+    "Hiệu_quả_sau_tấn_giai": "Khí độ hùng vĩ nhiếp phục hào cường bốn phương, vùng đất cai quản dưới trướng phồn vinh an định, khi vung tay chiêu mộ các lộ phụng sự Phong Hào cùng kỳ nhân dị sĩ đều hân hoan đến nương nhờ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh",
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Sinh ra mày mắt mang long chương, cười nói phong hầu định bốn phương."
+  },
+  {
+   "Tên": "Bách chiến túc tướng",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Rèn giũa số mệnh thống soái thiết huyết từ núi thây biển máu, trị quân thủ thành vững như Thái Sơn",
+   "Hiệu_quả": "Khi trấn thủ hùng quan, cứ điểm hoặc phòng tuyến không gian, sĩ khí toàn quân cùng phối hợp phòng ngự tăng hai phần, cực khó bị quân địch đánh úp ban đêm hay giương đông kích tây làm tan rã; ngăn chặn thương vong chiến trường và điều phối hậu cần lão luyện vô song, thu trọn lòng trung thành tuyệt đối của tướng sĩ.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dẫn cô quân tử thủ hùng quan tuyệt cảnh chống đỡ kẻ địch mạnh gấp nhiều lần cho đến ngày thắng lợi",
+    "Tên_sau_tấn_giai": "Bất Bại Quân Thần",
+    "Hiệu_quả_sau_tấn_giai": "Cờ soái chưa đổ thì toàn quân tử chiến không lui, điều phối liên quân hải lục không hoặc liên quân đa giới thuần thục như sai khiến cánh tay, sát khí quân trận liên kết thành dải có thể đối kháng cường giả tuyệt đỉnh."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh"
+   ],
+   "Phong_vị": "Giáp sắt loang lổ sương tuyết phủ, một người cầm kiếm giữ hùng quan."
+  },
+  {
+   "Tên": "Thú thần ban ấn",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Mang ấn ký thiện ý của hung thú đỉnh cấp, ra vào thú vực được các đại lão che chở",
+   "Hiệu_quả": "Khi bước vào hạch tâm Tinh Đấu, băng nguyên Cực Bắc, Sâm La hoặc cấm địa Tinh cầu Tinh Linh, có thể nhờ ấn ký tránh bị hung thú vô cớ xoá sổ và giành được cơ hội đối thoại thuận lợi; khi đối mặt vây sát hẳn phải chết, nếu gần thú vực cao giai có thể dẫn động uy áp Thú Vương một lần chấn lui truy binh.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Thiết thực giữ lời bảo hộ lợi ích trọng đại của tộc hồn thú, giành được sự hết lòng uỷ thác của các hung thú",
+    "Tên_sau_tấn_giai": "Thú Vực Minh Chủ",
+    "Hiệu_quả_sau_tấn_giai": "Kết làm minh hữu sinh tử cùng các đại Thú Vương, không chỉ có thể tự do mượn bảo địa của thú tộc tu hành, khi đại quyết chiến còn có thể mời cường giả hung thú xuống núi trợ chiến."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thú huyết dụ săn"
+   ],
+   "Phong_vị": "Mi tâm một điểm ấn hắc kim, bước vào rừng dữ trăm thú nghênh."
+  },
+  {
+   "Tên": "Phù lục kỳ môn",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Thông hiểu thuật phong tồn năng lượng vào ngọc phù giấy linh, đối địch sở hữu át chủ bài nhiều vô kể",
+   "Hiệu_quả": "Lúc rảnh rỗi có thể phong ấn hồn lực thần lực bản thân hoặc hồn kỹ của đồng bạn vào ngọc phù đặc chế, quyển trục hồn đạo để bảo tồn, khi tác chiến bóp nát tức thời phóng ra mà không tốn lượt ra tay; liễm tức phù, phá chướng phù cùng thế thân phù chế tạo được có diệu dụng vô cùng trong việc thám hiểm đào sinh.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Gom ngọc thần quý hiếm phong tồn thành công linh phù mang uy năng một đòn Phong Hào đỉnh phong hoặc Thần cấp",
+    "Tên_sau_tấn_giai": "Thần Phù Thông Thiên",
+    "Hiệu_quả_sau_tấn_giai": "Phù thành khoá năng lượng mười năm không rò rỉ, ra trận vung một nắm linh phù như cuồng phong bão vũ bao trùm toàn trường, khiến đối thủ không rõ hư thực chật vật chống đỡ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Chu sa một chấm phong lôi hoả, tay áo càn khôn trăm đạo phù."
+  },
+  {
+   "Tên": "Băng cơ ngọc cốt",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Cơ cốt óng ánh không tì vết chẳng lưu sẹo, giữ mãi nét xuân, kháng độc và kinh mạch hanh thông",
+   "Hiệu_quả": "Tạp chất trong cơ thể cực ít, hồn lực lưu chuyển thanh thoát hơn người thường hai phần, vết thương ngoài da lành lại tuyệt đối không để sẹo và dung nhan mãi giữ nét thanh xuân; có kháng tính ưu lương đối với sương mù axit ăn mòn, chướng khí và hoả độc, gần gũi linh khí tự nhiên phong tuyết cỏ cây.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Trải qua linh tuyền cực hàn hoặc sương hoa tiên phẩm triệt để tẩy tuỷ hoán cốt",
+    "Tên_sau_tấn_giai": "Vô Hà Tiên Cơ",
+    "Hiệu_quả_sau_tấn_giai": "Toàn thân trong trẻo như vạn năm noãn ngọc, chú độc xú uế thông thường áp sát ba thước tự tiêu tan, minh tưởng hấp thu thiên địa nguyên lực độ thuần khiết cực cao không cần tinh luyện lặp đi lặp lại."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc",
+    "Độc mạch phản phệ"
+   ],
+   "Phong_vị": "Băng làm da thịt ngọc làm xương, chẳng vướng nhân gian nửa hạt bụi."
+  },
+  {
+   "Tên": "Cuồng chiến huyết nộ",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Máu chiến vừa sôi cơn đau tan biến, tốc độ tấn công cùng uy lực xé rách tăng vọt theo khí huyết",
+   "Hiệu_quả": "Sau khi cận chiến thấy máu thì chiến huyết nhanh chóng sôi trào, sức mạnh, tốc độ công kích cùng mức hung hãn vồ chụp tăng hai phần rưỡi, phớt lờ cơn đau cứng đờ mức nhẹ và vừa; chiếm trọn ưu thế khi va chạm đổi máu trực diện với kình địch cường công, khí thế hung mãnh nhiếp người.",
+   "Cái_giá": "Khi huyết nộ kịch chiến khó lòng thu tay, nếu không có đồng đội nhắc nhở dễ thừa thắng truy kích quá sâu rơi vào bẫy nhử địch của đối phương.",
+   "Tấn_giai": {
+    "Điều_kiện": "Giữ linh trí thanh tỉnh trong trạng thái cuồng chiến xé nát chính diện phòng tuyến cường địch cao giai",
+    "Tên_sau_tấn_giai": "Cuồng Thần Chiến Huyết",
+    "Hiệu_quả_sau_tấn_giai": "Chiến lực cuồng bạo cùng phán đoán bình tĩnh cùng tồn tại hoàn mỹ, khi chiến huyết sôi trào đến đỉnh điểm có thể ngưng tụ chiến khải huyết khí hộ thể, càng chiến càng mãnh thế không thể cản."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Cuồng thú mất trí",
+    "Hỏa hầu lão luyện"
+   ],
+   "Phong_vị": "Lưỡi đao thấy máu lòng mới nóng, cười lớn xông trận phá ngàn quân."
+  },
+  {
+   "Tên": "Thúc đẩy linh thực",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Đầu ngón tay tràn đầy sinh cơ ấm áp, bồi dưỡng linh thảo tiên thực tăng niên hạn cực nhanh",
+   "Hiệu_quả": "Chăm sóc dược viên, di thực linh thảo quý hiếm hoặc ôn dưỡng hồn linh hệ thực vật có tỉ lệ sống mười phần, có thể làm dược hiệu cùng tốc độ sinh trưởng của linh thực tăng gấp đôi; câu thông với tiên thảo có linh trí cực dễ giành được tín nhiệm, hái dược lộ không thương tổn đến căn bản cỏ cây.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Đích thân bồi dưỡng ra một cây linh thảo vạn năm hoặc giúp tiên phẩm trọng thương lấy lại sinh cơ",
+    "Tên_sau_tấn_giai": "Xuân Phong Hoá Vũ Thủ",
+    "Hiệu_quả_sau_tấn_giai": "Nơi đi qua hoang nguyên cây khô đều đâm chồi mới, hiệu suất bồi dưỡng tiên thảo kỳ trân đứng đầu thiên hạ, lại có thể mượn sinh cơ cỏ cây bồi đắp ngược lại thọ nguyên dài lâu của bản thân."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vị diện ghét bỏ"
+   ],
+   "Phong_vị": "Đầu ngón rơi sương giục hoa nở, một đêm gió xuân rợp luống linh."
+  },
+  {
+   "Tên": "Hải hồn thân quyến",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Nhận được sự che chở sâu đậm từ vận số của Hải Dương, vượt biển đường dài sóng yên biển lặng kỳ ngộ phát sinh liên tục",
+   "Hiệu_quả": "Đi thuyền ra biển hoặc lặn sâu thám hiểm cực hiếm khi đụng phải sóng thần huỷ diệt, cực dễ nhận được sự dẫn đường giúp đỡ từ hải tộc thân thiện như Ma Hồn Đại Bạch Sa, Nhân Ngư tộc; thanh danh tăng trưởng cực nhanh tại Hải Thần Đảo cùng trọng thành ven biển, thuỷ chiến hồn lực cuồn cuộn không dứt.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Hoàn thành thí luyện Hải Dương cao giai hoặc bảo hộ một phương hải tộc tránh khỏi tai nạn ngập đầu",
+    "Tên_sau_tấn_giai": "Thương Hải Sủng Nhi",
+    "Hiệu_quả_sau_tấn_giai": "Đạp sóng như bước trên đất bằng, hải hồn thú không tà ác của bốn bể đều phụng làm quý khách, giao chiến trên uông dương có thể mượn đại thế thuỷ triều áp chế mạnh cường địch trên cạn."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vị diện ghét bỏ"
+   ],
+   "Phong_vị": "Vạn dặm sóng biếc mở đường phẳng, cá mập trắng kèm thuyền tiễn người đi."
+  },
+  {
+   "Tên": "Thần niệm phân thân",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Thần_linh",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Thức hải tinh thông thuật nhất niệm phân đôi, hành sự hai đầu thám hiểm vô cùng vững chắc",
+   "Hiệu_quả": "Sau khi tinh thần lực đạt tiêu chuẩn có thể ngưng ra một hình chiếu hư thực hoặc thế thân hồn đạo mang ba phần khí tức của bản thể để dò đường nhử địch; dẫu cho hình chiếu bị cường địch oanh nát, bản thể cũng chỉ chịu mệt mỏi tinh thần nhẹ mà ngồi vững phía sau màn chẳng mảy may tổn hại.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhờ phân thân hình chiếu dụ sát hoặc giấu mắt một cường địch đỉnh cấp cùng đại tầng thứ",
+    "Tên_sau_tấn_giai": "Hoá Thân Thiên Vạn",
+    "Hiệu_quả_sau_tấn_giai": "Phân thân hình chiếu thật giả khó phân biệt đồng thời có thể thi triển một phần chiến kỹ cốt lõi, bản thể toạ trấn nơi an toàn là có thể phá cục song tuyến, tỷ lệ dung sai giữ mạng cực cao."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần thức phủ bụi"
+   ],
+   "Phong_vị": "Chân thân ngồi vững ngoài mây trắng, một luồng hoá thân vào hang cọp."
+  },
+  {
+   "Tên": "Cổ mộ tầm u",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Chuyên thông thấu mánh khóe phế tích bí quật thượng cổ, né tránh cấm chế tuyệt sát toàn thắng trở về",
+   "Hiệu_quả": "Khi bước vào Long Mộ, tàn tích Cổ Thần, thành ngầm dưới lòng đất hoặc động phủ tiền nhân toạ hoá, cực kỳ dễ nhận diện cổ văn cùng quy luật cơ quan cạm bẫy; luôn có thể tìm ra trong tàn tích đổ nát những hồn cốt truyền thừa, thủ trát hoặc thần thiết bí tàng chưa bị phong hoá.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Khai quật hoàn chỉnh và kế thừa bí tàng cốt lõi do cường giả thượng cổ hoặc Long tộc lưu lại",
+    "Tên_sau_tấn_giai": "Mô Kim Đắc Đạo",
+    "Hiệu_quả_sau_tấn_giai": "Thượng cổ tàn hồn và cấm chế thủ mộ đa phần coi nhân vật chính là truyền nhân hữu duyên mà cho qua, di tích đã vào ắt có thu hoạch lớn, tuyệt đối không tay trắng mắc kẹt."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vận rủi quấn thân"
+   ],
+   "Phong_vị": "Cổ mộ ngàn năm phong kín bụi, chỉ đợi hữu duyên mở cửa đá."
+  },
+  {
+   "Tên": "Trùng đồng phá chướng",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Bẩm sinh dị tượng song đồng xếp lớp, tự mang uy hiếp tinh thần và tầm nhìn chuyển động chậm",
+   "Hiệu_quả": "Khi mở đồng lực trong lúc kịch chiến, động tác tốc độ cao của đối thủ trong tầm mắt hiện rõ từng li từng tí như quay chậm, cực kỳ dễ đỡ đòn khoái kiếm chí mạng và xạ kích tầm gần; khoảnh khắc đối mắt có thể khiến kẻ tâm chí không kiên định ngưng trệ hô hấp, để lộ một thoáng sơ hở.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào lực lượng động sát của Trùng Đồng chính diện phản sát Phong Hào hệ mẫn công hoặc thần quan nổi danh với cực tốc",
+    "Tên_sau_tấn_giai": "Thần Uy Trùng Đồng",
+    "Hiệu_quả_sau_tấn_giai": "Trùng Đồng khép mở tự mang chùm tia tinh thần xung kích, có thể nhìn thấu ẩn nấp không gian và ảo cảnh chồng chất, giao phong cận chiến gần như dự đoán được từng tấc biến chiêu của đối thủ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Một mắt song ảnh soi thiên bí, kiếm nhanh như chớp hoá chậm rì."
+  },
+  {
+   "Tên": "Long kỵ hợp khế",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Tâm linh tương thông với cự long hoặc toạ kỵ đỉnh cấp, hợp thể xung phong uy trấn tinh hải",
+   "Hiệu_quả": "Khi thuần phục toạ kỵ Á Long, Chân Long hoặc cùng bạn đồng hành thi triển chiến kỹ kỵ thừa hợp thể, khí huyết hồn lực hai bên chồng xếp hoàn mỹ không hao tổn; xung phong không chiến thế như sấm rền, có sức thống trị cực lớn tại Thiên Long Tinh hoặc trong đột kích quân đoàn quy mô lớn.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Ký kết khế ước toạ long đồng sinh cộng tử với bạn đồng hành Chân Long thần cấp hoặc mười vạn năm",
+    "Tên_sau_tấn_giai": "Thương Khung Long Kỵ Sĩ",
+    "Hiệu_quả_sau_tấn_giai": "Người và rồng hợp thể chiến lực tăng vọt một mảng lớn, chia sẻ sinh mệnh cùng gánh trọng thương, trường thương chỉ hướng đủ sức xé toang phòng tuyến mẫu hạm và chiến trận cường địch."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Huyết mạch bài xích",
+    "Thú huyết dụ săn"
+   ],
+   "Phong_vị": "Cưỡi rồng thương bạc xông tiêu hán, dám hướng ngân hà thử phong mang."
+  },
+  {
+   "Tên": "Tinh thần đoán cốt",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Xương cốt ngầm khớp với nhịp điệu chu thiên tinh đẩu, tiếp dẫn ánh sao tôi luyện thân thể cứng cỏi phi thường",
+   "Hiệu_quả": "Tu hành ngoài trời ban đêm có thể hấp thu tinh hoa tinh thần yếu ớt để cường hoá cốt cách, năng lực kháng đòn đánh cùn và kháng bức xạ vũ trụ vượt xa đồng giai; khi dung hợp hồn cốt hoặc linh kiện đấu khải sức chịu đựng của cốt cách cực mạnh, tuyệt đối không lo gãy xương hay bài trừ.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Gom đủ bốn khối hồn cốt cao giai trở lên hoặc ngạnh kháng lễ rửa tội bão tinh thần ngoài không gian vũ trụ",
+    "Tên_sau_tấn_giai": "Chu Thiên Tinh Cốt",
+    "Hiệu_quả_sau_tấn_giai": "Xương cốt toàn thân dâng lên ánh sáng kim cương tinh thần, lực lượng truyền dẫn không hề hao tổn, dẫu bị trọng chuỳ cự lực đập mạnh cũng có thể mượn tinh lực triệt tiêu chấn động mà không gãy."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Dẫn ánh sao rơi vào bách hài, một thân ngọc cốt vang leng keng."
+  },
+  {
+   "Tên": "Thất tình nhập đạo",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Hỉ nộ ái ố sợ hãi đều hoá thành mũi nhọn tinh thần, khéo dẫn dụ đối thủ mất kiểm soát cảm xúc dẫn đến phá phòng",
+   "Hiệu_quả": "Tinh thông dung hợp bi hỉ chiến ý của bản thân vào tinh thần lực và hồn kỹ, khiến đối thủ bất tri bất giác rơi vào bi thống, bạo táo hoặc chần chừ mà chiêu thức biến dạng; bản thân sau khi trải qua bi hoan hồng trần thì cảnh giới tinh thần ngược lại tiến bộ vượt bậc.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Khám phá đại bi đại hỉ tình quan hồng trần và dung hợp thất tình thành một lò",
+    "Tên_sau_tấn_giai": "Tình Tự Chủ Tể Tâm",
+    "Hiệu_quả_sau_tấn_giai": "Thất tình lưu chuyển viên dung vô ngại, một niệm có thể kích động quân địch đồng loạt bạo loạn thất thủ, bất kỳ công kích tinh thần loại tình cảm nào giáng lên người ngược lại hoá thành thuốc bổ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tình kiếp phệ tâm",
+    "Tâm ma phệ hồn"
+   ],
+   "Phong_vị": "Nhân gian trăm mối đều là kiếm, một nụ cười một giọt lệ động thần hồn."
+  },
+  {
+   "Tên": "Hoá hủ vi kỳ",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Giỏi ngộ ra diệu dụng từ tàn thiên phế khí, đồ cũ ít người biết rơi vào tay liền toả sáng rực rỡ",
+   "Hiệu_quả": "Khi nhặt được công pháp tàn khuyết, hồn đạo khí tổn hại, hồn linh biến dị niên hạn thấp hoặc kỳ vật gân gà người khác vứt bỏ, luôn có thể khéo léo bổ toàn cải tiến hoặc khai phá ra kỳ hiệu thực chiến bất ngờ, tỷ lệ tính năng trên giá cả cao đến mức khiến đồng bối tặc lưỡi.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Người đời đều bỏ sắt phủ bụi, vào lò của ta hoá bảo đao."
+  },
+  {
+   "Tên": "Hung uy chấn sát",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Đôi mắt ẩn chứa lệ sát của hung thú thái cổ, một tiếng gầm thét chấn tan can đảm kẻ địch săn hồn",
+   "Hiệu_quả": "Khi đối trận đoàn đội săn hồn loài người hoặc hồn thú đối địch, tiếng gầm đầu tiên tự mang uy áp tinh thần chấn nhiếp cường hoành, có thể khiến đối thủ đồng giai trở xuống hồn hoàn nhấp nháy bất ổn, phối hợp đứt đoạn; nuốt chửng chiến lợi phẩm hồi phục khí huyết và vết thương cực nhanh.",
+   "Cái_giá": "Hung uy quá thịnh, trước khi hoá hình cực khó bắt chuyện hoà bình với Hồn Sư loài người phái ôn hoà, lần đầu gặp dễ kích hoạt tuốt kiếm chĩa vào nhau.",
+   "Tấn_giai": {
+    "Điều_kiện": "Đơn thương độc mã chấn hội một đoàn săn giết tinh nhuệ do Phong Hào Đấu La dẫn đội",
+    "Tên_sau_tấn_giai": "Hung Sát Thú Quân",
+    "Hiệu_quả_sau_tấn_giai": "Hung sát ngưng thành khí trường đỏ sẫm bao phủ mười trượng, kẻ nào dám bước vào sẽ bị ngưng trệ khí huyết, trị liệu đình trệ, uy danh đủ để khiến kẻ săn hồn phải đi vòng quanh rừng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thân hoà hồn thú",
+    "Mặt mày hiền lành"
+   ],
+   "Phong_vị": "Mắt máu vừa mở rừng cây lặng, kẻ nào dám phạm thảy để lại thây."
+  },
+  {
+   "Tên": "Tín ngưỡng kim thân",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Thần_linh",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Thể phách có thể tụ nguyện lực vạn dân kính ngưỡng, hoá thành khiên hộ thân kim quang chống đỡ trọng thương",
+   "Hiệu_quả": "Khi tác chiến tại nơi danh vọng sùng cao hoặc dưới sự chứng kiến của tín chúng, quanh thân tự động ngưng tụ ánh sáng nguyện lực thuần khiết, gia tăng mạnh mẽ độ dẻo dai phòng ngự cùng hồi phục thương thế; mỗi lần cứu hộ bách tính một phương, nội hàm hộ thuẫn nguyện lực liền theo đó dày thêm một phần.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Chính diện ngạnh kháng tuyệt sát cấp diệt thành giữa tiếng nguyện cầu của ức vạn dân chúng hoặc tín đồ",
+    "Tên_sau_tấn_giai": "Vạn Dân Kim Thân",
+    "Hiệu_quả_sau_tấn_giai": "Nguyện lực chúng sinh ngưng kết thành giáp vàng bất hoại, vào thời khắc then chốt có thể triệt tiêu hoàn toàn một đòn trọng kích chí mạng cùng đại tầng thứ cho bản thân đồng thời tức thời hồi phục ba phần khí lực."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng nộ công địch",
+    "Chúng bạn xa lánh"
+   ],
+   "Phong_vị": "Muôn nhà ánh lửa cầu bình an, hoá thành kim quang hộ thân ta."
+  },
+  {
+   "Tên": "Thiếu chủ Ẩn Tông",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Thừa hưởng y bát khí số của mật tông ẩn thế, tuyệt học hộ đạo át chủ bài thâm hậu",
+   "Hiệu_quả": "Có căn cơ sư thừa độc đáo về khai phát tiềm năng nhân thể, phát lực cổ võ cùng điều dưỡng bí dược, nội hàm khởi bộ vững chắc; khi du lịch đại lục gặp cường quyền ức hiếp, lộ ra tín vật hoặc bí kỹ thường khiến cường giả tiền bối kiêng dè ba phần không dám đuổi cùng giết tuyệt.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh"
+   ],
+   "Phong_vị": "Thâm sơn cổ phái giấu chân truyền, một sớm vào đời kinh hào môn."
+  },
+  {
+   "Tên": "Lôi đình cực tốc",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Phản xạ thần kinh nhanh như sấm giật chớp giật, tập kích tiên thủ không ai sánh bằng",
+   "Hiệu_quả": "Khởi thủ thức ra đòn cùng tốc độ đột kích đường thẳng đứng đầu đồng giai, khi tao ngộ phục kích phản xạ bản năng của thân thể thậm chí nhanh hơn một bước so với ý nghĩ để hoàn thành đỡ đòn; chiến kỹ lôi thuộc tính và mẫn công trong tay có thể phát huy trọn vẹn mười phần cực tốc sắc bén.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dùng khoái công tuyệt đối liên tiếp phá ba đạo phòng ngự của đối thủ trong quyết đấu chính diện mà không cho đối phương trả đòn",
+    "Tên_sau_tấn_giai": "Điện Quang Hoả Thạch",
+    "Hiệu_quả_sau_tấn_giai": "Động như sét đánh phá không, trong vòng một hơi thở có thể liên tiếp tung ra vài chiêu sát chiêu dồn dập oanh kích, Hồn Sư hệ khống chế đồng giai cực khó theo kịp tiết tấu áp sát của bản thân."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Sấm sét chưa rơi người đã tới, chỉ thấy hàn mang một vệt xuyên."
+  },
+  {
+   "Tên": "Nguyên Tố Bác Ly",
+   "Phẩm_giai": "Hồng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú",
+    "Thần_linh"
+   ],
+   "简介": "Trời sinh nắm giữ nhịp điệu bài xích nguyên tố, giỏi làm tan rã sự ngưng tụ thuộc tính của đối phương",
+   "Hiệu_quả": "Khi thi triển công kích đánh trúng hộ thuẫn nguyên tố hoặc pháp trận súc lực của địch, có thể cưỡng ép làm rối loạn sắp xếp nguyên tố khiến uy năng của nó tan vỡ ba phần; khi đối mặt đa thuộc tính liên thủ vây công cực kỳ giỏi bóc tách từng phần cộng hưởng nguyên tố.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Huyết mạch bài xích"
+   ],
+   "Phong_vị": "Mặc ngươi gió lửa tương sinh diệu, phất tay áo xé thành khói tản."
+  },
+  {
+   "Tên": "Cơ giáp thông linh",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Điều khiển cơ giáp hồn đạo như sai bảo cánh tay, thao tác vi mô quá tải thuần thục như ý",
+   "Hiệu_quả": "Khi thao túng cơ giáp hoàng cấp, tử cấp đến hắc cấp tỷ lệ đồng bộ thần kinh cực cao, có thể thực hiện các động tác né tránh chiến thuật vượt quy chuẩn; thời khắc khẩn cấp quá tải động cơ xung kích không dễ cháy hỏng hồi lộ cốt lõi, so tài chiến cơ giáp vững vàng chiếm thế thượng phong kỹ thuật.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Điều khiển cơ giáp chế thức kém một bậc chính diện đánh bại cơ giáp sư vương bài cao giai",
+    "Tên_sau_tấn_giai": "Cơ Sư Vương Bài",
+    "Hiệu_quả_sau_tấn_giai": "Người và máy cộng hưởng hòa làm một thể, có thể truyền dẫn thuận lợi đặc tính hồn kỹ của bản thân sang hệ thống vũ khí cơ giáp, phát huy ra chiến lực cường hãn vượt qua phẩm cấp cơ giáp."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí huỷ người thương"
+   ],
+   "Phong_vị": "Mười ngón khẽ gõ phím kim loại, thân sắt bay nhảy tựa rồng bơi."
+  },
+  {
+   "Tên": "Tịch cốc thanh tu",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Húp gió uống sương liền có thể duy trì sinh cơ, tuyệt cảnh bế quan không lo đứt lương",
+   "Hiệu_quả": "Chỉ cần nuốt nhả linh khí thiên địa hoặc sương mai là có thể hơn mười ngày không đói không khát mà chiến lực không hao; khi bị vây khốn bế quan lâu ngày ở hoang mạc, băng nguyên, cô đảo biển sâu hoặc hầm trú ẩn dưới lòng đất, sức chịu đựng sinh tồn vượt xa người thường.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tĩnh tu trăm ngày phá quan mà ra trong tuyệt địa khổ hàn đoạn tuyệt ăn uống",
+    "Tên_sau_tấn_giai": "San Hà Ẩm Lộ",
+    "Hiệu_quả_sau_tấn_giai": "Ngũ tạng thuần khiết không có trọc khí tích tụ, hoàn toàn miễn trừ nỗi lo ám toán hạ độc qua ăn uống, nuốt nạp tinh hoa nhật nguyệt là có thể chậm rãi bồi dưỡng thương tổn ngầm của khí huyết."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Ăn uống vô độ"
+   ],
+   "Phong_vị": "Không ăn thóc gạo khói lửa nhân gian, thanh phong minh nguyệt no lòng dạ."
+  },
+  {
+   "Tên": "Quan khí biện nhân",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Thiện nghệ quan sát khí huyết thiện ác hư thực của sinh linh, nguỵ trang tà tu một mắt nhìn thấu",
+   "Hiệu_quả": "Lần đầu gặp mặt liền có thể phán đoán mơ hồ từ hô hấp, ánh mắt cùng khí cơ toả ra của đối phương xem tu vi nông sâu ra sao và có vướng phải huyết oán tà khí hay không; cực kỳ dễ nhìn thấu tà Hồn Sư, gián điệp hoặc người đồng hành bụng dạ khó lường đang ẩn nấp trong thành.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào thuật quan khí lôi ra nội gián chí mạng hoặc tà tu ẩn tàng trong cao tầng phe mình",
+    "Tên_sau_tấn_giai": "Vọng Khí Chân Nhân",
+    "Hiệu_quả_sau_tấn_giai": "Không chỉ phân biệt được thiện ác tu vi, mà còn có thể nhìn ra yếu huyệt thương bệnh cùng khí số thịnh suy gần đây của người khác, chọn bạn kết minh cùng chọn địch áp sát chưa từng nhìn lầm."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Thiện ác trung gian treo trên mày, há dung hoạ bì lừa mắt sáng."
+  },
+  {
+   "Tên": "Liễm hồn giả tử",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Thời khắc nguy cấp có thể khoá chặt sinh cơ tâm mạch, giấu diếm cường địch mượn xác thoát hiểm",
+   "Hiệu_quả": "Khi gặp phải vây sát trọng thương không thể địch lại, có thể chủ động phong bế hô hấp, nhịp tim và dao động hồn lực để tiến vào trạng thái quy tức giả chết, thời hạn lên tới một ngày; nếu không phải thần cấp áp sát mổ xẻ kiểm tra thì cực khó nhìn thấu, thường có thể tìm đường sống trong cõi chết.",
+   "Cái_giá": "Sau khi tỉnh lại từ giả chết tay chân tê cứng nửa canh giờ, trong thời gian đó tốc độ di chuyển và vận chuyển hồn lực tạm thời giảm ba phần.",
+   "Tấn_giai": {
+    "Điều_kiện": "Nhờ quy tức giả chết qua mặt cường địch cấp Phong Hào lùng xét và thoát hiểm trả thù thành công",
+    "Tên_sau_tấn_giai": "Thiền Thoái Trùng Sinh",
+    "Hiệu_quả_sau_tấn_giai": "Trong thời gian giả chết sinh cơ trong cơ thể âm thầm chữa lành nội thương tâm mạch, khoảnh khắc thức tỉnh không hề đơ cứng, thậm chí có thể nhân lúc cường địch lơi lỏng bạo khởi tung đòn đâm lén chí mạng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Bế tức hệt như cây khô lặng, đợi gió thổi qua lại gặp xuân."
+  },
+  {
+   "Tên": "Hàn thử bất xâm",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Thân nhiệt ổn định khí huyết tự điều, giá rét khắc nghiệt hay núi lửa đều như dạo bước ngoại ô mùa xuân",
+   "Hiệu_quả": "Khi ở trong bão tuyết Cực Bắc, núi lửa nham thạch hoặc môi trường giá rét thiếu oxy trên không trung, không cần tiêu hao thêm hồn lực để ngự hàn tránh nóng; khi chịu đòn đánh hồn kỹ thuộc tính băng hoả thông thường, hiệu ứng đông cứng và bỏng rát giảm bớt bốn phần.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Trước sau thâm nhập băng nguyên cực hàn cùng hoả vực rực lửa lịch luyện mà lui thân trọn vẹn",
+    "Tên_sau_tấn_giai": "Thuỷ Hoả An Nhiên",
+    "Hiệu_quả_sau_tấn_giai": "Kinh mạch không hề tắc nghẽn dưới sự chuyển đổi chênh lệch nhiệt độ cực đoan, khi giao phong trên chiến trường khí hậu khắc nghiệt thì sức bền bỉ và tốc độ phản xạ áp đảo đối thủ một bậc."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc",
+    "Hàn độc nhập tuỷ"
+   ],
+   "Phong_vị": "Mặc kệ ba đông gió như dao, ta đây áo đơn đứng cầu tuyết."
+  },
+  {
+   "Tên": "Nghĩ thái thân hoà",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Cực kỳ giỏi mượn tu luyện tràng nghĩ thái để lĩnh ngộ, hiệu suất tiến tu học viện ngạo thị đồng trang lứa",
+   "Hiệu_quả": "Khi tiến vào khu tu luyện nghĩ thái của học viện Hồn Sư cao cấp, Thăng Linh Đài hoặc bí cảnh thuộc tính để khổ tu, tỷ lệ hấp thu năng lượng môi trường tăng thêm ba mươi lăm phần trăm; cực kỳ dễ bộc lộ tài năng trong các kỳ khảo hạch học viện cùng trắc nghiệm đạo sư để được phê chuẩn sân bãi đặc đẳng.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Đoạt được vinh dự thủ tịch trong khảo hạch nội viện học phủ đỉnh cấp hoặc trong đại tái",
+    "Tên_sau_tấn_giai": "Thiên Kiêu Học Thủ",
+    "Hiệu_quả_sau_tấn_giai": "Bất kỳ môi trường nghĩ thái tự nhiên hay nhân tạo nào hễ bước vào liền dung nhập, thời gian bế quan xung kích bình cảnh mười cấp rút ngắn hơn nửa, hưởng trọn sự nghiêng lệch tài nguyên quy cách cao nhất của học viện."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vị diện ghét bỏ"
+   ],
+   "Phong_vị": "Mượn được một vườn khí sơn thuỷ, thắng đứt mười năm khổ toạ công."
+  },
+  {
+   "Tên": "Tinh tế lãnh hàng",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Tinh thông không gian nhảy vọt cùng luồng loạn lưu hải trình, viễn hành tinh hải vững vàng né tránh vẫn thạch xoáy ngầm",
+   "Hiệu_quả": "Khi lái phi thuyền liên sao, tàu ngầm hoặc vượt qua hư không, phán đoán cực chuẩn về dòng loạn lưu lỗ sâu, vành đai tiểu hành tinh cùng góc mù radar tàu địch; tiêu hao nhiên liệu viễn hành và lá chắn giảm hai mươi phần trăm, cắt đuôi hải tặc vũ trụ truy kích dễ như trở bàn tay.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Lái thuyền vượt qua tinh vực nguy hiểm chưa biết hoặc phòng tuyến phong toả để hoàn thành chuyến viễn hành tuyệt mật",
+    "Tên_sau_tấn_giai": "Người Cầm Lái Tinh Hải",
+    "Hiệu_quả_sau_tấn_giai": "Có thể khai phá tuyến đường tắt bí mật mà người thường không dám đặt chân, chiếm trước vị trí súng cao su hấp dẫn ưu thế trong hải chiến không gian, khiến chiến hạm địch khắp nơi bị động ăn đòn."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Lạc lối thời không"
+   ],
+   "Phong_vị": "Đá ngầm xoáy sao đều nhường lối, một buồm treo thẳng chín tầng trời."
+  },
+  {
+   "Tên": "Thú triều thống ngự",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Tiếng gầm hiệu lệnh cực kỳ có uy lực điều động uy hiếp, xua đuổi bầy thú tiến thoái trật tự",
+   "Hiệu_quả": "Khi thống lĩnh đồng tộc hoặc hồn thú trung hạ giai xung quanh hiệp đồng tác chiến, bầy thú không còn mù quáng xông bừa mà có thể nghe lệnh bọc lót tập trung hoả lực; khi thủ hộ lãnh địa sinh sống có thể giăng lưới cảnh giới bầy thú, khiến loài người xâm nhập tấc bước khó đi.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Thống lĩnh bầy thú chính diện đẩy lui một lần đoàn săn hồn của loài người quy mô lớn hoặc quân trận xâm phạm",
+    "Tên_sau_tấn_giai": "Thống Soái Thú Quân",
+    "Hiệu_quả_sau_tấn_giai": "Bầy thú dưới trướng sĩ khí như hồng, dũng mãnh không sợ chết, có thể tạm thời hội tụ khí huyết tản mác của trăm thú vào thân mình để tung ra một đòn sấm sét."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh"
+   ],
+   "Phong_vị": "Một tiếng gầm dài ngàn núi đáp, móng sắt giẫm nát trại thợ săn."
+  },
+  {
+   "Tên": "Thoái lân hoán vũ",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Cứ cách vài năm lại rụng giáp cũ mọc vảy mới, trừ bỏ bệnh căn nội thương tăng thêm phòng ngự",
+   "Hiệu_quả": "Mỗi khi vượt qua một cửa ải tu vi lớn hoặc sau khi vết thương nặng mới khỏi, có thể hoàn thành một lần lột vảy thay lông, gột sạch độc tố nguyền rủa cùng mầm mống vết thương cũ tích tụ trong cơ thể, lân vũ giáp xác mới sinh phòng ngự tăng thêm hai mươi phần trăm so với trước.",
+   "Cái_giá": "Ngày lột vảy da mới còn non nớt, phòng ngự tạm thời sụt giảm ba mươi phần trăm, cần tìm hang động bí mật tránh gió tiềm tu một ngày.",
+   "Tấn_giai": {
+    "Điều_kiện": "Hoàn thành từ ba lần lột xác hoàn chỉnh trở lên và ngưng tụ ra chân lân bảo quang hộ thể",
+    "Tên_sau_tấn_giai": "Kim Lân Bảo Giáp",
+    "Hiệu_quả_sau_tấn_giai": "Lớp vảy cũ lột ra cũng là kỳ tài luyện khí thượng thừa, vảy mới quanh thân cứng hơn kim loại linh rèn, có thể bắn bật phần lớn sát thương cắt xẻ và đâm xuyên cùng giai."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc",
+    "Thạch hoá huyết mạch"
+   ],
+   "Phong_vị": "Cởi bỏ áo cũ khoác giáp sắt, hàn quang lấp loáng rọi rừng sâu."
+  },
+  {
+   "Tên": "Thần vực viên đinh",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Chăm sóc tiên thực linh tuyền Thần vực ngăn nắp rõ ràng, động phủ nhà mình nguyên lực nồng đậm",
+   "Hiệu_quả": "Khi di dời trồng hoa tiên quả thần tại thần điện phủ đệ trực thuộc hoặc biển mây Thần giới thì sản lượng tăng gấp đôi, nồng độ thiên địa nguyên lực trong phủ tăng đều đặn; thường có đồng liêu Thần giới tới cửa thưởng quả luận đạo, nhân duyên danh vọng và tiếp tế thường nhật vô cùng dồi dào.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Trồng sống một cây tiên mộc kỳ trân mang thần vận sáng sinh hoặc pháp tắc bên trong thần vực",
+    "Tên_sau_tấn_giai": "Chủ Nhân Tiên Uyển",
+    "Hiệu_quả_sau_tấn_giai": "Động phủ thần vực hoá thành một phương bảo địa chữa thương ngộ đạo, tiên quả sản xuất ra có thể giúp thần quan và quyến thuộc dưới trướng tinh tiến mạnh mẽ nội hàm thần lực."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Nhàn cuốc mây màu ươm quả quý, cười nghênh chư thần bước vào vườn."
+  },
+  {
+   "Tên": "Thần niệm chức võng",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Thần thức dệt đan tỉ mỉ tựa thiên la, phòng bị xâm nhập cùng truyền âm cách không cực tốt",
+   "Hiệu_quả": "Có thể giăng lưới cảnh giới thần niệm vô hình tại khu vực đóng quân, bất kỳ tàng hình xâm nhập, dao động không gian hay dị động nguyên tội hễ chạm lưới là biết; trong hỗn chiến có thể đồng thời duy trì đàm thoại thần niệm mã hoá cho hàng chục quân bạn, chỉ huy kín kẽ như bưng.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào lưới cảnh giới thần niệm đón đầu chặn đứng một cuộc tập kích chính biến nhằm vào trọng địa cốt lõi",
+    "Tên_sau_tấn_giai": "Thiên La Thần Thức",
+    "Hiệu_quả_sau_tấn_giai": "Lưới thần niệm có thể nháy mắt thu hẹp hoá thành lồng giam tinh thần, khiến thần lực của kẻ tự tiện xông vào trì trệ trong một hơi thở, giành lấy thời cơ tuyệt hảo cho phe mình vây ráp."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần thức phủ bụi"
+   ],
+   "Phong_vị": "Sợi tơ vô hình treo ngoài cõi, muỗi bay ngang qua cũng vang rền."
+  },
+  {
+   "Tên": "Lôi âm sất trá",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Trung khí hùng hậu tiếng tựa sấm rền, mở miệng thét lớn có thể làm vỡ ảo thuật và khiếp vía kẻ địch",
+   "Hiệu_quả": "Đan điền khí đủ, tiếng quát tháo chứa dao động sóng âm, cự ly gần có thể chấn cho đối thủ cùng giai màng nhĩ ong ong, tụ lực bị gián đoạn, càng có thể một tiếng gầm quát tan sương mù chướng khí cùng thôi miên tinh thần bậc thấp; truyền lệnh trên chiến trường vang rền mười dặm.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Vào lúc nguy cấp trong đoàn chiến hét vang một tiếng đánh gãy đòn hợp kích của cường địch cứu thoát đồng đội",
+    "Tên_sau_tấn_giai": "Sư Hống Kinh Thần",
+    "Hiệu_quả_sau_tấn_giai": "Công kích sóng âm ngưng thành sóng xung kích thực chất hình quạt, kiêm cả hai hiệu quả kỳ diệu chấn lui vật lý lẫn choáng váng tinh thần, khống chế chiến trường hỗn chiến bá đạo phi thường."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Đương Dương một tiếng nước cầu ngược, chấn rụng đao trong tay kẻ thù."
+  },
+  {
+   "Tên": "Kiếm hoàn ám tàng",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Đan điền ôn dưỡng một viên kiếm hoàn kỳ kim cô đọng, thời khắc mấu chốt bộc phát xuyên tim",
+   "Hiệu_quả": "Có thể nạp một khối kim loại hiếm tinh luyện vào khí xoáy hồn lực ngày đêm mài giũa thành kiếm hoàn nhỏ bé sắc bén, bình thường không hiển lộ tài năng, khi cận chiến bất ngờ thở ra bắn trúng, uy lực phá giáp xuyên thấu sánh ngang ám khí hồn đạo khí cao hơn một giai.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Lấy kỳ kim từ hồn rèn trở lên đúc lại kiếm hoàn và lâm trận đâm thủng phòng ngự cấp bậc Phong Hào",
+    "Tên_sau_tấn_giai": "Bổn Mệnh Kiếm Thai",
+    "Hiệu_quả_sau_tấn_giai": "Kiếm hoàn phân hoá thành từng sợi mũi nhọn lượn quanh thân, công có thể trong chớp mắt xuyên đầu ngàn dặm, thủ có thể đan dệt kiếm màn đỡ đòn bắn dồn dập."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí huỷ người thương"
+   ],
+   "Phong_vị": "Tấc sắt giấu trong biển tấc vuông, phun ra hàn mang quỷ thần sợ."
+  },
+  {
+   "Tên": "Chuyên gia đấu giá ngầm",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Tường tận quy củ các sàn đấu giá chợ đen, nặc danh đấu giá bảo vật cùng tẩu tán tang vật kín kẽ không kẽ hở",
+   "Hiệu_quả": "Khi ra vào các nơi như Đấu Giá Trường Tinh Quang, Tụ Bảo Các, Sàn Giao Dịch Hắc Nha Lớn, có thể nhìn thấu chim mồi đẩy giá và đấu giá được vật phẩm ưng ý với giá sàn hợp lý; khi bán tháo chiến lợi phẩm nhạy cảm có kênh bí mật an toàn, tuyệt đối không trêu chọc dòm ngó truy sát.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Phỗng tay trên thành công một món trọng bảo áp trục trên sàn đấu giá lớn xuyên quốc gia hoặc xuyên sao đỉnh cấp",
+    "Tên_sau_tấn_giai": "Cự Phách Chợ Đen",
+    "Hiệu_quả_sau_tấn_giai": "Được giám định sư trưởng của các sàn đấu giá lớn phụng làm khách quý thường xuyên, danh sách vật phẩm đơn độc áp trục luôn có thể xem trước và hưởng đặc quyền ưu tiên thương lượng giá riêng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Áo bào nón lá ngồi nhã gian, một búa định đoạt bảo vật về tay."
+  },
+  {
+   "Tên": "Long huyết phí mạch",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Trong cơ thể chảy một sợi tinh huyết á long xao động, bộc phát xung phong thế như chẻ tre",
+   "Hiệu_quả": "Khi thúc giục khí huyết, mặt ngoài cơ thể hiện lên long văn đỏ nhạt, uy lực va chạm cự ly ngắn và vuốt sắc xé rách tăng hai mươi phần trăm, tăng cường kháng tính ba hệ hoả, lôi, thổ; khi hấp thu hồn hoàn hoặc hồn linh chủng á long đặc biệt phù hợp suôn sẻ.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Luyện hoá tinh huyết chân long hoặc long tinh độ tinh khiết cao gột sạch khí tạp nham của á long",
+    "Tên_sau_tấn_giai": "Xích Long Chân Huyết",
+    "Hiệu_quả_sau_tấn_giai": "Á long lột xác thành huyết thống chân long thuần chính, khí huyết hồng lô sinh sôi không ngừng, long uy phóng xuất đủ để áp phục thú võ hồn đỉnh giai thông thường."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Huyết mạch bài xích"
+   ],
+   "Phong_vị": "Một sợi long huyết nóng ngàn cân, nứt đá xuyên mây mặc vẫy vùng."
+  },
+  {
+   "Tên": "Thanh phong vũ cốt",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Xương cốt rỗng ruột nhẹ dẻo tựa thần cầm, ngự phong lượn lờ cùng đổi hướng trên cao cực kỳ linh hoạt",
+   "Hiệu_quả": "Độ cao nhảy vọt và thời gian lơ lửng trên không tăng gấp đôi, nhảy xuống từ vách đá cao trăm trượng có thể mượn gió triệt lực đáp đất an toàn; Hồn Sư phi hành, hồn thú loài chim hoặc người mang hồn đạo khí phi hành đổi hướng trên không cực kỳ mượt mà, cơ động không chiến vững vàng chiếm thế thượng phong.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Đánh bại cường địch thống trị quyền kiểm soát bầu trời trong trận quyết đấu trên tầng không giữa mưa rào gió dữ",
+    "Tên_sau_tấn_giai": "Phù Dao Bằng Cốt",
+    "Hiệu_quả_sau_tấn_giai": "Phù dao bay thẳng lên chín tầng mây chẳng tốn chút sức, có thể mượn cương phong trên cao gia tốc lao xuống, đánh một đòn liền rút khiến cường địch trọng trang mặt đất đành bất lực."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Thân nhẹ như lông nương gió vút, biển mây cuồn cuộn mặc lại qua."
+  },
+  {
+   "Tên": "Bách thảo y tâm",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Lòng nhân tinh thâm thông hiểu y lý kinh lạc, điều dưỡng nội thương võ hồn diệu thủ hồi xuân",
+   "Hiệu_quả": "Giỏi châm cứu truyền huyệt và phối ngũ thang dược, có thể chẩn đoán vết thương ngầm kinh mạch do người khác vượt hạn hấp thu hồn hoàn, cưỡng ép thúc giục chân thân để lại rồi từng bước điều dưỡng lành lặn; khi theo quân hoặc lập đội rèn luyện, tỷ lệ thương bệnh hao hụt của toàn đội giảm xuống mức thấp nhất.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Chữa khỏi bệnh nặng kinh niên khó khỏi nhiều năm của một Phong Hào Đấu La hoặc hung thú",
+    "Tên_sau_tấn_giai": "Quốc Thủ Y Đạo",
+    "Hiệu_quả_sau_tấn_giai": "Cải tử hoàn sinh thịt nát xương trắng, chỉ cần tâm mạch chưa dứt là có thể châm cứu giữ mạng ba ngày, cường giả đỉnh tiêm thiên hạ đều xem như quý nhân cứu mạng không thể đắc tội."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Ba tấc kim châm thông trăm mạch, tay nghề hồi xuân thắng tiên đan."
+  },
+  {
+   "Tên": "Thiết bích thủ ngự",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Thủ thế trầm ổn giọt nước khó lọt, khi bảo bọc đồng bạn tiềm năng phòng ngự tăng gấp bội",
+   "Hiệu_quả": "Khi thi triển hồn kỹ phòng ngự, cầm khiên đỡ đòn hoặc dựng lồng bảo hộ hồn đạo chắn trước mặt đồng bạn, độ dẻo dai của khiên chắn tăng thêm ba mươi phần trăm và cực khó bị đẩy lùi phá vỡ phòng ngự; giỏi nhất là chống đỡ mở ra không gian an toàn cho hỗ trợ hàng sau dưới làn hoả lực cuồng bạo.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Trong tuyệt cảnh một mình chống đỡ thế tấn công mãnh liệt của cường địch cao hơn một giai để bảo hộ toàn đội rút lui an toàn",
+    "Tên_sau_tấn_giai": "Bất Động Minh Vương Tâm",
+    "Hiệu_quả_sau_tấn_giai": "Ý niệm phòng thủ như núi non cắm rễ, khi chịu đòn tấn công nặng liên tục có thể dẫn một phần xung lực vào đại địa tiêu tan, cường công cùng giai đừng hòng vượt quá lôi trì nửa bước."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Thân hoá tường đồng che mưa gió, tấc bước không nhường chắn đồng đội."
+  },
+  {
+   "Tên": "Phúc trạch đồng bào",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Tự mang khí trường cát tường vượng đội, tổ đội rèn luyện cùng người khác thương vong ít thu hoạch nhiều",
+   "Hiệu_quả": "Hễ kết thành tiểu đội cố định hoặc đoàn săn hồn đồng hành cùng nhân vật chính, xác suất toàn đội gặp phải phục kích bất ngờ giảm mạnh, vận may săn được hồn hoàn phù hợp và tiện đường hái được linh thảo tốt lên rõ rệt, đồng đội nhờ đó đặc biệt tin tưởng ủng hộ.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dẫn dắt cùng một đội ngũ đồng bạn trải qua mười trận đại chiến toàn viên bình an thăng cấp",
+    "Tên_sau_tấn_giai": "Tướng Phúc Tường Thuỵ",
+    "Hiệu_quả_sau_tấn_giai": "Khí vận của đoàn đội bện thành một mối, tỷ lệ chiến kỹ hợp kích kích hoạt cộng hưởng bạo kích tăng mạnh, bạn tri kỷ bên cạnh khi trọng thương cận kề cái chết cũng thường gặp sinh cơ bất ngờ giữ lại mạng sống."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thiên Sát Cô Tinh",
+    "Vận rủi quấn thân"
+   ],
+   "Phong_vị": "Cùng người chung bước sóng gió lặng, chở đầy tiếng hát dặm đường về."
+  },
+  {
+   "Tên": "Tông môn trụ thạch",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Cột trụ vững chắc trời sinh của tông môn, xử lý tông vụ cùng truyền công dạy trò ngăn nắp ngay ngắn",
+   "Hiệu_quả": "Khi kinh doanh tông môn tự lập hoặc chưởng quản đường khẩu, đệ tử dưới môn tiến cảnh tu luyện tăng nhanh, hao tổn tranh chấp nội bộ giảm mạnh; doanh thu sản nghiệp tông môn và phòng vụ hộ tông tăng đều đặn, khi gặp ngoại địch khiêu khích môn nhân đồng lòng căm thù ngút trời, lực ngưng tụ cực mạnh.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Đưa tông môn trực thuộc hoặc tự sáng lập bước vào hàng ngũ đại tông hạng nhất đại lục",
+    "Tên_sau_tấn_giai": "Tông Sư Khai Phái",
+    "Hiệu_quả_sau_tấn_giai": "Môn phong hào hùng dằng dặc không dứt, cực kỳ dễ phát hiện chiêu mộ những hạt giống tốt bẩm sinh ưu tú, khí vận tông môn phản bổ giúp bản thân đột phá thuận lợi hơn."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh"
+   ],
+   "Phong_vị": "Một tay chống đỡ điện Lăng Vân, đào lý thành rừng hộ sơn môn."
+  },
+  {
+   "Tên": "Phá cấm linh chỉ",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Xúc cảm đầu ngón tay nhạy bén tuyệt luân, mở khoá phá trận tháo dỡ cơ quan búng tay là xong",
+   "Hiệu_quả": "Khi dò xét then chốt mật thất, khoá mật mã hồn đạo hoặc cơ quan liên hoàn của di tích, đầu ngón tay khẽ chạm là có thể nghe chốt lò xo đoán vị trí mở ra không một tiếng động; khi giao chiến thủ pháp điểm huyệt chặn mạch hiểm hóc, cực dễ phong bế kinh mạch một cánh tay đối thủ khiến nửa thân người tê dại.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Lặng lẽ xâm nhập bảo khố đỉnh cấp do trọng binh canh giữ, phá vỡ cấm chế cốt lõi đoạt bảo",
+    "Tên_sau_tấn_giai": "Thông Huyền Tiệt Mạch Chỉ",
+    "Hiệu_quả_sau_tấn_giai": "Cách không một chỉ có thể điểm nát tiết điểm năng lượng của lá chắn hồn đạo, áp sát phất huyệt có thể cắt đứt giải phóng hồn kỹ của Hồn Sư cùng giai kéo dài tới ba hơi thở."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Ngàn lớp cơ quan niêm hoa phá, một ngón khẽ búng khí mạch phong."
+  },
+  {
+   "Tên": "Huyết khế cộng sinh",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Cực kỳ giỏi ký kết huyết khế bình đẳng cộng sinh, người và thú làm bạn hoạn nạn có nhau bổ trợ tu vi",
+   "Hiệu_quả": "Sau khi kết lập khế ước cộng sinh với hồn linh, chiến thú hoặc bạn đồng hành loài người được tán thành, tâm đắc tu luyện thường nhật cùng hồi phục sinh mệnh của đôi bên cùng chia sẻ cộng thêm hai mươi phần trăm; vào thời khắc hiểm nghèo có thể mượn dùng một phần hồn lực của nhau để vượt qua nguy nan cạn kiệt.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Kề vai sát cánh cùng bạn cộng sinh vượt qua ít nhất hai đại cảnh giới sinh tử không rời",
+    "Tên_sau_tấn_giai": "Đồng Mệnh Song Sinh Khế",
+    "Hiệu_quả_sau_tấn_giai": "Một người phá cảnh thì bên kia cũng đồng thời hưởng lợi gột rửa, kề vai tác chiến tựa như một thân hai hồn, có thể thi triển tuyệt kỹ dung hợp xuyên chủng tộc uy lực kinh người."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Huyết mạch bài xích",
+    "Tuyệt mệnh tử khế"
+   ],
+   "Phong_vị": "Một giọt tinh huyết thề sinh tử, từ đây chân trời chung một hồn."
+  },
+  {
+   "Tên": "Thân hoà âm ảnh",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Huyết mạch thân cận góc tối u ám, bên trong bóng ảnh chữa thương ẩn nấp đều nhận gia tăng",
+   "Hiệu_quả": "Khi bước vào bóng cây, góc tối ngõ hẻm hoặc không gian dưới lòng đất, cảm giác tồn tại khí tức bản thân giảm mạnh, tốc độ hồi phục hồn lực và thể lực tăng nhanh hai phần; khi thi triển hồn kỹ thuộc tính bóng tối hoặc loại đột kích sẽ không tiếng không quang, cực khó phòng bị.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Độc lập săn giết ba cường địch tu vi không kém hơn mình tại chiến trường u ám",
+    "Tên_sau_tấn_giai": "Ám Ảnh Chi Tử",
+    "Hiệu_quả_sau_tấn_giai": "Có thể lặn nhảy dịch chuyển ngắn giữa các bóng râm khác nhau trong phạm vi mười trượng, ngoại trừ lực lượng quang minh thần thánh cực hạn, chiếu sáng thông thường không thể ép ra chân thân."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Đại Nhật Kim Ô Mạch",
+    "Muôn sao vây trăng"
+   ],
+   "Phong_vị": "Nơi có ánh sáng ắt có bóng tối, nơi có bóng râm đều là đường đi của ta."
+  },
+  {
+   "Tên": "Lôi đình thối mạch",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Thành trong kinh mạch phủ tia điện yếu ớt, hồn lực cuồn cuộn mãnh liệt lại kháng tê liệt",
+   "Hiệu_quả": "Tốc độ lưu chuyển bộc phát hồn lực trong cơ thể nhanh hơn hai phần so với cùng giai, miễn nhiễm hoàn toàn khống chế tê liệt bởi dòng điện thông thường; khi tu luyện trong thời tiết mưa dông hoặc hẻm núi sấm sét dẫn khí cực nhanh, quyền cước binh khí có thể kèm theo cảm giác tê dại do điện giật nhẹ.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tiếp dẫn thiên uy lôi đình giáng xuống hoặc luyện hoá hồn cốt thuộc tính lôi vạn năm vào cơ thể",
+    "Tên_sau_tấn_giai": "Tử Điện Thần Mạch",
+    "Hiệu_quả_sau_tấn_giai": "Kinh mạch rộng lớn kiên nhận như lôi trì, công suất bộc phát xuất ra trong nháy mắt kinh người, kẻ địch chạm vào ở cự ly gần ắt chịu phản chấn cứng đờ bởi dòng điện mạnh."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Trăm mạch ngầm chuyển sấm xuân rền, ra tay như điện phá vòng vây."
+  },
+  {
+   "Tên": "Cổ quyển thông dịch",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Bác cổ thông kim giỏi nhận diện mật văn trên bia tàn, bí ẩn ít người biết đọc qua là hiểu",
+   "Hiệu_quả": "Khi lật xem thủ trát Hồn Sư thượng cổ, văn tự tinh tế dị tộc, tàn quyển Thần giới hoặc chip hồn đạo mã hoá, luôn có thể nhanh chóng giải mã áo nghĩa cốt lõi; cực kỳ dễ dàng khai quật phương thuốc thất truyền, toạ độ kho báu và điểm yếu tiên tổ cường địch từ đống giấy cũ.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Giải mã một bộ điển tịch tuyệt học thất truyền vạn năm hoặc hồ sơ bí mật cốt lõi liên ngân hà",
+    "Tên_sau_tấn_giai": "Vạn Quyển Bác Thông",
+    "Hiệu_quả_sau_tấn_giai": "Lưu phái công pháp thiên hạ và bí văn cổ kim đều nắm rõ trong lòng, nhìn địch ra tay liền biết đường lối sư thừa và phương pháp khắc chế, học thức uyên bác được người kính ngưỡng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Bia tàn thẻ gãy không ai biết, một mình trước đèn giải cổ âm."
+  },
+  {
+   "Tên": "Quân đoàn vinh diệu",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Khí số quân ngũ hanh thông, dấn thân vào quân đội biên cương chiến hạm cực dễ lập công nhận huân chương",
+   "Hiệu_quả": "Khi gia nhập biên quân đế quốc, bát đại quân đoàn liên bang, Huyết Thần quân đoàn hoặc hạm đội không gian, rất được cấp trên tán thưởng và chiến hữu ủng hộ; khi chấp hành nhiệm vụ trinh sát chặn đánh luôn có thể đụng phải mục tiêu giá trị cao của địch quân, đổi quân công lấy bảo vật và thăng quân hàm thần tốc.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhờ chiến công hiển hách thăng cấp thành tướng lĩnh cốt lõi của quân đoàn hoặc thống lĩnh đặc cần",
+    "Tên_sau_tấn_giai": "Thiết Huyết Tướng Tinh",
+    "Hiệu_quả_sau_tấn_giai": "Hưởng quyền phối cấp trang bị đặc chủng cao nhất của quân phương, vung tay hô to có thể kích phát huyết tính của toàn doanh tướng sĩ dưới trướng, hoả lực hợp kích tăng vọt một bậc."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng nộ công địch"
+   ],
+   "Phong_vị": "Nam nhi mang Ngô câu, sa trường trăm trận đoạt phong hầu."
+  },
+  {
+   "Tên": "Thực thiết kỳ vị",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Túi dạ dày có thể nung chảy kim loại quặng hiếm, hoá tinh hoa kim thạch thành mũi nhọn của vảy vuốt",
+   "Hiệu_quả": "Ngoại trừ săn ăn cỏ cây máu thịt, có thể trực tiếp nuốt ăn quặng đá độ tinh khiết cao, phế liệu kim loại hiếm để tiêu hoá hấp thu, liên tục làm cứng vuốt nanh xương giáp bản thân và tăng nhẹ niên hạn tu vi; lực phòng ngự trước công kích từ khí võ hồn kim loại tăng mạnh.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nuốt ăn tiêu hoá vài khối kim loại hiếm cấp Linh Đoán hoặc Hồn Đoán hoàn thành tiến hoá túi dạ dày",
+    "Tên_sau_tấn_giai": "Thôn Kim Thú Vương Khu",
+    "Hiệu_quả_sau_tấn_giai": "Móng vuốt sắc nhọn bén như lưỡi đao hồn đạo cao giai, có thể dễ dàng xé rách lớp vỏ cơ giáp cấp đen và bảo giáp hộ thể, nhục thân nặng nề kiên cố hơn vạn quân."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Nhai vụn hàn thiết như xương giòn, một ngụm nuốt sạch vạn núi kim."
+  },
+  {
+   "Tên": "Hải uyên tiềm hành",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Thích ứng áp suất nước u tối nơi biển sâu, dưới nước thu liễm hơi thở săn giết không tiếng không vết",
+   "Hiệu_quả": "Trong vùng biển nước sâu, phản xạ sóng âm và dò xét tinh thần cực kỳ yếu, bơi lặn không dấy lên nửa điểm gợn sóng dòng ngầm; khi tập kích tàu thuyền trên biển hoặc hải hồn thú dưới nước, uy lực đòn đầu tiên tăng ba phần, nín thở nhiều ngày cũng không đổi sắc mặt.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Săn giết thành công hoặc thoát khỏi cự thú biển sâu vượt xa bản thân tại rãnh biển vạn mét",
+    "Tên_sau_tấn_giai": "Thâm Uyên U Sa Mạch",
+    "Hiệu_quả_sau_tấn_giai": "Tốc độ dưới nước sánh ngang ngư lôi toàn tốc, có thể thao túng áp suất nước và dòng ngầm nghiền nát mục tiêu tiếp cận, ở bất kỳ vùng nước nào đều là thợ săn tàng hình khiến người khiếp sợ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Vạn trượng hàn uyên lướt không tiếng, sóng nước chẳng lay ánh máu trôi."
+  },
+  {
+   "Tên": "Thanh tâm quả dục",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Không động lòng trước tiền tài sắc đẹp hư danh, mị hoặc dụ dỗ cùng cạm bẫy tham niệm đều vô hiệu",
+   "Hiệu_quả": "Khi đối mặt mị hoặc sắc đẹp, ảo tượng tham lam, mồi nhử món lợi lớn hoặc khiêu khích khích tướng thì tâm tĩnh như giếng cổ, cực ít khi trúng kế vì ham công liều lĩnh; minh tưởng thường ngày không có tạp niệm quấy nhiễu, tinh thần lực ngưng thực thuần chính vượt xa bạn đồng trang lứa.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Giữ yên bản tâm trước bảo vật tuyệt thế hoặc khảo nghiệm nguyên tội đủ để làm rối loạn tâm trí",
+    "Tên_sau_tấn_giai": "Thái Thượng Vong Tình Tâm",
+    "Hiệu_quả_sau_tấn_giai": "Mọi thần thông tinh thần thuộc loại cảm xúc như mê hoặc, tham lam, ghen tị hễ đến gần là tan rã, tâm cảnh viên dung thông suốt, phá vỡ đại cảnh giới như nước chảy thành sông."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tình kiếp phệ tâm",
+    "Tâm ma phệ hồn"
+   ],
+   "Phong_vị": "Ngàn vàng ngọc đẹp như mây khói, một niệm thanh trừng trời đất rộng."
+  },
+  {
+   "Tên": "Tuyệt lộ kỳ binh",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Tư duy vượt ra ngoài khuôn mẫu thông thường, nghịch cảnh luôn tung ra kỳ chiêu thần quỷ khó lường",
+   "Hiệu_quả": "Khi quyết đấu trực diện rơi vào thế hạ phong, cực kỳ giỏi lợi dụng địa hình sạt lở, phối hợp hỗn tạp hồn kỹ đạo cụ hoặc động tác giả giả vờ bại để tung ra hiểm chiêu khó tin; khiến thiên kiêu danh môn chuộng quy củ và cường giả già dặn bất ngờ không kịp trở tay mà ôm hận.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Ba lần liên tiếp dựa vào chiến thuật bất ngờ thủ thắng đánh bại kẻ có thực lực trên danh nghĩa mạnh hơn mình",
+    "Tên_sau_tấn_giai": "Quỷ Đạo Kỳ Tài",
+    "Hiệu_quả_sau_tấn_giai": "Hư hư thực thực thật giả khôn lường, đối thủ càng cẩn thận suy tính càng dễ thông minh quá hoá dại, nhịp điệu chiến cục hoàn toàn bị nhân vật chính dắt mũi."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Hỏa hầu lão luyện"
+   ],
+   "Phong_vị": "Chỗ không đánh bài theo lẽ thường, lại chính là lúc cường địch đứt hồn."
+  },
+  {
+   "Tên": "Đấu thiên liệp thủ",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Khứu giác làm nhiệm vụ ngoại cần chuẩn xác, tiễu trừ mục tiêu nguy cơ cao luôn nhận được chiến lợi phẩm phong phú",
+   "Hiệu_quả": "Khi tiếp nhận nhiệm vụ treo thưởng của đoàn Giám Sát, bộ Đấu Thiên, công hội lính đánh thuê hoặc quân phương, cực kỳ dễ dàng lần theo manh mối phá huỷ kho tiếp tế của địch hoặc bắt sống kẻ có giá trị cao; kết toán điểm cống hiến, huy chương và phần thưởng chiến lợi phẩm vô cùng phong phú.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Hoàn thành viên mãn vài nhiệm vụ đặc cần vượt cấp nguy cơ cao để thăng cấp lên hàng ngũ ngoại cần đỉnh tiêm",
+    "Tên_sau_tấn_giai": "Kim Bài Tuần Thú Sứ",
+    "Hiệu_quả_sau_tấn_giai": "Hưởng đặc quyền tra cứu tình báo của các cơ cấu lớn cùng quyền tiền trảm hậu tấu tiện nghi hành sự, truy vết hung đồ vượt qua biển sao cũng có thể chuẩn xác thu lưới."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vận rủi quấn thân"
+   ],
+   "Phong_vị": "Bảng treo thưởng gạch bút chu, xách kiếm trở về đổi huân chương tím."
+  },
+  {
+   "Tên": "Phong linh thân quyến",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Quanh thân thường quấn quýt gió nhẹ thanh linh, nghe gió đoán vị trí đồng thời thuật bắn tên cùng thân pháp đều tăng",
+   "Hiệu_quả": "Mọi biến đổi nhỏ của luồng khí trong trăm trượng đều có thể cảm tri, triệt để ngăn chặn đánh lén tên ngầm sau lưng; chạy xuôi gió và bay lượn tiêu hao thể lực giảm một nửa, hồn kỹ thuộc tính phong cùng cự ly bắn và tốc độ phóng tầm xa đều được gia trì rõ rệt.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Tám hướng gió thanh làm tai mắt, một bước đạp ra trăm trượng nhẹ."
+  },
+  {
+   "Tên": "Cổ khí cộng minh",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Dễ dàng khiến cổ khí phủ bụi nhận chủ, kích phát dư uy của khí hồn do tiền nhân lưu lại",
+   "Hiệu_quả": "Khi tiếp xúc hồn đạo khí trữ vật thượng cổ, tàn binh tiền bối, khắc đao xếp bảng hoặc linh kiện thần khí tàn phá, cực kỳ dễ dàng tiêu trừ bài xích còn sót lại của chủ trước để nhận được sự công nhận; thúc giục khí vật cổ xưa có thể phát huy thêm hai phần uy năng ẩn giấu.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Thức tỉnh khí linh của một món trọng bảo đang ngủ say và trợ giúp nó khôi phục phẩm giai đỉnh phong",
+    "Tên_sau_tấn_giai": "Cổ Bảo Chi Chủ",
+    "Hiệu_quả_sau_tấn_giai": "Khí linh cổ khí trung thành hộ chủ, có thể tự động thôn thổ linh khí nạp năng lượng và tự động mở ra màn sáng hộ chủ khi chủ nhân bị tập kích."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí huỷ người thương"
+   ],
+   "Phong_vị": "Bảo kiếm vùi bụi ba trăm năm, gặp người mới cất tiếng rồng ngâm."
+  },
+  {
+   "Tên": "Hồng nhan tri kỷ",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Đãi người chân thành ôn hoà, dễ được tài nữ giai nhân hoặc tuấn kiệt dốc lòng giúp đỡ",
+   "Hiệu_quả": "Trên đường du lịch cực kỳ dễ dàng kết hạ tình cảm tri kỷ thuần khiết với nhân vật khác giới có tính tình cao khiết, mang trong mình tuyệt kỹ; đối phương thường hào phóng tương trợ về tình báo, đan dược khí vật hoặc mạng lưới quan hệ then chốt, chung sống hoà hợp ít nảy sinh hiểu lầm ngờ vực.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thiên Sát Cô Tinh",
+    "Tình kiếp phệ tâm"
+   ],
+   "Phong_vị": "Cao sơn lưu thuỷ gặp tri âm, mỉm cười nâng đỡ qua ghềnh hiểm."
+  },
+  {
+   "Tên": "Bách mạch cụ thông",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Kỳ kinh bát mạch trời sinh rộng rãi thông suốt, tu tập nội công như Huyền Thiên Công cực nhanh",
+   "Hiệu_quả": "Tốc độ vận hành chu thiên nội công nhanh hơn ba phần so với người thường, hấp thu năng lượng hồn hoàn và hồn cốt quy về đan điền không hề ứ trệ; khi chịu nội thương chấn động thì máu bầm cực kỳ dễ tan, không để lại mầm hoạ lâu năm cản trở việc xung quan sau này.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Đả thông các khiếu đại tiểu chu thiên toàn thân bước vào cảnh giới thất hoàn Hồn Thánh",
+    "Tên_sau_tấn_giai": "Chu Thiên Thông Thái Thể",
+    "Hiệu_quả_sau_tấn_giai": "Mọi lỗ chân lông toàn thân đều có thể hỗ trợ thôn thổ nguyên khí đất trời, tốc độ hồi khí tăng gấp bội, liên tục thi triển chiêu lớn ở cường độ cao cũng không đỏ mặt thở dốc."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Kinh mạch ứ tắc",
+    "Phễu rò hồn lực"
+   ],
+   "Phong_vị": "Tám mạch lưu chuyển không trở ngại, suối trong cuồn cuộn rót đan điền."
+  },
+  {
+   "Tên": "Tuần liệp thần vệ",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Dày dạn diễn tập chiến trận Thần giới, kết trận công thủ cùng truy tung bắt giữ vững vàng lão luyện",
+   "Hiệu_quả": "Khi khoác trên mình thần trang chế thức Thần giới hoặc kết thành trận hợp kích tuần săn, tổn hao thần lực giảm hai phần, phòng ngự tăng mạnh; thích ứng tốt với dị động phi thăng hạ giới và chướng khí độc hại ở Thần Cấm Chi Địa, cực ít khi đơn độc chịu thiệt trong hỗn chiến thần chiến.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần vị nứt vỡ"
+   ],
+   "Phong_vị": "Dàn trận đầu mây cờ xí chỉnh, trấn thủ thần cương vạn năm an."
+  },
+  {
+   "Tên": "Đại địa mạch động",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Hai chân đạp đất liền nối khí thế dày nặng của núi non, hạ bàn vững chắc lại mượn đất hồi khí",
+   "Hiệu_quả": "Chỉ cần hai chân tiếp xúc mặt đất thực, kháng đánh bay, kháng quật ngã và phòng ngự vật lý tăng hai phần rưỡi, hồn lực sau khi tiêu hao có thể mượn trọc khí đại địa chậm rãi bù đắp lại; áp tai xuống đất có thể cảm tri chấn động di chuyển của đại đội nhân mã hoặc cự thú trong vòng vài dặm.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào phòng tuyến núi non đại địa chính diện ngạnh kháng xung phong của cường địch đông gấp nhiều lần mà không lùi một bước",
+    "Tên_sau_tấn_giai": "Hậu Thổ Thần Mạch",
+    "Hiệu_quả_sau_tấn_giai": "Đạp đất như mọc rễ sâu vạn trượng, một chân giẫm xuống có thể chấn nứt tầng đá trăm trượng lật tung trận địa địch, lực bền bỉ tác chiến trên cạn sâu không lường được."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thanh phong vũ cốt"
+   ],
+   "Phong_vị": "Chân đạp đất dày ba nghìn trượng, cuồng phong khó chuyển nửa phần hào."
+  },
+  {
+   "Tên": "Ảo vụ mê tung",
+   "Phẩm_giai": "Tử",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Khéo mượn mây mù hơi nước bố trí chướng ngại, khốn địch hay rút lui đều có kỳ hiệu",
+   "Hiệu_quả": "Khi ở trong sương sớm, đầm lầy giữa rừng hoặc mặt nước, có thể dễ dàng khuấy động hơi nước hoá thành màn sương dày che chắn thị thính và quét tinh thần giai thấp; yểm hộ đồng đội rút lui hoặc chia cắt đội hình địch để tiêu diệt từng tên đặc biệt thuận tay.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Sương trắng ngập non che tầm mắt, một bước đi lầm vào bến mê."
+  },
+  {
+   "Tên": "Tay nghề thiên đoán",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Cảm giác búa vững vàng chắc chắn, bách đoán thiên đoán tinh luyện kim loại hiếm hiếm khi thất thủ",
+   "Hiệu_quả": "Tu tập phó nghề nghiệp rèn đúc khởi đầu cực vững, tiếp nhận uỷ thác dưới Thiên Đoán của tiệm rèn hoặc hiệp hội Đoán Tạo Sư ra hàng nhanh, thành phẩm tốt, có thể kiếm đều đặn lượng lớn Kim hồn tệ hoặc liên bang tệ để bù đắp chi tiêu tu luyện thường ngày.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhờ bản lĩnh rèn đúc vững vàng thăng cấp thành Đoán Tạo Sư cấp tông sư từ cấp năm trở lên",
+    "Tên_sau_tấn_giai": "Linh Đoán Danh Tượng",
+    "Hiệu_quả_sau_tấn_giai": "Kim loại dưới búa dồi dào linh tính, tỷ lệ thành công vượt xa đồng nghiệp, các chiến đội lớn và đồng môn khi chế tạo phôi đấu khải đều tranh nhau trả trọng kim mời mọc."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí huỷ người thương"
+   ],
+   "Phong_vị": "Lửa lò chiếu đỏ mặt thiếu niên, nghìn búa nện xong thấy tinh kim."
+  },
+  {
+   "Tên": "Tiên phong quân trận",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Xung phong sa trường dũng hãn quả cảm, dẫn tiểu đội phá trận cực kỳ dễ chấn hưng sĩ khí",
+   "Hiệu_quả": "Khí thế sắc bén khi thân tiên sĩ tốt phát động xung phong, đồng đội theo sát phía sau xung kích được tăng nhẹ tốc độ di chuyển và dũng khí; khi cướp công mở màn giao tranh đoàn thể hoặc xé rách tuyến cảnh giới ngoại vi của địch thường có thể đánh ra một pha mở màn đẹp mắt.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Mười lần đảm nhận tiên phong mũi nhọn dẫn đội đục thủng phòng tuyến cường địch rồi toàn thân trở lui",
+    "Tên_sau_tấn_giai": "Phá Trận Kiêu Tướng",
+    "Hiệu_quả_sau_tấn_giai": "Thế xung phong sắc bén không thể cản phá, bẫy cọc cản ngựa thông thường và khống chế giảm tốc khó mà ngăn trở bước chân, uy năng phá phòng trong đợt va chạm đầu tiên tăng mạnh."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Nhảy ngựa giương thương lên thành trước, sau lưng vạn kỵ cuốn bụi về."
+  },
+  {
+   "Tên": "Cao thủ Tinh Võng",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Ý thức đối chiến trên chiến võng ảo hạng nhất, mài giũa kinh nghiệm thực chiến không thương tổn cực nhanh",
+   "Hiệu_quả": "Khi tiến vào khoang ảo Tinh Đấu Chiến Võng hoặc Thế Giới Đấu La để luận bàn, có thể nhanh chóng thích ứng với các lưu phái đối thủ và đúc kết chiêu thức phá địch, chuyển hoá cảm ngộ thực chiến ảo thành kỹ xảo chiến đấu thực tế một cách hiệu quả cao, tiền thưởng chuỗi thắng vô cùng hậu hĩnh.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Đột phá vào top đầu giải đấu xếp hạng Mạng Chiến Đấu Ảo toàn liên bang, danh tiếng vang dội",
+    "Tên_sau_tấn_giai": "Thần Thoại Chiến Mạng",
+    "Hiệu_quả_sau_tấn_giai": "Xem khắp vạn ngàn bài bản võ hồn cùng cơ giáp thiên hạ, ngoài đời lần đầu gặp đối thủ xa lạ cũng có thể trong ba chiêu nắm rõ thấu đáo ung dung khắc chế."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Một giấc khoang máy ngàn trăm trận, bước ra khỏi khoang đã là lão giang hồ."
+  },
+  {
+   "Tên": "Ngủ đông dưỡng nguyên",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Giỏi mượn giấc ngủ sâu thu liễm tiêu hao, chữa lành trọng thương và tích luỹ niên hạn vững chắc",
+   "Hiệu_quả": "Khi tìm được hang động an toàn chìm vào giấc ngủ sâu, tiêu hao sinh cơ giảm xuống còn một phần trăm, tốc độ hồi phục nội thương nhân đôi và niên hạn tu vi tăng trưởng đều đặn trong giấc ngủ; bên ngoài nếu có cường địch áp sát cửa hang sẽ tự động bừng tỉnh.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Mượn một lần ngủ dài tiêu hoá triệt để dược lực kỳ trân và vượt qua đại quan vạn năm",
+    "Tên_sau_tấn_giai": "Trập Long Say Ngủ",
+    "Hiệu_quả_sau_tấn_giai": "Lúc ngủ say khí tức hoà làm một với đất đá cực khó bị Hồn Sư dò xét phát hiện, tỉnh giấc tinh khí thần viên mãn không tì vết, khí huyết bùng nổ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Trong núi một giấc chẳng màng năm tháng, tỉnh giấc nhìn tùng xanh đã mấy tầng."
+  },
+  {
+   "Tên": "Tay săn cừ khôi",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Thấu hiểu đạo truy tung mai phục nơi hoang dã, nấp ở cuối hướng gió một đòn ắt trúng",
+   "Hiệu_quả": "Khi truy tung con mồi cùng tung tích địch nơi rừng rậm, thảo nguyên hoặc băng nguyên, giỏi phân biệt dấu chân, phân và dấu gãy cành, ngược gió mai phục đầy nhẫn nại; đợi khoảnh khắc mục tiêu lơ là uống nước hoặc đổi hơi liền bạo khởi vồ tới, hiếm khi để tuột mất.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Độc lập mai phục săn bắt từ ba con mồi cao giai hoặc cường địch giảo hoạt hung dữ trở lên",
+    "Tên_sau_tấn_giai": "Hoang Dã Liệp Vương",
+    "Hiệu_quả_sau_tấn_giai": "Bản lĩnh phản truy tung và mai phục giữa hoang dã đạt đến độ lô hoả thuần thanh, có thể mượn môi trường tự nhiên như cỏ độc, cát lún vây khốn kình địch mà chẳng tốn một giọt máu."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Cỏ khô nép mình ba ngày lặng, bạo phát tựa như sấm sét phi."
+  },
+  {
+   "Tên": "Người giữ miếu thần từ",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Có duyên xưa với miếu thần linh cổ xưa, thành kính lưu trú dễ nhận được chút thần quyến yếu ớt",
+   "Hiệu_quả": "Khi bước vào Hải Thần Điện, Thiên Sứ Thánh Điện, Tiên Tổ Anh Hùng Điện hoặc tàn từ cổ thần, tâm thần thanh tịnh tường hoà lạ thường, minh tưởng hồi phục nhanh hơn; thi thoảng có thể nhận được một luồng chúc phúc ấm áp từ tàn vận tượng thần để hoá giải tai ách nhỏ và bệnh ngầm trên người.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tu sửa hộ vệ một toà cổ thần từ sắp sụp đổ và tụ lại hương khói thành kính",
+    "Tên_sau_tấn_giai": "Phụng Thần Tư Chúc",
+    "Hiệu_quả_sau_tấn_giai": "Độ thân hoà với pháp tắc thần đạo phụng thờ tăng mạnh, khi khẩn cầu lúc nguy cấp càng dễ dẫn tới một tia vi quang cách giới chấn nhiếp lũ tiểu nhân."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần vẫn thiên phạt",
+    "Vị diện ghét bỏ"
+   ],
+   "Phong_vị": "Khẽ gạt khám thờ ba tấc tuyết, mắt vàng hơi rủ rọi người về."
+  },
+  {
+   "Tên": "Gân cốt mềm dẻo",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Khớp xương dây chằng mềm như không xương, tháo lực giãy thoát trói buộc cực kỳ linh hoạt",
+   "Hiệu_quả": "Khi bị dây leo quấn quanh, mạng nhện trói buộc hoặc cận chiến khoá khớp, có thể mượn góc độ quỷ dị co xương trượt thoát; thi triển nhu kỹ, leo vách tuyệt bích hay chui qua địa đạo chật hẹp dễ như trở bàn tay, chấn thương khi ngã giảm mạnh.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Thoát khỏi tầng tầng trói buộc của Hồn Sư hệ Khống Chế mạnh nhờ thân thể dẻo dai rồi cận chiến chế địch",
+    "Tên_sau_tấn_giai": "Nhu Cốt Hoá Miên",
+    "Hiệu_quả_sau_tấn_giai": "Khớp xương toàn thân đều có thể bẻ ngược phát lực đánh ra triền ti kình hiểm hóc, giáp lá cà triền miên khiến đối thủ cương mãnh có lực chẳng thể dùng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thạch hoá huyết mạch"
+   ],
+   "Phong_vị": "Bách luyện cương gặp nhu quấn ngón, khẽ xoay vòng eo thoát lồng son."
+  },
+  {
+   "Tên": "Tắm thuốc cố bản",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Biết phối vị thang thuốc cường thân, ngày qua tháng lại bồi đắp thể phách sơ trung giai vững chắc",
+   "Hiệu_quả": "Có thể dùng thảo dược niên hạn phổ thông cùng tuỷ xương hồn thú nấu thành thuốc tắm cố bản, mỗi lần ngâm có thể nhanh chóng xoá tan tổn thương ngầm cơ bắp sau khi đặc huấn cường độ cao, mở rộng kinh mạch vững chắc, giúp việc hấp thu hồn hoàn về sau bình ổn hơn.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Kiên trì thuốc tắm rèn luyện trăm ngày khiến cường độ thể phách vượt trội hệ Cường Công cùng cấp",
+    "Tên_sau_tấn_giai": "Bách Thảo Thối Thể Phương",
+    "Hiệu_quả_sau_tấn_giai": "Thuốc tắm pha chế được có thể giúp toàn đội đồng bạn đồng bộ kiện toàn gân cốt, trừ khử hàn thấp tạp độc, đặt nền tảng nhục thân vững chắc để xung kích hồn hạch cao giai."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Độc mạch phản phệ"
+   ],
+   "Phong_vị": "Một thùng thang thuốc toả hơi trắng, gột sạch mệt mỏi xương càng bền."
+  },
+  {
+   "Tên": "Hàng hải lướt sóng",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Biết hải đồ thông hiểu hải lưu hướng gió, viễn dương đi thuyền không say không lạc rất được thuyền gia kính trọng",
+   "Hiệu_quả": "Lên thuyền ra biển tuyệt đối không chịu khổ sở vì say sóng suy nhược, giao chiến trên boong lắc lư hạ bàn cực vững; có thể nhìn mây đoán biết bão biển trước nửa ngày và chỉ dẫn đảo tránh gió, giao thương viễn dương cùng thám hiểm hải đảo thuận buồm xuôi gió.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dẫn dắt hạm đội vượt qua vùng biển Ma Kình hoặc tuyến hải trình bão táp viễn dương thành công",
+    "Tên_sau_tấn_giai": "Thuyền Trưởng Viễn Dương",
+    "Hiệu_quả_sau_tấn_giai": "Thống ngự thuyền biển chiến hạm phối hợp ăn ý, hải chiến pháo kích cùng cận chiến áp mạn kinh nghiệm phong phú, xưởng đóng tàu các cảng ven biển đều nể mặt ba phần."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Đứng vững mũi thuyền trông sóng dữ, cưỡi gió rẽ sóng chính là đây."
+  },
+  {
+   "Tên": "Giáp cứng hộ lưng",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Da thịt xương sống ngầm mang huyết thống giáp kiên cố, khả năng phòng bị tập kích sau lưng xuất chúng",
+   "Hiệu_quả": "Phòng ngự cột sống lưng và xương bả vai cao hơn ba phần so với nơi khác trên cơ thể, khi bất ngờ bị ám khí sau lưng, đao kiếm lạnh hay đạn lạc đánh lén cực khó bị một đòn xuyên tim trọng thương, để lại cơ hội xoay người đỡ đòn hoặc mượn đà nhào tới trước thoát thân.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Chịu đựng một kích đâm lén trí mạng từ sau lưng không chết và trở tay chém chết kẻ đánh lén",
+    "Tên_sau_tấn_giai": "Huyền Vũ Bối Giáp",
+    "Hiệu_quả_sau_tấn_giai": "Khi thôi động hồn lực sau lưng hiện lên hư ảnh mai rùa dày nặng, phía sau không còn là góc chết phòng ngự, thậm chí có thể chủ động để lộ lưng dụ địch thâm nhập phản chấn đả thương địch."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Tên ngầm chớ hòng bắn sau lưng, leng keng đốm lửa rụng bậc thềm."
+  },
+  {
+   "Tên": "Nhanh trí khéo biến",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Đầu óc xoay chuyển cực nhanh, khi bị gặng hỏi lộ tẩy hay tình huống lúng túng bất ngờ luôn có thể dàn xếp êm thấm",
+   "Hiệu_quả": "Khi trà trộn nguỵ trang bị tra hỏi, lời nói dối suýt bại lộ hoặc ngẫu nhiên gặp cường địch phá vỡ hành tung, có thể trong chớp mắt bịa ra cớ hợp tình hợp lý dối trời qua biển; tuỳ cơ ứng biến cực nhanh, hiếm khi ngây người tại chỗ lỡ mất thời cơ.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào cơ trí liên tiếp vượt qua ba trạm tra hỏi nghiêm ngặt nơi sào huyệt nòng cốt phe địch mà toàn thân trở lui",
+    "Tên_sau_tấn_giai": "Thất Khiếu Linh Lung Tâm",
+    "Hiệu_quả_sau_tấn_giai": "Gặp người nói tiếng người, gặp ma nói tiếng ma, dẫu mình ở phòng nghị sự quân địch cũng có thể cười nói tự nhiên moi ra cơ mật mà không lộ nửa phần sơ hở."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Tròng mắt khẽ đảo kế sinh lòng, ngõ hẹp đường cùng mở lối ra."
+  },
+  {
+   "Tên": "Trọng hứa khinh tài",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Đãi bạn bè hào phóng không bao giờ so đo tính toán, lúc nguy cấp luôn có người chịu trả ân tình",
+   "Hiệu_quả": "Ngày thường chia sẻ chiến lợi phẩm hoặc tiếp tế đồng đạo sa cơ rất đỗi hào sảng, tiếng thơm giang hồ cực tốt; mỗi khi nhân vật chính cần mượn đường gấp, cầu viện hay gom góp dược liệu khan hiếm, người xưa chịu ơn thường chủ động đưa than sưởi ấm trong ngày tuyết.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tiêu tán ngàn vàng phò trợ ba vị tiềm long thuở hàn vi và đợi họ trưởng thành quật khởi",
+    "Tên_sau_tấn_giai": "Di Phong Mạnh Thường",
+    "Hiệu_quả_sau_tấn_giai": "Cố nhân thiên hạ trải khắp tam giáo cửu lưu cùng danh môn đại phái, một phong thư cầu viện liền có hảo thủ bốn phương kéo tới giúp sức giải vây."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh"
+   ],
+   "Phong_vị": "Ngàn vàng tan biến chuyện thường tình, để lại gió xuân khắp giang hồ."
+  },
+  {
+   "Tên": "Khéo sửa hồn đạo",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Tinh thông cấp tốc sửa chữa hồn đạo khí và cơ giáp nơi chiến địa, tiết kiệm bền bỉ cực ít trục trặc",
+   "Hiệu_quả": "Khi hồn đạo khí tuỳ thân, máy liên lạc, cánh bay hoặc then cài đấu khải bị hỏng quá nhiệt, công cụ đơn giản trong tay mày mò một lát là có thể phục hồi tám phần công năng; thường nhật bảo dưỡng thoả đáng, tuổi thọ sử dụng và độ ổn định của trang bị vượt xa người khác.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Sửa gấp thành công trọng vũ khí then chốt hoặc mạch chiến hạm giữa làn mưa bom bão đạn xoay chuyển chiến cục",
+    "Tên_sau_tấn_giai": "Thần Sửa Chiến Địa",
+    "Hiệu_quả_sau_tấn_giai": "Liếc mắt nhận ra điểm đoản mạch cốt lõi của pháp trận tinh vi, không những có thể sửa chữa trang bị hư hại thần tốc, mà còn tiện tay cải tiến nâng công suất tức thời thêm một phần."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí huỷ người thương"
+   ],
+   "Phong_vị": "Cờ lê ốc vít mang bên mình, tàn binh pháo gãy lại rền vang."
+  },
+  {
+   "Tên": "Liệt huyết kháng hàn",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Di truyền huyết thống chịu rét Bắc cảnh, tác chiến ngày mưa tuyết chân tay quyết không đông cứng",
+   "Hiệu_quả": "Bẩm sinh thích nghi khí hậu băng tuyết giá rét, khi tác chiến ở ngoại vi Cực Bắc, hành quân mùa đông hoặc boong tàu biển băng động tác linh hoạt như thường; khi chịu hồn kỹ giảm tốc thuộc tính băng sương thời gian duy trì giảm một nửa.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Hàn độc nhập tuỷ"
+   ],
+   "Phong_vị": "Gió bấc cuốn tuyết ùa vào mặt, một bầu nhiệt huyết tự sinh hơi."
+  },
+  {
+   "Tên": "Ẩn thân cỏ cây",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Khí tức hoà hợp hoa cỏ trong rừng, ẩn phục giữa lùm cây gần như cùng sắc với cỏ cây",
+   "Hiệu_quả": "Khi tiến vào rừng rậm bụi cỏ bất động, mùi cơ thể và dao động hồn lực tự nhiên hoà vào hương hoa cỏ thanh khiết, chó săn truy tung cùng hồn thú thông thường cực khó ngửi ra chỗ ẩn nấp; mức độ an toàn khi du kích hái thuốc trong rừng tăng vọt.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Ẩn phục trong rừng rậm nhiều ngày trốn thoát thành công cuộc lùng sục quét sạch kiểu thảm trải của cấp Phong Hào",
+    "Tên_sau_tấn_giai": "Mộc Độn Vô Ngân",
+    "Hiệu_quả_sau_tấn_giai": "Băng qua rừng rậm cành lá không vang, chạm đất không dấu, có thể mượn tán cây cổ thụ phóng vọt ẩn nấp với tốc độ cao, đánh trong rừng như cá gặp nước."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Áo xanh ẩn náu ngàn trùng biếc, gang tấc tương phùng chẳng thấy người."
+  },
+  {
+   "Tên": "Dạ dày chịu độc",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Hệ tiêu hoá đường ruột bá đạo khoẻ khoắn, đồ sống lạnh tạp thực cùng quả mọng hơi có độc đều có thể lót dạ",
+   "Hiệu_quả": "Sinh tồn hoang dã lỡ ăn quả dại đắng chát, nguồn nước không sạch hoặc thịt sống hồn thú mang độc nhẹ cũng không đau bụng trúng độc, tỉ lệ tiêu hoá hấp thu thịt hồn thú chuyển hoá thành khí huyết cao hơn người thường hai phần.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nuốt sống luyện hoá huyết nhục của nhiều loại độc thú kỳ dị tôi luyện ra bách độc vị khí",
+    "Tên_sau_tấn_giai": "Thao Thiết Thiết Vị",
+    "Hiệu_quả_sau_tấn_giai": "Mọi thiên tài địa bảo cùng thịt thú cao giai vào miệng lập tức tan ra dòng nhiệt tinh thuần tẩm bổ toàn thân, triệt để trừ khử mối lo thuốc xổ thuốc mê trong ẩm thực."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Độc mạch phản phệ",
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Quả dại non hoang nuốt liền tay, hoá thành một luồng ấm đan điền."
+  },
+  {
+   "Tên": "Kín miệng như bưng",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Miệng kín lòng vững xem trọng mật tín, cực hình bức cung hay gài bẫy moi lời đều không cạy nổi miệng",
+   "Hiệu_quả": "Được tổ chức bí mật, cao tầng tông môn tín nhiệm giao phó trọng trách cơ mật; đối mặt với thẩm vấn bức bách, thôi miên tra hỏi hay dò hỏi bóng gió trong tiệc rượu đều theo bản năng giữ kín cơ mật như bưng, tuyệt không vì lỡ lời mà liên luỵ đồng bạn cùng bố cục phía sau.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Trải qua tra tấn tinh thần khốc liệt vẫn giữ vững bí mật cốt lõi bảo vệ đại cục",
+    "Tên_sau_tấn_giai": "Thiết Xỉ Đồng Nha Tâm",
+    "Hiệu_quả_sau_tấn_giai": "Thức hải tự mang một tầng khoá tâm phong ức, dẫu gặp phải tà thuật sưu hồn cũng có thể tự huỷ ký ức giả tầng mặt để đánh lạc hướng cường địch."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Trọng trách ngàn cân gánh trên vai, nửa chữ cơ mật chẳng hé môi."
+  },
+  {
+   "Tên": "Khéo kết giao phu xe",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Nhiều người quen ở hãng xe phường thuyền và dịch trạm, lên đường chở hàng nhanh chóng lại đỡ lo",
+   "Hiệu_quả": "Khi thuê xe ngựa, bao trọn toa riêng tàu hoả hồn đạo hoặc ký gửi vật tư khoáng sản số lượng lớn, luôn có thể tìm được phu xe thuyền gia đáng tin già dặn, thời gian lộ trình rút ngắn hai phần và cực ít khi gặp phải xe dù bắt khách hay nửa đường ép giá chém tiền.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vận rủi quấn thân"
+   ],
+   "Phong_vị": "Xe ngựa quen đường thông nam bắc, ngàn dặm quan sơn một ngày về."
+  },
+  {
+   "Tên": "Khổ tu không ngừng",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Chịu được tịch mịch mười năm đèn sách, ngày qua ngày mài giũa công phu căn bản",
+   "Hiệu_quả": "Vung búa khô khan lặp lại, minh tưởng, thể lực gánh nặng cùng rèn luyện độ thuần thục hồn kỹ tuyệt không qua loa chểnh mảng, tích luỹ lâu dài nền tảng hồn lực vững chắc hơn hai phần so với thiên kiêu nông nổi cùng cấp, cực ít xuất hiện cảnh giới hư phù.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Mười năm như một khổ luyện tuyệt học cơ bản cho đến khi đạt cảnh giới hoá cảnh",
+    "Tên_sau_tấn_giai": "Thiên Đạo Thù Cần",
+    "Hiệu_quả_sau_tấn_giai": "Chiêu thức cơ bản mộc mạc nhất trong tay cũng mang uy lực khai sơn liệt thạch, mỗi lần đột phá đại cảnh giới đều tích luỹ dày dặn bộc phát không chút bình cảnh cản trở."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Hạ luyện tam phục đông luyện cửu, nước chảy đá mòn tự thành mương."
+  },
+  {
+   "Tên": "Khéo nhận tuấn mã",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Hiểu đạo xem ngựa thuần thú, thuần dưỡng thú cưỡi đi lại và chiến sủng dễ như trở bàn tay",
+   "Hiệu_quả": "Khi tuyển chọn tuấn mã, giác lân mã, toạ kỵ hồn thú biết bay ánh mắt cực chuẩn, ngự thú cưỡi xung phong vững vàng mau lẹ; chăm sóc chiến thú đồng hành hồi phục nhanh hơn, đường xa bươn chải chưa từng đứt gánh giữa đường.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Độc lập hàng phục và thuần hoá một đầu dị thú hung hãn vạn năm làm toạ kỵ trung thành",
+    "Tên_sau_tấn_giai": "Ngự Thú Lương Sư",
+    "Hiệu_quả_sau_tấn_giai": "Cưỡi thú tác chiến người và thú tiến thoái hợp nhất, linh trí cùng thể lực của thú cưỡi theo sự ôn dưỡng của chủ nhân mà không ngừng tinh tiến, bôn ba vạn dặm như đi trên đất bằng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thú huyết dụ săn"
+   ],
+   "Phong_vị": "Tuệ nhãn nhận ra chân vạn dặm, vung roi đạp khắp cõi hồng trần."
+  },
+  {
+   "Tên": "Mây nhàn Thần giới",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Không màng tranh giành bè phái thần quyền, giữa cuộc chính tranh chư thần thường có thể siêu nhiên tránh hoạ",
+   "Hiệu_quả": "Trong ma sát giữa các phe phái như phái bảo thủ và phái mở rộng tại Thần giới mà không chuốc lấy oán ghét của đôi bên, có thể tự do ra vào các thần vực công khai để thăm bạn thưởng trà; khi gặp phải chính biến phong toả thường vì không tạo cảm giác đe doạ mà tránh được đợt thanh trừng trọng điểm đầu tiên.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Lấy thân phận người điều đình trung lập thúc đẩy Chủ Thần hai phái bắt tay giảng hoà cùng chống ngoại nhục",
+    "Tên_sau_tấn_giai": "Tiêu Dao Thượng Thần",
+    "Hiệu_quả_sau_tấn_giai": "Chư thần đều nể ba phần thanh tịnh, vừa hưởng thụ cung phụng hậu hĩnh của Thần giới, vừa không vướng xiềng xích công vụ nặng nề, thanh tu ngộ đạo ung dung tự tại."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng nộ công địch"
+   ],
+   "Phong_vị": "Chẳng màng điện ngọc tranh cao thấp, nằm ngắm mây trôi tự tại nhàn."
+  },
+  {
+   "Tên": "Linh giác tuần sơn",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Nhạy cảm với mùi lạ và hàn khí kim loại trong lãnh địa, né tránh đội săn hồn từ sớm",
+   "Hiệu_quả": "Trong vòng ba dặm nếu có tiểu đội nhân loại mang theo vũ khí sắt thép hồn đạo khí bước vào lãnh địa, chóp mũi cùng lông tơ liền dấy lên cảm giác nhói nhẹ cảnh giác, có thể ung dung chọn ẩn nấp quan sát hoặc chuyển dời trước, hiếm khi bị vây công đánh lén trong lúc ngủ say.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào linh giác mười lần đùa bỡn hoặc phục kích ngược những kẻ săn hồn tiến sâu vào khu rừng",
+    "Tên_sau_tấn_giai": "Hộ Lâm Linh Vệ",
+    "Hiệu_quả_sau_tấn_giai": "Nhạy bén tương tự với bột phấn bẫy rập cùng sóng hồn đạo dò xét trên tầm cao, mọi biến động trong toàn bộ thung lũng cư ngụ đều nằm trong tầm kiểm soát."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Mùi tanh chưa tới gió đà báo, sớm ẩn rừng sâu trăm trượng mây."
+  },
+  {
+   "Tên": "Duyên với đồng môn sư huynh",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Mới vào sư môn liền được lòng sư huynh sư tỷ, luận bàn chỉ chiêu dốc hết túi truyền dạy",
+   "Hiệu_quả": "Sau khi bái nhập học viện, tông môn hoặc phường rèn, các sư huynh sư tỷ khoá trên sẵn lòng ra mặt gánh hoạ thay nhân vật chính, chia sẻ sổ tay lịch lãm và trang bị tốt đào thải, giai đoạn tân thủ chuyển tiếp êm đẹp thuận buồm xuôi gió.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Sau khi trưởng thành quay lại che chở sư đệ sư muội, gánh vác rạng danh môn phái",
+    "Tên_sau_tấn_giai": "Nhất Môn Khôi Thủ",
+    "Hiệu_quả_sau_tấn_giai": "Đồng môn trên dưới một lời hô trăm kẻ ứng, mạng lưới quan hệ sư môn trải khắp các giới quân chính thương học, đi tới đâu cũng có sư huynh đệ nhà mình tiếp ứng giúp đỡ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh",
+    "Thiên Sát Cô Tinh"
+   ],
+   "Phong_vị": "Mới nhập môn thôi người đều mến, huynh trao kiếm quý tỷ tặng y."
+  },
+  {
+   "Tên": "Khéo giấu của riêng",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Thỏ khôn ba hang quen chừa đường lui, gặp nạn bị bắt cũng giữ được con bài tẩy cốt lõi",
+   "Hiệu_quả": "Tập thói quen giấu đan dược giữ mạng quan trọng, hồn đạo khí chứa đồ dự phòng và lộ phí vào nơi kín đáo hoặc lớp lót áp thân; dù bất cẩn thảm bại bị lục soát thân thể hoặc thất lạc hành lý, vẫn luôn có một hai con bài cứu mạng lọt lưới giữ lại giúp ngóc đầu dậy lần nữa.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào con bài tẩy cuối cùng giấu kín để lật kèo thoát khốn khỏi ngục tù tuyệt cảnh",
+    "Tên_sau_tấn_giai": "Càn Khôn Ám Đại",
+    "Hiệu_quả_sau_tấn_giai": "Thủ pháp giấu đồ bí ẩn gần như gấp xếp không gian, trừ phi là cấp Siêu Thần xé vụn từng tấc áo thì tuyệt đối khó lòng lục soát ra kỳ trân hộ thân và sát khí cứu mạng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Túi ngoài dẫu rỗng xin đừng cười, đáy ủng còn giấu đan cứu mạng."
+  },
+  {
+   "Tên": "Hơi thở dài sâu",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Dung tích phổi kinh người thở ra hít vào cực chậm, chịu đựng tốt môi trường thiếu dưỡng khí vùng cao và khói độc",
+   "Hiệu_quả": "Một ngụm chân khí có thể chống đỡ trong tuần trà không cần đổi, ung dung không rối khi leo đỉnh tuyết vạn trượng, băng qua biển lửa mù mịt hoặc gặp phải hồn kỹ khống chế dạng gây ngạt thở, hành quân gấp đường dài hơi thở vẫn bình ổn không loạn.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Hoàn thành một lần sinh tử chém giết vượt quá giới hạn tại nơi không trung loãng khí hoặc tuyệt cảnh nước sâu",
+    "Tên_sau_tấn_giai": "Thai Tức Nội Liễm",
+    "Hiệu_quả_sau_tấn_giai": "Bật nội hô hấp gần như không cần mượn không khí bên ngoài, sương độc khói mê cùng việc phơi nhiễm ngắn hạn trong chân không đều khó lòng làm tổn thương mảy may."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Một hơi dài dằng dặc tựa quy hạc, núi cao vạn dặm dạo bước trèo."
+  },
+  {
+   "Tên": "Thẩm thời đo thế",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Nắm bắt chừng mực tiến thoái cực chuẩn, thấy thế không ổn rút lui dứt khoát quyết không gượng chống",
+   "Hiệu_quả": "Trong giao phong hoặc thám hiểm một khi phát giác địch ta chênh lệch hoặc ngầm phục sát cơ, có thể lập tức buông bỏ hư vinh quyết đoán cắt lỗ rút lui, hiếm khi vì cậy nhất thời tức khí mà đưa tiểu đội vào ngõ cụt toàn quân bị diệt.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Ba lần dự đoán chuẩn xác đại thế sụp đổ, kịp thời rút lui bảo toàn toàn bộ nguyên khí",
+    "Tên_sau_tấn_giai": "Minh Triết Tri Cơ",
+    "Hiệu_quả_sau_tấn_giai": "Thuận gió mở rộng chiến quả, nghịch gió biết giữ núi xanh, giữa cuộc sống mái đẫm máu của quần hùng thời loạn thế luôn có thể chọn đúng thời điểm đứng phe để mỉm cười đến cuối cùng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Cuồng chiến huyết nộ"
+   ],
+   "Phong_vị": "Giữ được núi xanh tươi sắc biếc, năm sau lại hướng núi cọp đi."
+  },
+  {
+   "Tên": "Móng sắc phá giáp",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Móng vuốt xương cốt sắc bén cứng cỏi, áp sát xé toạc giáp nhẹ khiên chắn mang tính xuyên thấu cao",
+   "Hiệu_quả": "Khi thú võ hồn bám thân hoặc hồn thú bản thể vồ kích, lực xé rách của móng vuốt tăng thêm 20%, có thêm hiệu quả phá huỷ đối với giáp da, khiên sắt và khiên mây thực vật; leo vách đào hang cũng nhanh như xẻng bén.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào đôi móng vuốt sắc bén xé nát trực diện mai rùa đáng tự hào của Hồn Sư hệ phòng ngự cấp cao",
+    "Tên_sau_tấn_giai": "Liệt Kim Thần Trảo",
+    "Hiệu_quả_sau_tấn_giai": "Móng loé ba thước hàn phong, hộ cụ Thiên Đoán Linh Đoán thông thường chỉ một trảo là nứt, cận chiến giáp lá cà hung uy bức người."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Mười ngón vuốt cong lạnh tựa sắt, nứt đá xé vàng chỉ một trảo."
+  },
+  {
+   "Tên": "Vi quang trị liệu",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Huyết mạch mang theo một tia ấm áp dịu dàng, vết thương nhẹ va quẹt và thấu chi hồn lực hồi phục nhanh",
+   "Hiệu_quả": "Trong cơ thể lưu chuyển khí cơ ôn dưỡng yếu ớt, vết thương ngoài da do luận võ hằng ngày nửa ngày là đóng vảy rụng đi, truyền ra một luồng hồn lực có thể giúp đồng đội xoa dịu đau nhói kinh mạch và hàn độc nhẹ, rất được đồng đội hoan nghênh.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Hấp thu kỳ trân cấp cao thuộc tính sinh mệnh hoặc quang minh để khuếch đại bản nguyên ôn dưỡng trong cơ thể",
+    "Tên_sau_tấn_giai": "Noãn Dương Sinh Cơ Mạch",
+    "Hiệu_quả_sau_tấn_giai": "Khả năng tự lành tăng vọt mạnh mẽ, vết thương đâm xuyên không chí mạng cũng có thể nhanh chóng cầm máu khép miệng, khả năng hồi phục trong tác chiến kéo dài vượt xa người thường."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thân tàn chết yểu"
+   ],
+   "Phong_vị": "Lòng bàn tay điểm chút nắng xuân ấm, hoá hết vết sương phục lại dung nhan."
+  },
+  {
+   "Tên": "Thông hành đường quan",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Giấy tờ lộ dẫn đầy đủ đúng quy định, qua ải vào thành hiếm khi bị quan thuế thị vệ cố ý gây khó dễ",
+   "Hiệu_quả": "Khi ra vào ải biên giới của hai đại đế quốc, phân điện Võ Hồn, trạm kiểm an Liên Bang hoặc hải quan hành tinh hành chính, tra xét thông quan vô cùng thuận lợi; giải quyết thủ tục hộ tịch, khai báo tước huân cùng thông quan thương đội với hiệu suất cực cao.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Sát khí lộ ra ngoài",
+    "Chúng nộ công địch"
+   ],
+   "Phong_vị": "Bên hông đeo ngọc ấn thông quan, ải hiểm bắc nam thảy mở đường."
+  },
+  {
+   "Tên": "Cát tinh săn hoàn",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Vào rừng săn hồn vận may khá thuận, dễ gặp hồn thú đơn độc hợp thuộc tính",
+   "Hiệu_quả": "Mỗi khi tu vi kẹt ở bình cảnh cấp mười tiến vào rừng rậm hoặc Thăng Linh Đài tìm kiếm hồn hoàn, thường không cần chật vật chịu đựng nhiều tuần là có thể tình cờ gặp được mục tiêu thích hợp có thuộc tính phù hợp, số năm sát trần chịu đựng, ít khi đụng phải bầy thú không liên quan quấy nhiễu.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Bốn hoàn liên tiếp đều săn được hồn thú cực phẩm phù hợp và không một lần thất bại",
+    "Tên_sau_tấn_giai": "Thiên Tứ Giai Hoàn",
+    "Hiệu_quả_sau_tấn_giai": "Mỗi lần sắp phá cảnh ắt có cơ duyên hồn thú cực phẩm hoặc hồn linh độ phù hợp cao chủ động lao vào tầm mắt, hồn kỹ sinh ra đều là lựa chọn hàng đầu cùng hệ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vận rủi quấn thân"
+   ],
+   "Phong_vị": "Đạp mòn giày sắt tìm chẳng thấy, vừa mới vào rừng thú tự sang."
+  },
+  {
+   "Tên": "Hạ bàn vững chãi",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Eo ngựa hợp nhất tấn công cực vững, đỡ trực diện va đụng khó bị lảo đảo ngã gục",
+   "Hiệu_quả": "Từ nhỏ tấn công đã vững chắc, khi chịu sóng gió xóc nảy, chấn kích của búa nặng hoặc sóng khí hất tung thì trọng tâm cực vững; khi vung binh khí nặng hoặc bắn pháo hồn đạo có độ giật nặng thì bất động như núi, độ chuẩn xác không hề loạn.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Đứng vững không lùi giữa tâm sóng xung kích cuồng bạo và hoàn thành phản kích chuẩn xác",
+    "Tên_sau_tấn_giai": "Bàn Thạch Tấn Công",
+    "Hiệu_quả_sau_tấn_giai": "Hạ bàn vững như cọc sắt bén rễ, hồn kỹ đẩy lùi và lôi kéo hút giật cùng giai khó lay chuyển mảy may, cận chiến phát lực cương mãnh kình lực thống nhất."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Mặc cho gió lộng lay cây lớn, hai chân tựa đinh cắm đỉnh ngàn."
+  },
+  {
+   "Tên": "Ghi thù khắc cốt",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Chịu thiệt bị ám toán ghi tạc trong lòng, tái chiến cựu địch chiêu chiêu đều nhắm thẳng chỗ đau của đối phương",
+   "Hiệu_quả": "Phàm là từng chịu thiệt thòi hoặc chịu nhục trước đối thủ nào đó, khi tái đấu sự tập trung cùng chiến ý tăng lên rõ rệt, có thể găm chặt vết thương cũ hoặc thói quen sơ hở mà đối phương lộ ra lần trước để đánh mạnh, trận chiến phục thù phát huy vượt bậc.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nếm mật nằm gai chính diện đường đường chính chính đánh bại cường địch từng đả thương nặng bản thân",
+    "Tên_sau_tấn_giai": "Có Thù Tất Báo",
+    "Hiệu_quả_sau_tấn_giai": "Đối mặt túc địch và những kẻ từng khinh nhục phe mình thì khí thế áp bức bùng nổ, sau khi rửa sạch nỗi nhục xưa thì đạo tâm thông suốt, tu vi theo đó tinh tiến."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Hôm nay tặng người ba thước tuyết, năm khác tất báo một kiếm hàn."
+  },
+  {
+   "Tên": "Đãi vàng chợ phiên",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Thích dạo sạp hàng đồ cũ quán tạp hoá, thỉnh thoảng có thể dùng tiền đồng đãi được đồ thật",
+   "Hiệu_quả": "Khi dạo quanh phố đồ cũ trong thành, quầy vỉa hè chợ săn hồn hoặc khu giao dịch đồ cũ học viện, thường có thể bới từ đống đồng nát ra linh thảo khô có số năm kha khá, trận bàn tàn khuyết hoặc hồn đạo khí nhỏ thực dụng do tiền nhân đánh rơi.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Ở đống tạp hoá vỉa hè nhặt được món hời đãi ra một trọng bảo phủ bụi giá trị liên thành",
+    "Tên_sau_tấn_giai": "Tuệ Nhãn Thập Di",
+    "Hiệu_quả_sau_tấn_giai": "Nảy sinh lực kéo trực giác yếu ớt với mọi bảo vật thật sự bị phủ bụi, đi ngang qua tiệm nhỏ không bắt mắt cũng thường bắt gặp món đồ quý hiếm người khác bỏ lỡ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vận rủi quấn thân",
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Đồng nát sắt vụn vun ba thước, lại có ánh châu hé rọi ngoài."
+  },
+  {
+   "Tên": "Thấu hiểu lòng người",
+   "Phẩm_giai": "Hoàng",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Biết nhìn sắc mặt ôn hoà chu đáo, xoa dịu đồng đội nản lòng rất có ngón nghề",
+   "Hiệu_quả": "Trong trò chuyện luôn có thể nhạy bén lưu tâm đến nỗi niềm cảm xúc của đối phương, cực kỳ dễ dàng hoá giải xích mích cãi vã giữa các đồng đội; khi bạn đồng hành gặp thảm bại hoặc tâm kết bế tắc, qua lời khuyên giải của nhân vật chính thường có thể lấy lại lòng tin bước ra khỏi bóng tối.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh",
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Vài lời ấm áp tựa gió xuân, thổi tan mày chau trăm mối sầu."
+  },
+  {
+   "Tên": "Bước chân thoăn thoắt",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Chân khoẻ không bị phồng rộp, ngày đi trăm dặm đường núi vẫn cứ nhanh nhẹn",
+   "Hiệu_quả": "Khi đi bộ vượt núi băng đèo, xuyên qua rừng rậm hoặc chạy việc trong thành thì dưới chân sinh gió, tiết kiệm sức lực hơn 20% so với đồng giai thông thường; giày tất không dễ rách mòn, đuổi theo xe ngựa hoặc chạy trốn tránh hoạ luôn có thể nhanh hơn nửa nhịp.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Đi bộ hành quân gấp ngàn dặm kịp giờ đưa thư khẩn cứu mạng hoặc chi viện",
+    "Tên_sau_tấn_giai": "Thần Hành Kiện Bộ",
+    "Hiệu_quả_sau_tấn_giai": "Tốc độ bôn ba đường dài sánh ngang tuấn mã, đường núi gồ ghề lầy lội như đi trên đất bằng, thể lực dẻo dai dài lâu không thua hảo thủ mẫn công."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Giày cỏ đạp tan nghìn núi tuyết, vẫn bước thoăn thoắt qua trường đình."
+  },
+  {
+   "Tên": "Giấc ngủ ngọt ngào",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Chạm gối liền ngủ ít gặp ác mộng, ngủ ngắn hai canh giờ liền hồi phục tràn trề",
+   "Hiệu_quả": "Bất kể trước trận căng thẳng hay màn trời chiếu đất trên tảng đá nhánh cây đều có thể nhanh chóng ngủ say, chất lượng giấc ngủ cực cao, chợp mắt chốc lát là có thể quét sạch mệt mỏi tinh thần; trò vặt hù doạ hay ác mộng thông thường khó lòng quấy nhiễu giấc mộng lành.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Ngủ say giữa quãng nghỉ của đại chiến để dưỡng đủ tinh thần đỉnh phong, một đòn khắc địch chế thắng",
+    "Tên_sau_tấn_giai": "Hàm Miên Dưỡng Thần",
+    "Hiệu_quả_sau_tấn_giai": "Trong giấc ngủ sâu thức hải tự động chậm rãi ôn dưỡng hồi phục tiêu hao tinh thần, tỉnh dậy thần thanh khí sảng, phản ứng nhạy bén lạ thường."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tâm ma phệ hồn"
+   ],
+   "Phong_vị": "Sấm sét ngoài trướng màng chi tới, một giấc mộng lành đến bình minh."
+  },
+  {
+   "Tên": "Biết cỏ hái nấm",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Nhận biết nấm quả thảo dược thường gặp nơi rừng núi, ngủ ngoài hoang dã chẳng lo thiếu thức ăn tươi và thuốc trị thương",
+   "Hiệu_quả": "Chui vào rừng núi bình thường nửa canh giờ là có thể hái về một nắm nấm tươi quả dại không độc cùng thảo dược cầm máu, vừa có thể cải thiện bữa ăn nơi dã ngoại, vừa tiết kiệm được những đồng hồn tệ đồng bạc vụn vặt khi mua kim sang dược cấp thấp hằng ngày.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nếm thử trăm cỏ biên soạn ra một cuốn đồ phổ nhận biết linh thực sơn dã thực dụng",
+    "Tên_sau_tấn_giai": "Thải Dược Sơn Khách",
+    "Hiệu_quả_sau_tấn_giai": "Thâm nhập đại sâm lâm luôn có thể thuận tay hái được dược liệu thực dụng trăm năm tuổi, tuyệt đối không chạm nhầm dây leo hay nấm độc, tiếp tế hoang dã tự cấp tự túc."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Gùi trúc nghiêng vai vào núi biếc, nấm tùng cầm máu một giỏ đầy."
+  },
+  {
+   "Tên": "Giọng nói sang sảng",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Nói năng rõ ràng sức xuyên thấu mạnh, giữa phố xá ồn ào hay chiến trường hô vang chữ chữ lọt tai",
+   "Hiệu_quả": "Khi hô hào cảnh báo ở hồn đấu trường ồn ào, boong tàu lộng gió hay rừng cây hỗn chiến, đồng đội cách xa trăm bước vẫn nghe rõ mồn một; khi lên đài diễn thuyết hay khiêu chiến quát hỏi đều trung khí mười phần, vô cùng uy thế.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Chưa thấy người đâu tiếng đã tới, vang rền xuyên mây trăm bước nghe."
+  },
+  {
+   "Tên": "Kim chỉ vá may",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Khéo tay may vá áo giáp đồ da, võ phục áo choàng rách hỏng chớp mắt vá lại chỉnh tề",
+   "Hiệu_quả": "Đồng phục trường, giáp da, hành lý hoặc lều bạt bị rách do kịch chiến qua bàn tay khéo léo vá lại chắc chắn gọn gàng, lại càng biết khâu ngầm miếng sắt da mềm ở vạt áo để gia cố, giúp y phục mang theo chỉnh tề tươm tất lại tăng thêm một phần chống trầy xước chống mài mòn.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tự tay dùng gân da hồn thú cao giai may một bộ hộ cụ nội giáp tinh xảo",
+    "Tên_sau_tấn_giai": "Khéo Tay Dệt May",
+    "Hiệu_quả_sau_tấn_giai": "Nhuyễn giáp da thú tự may nhẹ nhàng ôm sát mà độ dẻo dai kinh người, có thể giảm xóc hữu hiệu trước nhát chém vũ khí sắc bén và dư ba nguyên tố cùng giai."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Đường kim dày đặc giấu dai bền, áo cũ vá xong lại xuất chinh."
+  },
+  {
+   "Tên": "Thạo câu cá tôm",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Buông cần bên nước chẳng bao giờ về tay không, vừa tĩnh tâm dưỡng tính vừa thu hoạch thuỷ sản tươi ngon",
+   "Hiệu_quả": "Hễ gặp khe suối hồ biển vung cần câu cá, chẳng bao lâu liền có tôm cá béo ngậy thậm chí hồn thú thuỷ sinh cấp thấp cắn câu; quá trình câu cá càng có thể tự nhiên xoa dịu sát khí nôn nóng, thi thoảng còn câu được vật nhỏ chìm dưới đáy bị bỏ quên.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Thành công câu được một con kỳ thú thuỷ sinh quý hiếm hoặc tráp bí mật dưới tàu đắm ở hồ lớn biển sâu",
+    "Tên_sau_tấn_giai": "Khách Câu Độc Hành Sông Lạnh",
+    "Hiệu_quả_sau_tấn_giai": "Một cần trong tay tâm thần nhập định như lão tăng, không chỉ thường xuyên thu hoạch kỳ trân hiếm gặp dưới biển, sự kiên nhẫn tột cùng rèn luyện được càng giúp nắm bắt cơ hội trong thực chiến cực chuẩn xác."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Nón lá xanh biếc, áo tơi xanh ngắt, một cần câu lên trọn giỏ tươi."
+  },
+  {
+   "Tên": "Trí nhớ cực tốt",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Mặt người từng gặp và tên từng nghe đều ghi nhớ không quên, hiếm khi nhận nhầm thất lễ",
+   "Hiệu_quả": "Dù chỉ mới gặp mặt một lần, chấp sự, thương nhân hay đặc trưng hồn kỹ của đối thủ đều nhớ chuẩn không sai một ly; học thuộc đồ giám hồn thú dày cộp, sách giáo khoa lý luận cùng điều lệ quân quy phức tạp chỉ cần xem một lượt là thuộc làu, thi cử sát hạch chắc chắn đạt điểm cao.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Đọc thuộc lòng phục dựng lại một bộ điển tịch đồ sộ hoặc toàn cảnh công trình phức tạp sắp bị huỷ diệt",
+    "Tên_sau_tấn_giai": "Đọc Qua Liền Nhớ",
+    "Hiệu_quả_sau_tấn_giai": "Thức hải như một kho sách sống, bất kỳ trận đồ, khẩu quyết và chi tiết diện mạo nào lướt qua đều có thể gọi ra bất cứ lúc nào để rà soát từng khung hình."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần thức phủ bụi"
+   ],
+   "Phong_vị": "Ngàn người một mặt lướt qua vai, cách năm gặp lại vẫn gọi tên."
+  },
+  {
+   "Tên": "Nhóm lửa dựng trại",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Trời mưa gió vẫn có thể gom củi khô nhóm lửa bập bùng, chọn chỗ hạ trại vừa chắn gió vừa chống côn trùng",
+   "Hiệu_quả": "Khi cắm trại dã ngoại luôn chọn được địa hình tốt khuất gió khô ráo, không thu hút rắn rết chuột bọ, trong rừng ẩm ướt mưa tuyết cũng có thể nhanh chóng nhóm lên đống lửa ấm không khói để sấy áo nướng thịt, khiến toàn đội nghỉ ngơi hồi phục ban đêm cực kỳ thoải mái.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựng lên doanh trại vững chắc trong bão tuyết cực đoan hoặc tuyệt địa đầm lầy độc bảo vệ toàn đội chu toàn",
+    "Tên_sau_tấn_giai": "Chủ Doanh Trại Hoang Dã",
+    "Hiệu_quả_sau_tấn_giai": "Chuông dây cảnh giới đơn giản tuỳ tay bố trí quanh mép trại chuẩn xác đáng tin, hơi ấm lửa trại giúp toàn đội tăng nhanh hai phần tốc độ hồi phục hồn lực suốt đêm."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Củi ướt gom thành ngọn lửa cao ba thước, trong núi gió tuyết ngỡ như nhà."
+  },
+  {
+   "Tên": "Có duyên với trẻ nhỏ",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Trẻ nhỏ trong thôn trấn gặp thấy thân thiện không sợ hãi, thường từ lời trẻ thơ mà nghe ngóng được tin chuẩn xác",
+   "Hiệu_quả": "Mới đến thôn làng xa lạ hay phố phường ngõ hẻm, vài viên kẹo là có thể hoà mình cùng lũ trẻ con nơi đó; con nít không biết nói dối phòng bị, thường tuỳ miệng kể ra hành tung của gương mặt lạ trong thành, chuyện kỳ quái ở nhà hoang cùng nhiều thực tình bí mật.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Trẻ thơ đầu ngõ níu áo cười, trong tiếng ngựa trúc tỏ chân tình."
+  },
+  {
+   "Tên": "Thạo huýt sáo",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Tiếng sáo trong trẻo biến hoá, dùng làm ám hiệu liên lạc trong rừng hay gọi thú cưng cực kỳ tiện tay",
+   "Hiệu_quả": "Có thể bắt chước tiếng chim hót côn trùng kêu sống động như thật để làm ám hiệu liên lạc bí mật cho tiểu đội, cách hai ngọn núi truyền tin không làm kẻ địch nghi ngờ; gọi thú cưỡi, chiến sủng hoặc dẫn dụ thú canh gác cấp thấp rời đi rất có tác dụng.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhờ còi ám hiệu giả tiếng chim mà điều động đồng đội hoàn thành màn hợp vây tuyệt diệu ngay dưới mí mắt cường địch",
+    "Tên_sau_tấn_giai": "Còi Truyền Âm Bách Điểu",
+    "Hiệu_quả_sau_tấn_giai": "Tiếng còi hoà vào một tia dao động tinh thần, chỉ có đồng đội cùng hồn linh được chỉ định mới nghe rõ lọt tai, người ngoài nghe vào chẳng qua chỉ là tiếng gió thông thường trong rừng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Khẽ chuyển làn thanh âm nơi khoé môi, tựa chim hoàng oanh hót rặng liễu biếc."
+  },
+  {
+   "Tên": "Lông da bóng mượt",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Lớp vảy lông da óng mượt sạch sẽ không dính bùn đất, dáng vẻ bắt mắt khiến người yêu thích",
+   "Hiệu_quả": "Đi qua đầm lầy rừng rậm vẫn giữ toàn thân sáng bóng đẹp đẽ, không thu hút sâu độc ký sinh; khi cầu ngẫu cùng tộc, bái kiến thú vương cao giai hoặc tiếp xúc thân thiện với nhân loại làm sủng vật thuỵ thú hồn linh, độ hảo cảm lúc mới gặp tự nhiên cao hơn một bậc.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tu vi bước vào vạn năm khiến lớp lông da vảy vũ toả ra bảo quang linh vận",
+    "Tên_sau_tấn_giai": "Gấm Lông Linh Thú",
+    "Hiệu_quả_sau_tấn_giai": "Bộ lông mềm mượt ẩn giấu hiệu quả trượt hoá giải kình lực, vuốt sắc bình thường cào xé cực dễ bị trượt chệch đi, vừa đẹp mắt vừa thực dụng hộ thân."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Nhảy khỏi đầm bùn bụi không vướng, một thân sương tuyết rọi triêu dương."
+  },
+  {
+   "Tên": "Tập tính trữ thức ăn",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Thích giấu linh quả trong hốc cây khe đá ở lãnh địa, lúc đói kém dưỡng thương không lo thiếu lương thực",
+   "Hiệu_quả": "Ngày thường tìm được quả mọng, rễ thuốc hay tinh thạch dư thừa luôn thuận móng chôn giấu trong vài hốc cây bí mật; mỗi khi mùa đông khan hiếm, trọng thương bất tiện săn bắt hay chiêu đãi đồng bạn, bới kho dự trữ cũ ra luôn có tiếp tế kinh ngạc bất ngờ.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Linh quả chôn giấu trải qua năm tháng lên men lột xác thành rượu ngon kỳ trân nhiều năm tuổi",
+    "Tên_sau_tấn_giai": "Chủ Hầm Rượu Khỉ",
+    "Hiệu_quả_sau_tấn_giai": "Rượu mật hốc cây hương quả nồng đượm, đại bổ hồn lực khí huyết, lấy ra một bình đủ khiến hồn thú cao giai và Phong Hào Đấu La nhân loại thèm nhỏ dãi."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Thu về ngậm quả giấu cây sâu, tuyết phủ núi hoang vẫn có lương."
+  },
+  {
+   "Tên": "Thần thị cẩn nghiêm",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Thông thạo điển nghi lễ nghi của Thần giới, trực gác thần điện và truyền tuyên pháp chỉ chưa từng sai sót",
+   "Hiệu_quả": "Khi làm nhiệm vụ trước điện uỷ ban, đài tiếp dẫn hay toà chủ thần ứng đối đúng mực, rất hợp quy củ thể thống của chư thần, không dễ vô cớ chọc giận nguyên tội thần tính tình cổ quái hay chủ thần cao giai, sát hạch thần chức quanh năm ưu lương.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Chu toàn tổ chức một buổi thịnh hội chư thần hoặc nghi lễ hội minh liên Thần giới",
+    "Tên_sau_tấn_giai": "Điển Nghi Quan Thần Đình",
+    "Hiệu_quả_sau_tấn_giai": "Tường tận kiêng kỵ cùng nguồn gốc của Thần Vương các giới, khi đi sứ liên lạc các đại thần vực đều nhận được lễ ngộ, hoà giải ma sát vụn vặt dễ như trở bàn tay."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Bậc mây thềm ngọc dáng đi ngay, kính lễ chư thiên chẳng hèn kiêu."
+  },
+  {
+   "Tên": "Nhặt sao biển mây",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Dạo bước bên rìa biển mây Thần giới, đôi khi nhặt được tinh thể niệm lực ngưng kết vụn vỡ",
+   "Hiệu_quả": "Khi rảnh rỗi tuần du biển mây Thần giới hoặc rìa lồng sáng Định Thần Trận, thường có thể thuận tay nhặt được tinh thạch niệm lực thuần khiết kích cỡ nhỏ ngưng kết tiêu tán cùng tinh thần sa, tích tiểu thành đại có thể dùng để ôn dưỡng thần trang khí vật bên người hàng ngày.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhặt được một khối thần tinh hỗn độn độ thuần khiết cao hiếm gặp ở rìa dòng chảy hỗn loạn thời không",
+    "Tên_sau_tấn_giai": "Khách Hái Sao Nhặt Báu",
+    "Hiệu_quả_sau_tấn_giai": "Cảm ứng nhạy bén với kỳ vật trôi nổi trong tinh hải, thường có thể vớt được thần tài luyện khí quý giá trong dải bụi vũ trụ hoang vu tĩnh mịch."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Nhàn bộ tầng mây đưa tay vốc, vài điểm sao rơi rớt vạt sam."
+  },
+  {
+   "Tên": "Thạo nấu cháo thuốc",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Lửa nhỏ ninh nhừ canh cháo gạo thuốc cực bổ tỳ vị, thích hợp nhất để tẩm bổ lúc mới khỏi bệnh",
+   "Hiệu_quả": "Dùng ngũ cốc bình thường kết hợp thảo dược ôn hoà nấu cháo nóng mềm xốp dễ tiêu hoá, đồng đội trọng thương mất máu, vượt hạn hấp thụ hồn hoàn suy yếu hay say sóng nôn mửa uống một bát là có thể ấm bụng định thần, đẩy nhanh hồi phục nguyên khí.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nghiên cứu ra vài phương thuốc thực dưỡng linh mễ tuỷ xương hồn thú độc môn",
+    "Tên_sau_tấn_giai": "Thiện Sư Ôn Dưỡng",
+    "Hiệu_quả_sau_tấn_giai": "Dùng cháo thuốc điều dưỡng lâu dài có thể khiến toàn đội khí huyết dồi dào, tỳ vị khoẻ mạnh, tốc độ hồi phục sau khi tiêu hao khổ tu vượt trội người khác."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Lửa nhỏ ninh chậm gạo canh ba, một bát cháo ấm hơn sâm thang."
+  },
+  {
+   "Tên": "Phát âm tròn vành rõ chữ",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Thông thạo phương ngôn, quan thoại và giọng quý tộc các nước, bôn ba xứ người không lộ vẻ xa lạ",
+   "Hiệu_quả": "Bất kể đi tới thành trì biên cảnh Thiên Đấu, Tinh La, Nhật Nguyệt hay Đấu Linh hải ngoại và hành tinh thuộc địa ngoại lai, hai ba ngày liền có thể học được khẩu âm chuẩn bản địa hoà nhập nơi đó, không dễ bị coi là cừu béo ngoại hương để chặt chém hay bài xích.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tinh thông ngôn ngữ nhiều nước nhiều tộc thậm chí tiếng Long Mã dị tinh để đảm nhiệm chức đệ nhất thông dịch viên",
+    "Tên_sau_tấn_giai": "Cửu Châu Thông Dịch Quan",
+    "Hiệu_quả_sau_tấn_giai": "Bắt chước giọng vùng nào cũng sống động như thật, khi tiềm phục ở dị vực hoặc chủ trì hội đàm bí mật liên tộc không hề có sơ hở rào cản ngôn ngữ."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Nhập gia tuỳ tục đổi giọng quê, bốn bể gặp người như bạn cũ."
+  },
+  {
+   "Tên": "Tay vững thạo bắn",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Nâng nỏ cầm súng cánh tay không run, Gia Cát Thần Nỏ và súng tia chuẩn quy cách có độ chuẩn xác cao",
+   "Hiệu_quả": "Khi thao tác nỏ cơ quan Đường Môn, súng tia xạ hồn đạo hay pháo cơ giáp trên chiến cơ hai tay cực vững, khống chế lực giật khi bắn liên thanh đúng mực, độ chính xác khi điểm xạ bia di động cự ly trung bình gần cao hơn binh sĩ bình thường hai ba phần.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào vũ khí hồn đạo tầm xa biên chế chính quy bắn tỉa chuẩn xác tiêu diệt nhiều đối thủ cao giai trong thực chiến",
+    "Tên_sau_tấn_giai": "Tay Bắn Tỉa Thần Súng",
+    "Hiệu_quả_sau_tấn_giai": "Nín thở ngưng thần một đòn tất sát, ngoài ngàn mét cũng có thể bắn trúng chuẩn xác điểm yếu hộ tráo hoặc cửa sổ quan sát của cơ giáp đối phương."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Hơi thở nín nhẹ đôi tay vững, bóp cò một điểm phá hồng tâm."
+  },
+  {
+   "Tên": "Chịu nắng kháng gió",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Dày dạn dãi nắng dầm mưa da dẻ bền bỉ, nắng gắt gô-bi hay gió biển không làm tổn thương da",
+   "Hiệu_quả": "Phơi nắng nhiều ngày trên hoang nguyên oi bức, chiến trường đất cháy hay boong thuyền biển nắng gắt cũng không bị say nắng tróc da, môi khô nứt nẻ, thể lực tiêu hao chậm hơn Hồn Sư mềm yếu không ít, thích hợp làm nhiệm vụ gian khổ bên ngoài.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Nắng gắt cát bay ập trước mặt, lưng đồng đứng sừng sững ráng chiều."
+  },
+  {
+   "Tên": "Thạo tính sổ sách",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Tính nhẩm cực nhanh sổ sách rành mạch, quán xuyến kinh phí tiểu đội và thu chi công xưởng không chút sai sót",
+   "Hiệu_quả": "Tiền lương qua tay, hao hụt kim loại hiếm cùng chia phần nhiệm vụ tính qua là rõ, quản sự chưởng quầy tuyệt đối khó giở trò trên sổ sách để lừa gạt; khi phụ trách mua sắm hậu cần cho tiểu đội hoặc tông môn có thể tiết kiệm được một phần rưỡi tiền oan.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Chưởng quản đại thương xã hoặc sổ cái tiền trang tông môn khiến tài sản tăng gấp bội",
+    "Tên_sau_tấn_giai": "Đại Chưởng Quầy Bàn Tính Sắt",
+    "Hiệu_quả_sau_tấn_giai": "Một cái nhìn thấu suốt lỗ hổng tham ô cùng dòng tiền ngầm trong sổ sách khổng lồ, điều phối luân chuyển vật tư của cả toà thành phố đâu ra đấy."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tán Tài Đồng Tử"
+   ],
+   "Phong_vị": "Hạt tính khẽ gảy lách cách vang, vạn lượng hoàng kim một nét xong."
+  },
+  {
+   "Tên": "Răng sắc bén cứng cáp",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Hàm răng lực cắn mạnh lại cứng cáp chống mòn, gặm xương xé da chẳng tốn chút sức",
+   "Hiệu_quả": "Ăn xương thú cứng, mai giáp và rễ củ thuốc già chẳng hề mẻ răng, vắt kiệt dinh dưỡng tuỷ xương; khi cận chiến nhào cắn quần đả hễ cắn chặt tay chân kẻ địch liền cực khó bị đánh bật ra.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Nhờ cắn xé hung hãn trực diện cắn nát trọng giáp hộ thân hoặc khí võ hồn của cường địch",
+    "Tên_sau_tấn_giai": "Răng Hung Nghiền Sắt",
+    "Hiệu_quả_sau_tấn_giai": "Răng sắc kèm theo ánh hàn mang xuyên thấu phá giáp, một ngụm cắn xuống đủ để làm nứt toác thép tinh luyện ngàn rèn và vảy cứng của hồn thú cao giai."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Răng sắc trắng bệch hàn quang loé, xương sắt gân đồng nhai một thể."
+  },
+  {
+   "Tên": "Cảnh giác đêm hôm",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Ngủ nông vẫn để tâm nghe ngóng, cửa phòng bị cạy khẽ hay ngoài lều có tiếng động lạ lập tức mở mắt",
+   "Hiệu_quả": "Lúc trọ tại khách điếm hay nghỉ ngơi nơi hoang dã, hễ trong vòng năm bước có tiếng bước chân lạ, tiếng thổi mê hương hay tiếng rút đao khẽ liền lập tức tỉnh táo nắm binh khí trong tay, tuyệt đối không đến mức mơ màng trong giấc mộng bị người trói gông ám hại.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Kịp thời thức giấc trong đêm đập tan từ ba lần tập kích ban đêm trở lên nhằm vào doanh trại hoặc khách điếm",
+    "Tên_sau_tấn_giai": "Gối giáo chờ sáng",
+    "Hiệu_quả_sau_tấn_giai": "Trong giấc ngủ, bản năng cơ thể có thể nghiêng mình né mũi tên lén xuyên qua cửa sổ, chớp mắt mở trừng liền bộc phát trọn vẹn mười phần chiến lực phản sát thích khách xâm nhập."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Nhìn như mặc áo ngủ say giấc, đầu ngón tay đã nắm chuôi đao."
+  },
+  {
+   "Tên": "Tiện đường đi nhờ",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Đi xa thường gặp thuyền xe thuận đường hoặc đoàn buôn đồng hành, vừa đỡ tốn sức vừa thêm người tương trợ",
+   "Hiệu_quả": "Khi ra khỏi thành lên đường hoặc vượt biển đến nơi xa xôi, thường tình cờ gặp đoàn thương buôn hảo tâm cùng đường, xe đưa đón học viện hoặc chiến hạm tiếp tế quân đội bằng lòng cho đi nhờ một đoạn, vừa tiết kiệm được nhiều lộ phí lại tránh khỏi nỗi cô độc khi độc hành.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vận rủi quấn thân"
+   ],
+   "Phong_vị": "Quan lộ vẫy tay xe dừng bước, cười hỏi khách quan muốn về đâu."
+  },
+  {
+   "Tên": "Sức bền công độc sinh",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Xuất thân hàn vi chân tay tháo vát, vừa học vừa làm không kiêu ngạo không tự ti khiến sư trưởng thêm tiếc tài",
+   "Hiệu_quả": "Khi quét dọn ở học viện, làm phụ việc ở tiệm rèn hay trợ thủ trong phòng thí nghiệm đều làm việc nhanh nhẹn sạch sẽ, không chỉ chắc chắn nhận trợ cấp vừa học vừa làm, mà còn dễ khiến các đại sư kín tiếng thường trú tại học viện hoặc lão thợ rèn âm thầm gật đầu chỉ điểm đôi điều.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Lấy thân phận học sinh vừa học vừa làm xuất thân hàn môn áp đảo con em quyền quý đoạt giải nhất trong đại tỷ thí của học viện",
+    "Tên_sau_tấn_giai": "Hàn môn quý tử",
+    "Hiệu_quả_sau_tấn_giai": "Phẩm cách kiên cường nhận được sự kính trọng sâu sắc từ tầng lớp cấp cao của học viện, phá lệ mở ra bí tàng cốt lõi của nội viện và trở thành ngọn cờ tinh thần cho học tử hàn môn ngưỡng vọng."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Phong phạm danh môn"
+   ],
+   "Phong_vị": "Quét sạch trước sân ngàn phiến lá, tranh thủ rèn nên lưỡi kiếm hòm."
+  },
+  {
+   "Tên": "Lông mao chống rét",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Lông tơ dày mịn giữ nhiệt tốt, ngâm mình trong nước đá rũ khô là ấm lại",
+   "Hiệu_quả": "Vào mùa đông giá rét lặn xuống sông băng săn mồi hoặc đội bão tuyết tuần sơn, lên bờ khẽ rũ một cái là có thể rũ sạch giọt nước và vụn băng, nhiệt lượng trong cơ thể không tan biến, tỷ lệ sống sót thời ấu thơ ở vùng rừng giá lạnh cực kỳ cao.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Hàn độc nhập tuỷ"
+   ],
+   "Phong_vị": "Rũ sạch một thân đầy gió tuyết, lông tơ ấm vượt áo lông chồn."
+  },
+  {
+   "Tên": "Thạo phân biệt thật giả",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Với đồng bạc giả, bột thuốc kém chất lượng và huy hiệu giả thì mắt tinh tay chuẩn, không mắc mưu lừa vặt",
+   "Hiệu_quả": "Cầm lấy kim ngân hồn tệ cân nhắc đôi chút, kề mũi ngửi nhẹ phẩm chất bột thuốc, liền có thể nhận ra tiền giả kẹp chì, thuốc giả trộn bột cùng lệnh bài thông hành ngụy tạo, bôn tẩu giang hồ hiếm khi vấp ngã trước các cạm bẫy lừa gạt thường nhật.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Vạch trần công khai một vụ án lừa đảo thuốc giả bảo vật giả quy mô cực lớn để giành lấy danh tiếng",
+    "Tên_sau_tấn_giai": "Tuệ nhãn giám chân",
+    "Hiệu_quả_sau_tấn_giai": "Ngay cả mặt nạ dịch dung cao minh cùng hồn đạo khí cấp cao mô phỏng cũng khó thoát khỏi pháp nhãn, thương hội và đồng đạo trước khi đấu giá trọng bảo thường mời nhân vật chính giám định giúp."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Mắt cá sao mong lẫn ngọc châu, chạm tay khẽ sờ rõ thực hư."
+  },
+  {
+   "Tên": "Xóm giềng hoà thuận",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Dừng chân dựng nhà cực kỳ được lòng người, hàng xóm bạn cùng phòng sẵn lòng giúp trông nhà canh gác",
+   "Hiệu_quả": "Khi sống kề cận tại thôn xóm, ký túc xá, quân doanh hoặc Thần giới, quan hệ hàng xóm láng giềng hòa thuận; nếu có kẻ lạ mặt lén lút đến nghe ngóng gây hấn, lối xóm bạn cùng phòng luôn đưa mắt báo tin từ trước.",
+   "Cái_giá": null,
+   "Tấn_giai": null,
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng bạn xa lánh",
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Bà con xa không bằng láng giềng gần, trong ngoài hàng rào rộn tiếng cười."
+  },
+  {
+   "Tên": "Leo trèo linh hoạt",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Mười ngón bám giữ chắc khoẻ, trèo cây vượt tường leo vách đá vừa nhanh nhẹn vừa vững vàng",
+   "Hiệu_quả": "Khi tay không leo trèo cổ thụ chọc trời, dây xích tường thành hay vách núi dựng đứng, động tác nhanh gọn không trơn trượt, hái linh quả, trứng chim ở nơi cao hay vượt tường lẻn vào sân viện dễ dàng và an toàn hơn người thường rất nhiều.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Tay không leo lên tuyệt bích ngàn trượng hái được kỳ trân hoặc tập kích bất ngờ trại địch trên đỉnh núi",
+    "Tên_sau_tấn_giai": "Phi thiềm tẩu bích",
+    "Hiệu_quả_sau_tấn_giai": "Vách đá trơn nhẵn cùng các tòa nhà chọc trời cao vút chỉ cần mượn một điểm nhô ra là có thể vọt thẳng lên, truy đuổi và đào tẩu trên địa hình đa chiều tự do tự tại."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Xương tàn gầy guộc"
+   ],
+   "Phong_vị": "Vượn khỉ toan qua sầu trèo bám, riêng ngươi xoay người đã tới đỉnh."
+  },
+  {
+   "Tên": "Trà đạo tĩnh thần",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Hiểu nhã thú pha trà thưởng trà, một chén trà thanh giúp người tĩnh tâm đàm đạo",
+   "Hiệu_quả": "Nước trà thanh đạm tự tay pha nấu toả hương thơm u nhã, khi ngồi đối ẩm thưởng trà cùng tiền bối cao nhân, quý tộc nhã sĩ hoặc bạn hữu Thần giới thì bầu không khí hòa thuận thư thái, sau khi uống có thể xoa dịu đôi chút sự xao động tinh thần sau trận kịch chiến.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Hái hoa lá tiên phẩm chế thành linh trà nhận được sự tán thưởng của một phương bá chủ hoặc Thần Vương",
+    "Tên_sau_tấn_giai": "Trà vận thông thiền",
+    "Hiệu_quả_sau_tấn_giai": "Một chén linh trà trôi vào cổ họng có thể gột rửa tâm ma tạp niệm, tạm thời gia tăng ngộ tính minh tưởng, trên bàn trà nói cười vui vẻ là có thể hoá giải can qua."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [],
+   "Phong_vị": "Bếp trúc nước sôi lửa ửng hồng, nửa chén trà thanh đàm kim cổ."
+  },
+  {
+   "Tên": "Duyên lành nhỏ bé",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Tuỳ duyên thi ân không màng báo đáp, ngày sau tình cờ nhận được quả lành bất ngờ hồi đáp",
+   "Hiệu_quả": "Trên đường gặp đồ đệ gặp nạn, thú nhỏ bị thương hay dân chúng nghèo khó liền tiện tay giúp đỡ một phen, thường vào vài tháng sau tại cửa ải, bí cảnh hoặc thành trì nào đó bất ngờ nhận được sự đền ơn giúp ích từ người được giúp hoặc trưởng bối của họ.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Một nhân vật nhỏ bé vô tình cứu giúp ngày sau trưởng thành thành cự phách một phương quay lại báo ân",
+    "Tên_sau_tấn_giai": "Thiện nhân kết thiện quả",
+    "Hiệu_quả_sau_tấn_giai": "Những mối thiện duyên nhỏ bé gieo xuống năm xưa tích tụ thành thế lực, mỗi khi lâm vào cảnh sơn cùng thuỷ kiệt luôn có cố nhân bất ngờ đưa tay tương trợ kéo lên một phen."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng nộ công địch",
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Chở người một chiếc thuyền nan tới, ngày khác xuân triều đón cánh buồm."
+  },
+  {
+   "Tên": "Giọng nói ấm áp",
+   "Phẩm_giai": "Bạch",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Chất giọng trong trẻo êm tai đầy sức truyền cảm, ca hát an ủi khiến người như tắm gió xuân",
+   "Hiệu_quả": "Trò chuyện thường ngày hoặc khẽ cất tiếng ngân nga khiến người ta buông bỏ phòng bị sinh lòng gần gũi, khi lên đài biểu diễn nghệ thuật, trấn an bá tánh kinh hãi cùng ấu thú xao động mang lại hiệu quả rất tốt, cực kỳ được chào đón trong các dịp diễn xuất văn nghệ hoặc giao tế lễ nghi.",
+   "Cái_giá": null,
+   "Tấn_giai": {
+    "Điều_kiện": "Dựa vào phong thái tiếng hát làm say đắm nhiều đại thành trì hoặc hành tinh hành chính, thu về lượng người hâm mộ khổng lồ",
+    "Tên_sau_tấn_giai": "Người ca vịnh thịnh thế",
+    "Hiệu_quả_sau_tấn_giai": "Tiếng hát ẩn chứa sức truyền cảm ấm áp chữa lành, lưu diễn công khai có thể ngưng tụ niệm lực yêu mến bao la của đông đảo dân chúng, danh vọng vang khắp bốn biển."
+   },
+   "Hoá_giải": null,
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Sát khí lộ ra ngoài"
+   ],
+   "Phong_vị": "Tiếng thanh một câu như xuân thuỷ, người nghe quên sầu dừng bước nghe."
+  },
+  {
+   "Tên": "Kinh mạch ứ tắc",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Vài chỗ chính kinh bẩm sinh tắc nghẽn hẹp hòi, vận công tăng tốc như chèo thuyền ngược nước",
+   "Hiệu_quả": "Hồn lực vận chuyển đi qua các then chốt ngực bụng bị đình trệ đau nhói, hiệu suất minh tưởng thường ngày giảm đi ba mươi lăm phần trăm, thi triển liên tục tức thời hồn kỹ cực kỳ dễ nghẽn khí gián đoạn; khi áp chế thì kinh mạch đau nhói tạm hoãn, xuất chiêu đơn lẻ thông thường không bị ảnh hưởng ngắt quãng.",
+   "Cái_giá": "Đột phá đại quan cấp mười gian nan gấp bội so với bạn cùng lứa, gượng ép thúc đẩy hồn lực tất tổn thương phủ tạng kinh lạc.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Uống tiên thảo kỳ trân đả thông kinh mạch hoặc nhờ cường giả Phong Hào dùng bản nguyên hùng hậu khai thông từng tấc các then chốt ứ tắc"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tiên Thiên Đạo Thai",
+    "Bách mạch cụ thông",
+    "Song hạch thiên thành"
+   ],
+   "Phong_vị": "Đá ngổn ngang sông ngăn dòng lớn, một phần chân khí chín phần nan."
+  },
+  {
+   "Tên": "Tai ương theo chân",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Nơi dừng chân dễ sinh hoạ loạn, thành trì nhỏ yên bình cũng có thể đột ngột gặp tai kiếp",
+   "Hiệu_quả": "Mỗi khi đến một thành trì, học viện hoặc doanh trại yên bình mà lưu trú hơi lâu, nơi đó cực kỳ dễ bùng phát thú triều tập kích thành, tà tu tác loạn hoặc thế lực sống mái chém giết và cuốn nhân vật chính vào tâm bão lốc xoáy; khi áp chế thì quy mô tai hoạ thu nhỏ thành xung đột cục bộ.",
+   "Cái_giá": "Cực khó tìm được một nơi đào nguyên thế ngoại để an tâm bế quan lâu dài, đi đến nơi nào thì nơi đó khói lửa bốn bề.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tự tay bình định ba trận đại tai hoạ quét qua toàn thành, dùng đại công hộ sinh trấn áp sao tai hoạ bám thân"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tử Khí Đông Lai",
+    "Cơ duyên thiên thành",
+    "Phúc trạch đồng bào"
+   ],
+   "Phong_vị": "Chân trước vừa bước vào trấn thái bình, chân sau khói lửa nổi bốn cổng."
+  },
+  {
+   "Tên": "Thiên cơ bị che khuất",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Linh giác mờ mịt như phủ sương mù, chọn đường trong bí cảnh và đặt cược cục diện thường đi chệch hướng",
+   "Hiệu_quả": "Đối mặt đường hiểm ngã rẽ, tình báo thật giả hoặc chọn phe thế lực thì trực giác liên tục mất linh, cực kỳ dễ bỏ lỡ kỳ trân ngay trước mắt mà đi lầm vào ngõ cụt; người khác bói toán suy diễn cũng khó nhìn thấu đường đi nước bước của nhân vật chính; khi áp chế thì không còn liên tục chọn vào tuyệt lộ.",
+   "Cái_giá": "Thám hiểm tìm bảo vật liên tục tay trắng hụt hẫng, phán đoán cục diện trọng đại một khi nhẹ dạ tin vào trực giác liền dễ thua sạch toàn bàn cờ.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tu thành đồng thuật phá vọng hoặc được thần linh thụy thú hệ Vận Mệnh khai điểm mê chướng ngu muội giữa mi tâm"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tử Khí Đông Lai",
+    "Thiên Cơ Nhất Tuyến",
+    "Tinh tướng chiêm bặc sư",
+    "Hồng vận tề thiên"
+   ],
+   "Phong_vị": "Sương mù che mắt lạc nam bắc, núi báu sượt vai chẳng hề hay."
+  },
+  {
+   "Tên": "Huyết mạch khô kiệt",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Tổ mạch mỏng manh lại suy thoái qua từng năm, khí huyết hồi phục chậm chạp thiếu hụt hậu kình",
+   "Hiệu_quả": "Sức mạnh huyết mạch tổ tiên trong cơ thể yếu ớt phân tán, võ hồn phụ thể hoặc thân thú chém giết quá nửa khắc đồng hồ liền thấy khí huyết phù phiếm, uy lực giảm ba mươi phần trăm; sau khi trọng thương mất máu thì khả năng tạo máu cực chậm; khi áp chế có thể miễn cưỡng duy trì một trận bộc phát bình thường.",
+   "Cái_giá": "Càng tu luyện lên cấp cao thì khiếm khuyết huyết mạch càng lộ rõ, khó lòng dựa vào Bản nguyên tự thân để đối đầu trực diện thiên kiêu huyết mạch đỉnh cấp.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tắm tinh huyết hung thú chân long cao giai cùng nguồn hoặc nuốt quả thần cố bản để thắp lại sinh cơ tổ mạch"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thái Sơ Long Tuỷ",
+    "Cổ Thú Phản Tổ",
+    "Huyết Hải Bất Khô",
+    "Khí huyết dồi dào"
+   ],
+   "Phong_vị": "Giếng cổ sắp cạn mắt suối rít, chỉ còn sót lại nửa hư danh của tộc xưa."
+  },
+  {
+   "Tên": "Thần thức phủ bụi",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Thần_linh",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Thức hải bị tầng bụi xám bao phủ, cảm tri tinh thần trì trệ và dễ bị ảo thuật thừa cơ xâm nhập",
+   "Hiệu_quả": "Khoảng cách ngoại phóng tinh thần lực thăm dò bị giảm bớt một nửa, phản ứng chậm nửa nhịp trước thích khách tàng hình và trận văn nhỏ nhặt; tỷ lệ miễn nhiễm giảm mạnh khi chịu xung kích tinh thần hoặc ảo cảnh mê hoặc thần trí; khi áp chế có thể giữ cho linh đài thanh tỉnh trong phạm vi ba trượng quanh thân.",
+   "Cái_giá": "Khi thao túng hồn đạo trận tinh vi, hiệp đồng nhiều hồn linh hoặc cảm ứng từ xa xuyên giới cực kỳ dễ kiệt quệ tâm lực dẫn đến sai sót.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Mượn dòng suối trong niệm lực Thần giới hoặc hồn cốt tinh thần chí thuần để gột rửa triệt để bụi mờ tích tụ nhiều năm trong thức hải"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Luân Hồi Túc Tuệ",
+    "Linh đài minh kính",
+    "Tinh thần hải khoát",
+    "Chư Giới Đạo Tiêu",
+    "Thần Hoả Đúc Hồn",
+    "Thần niệm chức võng"
+   ],
+   "Phong_vị": "Ngọc sáng rơi lâu trong bụi bặm, ngắm hoa trong sương mãi chẳng tường."
+  },
+  {
+   "Tên": "Đạo tâm tì vết",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Thảm bại năm xưa hay chuyện thẹn với lòng lưu lại dấu vết, khi gặp uy áp cùng nguồn gốc dễ sinh lòng khiếp sợ",
+   "Hiệu_quả": "Tận sâu đạo tâm cất giấu một vết rạn chưa lành, mỗi khi gặp lưu phái từng đánh bại mình, tuyệt cảnh tương tự hoặc chất vấn tru tâm, ra chiêu tất sinh ra một thoáng do dự lộ sơ hở, uy lực hao tổn hai mươi phần trăm; khi áp chế có thể gượng chống đỡ ổn thỏa.",
+   "Cái_giá": "Khi xung kích bình cảnh Phong Hào, Chuẩn Thần hoặc Thần giai thì ải lòng cực khó vượt qua, dễ vì một niệm lung lay mà thất bại trong gang tấc.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Đường đường chính chính đánh bại kẻ địch khởi nguồn nút thắt tâm lý, hoặc thản nhiên đền đáp món nợ năm xưa để bù đắp đạo tâm"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Nhất Kiếm Phá Vạn Pháp",
+    "Kiếm Tâm Thông Minh",
+    "Nghịch mệnh tranh phong"
+   ],
+   "Phong_vị": "Bích ngọc một tơ nứt rạn nhỏ, gió thu thổi qua cũng sinh hàn."
+  },
+  {
+   "Tên": "Nhân quả quấn thân",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Mang nợ nhiều món ân tình nặng nề cũ kỹ, hễ đến thời khắc then chốt ắt bị đòi nợ",
+   "Hiệu_quả": "Những sợi tơ nhân quả quá khứ vướng víu không dứt, mỗi khi chuẩn bị bế quan phá cảnh hoặc trước thềm đến bí cảnh đoạt bảo vật, tất có chủ nợ cũ, cố giao chịu liên luỵ tìm tới cửa ép buộc nhân vật chính thực hiện giao ước lội vào vũng nước đục; khi áp chế thì chuyện đòi nợ tạm hoãn một hai tháng.",
+   "Cái_giá": "Thân bất do kỷ liên tục bị cuốn vào cục diện chết chóc của người khác, nếu cố tình quỵt nợ không màng tới thì danh vọng sụt giảm nghiêm trọng và đạo tâm tổn hại.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Chín chết một sống liên tiếp trả xong ba món nợ ân tình nặng nề nhất năm xưa, kết thúc ân oán thế tục"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Nhân Quả Bất Nhiễm"
+   ],
+   "Phong_vị": "Ngàn sợi hồng trần nợ tình nặng, muốn rút lui đi lại níu xiêm."
+  },
+  {
+   "Tên": "Ẩn hoạ tẩu hoả",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Dòng hồn lực dị chủng trong cơ thể xung đột ngầm, nóng giận gượng ép tấn công dễ dẫn đến chân khí nghịch hành",
+   "Hiệu_quả": "Bên trong kinh mạch ẩn tàng hai luồng khí tức bất hòa, khi cảm xúc phẫn nộ, cưỡng ép ngắt tụ lực hoặc vượt cấp phát động đại chiêu, cực kỳ dễ dẫn đến hồn lực nghịch chuyển hộc máu đông cứng; khi áp chế chỉ cần bình tâm tĩnh khí ra chiêu thì không đến mức bị phản phệ ngay tại chỗ.",
+   "Cái_giá": "Tuyệt đối không dám tùy tiện bộc phát cực hạn hoặc uống lẫn các loại đan dược bá đạo, nếu không sẽ bất cứ lúc nào đối mặt với tai hoạ tẩu hoả trọng thương.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tu thành nội công cao giai âm dương điều hoà, hoặc mượn ngoại lực song tuyền băng hoả để gượng ép dung hợp khí tức dị chủng"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Âm Dương Tạo Hoá Mạch",
+    "Huyết mạch ôn hoà"
+   ],
+   "Phong_vị": "Thuỷ hoả cùng lò không nắp khoá, một phần nôn nóng hoá thiêu thân."
+  },
+  {
+   "Tên": "Cuồng thú mất trí",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Thú tính hung tợn lấn át linh trí, bị thương chảy máu cực kỳ dễ rơi vào trạng thái cuồng bạo không phân địch ta",
+   "Hiệu_quả": "Khi huyết chiến chịu thương tích vượt quá ba mươi phần trăm hoặc ngửi thấy mùi máu tanh nồng nặc, cực kỳ dễ đỏ ngầu hai mắt mất đi lý trí chiến thuật, chỉ biết theo bản năng lao vào cắn xé, cực kỳ dễ giẫm phải bẫy dụ bắt của con người hoặc làm tổn thương đồng bạn; khi áp chế có thể giữ được sự tỉnh táo cơ bản.",
+   "Cái_giá": "Khó bề thi triển phối hợp tinh vi cùng mưu kế rút lui, thường bị Hồn Sư gian xảo thả diều tiêu hao đến chết rục.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tu tập pháp môn thanh âm tĩnh tâm, hoặc trong huyết chiến tuyệt cảnh dùng ý chí gượng khoá chặt hung tính để lột xác linh trí"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Vô Cấu Lưu Ly Tâm",
+    "Cuồng chiến huyết nộ",
+    "Lâm nguy không loạn"
+   ],
+   "Phong_vị": "Máu nhuộm đôi tròng thần trí tán, chỉ dựa man lực húc lưới giăng."
+  },
+  {
+   "Tên": "Khí huỷ người thương",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "Thần_linh"
+   ],
+   "简介": "Mệnh cách khắc khí, binh khí, hồn đạo khí và đấu khải mang theo cực dễ bị quá tải nứt vỡ",
+   "Hiệu_quả": "Tỷ lệ nổ lò khi rèn đúc và khắc chạm tăng gấp bội, trong kịch chiến binh khí, hồn đạo khí cấp cao hoặc bộ phận đấu khải trong tay khi chịu đòn nặng cực kỳ dễ bị kẹt nứt vỡ và phản chấn làm chủ nhân bị thương; khi áp chế thì độ hao mòn khí vật chậm lại, nhưng vẫn kiêng kỵ phát động quá tải.",
+   "Cái_giá": "Chi phí sửa chữa và thay thế trang bị chẳng khác nào hố không đáy, vào thời khắc then chốt của tử đấu thường phải chịu thiệt thòi lớn vì binh khí gãy đoạn.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Dùng tinh huyết đầu quả tim của chính mình để ôn dưỡng một kiện trọng khí Thiên Đoán hoặc Thần cấp trong ba năm, hoá giải lệ khí khắc khí cụ"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Khí đạo Thần Tượng",
+    "Kỳ tài khí trận",
+    "Bản Sinh Linh Bảo",
+    "Đấu Khải Thiên Thành",
+    "Thiên đoán lôi cảm",
+    "Song giáp kỳ tài"
+   ],
+   "Phong_vị": "Kiếm tốt vào tay ba ngày gãy, giáp quý khoác thân nửa trận tan."
+  },
+  {
+   "Tên": "Hạ giới phản phệ",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Quy tắc vị diện bài xích chân thân cùng cực, hơi động thần uy liền dẫn tới sấm trời phản chấn",
+   "Hiệu_quả": "Khi chân thân giáng lâm hoặc phóng chiếu niệm lực vào cõi phàm trần hạ giới, phải chịu sự áp chế vị diện gấp mười lần so với thần linh thông thường, gượng ép ra tay tất sẽ dẫn phát bão tố bài xích quy tắc làm thần thể trọng thương; khi áp chế chỉ có thể hoá thành tu vi người phàm đứng ngoài quan sát không nói một lời.",
+   "Cái_giá": "Gần như không thể đích thân hạ giới che chở người thừa kế hoặc người thân bạn bè, trơ mắt nhìn thế cục phàm gian mà bó tay bó chân.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Được vị diện chi chủ và hạch tâm sinh mệnh của hạ giới chủ động công nhận tiếp nhận, rửa sạch ấn ký xâm lược ngoại lai"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thần giáng vô ngại",
+    "Xuyên Giới Thần Du"
+   ],
+   "Phong_vị": "Một bước hạ chân cõi hồng trần, rợp trời lôi hoả trục thần quy."
+  },
+  {
+   "Tên": "Hàn độc nhập tuỷ",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Tuỷ xương ẩn sâu vạn năm âm hàn trần độc, gió tuyết đêm về là tứ chi đông cứng buốt lạnh thấu xương",
+   "Hiệu_quả": "Mỗi khi gặp mùa đông, đêm mưa hoặc chịu công kích hệ băng, hàn độc tuỷ xương liền lan tràn làm đông cứng khớp xương, khiến thân pháp tốc độ di chuyển cùng ra chiêu giảm mạnh ba phần; khi áp chế thường ngày vẫn có thể sưởi ấm đi lại, nhưng vẫn cực kỳ sợ hoàn cảnh băng nguyên cực hàn.",
+   "Cái_giá": "Nhanh nhẹn và lực bộc phát trường kỳ bị âm hàn liên luỵ, kéo dài không chữa sẽ từng chút một tằm ăn rỗi khí huyết sinh cơ.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Nuốt uống tiên phẩm chí dương như Liệt Hoả Hạnh Kiều Sơ, hoặc mượn Đại Nhật Chân Hoả thiêu đốt liên tục bảy ngày nhổ sạch hàn căn"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Lôi Hoả Kim Thân",
+    "Đại Nhật Kim Ô Mạch",
+    "Phượng Hoàng niết bàn huyết",
+    "Hàn thử bất xâm",
+    "Liệt huyết kháng hàn",
+    "Lông mao chống rét"
+   ],
+   "Phong_vị": "Tháng sáu nắng gắt nung không ấm, canh ba sương tuyết buốt thấu xương."
+  },
+  {
+   "Tên": "Ăn uống vô độ",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Chuyển hoá khí huyết hưng phấn khác thường, nửa ngày không ăn bữa no nê liền váng đầu kiệt sức",
+   "Hiệu_quả": "Tiêu hao thể năng và hồn lực kèm theo cảm giác đói bụng dữ dội, lượng linh mễ và huyết thịt năng lượng cao cần mỗi ngày gấp mười lần người thường; một khi đứt lương chịu đói quá một ngày liền tay chân bủn rủn, chiến lực sụt bốn phần; khi áp chế lượng ăn giảm xuống còn ba lần.",
+   "Cái_giá": "Chi phí ăn uống kinh người, khi bị vây hãm ở hoang mạc, vây thành lâu dài hoặc trong thử luyện tích cốc cực kỳ dễ là kẻ đầu tiên chết đói sụp đổ.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Luyện hoá triệt để vị hoả tăng tiến thành lò luyện khí huyết, hoặc ngưng tụ thành hồn hạch sinh sinh tự cung tự cấp"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tịch cốc thanh tu"
+   ],
+   "Phong_vị": "Nghìn vàng vung vãi quán rượu thịt, nửa ngày không ăn đói hoa mắt."
+  },
+  {
+   "Tên": "Sơ hở hoá hình",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Hoá hình trọng tu khó giấu đồng tử thú cùng vết vảy, cảm xúc kích động liền lộ sơ hở hồn thú",
+   "Hiệu_quả": "Hoá thành hình người thì sau tai, đáy mắt vẫn lưu lại đặc trưng loài thú rất nhỏ, khi dốc toàn lực thúc giục hồn kỹ hoặc trọng thương càng toả ra khí tức bản nguyên hồn thú nồng đậm, cường giả từ Hồn Thánh trở lên nhìn gần cực dễ nảy sinh nghi ngờ; khi áp chế chỉ Phong Hào mới nhìn thấu.",
+   "Cái_giá": "Trà trộn vào học viện nhân loại và thành trì lớn như đi trên băng mỏng, hơi có sơ suất làm lộ chân thân sẽ dẫn tới vây bắt tham lam.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tìm được tiên phẩm che giấu thiên cơ như Tương Tư Đoạn Trường Hồng thường đeo bên mình, hoặc đột phá bảy hoàn triệt để dung hồn"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Hoá hình ẩn tức"
+   ],
+   "Phong_vị": "Hoạ bì khôn giấu chân long nhãn, một phen phong vân lộ vảy xưa."
+  },
+  {
+   "Tên": "Hương hoả đoạn tuyệt",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Đạo thống hạ giới diệt vong tín đồ lụi tàn, không còn nửa phần niệm lực phàm trần cung dưỡng",
+   "Hiệu_quả": "Tín ngưỡng của vị diện cai quản đứt đoạn triệt để, hồi phục thần lực thường ngày chậm hơn các thần linh khác năm phần, không thể mượn lời cầu nguyện của tín chúng để cảm ứng hạ giới; sau khi tiêu hao trong thần chiến cần bế quan khổ sở trường kỳ mới có thể phục hồi; khi áp chế tổn hao giảm nhẹ.",
+   "Cái_giá": "Nội hàm thần vị ngày càng cạn kiệt và bị gạt ra rìa, ở quyền lên tiếng tại Thần giới cùng chiến lực lâu dài đều rơi vào thế yếu rõ rệt.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Chọn định vị diện hạ giới mới nổi để gieo rắc lại thần ân đạo thống, một lần nữa tụ tập trăm vạn tín chúng thành kính"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Chúng niệm quy tông",
+    "Hương hỏa nối dài",
+    "Tín ngưỡng kim thân"
+   ],
+   "Phong_vị": "Nhân gian cổ miếu đầy cỏ hoang, chín tầng trời cao toà cô quạnh lạnh lẽo tiêu điều."
+  },
+  {
+   "Tên": "Mang ngọc rước trộm",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Bảo quang bên mình khó giấu phong thanh dễ lộ, ngẫu nhiên có được kỳ trân ắt dẫn bầy sói đói dòm ngó",
+   "Hiệu_quả": "Phàm là mua bảo vật ở đấu giá trường, đoạt được ở bí cảnh hoặc chế tạo ra đấu khải cao giai, tin tức luôn không hiểu sao bị rò rỉ truyền khắp tai cường đạo, tà tu cùng thế gia tham lam chung quanh, liên tiếp chuốc lấy tập kích ban đêm đánh lén và chặn đường giết chóc; khi áp chế truy binh giảm một nửa.",
+   "Cái_giá": "Mỗi lần thu được trọng bảo đều kèm theo một trận ác chiến, thực lực không đủ thì cầm bảo vật chẳng khác nào ôm củ khoai nóng bỏng tay đoạt mệnh.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Bố trí mai phục tiêu diệt sạch ba nhóm quân địch tham bảo chặn đường giết chóc bêu đầu thị chúng, giết đến mức lũ tiểu nhân nghe tiếng đã mất mật"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Tiềm Ảnh vô tung",
+    "Chuyên gia đấu giá ngầm",
+    "Khéo giấu của riêng"
+   ],
+   "Phong_vị": "Ôm trăng sáng đi qua hắc điếm, bốn bề tiếng đao vang nửa đêm."
+  },
+  {
+   "Tên": "Cô cao rước kỵ",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Mũi nhọn thanh ngạo không khéo đón ý nịnh hót, nơi học viện quan trường cực dễ bị quyền quý ngáng chân",
+   "Hiệu_quả": "Lời nói hành vi ngay thẳng không chịu cúi đầu nịnh hót, mỗi khi bình định danh ngạch, thăng chức quân công hoặc điều phối tài nguyên, luôn dễ bị cấp trên túc lão hẹp hòi ngầm ăn chặn chèn ép, phái đi làm những việc cực khổ nguy hiểm nhất; khi áp chế chèn ép chuyển sang ngấm ngầm.",
+   "Cái_giá": "Con đường thăng tiến trong thể chế thông thường chông gai dày đặc, rất khó an hưởng mối lợi từ chỗ dựa có sẵn.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Dùng chiến tích tuyệt đối không thể tranh cãi nghiền nát mọi lời đồn cùng định kiến, khiến kẻ bề trên không thể không trông cậy"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Trưởng bối ưu ái",
+    "Muôn sao vây trăng",
+    "Phong phạm danh môn",
+    "Quốc Sĩ Vô Song"
+   ],
+   "Phong_vị": "Cây cao hơn rừng ắt bị gió dập, ngạo cốt xưa nay chuốc người ghét."
+  },
+  {
+   "Tên": "Sát nghiệp quấn tâm",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Oán khí vong hồn dưới tay uất kết nơi ấn đường, đêm khuya minh tưởng thường nghe tiếng khóc gào thê thảm",
+   "Hiệu_quả": "Huyết oán còn sót lại từ những cuộc chém giết thuở trước quấn quanh tâm thần, khi vào tĩnh thất nhập định thì bên tai tiếng quỷ khóc không ngừng khiến hồi phục tinh thần lực giảm một nửa, khi đi qua thần điện thánh khiết hoặc lĩnh vực quang minh thì toàn thân bỏng rát khó chịu; khi áp chế tiếng gào khóc dần lắng xuống.",
+   "Cái_giá": "Tính tình ngày càng lãnh đạm dễ giận, cực kỳ dễ bị tà niệm La Sát hoặc ma âm Thánh Linh Giáo dẫn dụ sa vào tà đồ.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Học được khúc phổ lễ nhạc tịnh tâm ngày đêm gột rửa trăm ngày, hoặc cứu sống lượng sinh linh vô tội gấp mười lần để triệt tiêu lệ khí"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Hạo Nhiên Chính Khí",
+    "Vô Cấu Lưu Ly Tâm",
+    "Minh tưởng tịnh tâm"
+   ],
+   "Phong_vị": "Dưới đao oan hồn tan chưa hết, ba canh ánh đèn quỷ gõ cửa."
+  },
+  {
+   "Tên": "Lãnh địa rước tai",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Sào huyệt cư ngụ luôn va phải thiên tai nhân hoạ, khó giữ yên một nơi an cư trăm năm",
+   "Hiệu_quả": "Vừa chọn thung lũng hang băng xây tổ an cư không lâu, nếu không đụng phải địa mạch phun trào, quặng mỏ lộ ra dẫn tới quân đoàn nhân loại khai thác quy mô lớn, thì cũng là hung thú mạnh hơn xông vào tu hú chiếm tổ chim khách; khi áp chế có thể tạm giữ yên ổn vài năm.",
+   "Cái_giá": "Bị ép liên tục di dời lưu lạc, không thể trường kỳ kinh doanh linh tuyền dược phố cố định để tích lũy của cải cho tộc duệ.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tu thành lĩnh vực cường hoành trấn toả một phương khí mạch non sông, hoặc dẫn dắt tộc nhân di chuyển vào sinh thái tinh có thần cấp che chở"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Thụy thú lâm thế",
+    "Sơn Hải Cộng Chủ",
+    "Thú vực thiên thành"
+   ],
+   "Phong_vị": "Vừa đắp tổ mới xuân chưa ấm, móng sắt hoả hoạn lại áp sát cửa."
+  },
+  {
+   "Tên": "Oan hồn đòi nợ",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Võ hồn gia tộc truyền thừa gánh vác nợ máu tiền nhân, gặp cừu tộc đặc định ắt bị liều mạng sống chết",
+   "Hiệu_quả": "Trong huyết mạch khắc sâu ấn ký thâm thù do tiền bối gây ra, khi du lịch một khi gặp phải tông môn cừu oán cũ hoặc hậu duệ của nạn nhân, võ hồn đối phương liền sinh cảm ứng và truy sát điên cuồng đến chết mới thôi; khi áp chế phạm vi cảm ứng huyết mạch thu nhỏ rõ rệt.",
+   "Cái_giá": "Vô duyên vô cớ gánh vác tử địch nặng nề thay tiền nhân, một bộ phận thế lực trung lập cũng vì kiêng kị ác danh của tổ tiên mà xa lánh.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tra rõ chân tướng vụ án cũ của đời trước, đường đường chính chính cùng kẻ thù giải quyết nhân quả hoá giải mối thù truyền kiếp trăm năm"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Nội hàm thế gia",
+    "Duyên lành nhỏ bé"
+   ],
+   "Phong_vị": "Dao cũ cha ông hoen rỉ máu, cháu con còn chịu nỗi đòi hồn."
+  },
+  {
+   "Tên": "Ác mộng giấc ngủ",
+   "Phẩm_giai": "Ách",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Vào giấc ắt rơi vào ác mộng kỳ quái hung hiểm, tỉnh dậy tinh thần uể oải mồ hôi lạnh đầm đìa",
+   "Hiệu_quả": "Không thể mượn giấc ngủ bình thường để khôi phục tinh lực, mỗi đêm ác mộng liên miên hao tổn tâm thần, dẫn đến ban ngày lực chú ý đôi khi tan rã, kháng tính tinh thần giảm hai phần; khi áp chế ác mộng giảm bớt, có thể miễn cưỡng ngủ an ổn nửa đêm.",
+   "Cái_giá": "Liên tục nhiều ngày bôn tập đường dài hoặc diễn dịch trí não cường độ cao cực kỳ dễ bị thấu chi tinh thần dẫn tới choáng váng.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Luyện hoá kỳ bảo an thần định phách trấn thủ bên gối, hoặc vào Vấn Tình huyễn cảnh đích thân chém nát căn nguyên ác mộng"
+   },
+   "Tử_kiếp": null,
+   "Loại_trừ": [
+    "Giấc ngủ ngọt ngào",
+    "Dậy sớm Tinh thần"
+   ],
+   "Phong_vị": "Khép mắt liền vào chướng Tu La, ướt đẫm lớp áo đến canh năm."
+  },
+  {
+   "Tên": "Thú hạch tự huỷ",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Thú hạch trong cơ thể bạo ngược mất cân bằng, nội trong bốn năm ắt dẫn phát sụp đổ năng lượng nổ tung thể xác",
+   "Hiệu_quả": "Nơi sâu trong thú hạch che kín vết rạn cuồng bạo, ngày thường công kích thổ tức tuy mang vài phần sắc bén nóng nảy, nhưng mỗi lần sử dụng một lần bản mệnh thú kỹ liền tăng thêm một phần sụp đổ; khi áp chế có thể mượn hàn tuyền tạm thời làm nguội thú hạch, làm chậm sự lan rộng của vết rạn.",
+   "Cái_giá": "Thú hạch giống như đại pháo hồn đạo định giờ nhét ở trước ngực, hơi bị nội ngoại giáp công kịch liệt liền có nỗi lo nổ tung trước thời hạn.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tìm được bản nguyên Sinh Mệnh Cổ Thụ đúc lại thú hạch, hoặc kịp thời hoá hình tu luyện lại để tán đi thú hạch mất khống chế"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Khai cuộc đủ một nghìn bốn trăm sáu mươi ngày, thú hạch mất cân bằng sụp đổ triệt để rồi phát nổ, nổ tung thân thú thành màn sương máu",
+    "Cảnh_báo": [
+     "Khi nằm tĩnh dưỡng thú hạch nơi ngực bụng chợt phát rung động bỏng rát, luồng khí thổ nạp lẫn tia lửa hỗn loạn.",
+     "Tiếng thú hạch nứt vỡ ngày đêm nghe rõ mồn một, dưới lớp vảy lông ngoài thân ẩn hiện huyết mang chói mắt tràn ra mất khống chế.",
+     "Hạn định bốn năm vừa điểm, thú hạch ầm ầm sụp đổ vào trong nổ tung dữ dội, dòng thác huỷ diệt nháy mắt nuốt chửng toàn thân."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Sau khi khởi đầu",
+     "Giá_trị": 1460
+    }
+   },
+   "Loại_trừ": [
+    "Vạn Cổ Thú Tổ",
+    "Vạn kiếp bất ma"
+   ],
+   "Phong_vị": "Ngực chứa lửa cuồng không chỗ phát, bốn năm quang âm hoá tro tàn."
+  },
+  {
+   "Tên": "Thần cách tàn lụi",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Bản nguyên thần cách liên tục héo úa bong tróc, tròn hai năm rơi xuống trần thế hồn phi phách tán",
+   "Hiệu_quả": "Quy tắc thần vị đang tan rã từng tấc không thể đảo ngược, hạn mức tối đa thần lực trượt dốc theo từng tháng và không thể tự nhiên hồi đầy; khi áp chế mượn thần tinh quán chú có thể tạm dừng đà tụt dốc, nhưng đại hạn tàn lụi vẫn đang đếm ngược vô tình.",
+   "Cái_giá": "Thần uy ngày trước mười phần không còn nổi năm, nếu bị đối thủ cùng giai thừa dịp bệnh tật truy sát thì càng dữ nhiều lành ít.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Hòa nhập vào thần xu sáng thế mới sinh để đúc lại thần cách, hoặc tìm được người thừa kế phù hợp để truyền vị cởi bỏ thần hoàn tàn phá"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Khai cuộc đủ bảy trăm ba mươi ngày, vệt ánh vàng cuối cùng của thần cách dập tắt triệt để, thần hồn theo đó tan rã vào hư không",
+    "Cảnh_báo": [
+     "Hào quang thần hoàn sau lưng thỉnh thoảng ảm đạm lập loè, sợi tơ quy tắc quấn quanh đầu ngón tay lặng lẽ đứt đoạn hai sợi.",
+     "Linh quang trên bề mặt thần trang bong tróc từng mảng lớn, sâu trong thần cách truyền ra hàn ý chết chóc như gỗ mục hư nát.",
+     "Khoảnh khắc tròn hai năm tới, thần hoàn sau lưng từng tấc vỡ vụn hoá khói, thần hồn cạn kiệt sắp hoàn toàn tiêu tán giữa trời đất."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Sau khi khởi đầu",
+     "Giá_trị": 730
+    }
+   },
+   "Loại_trừ": [
+    "Sáng Thế Dư Trạch",
+    "Chúng niệm quy tông",
+    "Quyền bính dư vận"
+   ],
+   "Phong_vị": "Thần hoàn phai sắc kim huy rụng, một sớm điêu tàn hoá bụi bay."
+  },
+  {
+   "Tên": "Lạc lối thời không",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Thân quấn vết rách thời không hỗn loạn, đại hạn vừa đến sẽ bị loạn lưu cưỡng ép kéo vào hư vô",
+   "Hiệu_quả": "Quanh thân thi thoảng xuất hiện vặn vẹo không gian rất nhỏ, truyền tống nhảy vọt cực kỳ dễ lệch hướng, cứ cách vài tháng lại bị lực hút dòng loạn lưu giằng xé phát đau; khi áp chế có thể mượn bảo vật trấn không nặng nề để neo giữ thân hình, tạm hoãn việc bị xé rách khỏi vị diện.",
+   "Cái_giá": "Nghiêm cấm dễ dàng đặt chân vào vết nứt không gian hoặc rìa hố đen, nếu không cực kỳ dễ dẫn động lực hút thời không bùng phát trước thời hạn.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Luyện hoá tín vật siêu thần khí hệ không gian hoặc mời cường giả Thần Vương ra tay mài phẳng triệt để vết tích đạo thời không quanh thân"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Khai cuộc đủ một nghìn không trăm chín mươi lăm ngày, vết nứt thời không xé rách triệt để cưỡng ép lôi nhân vật chính vào dòng loạn lưu chết chóc của vũ trụ",
+    "Cảnh_báo": [
+     "Thân ảnh dưới ánh mặt trời thỉnh thoảng thoáng chốc trùng ảnh hư ảo, vật nhỏ bên tay vô cớ biến mất vào hư không.",
+     "Quanh thân thỉnh thoảng nứt ra khe hẹp đen ngòm truyền tới lực hút khủng khiếp, hai chân rời đất thường cảm thấy mất trọng lượng trôi dạt.",
+     "Tròn ba năm tới, loạn lưu thời không bạo ngược xé toạc miệng lớn ngay đỉnh đầu, lực hút vô song muốn nghiền nát thân này thành tro bụi hư vô."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Sau khi khởi đầu",
+     "Giá_trị": 1095
+    }
+   },
+   "Loại_trừ": [
+    "Chư Giới Đạo Tiêu",
+    "Xuyên Giới Thần Du",
+    "Hư Không Hành Giả",
+    "Tinh tế lãnh hàng"
+   ],
+   "Phong_vị": "Trời đất tuy lớn không chỗ cắm neo, một bước hụt chân vạn kiếp lạc lối."
+  },
+  {
+   "Tên": "Ngũ suy giáng thân",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Đại kiếp tu tiên thiên nhân ngũ suy quấn thể, ngày sinh ba mươi lăm tuổi tinh khí thần cạn kiệt",
+   "Hiệu_quả": "Sau khi tuổi tác dần lớn liền lần lượt hiển hiện năm tướng suy bại y cấu, hoa tàn, dịch hãn, xú uế, Bất Lạc; khí huyết cùng dung nhan tăng tốc khô héo; khi áp chế tướng suy bại thoái lui, nhưng kiếp nạn sinh tử sinh nhật ba mươi lăm tuổi chẳng giảm mảy may.",
+   "Cái_giá": "Năng lực hồi phục và chiến lực bền bỉ suy thoái theo từng năm, đan dược trị thương dùng trên người hiệu dụng không bằng ba phần người thường.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Trước ba mươi lăm tuổi đoạt tạo hoá trời đất ngưng tụ thành kim đan hồn hạch bất hủ, hoặc tắm trong bản nguyên Vĩnh Hằng Chi Thụ để đổi mệnh"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Đúng ngày sinh nhật tròn ba mươi lăm tuổi, thiên nhân ngũ suy đồng loạt bộc phát rút cạn sợi sinh cơ cuối cùng hoá thành xương khô",
+    "Cảnh_báo": [
+     "Bên tóc mai vô cớ thêm vài lọn tóc bạc khô héo, sáng sớm thổ nạp thỉnh thoảng thấy trong ngực nặng nề tử khí.",
+     "Tướng suy bại của ngũ suy dần lộ, linh thảo hoa cài bên mình vài ngày liền héo, sinh cơ toàn thân trôi đi nhanh chóng.",
+     "Sinh nhật ba mươi lăm tuổi giáng lâm, sinh cơ ngũ tạng lục phủ đồng thời dập tắt, máu thịt khô quắt thần tốc sắp hoá xương tàn."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Tuổi",
+     "Giá_trị": 35
+    }
+   },
+   "Loại_trừ": [
+    "Sinh Sinh Tạo Hoá Thể",
+    "Vạn kiếp bất ma"
+   ],
+   "Phong_vị": "Tiên nhân còn sợ ngũ suy đến, hoa rụng hương tan mệnh muốn tàn."
+  },
+  {
+   "Tên": "Phản phệ nguyên tội",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Thần hồn vấy bẩn ác niệm nguyên tội bạo ngược, hết hạn mất khống chế sa đoạ thành ma điên huỷ diệt",
+   "Hiệu_quả": "Lửa tà nguyên tội như đố kỵ, phẫn nộ, tham lam ngày đêm thiêu đốt thần trí, ra tay càng thêm bạo ngược cực đoan; khi áp chế có thể nhờ thần vật thanh tâm phong toả tà hoả, một khi dốc toàn lực vẫn sẽ châm ngòi phản phệ cuồng bạo.",
+   "Cái_giá": "Cực kỳ dễ vì nổi trận lôi đình mà đắc tội đồng liêu Thần giới, bị Chấp Pháp Thần Điện thời khắc theo dõi phòng bị.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Mượn bản nguyên song thần Thiện Lương và Tình Tự tẩy lễ bóc tách mầm ác nguyên tội, đồng thời bế tử quan đúc lại thần tâm trong sáng"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Khai cuộc đủ chín trăm ngày, lửa ác nguyên tội triệt để nuốt chửng lý trí hoá thành cuồng ma mất khống chế, bị quy tắc Thần giới tru diệt",
+    "Cảnh_báo": [
+     "Sâu trong thần niệm thường dấy lên lửa ghen vô cớ cùng cơn thịnh nộ dữ dội, khoé mắt thỉnh thoảng lướt qua một vệt tím sẫm yêu dị.",
+     "Lời thì thầm của nguyên tội đinh tai nhức óc, thần lực nhuốm sát khí huỷ diệt, mấy bận suýt chút nữa ra tay tàn độc với người thân cận.",
+     "Đại hạn chín trăm ngày vừa đến, hắc hoả nguyên tội thiêu rụi hoàn toàn thần trí, lôi quang chấp pháp thẩm phán đã giáng xuống từ chín tầng trời."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Sau khi khởi đầu",
+     "Giá_trị": 900
+    }
+   },
+   "Loại_trừ": [
+    "Thần Đình Chấp Luật",
+    "Vô Cấu Lưu Ly Tâm",
+    "Thanh tâm quả dục"
+   ],
+   "Phong_vị": "Bảy tội ngầm sinh dưới thần toạ, một niệm thành ma vạn kiếp tro."
+  },
+  {
+   "Tên": "Thạch hoá huyết mạch",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "hồn thú",
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Lời nguyền đá xám viễn cổ ẩn nấp trong huyết mạch, tứ chi từng tấc cứng đờ cuối cùng hoá đá tảng",
+   "Hiệu_quả": "Trong huyết dịch chảy xuôi lời nguyền hoá đá quỷ dị, ngón út cùng đầu ngón chân đã nổi chất đá xám trắng, độ linh hoạt thân pháp sụt giảm liên tục; khi áp chế hoá đá tạm ngừng lan rộng, da thịt bị hoá đá ngược lại mang vài phần sức chống chịu quỷ dị.",
+   "Cái_giá": "Một khi sử dụng bí kỹ khí huyết quá tải, vết đốm đá xám trắng liền theo mạch máu tăng tốc lan về phía tim.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tìm được hỗn độn tiên linh chi khí hoặc long huyết thần cấp gột rửa triệt để mạch máu toàn thân, chấn nát chú ấn hoá đá"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Đúng ngày sinh nhật tròn hai mươi tám tuổi, lời nguyền hoá đá lan tràn triệt để tới tim và đầu lâu, hoá thành một bức tượng đá không còn sinh cơ",
+    "Cảnh_báo": [
+     "Nửa đêm tỉnh giấc thấy đầu ngón tay cứng lạnh tê dại, bề mặt da lờ mờ hiện lên vân đá xám trắng li ti.",
+     "Bắp chân cùng cẳng tay một nửa phủ lên lớp vỏ đá nặng nề, khi co gập khớp xương phát ra tiếng ma sát giòn tan chói tai.",
+     "Sinh nhật hai mươi tám tuổi đến, đốm đá xám trắng nháy mắt lan khắp lồng ngực khoá chết nhịp tim, cả thân thể sắp hoàn toàn hoá đá."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Tuổi",
+     "Giá_trị": 28
+    }
+   },
+   "Loại_trừ": [
+    "Đế Hoàng Tường Vân",
+    "Thoái lân hoán vũ",
+    "Gân cốt mềm dẻo"
+   ],
+   "Phong_vị": "Nhiệt huyết từng tấc hoá thành đá, trơ trọi tượng người đứng giữa đồng hoang."
+  },
+  {
+   "Tên": "Hố đen nuốt thần",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Thần_linh"
+   ],
+   "简介": "Thần hạch bị khắc dấu ấn lực hút hố đen vũ trụ, thần lực tiết ra ngoài không ngừng cuối cùng bị nuốt chửng",
+   "Hiệu_quả": "Thần khu tựa như cái rây rò rỉ về phía hố đen chiều cao hơn, bất kỳ thần lực phát tán ra ngoài nào đều bị xoáy nước vô hình nuốt mất ba phần và không thể thu hồi; khi áp chế chỉ khi thu mình vào trong lồng hộ tráo Thần giới Trung khu ngủ say mới có thể giữ cho bản nguyên không mất.",
+   "Cái_giá": "Cực độ thiếu hụt năng lực duy trì tiếp chiến, một khi rời khỏi đại trận đơn thương độc mã ác chiến liền sẽ nhanh chóng cạn kiệt dầu đèn.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Thu thập lực lượng hỗn độn từ vụ va chạm lớn các trung khu đa giới chém đứt đường hấp dẫn hố đen, đúc lại thần hạch viên mãn"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Ấn ký hấp dẫn hố đen bùng phát triệt để, xé rách một xoáy nước sụp đổ thu nhỏ ở lồng ngực nuốt chửng thần khu cùng thần hồn sạch trơn",
+    "Cảnh_báo": [
+     "Ánh sáng quanh thần hạch hơi uốn cong, trong lúc thổ nạp luôn cảm thấy có một luồng lực hút âm lãnh ngấm ngầm kéo giật bản nguyên.",
+     "Trước ngực hiện ra ấn ký lốc xoáy đen kịt, nguyên lực trời đất xung quanh còn chưa vào cơ thể đã bị xé nát nuốt trọn.",
+     "Tử ấn hố đen hoàn toàn sụp đổ bùng nổ, lực hút khủng khiếp kéo từng tấc thần thể về phía vực sâu tăm tối không đáy."
+    ],
+    "Quy_tắc_kỳ_hạn": null
+   },
+   "Loại_trừ": [
+    "Thái Hư Cổ Thần Thể",
+    "Sáng Thế Dư Trạch"
+   ],
+   "Phong_vị": "Dẫu là chín tầng thần bất hủ, khôn thoát hư vô một miệng mồm."
+  },
+  {
+   "Tên": "Ký túc thâm uyên",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Tâm mạch ngầm gieo ma chủng vị diện thâm uyên, đột phá lên bậc cao liền xé ngực đoạt xác",
+   "Hiệu_quả": "Trong cơ thể ẩn nấp một hạt ma chủng thâm uyên hấp thu khí huyết và hồn lực lớn mạnh, khi tới gần thông đạo thâm uyên thì xao động dữ dội đồng thời dẫn tới ma vật thâm uyên trọng điểm vây công; khi áp chế dùng thuỷ tinh sinh mệnh trấn phong, tạm ngăn ma chủng hút máu.",
+   "Cái_giá": "Tu vi nhân vật chính tiến cảnh càng nhanh, ma chủng thành thục càng mạnh, thời khắc đối mặt với nỗi sợ hãi làm áo cưới cho ma đế dị giới.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Mượn thần khí thôn phệ như Hoàng Kim Long Thương hoặc bản nguyên Huyết Thần đại trận, nhổ tận gốc ma chủng trong cơ thể rồi thiêu huỷ"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Vào thời khắc đột phá cấp 80 Hồn Đấu La hoặc đại quan vạn năm, ma chủng thành thục sẽ ầm ầm phá toang tâm mạch, biến thể xác thành vực sâu ma khôi",
+    "Cảnh_báo": [
+     "Dưới da ngực thỉnh thoảng có hắc khí du tẩu, khi chém giết sinh linh ma chủng truyền ra dao động hoan lạc tham lam.",
+     "Máu dần nhuộm sắc tro đen quỷ dị, trong mơ thường thấy tiếng gọi đỏ lòm từ một trăm linh tám tầng ma vực thâm uyên.",
+     "Khoảnh khắc phá quan ma chủng mọc ra gai nhọn xé rách tâm phòng, ma khí thâm uyên bạo ngược xông thẳng vào thức hải muốn hoàn toàn xoá sổ ý thức."
+    ],
+    "Quy_tắc_kỳ_hạn": null
+   },
+   "Loại_trừ": [
+    "Tịnh uyên thánh mang",
+    "Vạn kiếp bất ma"
+   ],
+   "Phong_vị": "Dẫn sói vào nhà còn đuổi được, gieo ma vào tâm trốn ngả nào."
+  },
+  {
+   "Tên": "Đồng hoá thâm hồng",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Máu thịt lẫn vào hạt thâm hồng bất tử, nội trong năm trăm ngày sẽ bị mẫu thể cưỡng ép thu hồi",
+   "Hiệu_quả": "Khi vết thương khép miệng thỉnh thoảng ánh lên sắc đỏ thẫm yêu dị, tuy có thể tạm mượn một tia đặc tính thôn phệ để liều mạng, nhưng lại đang từng bước biến thành toạ độ phân thân của Thâm Hồng Chi Vực; khi áp chế thì đồng hoá tạm hoãn, tuyệt đối không được hấp thu năng lượng thâm hồng.",
+   "Cái_giá": "Sản sinh bài xích thiêu đốt kịch liệt với năng lượng Sáng Sinh cùng Quang Minh thần thánh, có thể bại lộ vị trí dẫn tới ma triều bất cứ lúc nào.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Tắm mình trong Sáng Sinh thần hoả siêu thần cấp hoặc bản nguyên Long Thần, thiêu rụi triệt để các hạt thâm hồng trong máu thịt rồi đúc lại"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Khởi đầu tròn năm trăm ngày, máu thịt toàn thân bị hạt thâm hồng đồng hoá phân rã triệt để, hoá thành lưu quang hoà vào thâm hồng mẫu thể",
+    "Cảnh_báo": [
+     "Máu tươi chảy ra từ đầu ngón tay ẩn hiện ánh tinh thể đỏ thẫm quỷ dị, bên tai thỉnh thoảng nghe thấy tiếng gọi của mẫu thể từ tinh không xa xôi.",
+     "Nửa bên vai lưng máu thịt dần tiến tới năng lượng hoá, thần trí thường xuyên rơi vào vẻ lạnh lẽo hờ hững muốn nuốt chửng vạn vật.",
+     "Đại hạn năm trăm ngày đã đến, máu thịt toàn thân đột nhiên sôi trào phân giải thành sương sáng đỏ tươi, sắp bị hút cạn từ xa rồi chôn vùi trong hư vô."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Sau khi khởi đầu",
+     "Giá_trị": 500
+    }
+   },
+   "Loại_trừ": [
+    "Tịnh uyên thánh mang",
+    "Sinh Sinh Tạo Hoá Thể"
+   ],
+   "Phong_vị": "Thân hoá một giọt máu tươi đỏ, chung quy làm mồi bụng ma mẫu."
+  },
+  {
+   "Tên": "Đan điền vỡ nát",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "thể chất",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Khí hải đan điền từng chịu trọng thương chí mạng sắp vỡ, trong hai năm không vá ắt phế mạng",
+   "Hiệu_quả": "Bích chướng đan điền chỉ dựa vào mấy luồng tàn khí miễn cưỡng duy trì, lượng trữ khí giảm nửa và mỗi lần thi triển hồn kỹ từ hoàn thứ tư trở lên đều đau như dao cắt; khi áp chế thì dùng kim châm phong mạch hộ trụ đan điền, chỉ có thể vận dụng hồn kỹ hoàn thấp để chu toàn.",
+   "Cái_giá": "Một khi đan điền lại chịu trọng chuỳ oanh kích chính diện, không cần đợi tới kỳ hạn cũng có thể lập tức vỡ vụn mất mạng.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Gom góp sức mạnh của tiên phẩm cố bản như Kỳ Nhung Thông Thiên Cúc cùng hồn cốt thân thể cao giai, đúc lại đan điền không tì vết"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Khởi đầu tròn bảy trăm ba mươi ngày, đan điền tàn phá vỡ nát hoàn toàn, hồn lực cuồng bạo mất khống chế nổ tung xuyên thủng ngũ tạng lục phủ mà chết",
+    "Cảnh_báo": [
+     "Đan điền bụng dưới thường thấy đau tức âm ỉ, khi thu công thở ra thỉnh thoảng có một tia mùi máu tanh dâng lên cổ họng.",
+     "Xoáy nước hồn lực trong đan điền nghiêng lệch sắp tan, hơi nâng khí một chút liền đau đến mồ hôi lạnh ướt đẫm lớp áo.",
+     "Tròn hai năm tới, bích chướng đan điền ầm ầm đứt đoạn từng tấc, hồn lực cả đời hoá thành lưỡi đao hỗn loạn nháy mắt nghiền nát sinh cơ ngũ tạng."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Sau khi khởi đầu",
+     "Giá_trị": 730
+    }
+   },
+   "Loại_trừ": [
+    "Song hạch thiên thành",
+    "Tiên Thiên Đạo Thai",
+    "Bách mạch cụ thông"
+   ],
+   "Phong_vị": "Bình ngọc giăng đầy nghìn vết nứt, sao chứa muôn hộc nước thương minh."
+  },
+  {
+   "Tên": "Băng tộc thiên tàn",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Thừa kế lời nguyền huyết mạch cực hàn thê mỹ, hai mươi sáu tuổi bản nguyên đông cứng tuyệt diệt mà qua đời",
+   "Hiệu_quả": "Khi thi triển hồn kỹ thuộc tính băng tuyết uy lực tuy tăng mười lăm phần trăm, nhưng mỗi một đòn đều đang thiêu đốt sinh cơ cốt huyết của bản thân; khi áp chế thì ở lâu nơi cực hàn băng nguyên bế quan không ra, có thể miễn cưỡng làm chậm tốc độ thấu chi bản nguyên.",
+   "Cái_giá": "Càng thường xuyên ra tay bảo vệ bạn bè, thì càng tiến gần thêm một bước tới ngày chết thành tượng băng cạn dầu kiệt sức.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Cầu được bản nguyên Học phái Sinh Mệnh thần cấp quán đỉnh tẩy tuỷ, hoặc dung hợp hồn linh hung thú hệ trị liệu mười vạn năm để thay máu"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Tròn hai mươi sáu tuổi đúng ngày sinh thần, huyết mạch thấu chi cạn kiệt hoá thành hàn băng tuyệt mệnh từ trong ra ngoài đông cứng tuyệt diệt tâm mạch",
+    "Cảnh_báo": [
+     "Mỗi lần thu hồi võ hồn đầu ngón tay đóng băng hồi lâu không tan, thân nhiệt thấp hơn người thường vài phần.",
+     "Đôi mắt cùng mái tóc dài dần nhuốm sắc trắng bệch sương tuyết, nhịp đập tâm mạch yếu ớt như nến tàn đêm đông.",
+     "Khoảnh khắc tuyết rơi vào sinh nhật hai mươi sáu tuổi, giọt máu nóng cuối cùng nơi đầu quả tim ngưng thành huyền băng, sinh cơ hoàn toàn đóng băng."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Tuổi",
+     "Giá_trị": 26
+    }
+   },
+   "Loại_trừ": [
+    "Vạn kiếp bất ma",
+    "Huyết Hải Bất Khô",
+    "Sinh Sinh Tạo Hoá Thể"
+   ],
+   "Phong_vị": "Khuynh thành phong tuyết kinh thiên hạ, ngặt nỗi hồng nhan chẳng thọ trường."
+  },
+  {
+   "Tên": "Hiến tế trăng máu",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Bát tự ngày sinh bị đại trận tà giáo khoá làm tế phẩm, rút hồn vào đêm trăng máu một năm rưỡi nữa",
+   "Hiệu_quả": "Sâu trong hồn phách bị khắc ấn ký huyết tế bí mật của Thánh Linh Giáo, mỗi dịp đêm trăng tròn lại thấy hồn thể bồng bềnh muốn rời, đồng thời không ngừng thu hút tà Hồn Sư khắp nơi vây bắt áp giải; khi áp chế thì mượn pháp khí trấn hồn để khoá hồn, tạm tránh bị trăng tròn rút lìa.",
+   "Cái_giá": "Hành tung trên la bàn bí nghi của tà Hồn Sư đặc biệt bắt mắt, màn đêm độc hành chẳng khác nào tự chui đầu vào lưới.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Trước đại hạn huyết nguyệt công phá tế đàn tà giáo huỷ đi huyết thư mắt trận, hoặc nhờ cường giả Cực Hạn xoá bỏ hồn tiêu"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Đêm huyết nguyệt treo cao khi khởi đầu tròn năm trăm bốn mươi ngày, tà trận cách không phát động cưỡng ép rút lấy tam hồn thất phách của nhân vật chính để hiến tế",
+    "Cảnh_báo": [
+     "Cứ mỗi ngày rằm trăng tròn liền hốt hoảng hụt hơi, trong bóng thỉnh thoảng lại xuất hiện thêm một huyết ảnh vặn vẹo.",
+     "Đội truy bắt tà giáo khắp nơi xuất hiện ráo riết truy lùng, giữa mày hiện lên chú văn tế tự đỏ thẫm tẩy không sạch.",
+     "Đêm đại hạn trăng máu treo trên không, tà trận vạn dặm cách không khoá chết hồn hải, vuốt quỷ thê lương đang lôi sống thần hồn ra khỏi thể xác."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Sau khi khởi đầu",
+     "Giá_trị": 540
+    }
+   },
+   "Loại_trừ": [
+    "Nhân Quả Bất Nhiễm",
+    "Hạo Nhiên Chính Khí"
+   ],
+   "Phong_vị": "Bên trời một vầng trăng đỏ thẫm, sớm đem tên chàng viết tế đàn."
+  },
+  {
+   "Tên": "Thiên Ma giải thể",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "Huyết_mạch",
+   "Áp_dụng": [
+    "thông dụng"
+   ],
+   "简介": "Tổ tiên từng thi triển cấm thuật để lại mầm hoạ cho huyết mạch, bốn mươi tuổi khí huyết nghịch bạo giải thể",
+   "Hiệu_quả": "Trong huyết mạch lắng đọng dư độc của cấm chú giải thể bạo liệt, khi liều mạng tuy dễ kích phát kình lực hung hãn, nhưng lại khiến huyết quản toàn thân ngày càng mong manh; khi áp chế thì kỵ nổi giận kỵ trọng thương, dùng dược thạch ôn hoà duy trì huyết quản không nứt vỡ.",
+   "Cái_giá": "Không thể chịu đựng bổ trợ tăng phúc cuồng bạo cao giai, nhục thân thời khắc nào cũng cận kề bờ vực sụp đổ do áp lực cao.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Dùng Cửu Chuyển Luyện Thể thần công rèn lại kinh lạc máu thịt toàn thân, bức sạch dư độc cấm chú của tổ tiên ra khỏi cơ thể"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Tròn bốn mươi tuổi đúng ngày sinh thần, cấm chú giải thể lắng đọng trong huyết mạch bùng nổ toàn diện, từng tấc máu thịt gân cốt toàn thân nứt toác vỡ vụn",
+    "Cảnh_báo": [
+     "Sau giao thủ dữ dội dưới da thỉnh thoảng hiện ra tơ máu li ti dạng mạng nhện, hồi lâu khó mà tiêu tan.",
+     "Các đại huyệt toàn thân thường sưng phồng như muốn nứt ra, hơi phát lực một chút lỗ chân lông liền rỉ ra những hạt máu li ti.",
+     "Đại hạn bốn mươi tuổi giáng xuống đầu, khí huyết toàn thân như rồng cuồng đứt cương cuộn trào nổ tung, nhục thân sắp từng tấc giải thể."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Tuổi",
+     "Giá_trị": 40
+    }
+   },
+   "Loại_trừ": [
+    "Cửu Chuyển Huyền Công Thể",
+    "Hỗn Độn Thần Ma Khu"
+   ],
+   "Phong_vị": "Tiền nhân một trận thiêu tinh huyết, để lại con cháu hoạ nát xương."
+  },
+  {
+   "Tên": "Săn thần tất sát",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "hồn thú"
+   ],
+   "简介": "Tên tuổi lọt vào đầu bảng phải săn của Truyền Linh hoặc Võ Hồn Điện, ngày đại thành cường giả vây bắt",
+   "Hiệu_quả": "Do mang trong mình thuộc tính cực phẩm hiếm thấy nên bị cơ cấu săn hồn tối cao của nhân loại liệt vào mục tiêu số một, tung tích vừa lộ là có đoàn săn giết cấp Phong Hào mang theo trọng pháo định trang cùng toả không đại trận truy tiễu; khi áp chế có thể ẩn náu nơi rãnh biển vực sâu để tránh đầu sóng ngọn gió.",
+   "Cái_giá": "Gần như đoạn tuyệt khả năng hoạt động công khai tại nơi cư trú của nhân loại, mỗi lần thời kỳ suy yếu khi độ kiếp đều là quỷ môn quan sinh tử.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Trực diện phản sát thủ lĩnh tối cao chủ trì truy bắt để chấn nhiếp nhân gian, hoặc kết minh ước hộ đạo với thánh địa nhân loại đỉnh tiêm"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Đúng khoảnh khắc suy yếu khi độ thiên kiếp mười vạn năm, nhiều cường giả Cực Hạn cùng Phong Hào ẩn nấp bấy lâu đồng loạt tung đòn tuyệt sát đoạt hoàn lấy cốt",
+    "Cảnh_báo": [
+     "Ngoại vi khu rừng nơi cư trú thường xuyên xuất hiện sóng hồn đạo thăm dò cao giai cùng dấu vết trinh sát tinh nhuệ ẩn nấp dòm ngó.",
+     "Nhiều toà đại thành bí mật điều động lưới toả hồn hạng nặng cùng trọng vũ khí thí thần, vòng vây thùng sắt đang lặng lẽ siết chặt.",
+     "Khoảnh khắc lôi kiếp vừa tan khí huyết cạn kiệt, đại trận toả không bốn phía chợt nổi lên, mấy đạo sát chiêu tuyệt thế đồng thời giáng thẳng xuống đầu."
+    ],
+    "Quy_tắc_kỳ_hạn": null
+   },
+   "Loại_trừ": [
+    "Thụy thú lâm thế",
+    "Vạn Cổ Thú Tổ",
+    "Hoá hình ẩn tức"
+   ],
+   "Phong_vị": "Thập diện thiên la giăng lưới lớn, chỉ chờ sấm sét dứt cơn sang."
+  },
+  {
+   "Tên": "Long oán thực cốt",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "cơ duyên",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Lỡ dính phải tử oán ngập trời của Vạn Long Mộ Địa, ba năm không hoá giải ắt xương tan hồn tiêu",
+   "Hiệu_quả": "Sâu trong xương cốt vướng víu oán khí bất cam của bầy rồng ngã xuống thời thượng cổ, ngày mưa gió vạn rồng gào thét xộc thẳng thức hải, khiến xương dần sinh ra lỗ thủng ăn mòn; khi áp chế thì mượn Quang Minh long tinh trấn áp, tạm ngăn chất xương giòn xốp chuyển biến xấu.",
+   "Cái_giá": "Cận chiến va chạm cứng cực kỳ dễ gãy xương trọng thương, và tiến vào địa giới Long tộc chắc chắn bị tàn hồn thủ mộ điên cuồng tấn công.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Đi sâu vào Long Cốc hoặc Long Giới thành kính an táng trăm bộ di cốt cổ long để hoá giải oán niệm, chuyển tử oán thành Long Thần ban phúc"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Khởi đầu tròn một nghìn không trăm chín mươi lăm ngày, tử oán vạn rồng ăn sâu vào tuỷ bùng nổ triệt để ăn mòn toàn bộ xương cốt thành nước mủ",
+    "Cảnh_báo": [
+     "Đêm âm lãnh các khớp xương đau âm ỉ, bên tai ngỡ như vang vọng tiếng rên rỉ bi thương của cự long viễn cổ.",
+     "Xương cốt toàn thân ngày càng giòn yếu đau đớn kịch liệt, bề mặt cơ thể hiện lên tử khí bại hoại, thuốc men tầm thường chẳng có chuyển biến gì.",
+     "Hạn ba năm đã điểm, vạn long tử oán hoá thành ngọn hắc viêm thiêu đốt từ sâu trong tuỷ xương, muốn ăn mòn sạch sẽ toàn bộ hài cốt cùng hồn phách."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Sau khi khởi đầu",
+     "Giá_trị": 1095
+    }
+   },
+   "Loại_trừ": [
+    "Thái Sơ Long Tuỷ",
+    "Long uy lẫm nhiên",
+    "Hồn cốt duyên thâm"
+   ],
+   "Phong_vị": "Mộ cổ nhặt về tấc xương mỏng, vạn rồng khóc máu đòi mạng tàn."
+  },
+  {
+   "Tên": "Thần khảo xoá sổ",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "mệnh cách",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại",
+    "hồn thú"
+   ],
+   "简介": "Lỡ chạm phải hắc khảo khắc nghiệt của cổ thần tàn khuyết, quá hạn chưa qua ắt giáng thần lôi xoá sổ",
+   "Hiệu_quả": "Giữa chân mày khắc tử ấn khảo hạch bá đạo do cổ thần tàn khuyết để lại, không thể chủ động từ bỏ rút lui, đề khảo hạch hung hiểm vượt xa tiến độ tu vi thông thường; khi áp chế có thể tạm mượn thánh địa cách ly khảo hạch thúc giục, nhưng hạn chót thì bất di bất dịch.",
+   "Cái_giá": "Quỹ đạo nhân sinh bị đề khảo hạch tàn khốc gắt gao xua đuổi, bước chậm một bước là cục diện tro bụi tan biến.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Trong thời hạn cửu tử nhất sinh vượt qua thí luyện hạch tâm của tàn khảo cổ thần, hoặc thỉnh một tôn Chân Thần khác ra tay bóc tách tử ấn"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Khởi đầu tròn một nghìn hai trăm ngày vẫn chưa đạt thành đề khảo hạch tàn khốc, tử ấn thần khảo giữa chân mày sẽ kích nổ giáng xuống thần phạt diệt hồn",
+    "Cảnh_báo": [
+     "Ấn ký ám kim nơi mi tâm thi thoảng phát ra cơn đau buốt bỏng rát, trong đầu vang vọng tiếng đếm ngược hối thúc lạnh lùng vô tình.",
+     "Tử ấn thần khảo chuyển sang sắc đỏ như máu chói mắt, mỗi lần nghỉ ngơi đều chịu pháp tắc quất phạt, thần hồn lung lay sắp đổ.",
+     "Khoảnh khắc đại hạn cuối cùng đã đến, huyết ấn mi tâm ầm ầm nổ tung, uy lực phán quyết của cổ thần vô tình đánh thẳng vào linh đài xoá sổ."
+    ],
+    "Quy_tắc_kỳ_hạn": {
+     "Loại": "Sau khi khởi đầu",
+     "Giá_trị": 1200
+    }
+   },
+   "Loại_trừ": [
+    "Thần khảo rủ lòng thương",
+    "Vị diện chung linh"
+   ],
+   "Phong_vị": "Đâu phải bậc thang đăng thần nào, cũng chịu cho người bước quay đầu."
+  },
+  {
+   "Tên": "Tà tháp toả hồn",
+   "Phẩm_giai": "Tuyệt",
+   "Phân_loại": "tâm tính",
+   "Áp_dụng": [
+    "Hồn Sư nhân loại"
+   ],
+   "简介": "Một luồng phân hồn từng rơi xuống đáy Tử Thần Tháp, đại kiếp phát tác chủ hồn bị cưỡng ép kéo vào tháp",
+   "Hiệu_quả": "Thuở nhỏ từng bị bí khí tà hồn sượt qua tước đi một sợi hồn Ảnh, dẫn đến thức hải bẩm sinh khuyết mất một góc, mỗi khi đại chiến dễ sinh cảm giác hoảng hốt và đau xé rách; khi áp chế thì dùng ngọc giản trấn hồn bịt kín chỗ khuyết, phòng bị chiêu hồn khiên dẫn từ xa.",
+   "Cái_giá": "Khi đối mặt với Tử Thần tháp của Thánh Linh Giáo hoặc tà khí dạng Chiêu Hồn phiên thì kháng tính cực thấp, cực kỳ dễ bị khắc chế cách không.",
+   "Tấn_giai": null,
+   "Hoá_giải": {
+    "Điều_kiện": "Đánh lên tổng đàn tà giáo oanh toái toả hồn tà tháp đoạt lại tàn hồn, hoặc tu đến Linh Vực Cảnh chém đứt liên hệ nhân quả của phân hồn"
+   },
+   "Tử_kiếp": {
+    "Điều_kiện": "Vào thời khắc tà khí tế luyện viên mãn phát động chiêu hồn tuyệt sát, nương theo liên hệ phân hồn giật phăng chủ hồn của nhân vật chính khỏi thể xác luyện thành oán linh",
+    "Cảnh_báo": [
+     "Nửa đêm giật mình thức giấc thi thoảng thấy ngực trống rỗng, ngỡ như sâu thẳm hồn phách bị một sợi tơ vô hình từ xa giật kéo.",
+     "Vết rách thức hải đau nhức kịch liệt thêm, chân trời xa xa thoáng hiện oán linh thê thảm rên xiết cùng lực hút âm u lạnh lẽo của tà tháp.",
+     "Chiêu hồn tà trận toàn lực phát động, xích sắt vô hình từ hư không vươn ra khoá chặt chủ hồn, toan kéo hẳn nó ra khỏi thức hải nuốt chửng."
+    ],
+    "Quy_tắc_kỳ_hạn": null
+   },
+   "Loại_trừ": [
+    "Luân Hồi Túc Tuệ",
+    "Vô Cấu Lưu Ly Tâm",
+    "Linh đài minh kính"
+   ],
+   "Phong_vị": "Một sợi tàn hồn buộc ma tháp, ngoài muôn dặm xa khoá người sống."
   }
  ]
 };
@@ -4252,7 +10480,7 @@ const GF_TONES = {
  ]
 };
 
-/* 由 源码/build.py 从 气运金手指/gemini交付/通用/通用奖池.json 自动生成，勿手改。 */
+/* 由 源码/build.py 从 通用奖池.json + 扩充数据/奖池扩充.json 自动生成，勿手改。 */
 const GF_POOL = [{"Tên":"Thư tiến cử ngoại viện Sử Lai Khắc","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Thư tiến cử học phủ đỉnh cấp, nhờ đó miễn sơ thí vào thi và tăng nhẹ Danh vọng thế lực tương ứng; Thần giới đổi thành thiếp tiến cử tuần liệp.","Điểm_rơi":"khác","Bậc_cường_độ":[1,2],"Hạn_chế":"Chỉ hiệu lực tương ứng với học phủ dòng chính thời đại này hoặc tổ chức Thần giới"},{"Tên":"Phi hoàng thạch thiết tinh (một túi)","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Ba mươi viên ám khí thủ pháp Đường Môn, đúc bằng sắt tinh, thủ pháp thuần thục có thể phá hồn lực hộ thể và đánh đoạn đối phương tích kỹ.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2],"Hạn_chế":"Tiêu hao phẩm, sau khi ném ra cần tự mình thu hồi"},{"Tên":"Hàm Sa Xạ Ảnh","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Ám khí cơ quan ở cổ tay, cự ly gần bắn bất ngờ ba mươi sáu cây kim nhỏ, kỳ binh phòng thân của Hồn Sư bậc thấp, nạp đạn tiện lợi.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2],"Hạn_chế":"Kim thép cạn hết phải nạp đạn lại, khó xuyên thủng màn chắn hồn lực bậc cao"},{"Tên":"Bạch Hổ Chủy","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Đoản chuỷ sắc bén chất liệu cứng cỏi, có thể gọt sắt chém cây, thích hợp cho Hồn Sư sơ giai phòng thân cận chiến và thu thập nguyên liệu hồn thú.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2],"Hạn_chế":null},{"Tên":"Bình sữa tụ năng cấp 1","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Hồn đạo khí trữ hồn Cơ sở, bên trong chứa một ít hồn lực tinh thuần, hấp nạp ứng cấp lúc tác chiến có thể giảm nguy cơ cạn hồn lực.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2],"Hạn_chế":"Dùng hết phải nạp thêm hồn lực; Đấu La 1 đổi thành ngọc bội trữ hồn"},{"Tên":"Phôi trầm ngân bách đoán","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Phôi Kim loại rèn nhập môn, kết cấu đều khít, dùng để luyện tay tôi luyện trình độ rèn đúc hoặc chế tạo linh kiện binh khí Cơ sở.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3],"Hạn_chế":null},{"Tên":"Thuốc bột ngâm tắm Hồn Sư","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Bột thuốc cố bản thường trực của học viện, ngâm nước ấm có thể xoa dịu vết thương ngầm khi huấn luyện thể năng và tăng cường nhẹ gân cốt Hồn Sư sơ giai.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2],"Hạn_chế":"Chỉ từ đoạn 1 đến đoạn 2 Hiệu quả rõ rệt, tổng cộng ba thang"},{"Tên":"Túi tiền thời đại · Tiền lẻ","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Theo Bộ hiện tại quy đổi một trăm Kim hồn tệ hoặc Đồng liên bang, Đấu La tệ tương đương; Thần giới cùng Anh hùng truyện đổi thành vi trần thần lực vào Hành trang.","Điểm_rơi":"Ví_tiền","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Nghiêm cấm xuyên bộ dùng lẫn loại tiền, Thần giới cùng Anh hùng truyện không vào Ví tiền"},{"Tên":"Trà thanh tâm ninh thần (hũ)","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Linh trà thảo mộc ôn nhuận, sau khi uống trong Ba ngày minh tưởng không dễ bị tạp niệm khuấy nhiễu, giảm nhẹ mệt mỏi Tinh thần, các giai đoạn hằng ngày đều thích hợp.","Điểm_rơi":"Hiệu_ứng_đang_có","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Không chống được xung kích Tinh thần bậc cao, không thể chồng nhiều tầng"},{"Tên":"Sách ghi chép tâm đắc Kỹ nghệ Cơ sở","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Sổ tay bách công tạp học, bất kỳ Mục Kỹ nghệ nào trên Bảng lam thẫm tăng một ít Tiến độ; không có Bảng đổi thành Nghề phụ Cơ sở tiến bộ nhẹ.","Điểm_rơi":"Bảng","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Không phá được bình cảnh hồn hoàn và ngưỡng cửa bậc cao của nghề nghiệp"},{"Tên":"Phù vi quang Khí vận","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Mang theo bên mình gần Ba ngày tiểu cát hơi hiện; nếu Từ điều Khí vận của Nhân vật chính chưa đầy 9 điều, có thể nhân cơ hội thêm một Từ điều tích cực bậc trắng.","Điểm_rơi":"Khí_vận","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Nghiêm giữ mức trần 9 điều cùng 2 màu, không đổi Từ điều ách vận"},{"Tên":"Túi bảo trì hồn đạo cao giai","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Bên trong chứa sợi tinh thiết cùng chất trợ hàn hồn lực, có thể tu sửa khẩn cấp hồn đạo khí, cơ giáp hoặc Bộ phận phi Hạt nhân của đấu khải bị hư hại.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Đấu La 1 quy đổi thành hộp tu sửa ám khí tinh vi, không thể sửa chữa thần khí"},{"Tên":"Tiên linh lộ loãng","Phẩm_giai":"Bạch","Xuất_xứ":"斗罗","Ghi_chú":"Thanh lộ ngưng tụ từ tiên linh chi khí cực loãng, cường giả cao giai uống vào sẽ nhuận dưỡng kinh mạch, xoa dịu vết thương ngầm và mệt mỏi sau đại chiến.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[4,5],"Hạn_chế":"Chỉ dùng để nhuận dưỡng hằng ngày, không tăng Cấp hồn lực cũng không đột phá Thần giai"},{"Tên":"Hồi Khí Đan (Một bình)","Phẩm_giai":"Bạch","Xuất_xứ":"Đấu Phá Thương Khung","Ghi_chú":"Hồi hồn đan hiệu nghiệm tức thì loại ba viên, trong Đấu La sau khi uống lập tức hồi phục ba thành Hồn lực tối đa, duy trì tác chiến khẩn cấp rất tốt.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Uống nhiều lần trong nửa ngày dược hiệu giảm một nửa, không vượt quá Hồn lực tối đa Hiện tại"},{"Tên":"Túi trữ vật","Phẩm_giai":"Bạch","Xuất_xứ":"Phàm nhân tu tiên truyện","Ghi_chú":"Túi vải không gian quy chuẩn của tu chân giới, trong Đấu La tương đương mười mét khối hồn đạo khí trữ vật, nhẹ gọn không tốn hồn lực.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Không thể cất chứa sinh vật sống, Ràng buộc bên mình chống trộm cắp"},{"Tên":"Bách Thảo Dịch","Phẩm_giai":"Bạch","Xuất_xứ":"Già Thiên","Ghi_chú":"Dược dịch thảo mộc tinh hoa của Linh Hư Động Thiên, trong Đấu La dùng làm linh dược tôi thể giai đoạn thấp, từ từ hồi phục Khí huyết và tôi luyện thể phách thời kỳ đầu.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2],"Hạn_chế":"Cấp 30 trở lên Hiệu quả mờ nhạt, tổng cộng hai bình nhỏ"},{"Tên":"Long Huyết (Bình nhỏ)","Phẩm_giai":"Bạch","Xuất_xứ":"Thôn Phệ Tinh Không","Ghi_chú":"Dược tế tôi thể loài rồng thời đại quái thú, trong Đấu La có thể cường kiện cơ bắp gân cốt một cách ôn hoà, giúp Hồn Sư sơ giai củng cố căn cơ.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2],"Hạn_chế":"Loại pha loãng dùng một lần, không chứa uy áp huyết mạch Long Thần"},{"Tên":"Dương Nguyên Đan (Một bình)","Phẩm_giai":"Bạch","Xuất_xứ":"Vũ Động Càn Khôn","Ghi_chú":"Mười viên đan dược thuần dương nguyên khí, trong Đấu La vừa có thể uống để hồi phục hồn lực và ôn dưỡng kinh mạch, vừa có thể làm Lợi thế giao dịch dị bảo.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Hồn Sư Thuộc tính băng cực hàn phải từ từ hoá giải để phòng ngừa băng hỏa xung đột nhẹ"},{"Tên":"Ngưng Khí Đan (Ba viên)","Phẩm_giai":"Bạch","Xuất_xứ":"Tiên Nghịch","Ghi_chú":"Đan dược tụ linh sơ giai, trong Đấu La sau khi uống tốc độ minh tưởng nạp hồn trong nửa tháng hơi tăng, cực kỳ thích hợp cho Hồn Sĩ và Hồn Sư xây dựng nền móng.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2],"Hạn_chế":"Chỉ hiệu lực từ đoạn 1 đến đoạn 2, không phá vỡ bình cảnh cấp 10"},{"Tên":"Đại Hoàng Đan","Phẩm_giai":"Bạch","Xuất_xứ":"Tru Tiên","Ghi_chú":"Linh đan bồi nguyên trị thương thường dùng của Thanh Vân Môn, trong Đấu La sau khi uống có thể nhanh chóng cầm máu vết thương ngoài và làm dịu chấn động nội phủ.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Đối với đứt lìa chi, kỳ độc và tổn thương nặng do thần lực chỉ có tác dụng xoa dịu"},{"Tên":"Rượu Bắc Lương Lục Ngũ","Phẩm_giai":"Bạch","Xuất_xứ":"Tuyết Trung Hãn Đao Hành","Ghi_chú":"Một bầu rượu đục giang hồ nồng đậm, uống vào thêm gan nâng khí, xua tan giá lạnh và mệt mỏi, dùng để kết giao hào kiệt tăng mạnh hảo cảm.","Điểm_rơi":"Hiệu_ứng_đang_có","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Không tăng Cấp tương đương, chỉ nâng cao khí thế và hỗ trợ giao tiếp xã hội"},{"Tên":"An Hồn Phù Chú","Phẩm_giai":"Bạch","Xuất_xứ":"Quỷ Bí Chi Chủ","Ghi_chú":"Phù chú khắc văn bạc nguyên chất, trong Đấu La khi kích hoạt có thể an ủi Tinh thần bực bội hỗn loạn và trấn nhiếp oán hồn âm tà, khắc chế tà Hồn Sư giai đoạn thấp.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Tiêu hao một lần, vô hiệu trước áp chế thần thức cao giai"},{"Tên":"Tụ Linh Đan (Một bình)","Phẩm_giai":"Bạch","Xuất_xứ":"Nhất Niệm Vĩnh Hằng","Ghi_chú":"Hoàn ngưng linh cơ sở của Linh Khê Tông, trong Đấu La giúp Hồn Sư sơ giai tụ hợp hồn lực trời đất xung quanh, tu luyện mười ngày tiến bộ vững chắc.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2],"Hạn_chế":"Chỉ hiệu lực từ đoạn 1 đến đoạn 2, tuyệt đối không phá vỡ bình cảnh hồn hoàn"},{"Tên":"Khí Huyết Đan (Ba viên)","Phẩm_giai":"Bạch","Xuất_xứ":"Đại Phụng Đả Canh Nhân","Ghi_chú":"Hoàn bổ máu thường dùng của võ phu, trong Đấu La sau khi uống nhanh chóng hồi phục Khí huyết và xoa dịu nhục thân mất sức, hệ cường công cùng hồn thú đều thích hợp.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Không bồi bổ Tinh thần và hồn lực, mỗi ngày uống giới hạn một viên"},{"Tên":"Gia Cát Thần Nỏ","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Nỏ mạnh cơ quan tinh xảo của Đường Môn, một lần bắn đồng loạt mười sáu mũi tên phá giáp uy lực, Hồn Sư giai đoạn thấp cũng có thể nhờ đó Uy hiếp Hồn Tôn.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2],"Hạn_chế":"Bên trong lắp sẵn bốn mươi tám tên, dùng hết phải tìm thợ rèn chế tạo bổ sung"},{"Tên":"Nhị Thập Tứ Kiều Minh Nguyệt Dạ","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Hồn đạo khí thắt lưng khảm hai mươi tư viên ngọc thạch, mỗi viên ngọc chứa không gian độc lập một mét khối, thuận tiện phân loại cất đồ.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Không thể cất chứa sinh vật sống"},{"Tên":"Bí tịch Huyền Ngọc Thủ","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Tuyệt học luyện tay của Đường Môn, tu thành đôi bàn tay óng ánh như ngọc, có thể chống đỡ kịch độc thông thường ăn mòn và tay không đỡ đòn chém từ vũ khí sắc bén.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Từ sơ học đến nhập vi phải khổ luyện tuần tự"},{"Tên":"Bộ pháp Quỷ Ảnh Mê Tung","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Thân pháp tinh diệu của Đường Môn, bước chân hư thực khó lường, trong thực chiến nâng cao đáng kể khả năng né tránh dịch chuyển và cận chiến quần thảo.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[1,2,3],"Hạn_chế":null},{"Tên":"Huyền Thuỷ Đan","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Linh đan tẩy tuỷ trân tàng của Sử Lai Khắc, bài trừ tạp chất trong cơ thể và giúp Hồn Sư giai đoạn thấp Thăng vững vàng một cấp hồn lực, củng cố căn cơ vững chắc.","Điểm_rơi":"Cấp_hồn_lực","Bậc_cường_độ":[1,2],"Hạn_chế":"Cấp 30 trở lên hiệu nghiệm mờ nhạt; Kẹt bình cảnh thì tích lực đợi hấp thu hồn hoàn giải phóng"},{"Tên":"Võ Hồn Tỉnh Mạch Lộ","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Linh dịch tinh lọc Bản nguyên võ hồn một cách ôn hoà, có thể khiến võ hồn phế hoặc bình thường cải thiện tiềm chất theo chiều hướng tốt, tối đa đạt Phẩm chất võ hồn ưu tú.","Điểm_rơi":"Võ_hồn","Bậc_cường_độ":[1,2],"Hạn_chế":"Không thêm võ hồn mới, võ hồn ưu tú trở lên dùng chỉ củng cố căn cơ"},{"Tên":"Thiên niên Kình Kiều","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Não kiều của hải hồn thú ngàn năm, nướng lửa ăn vào có thể cường kiện kinh mạch thể phách, mở rộng rõ rệt sức chịu đựng Niên hạn khi hấp thu hồn hoàn.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Dược tính thiên về táo nhiệt, phải vận công hoá giải để phòng Khí huyết xao động"},{"Tên":"Trầm Ngân Thiên Đoán Nhất Phẩm","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Kim loại thượng đẳng giai tài thiên đoán hữu linh, có thể dùng để chế tạo phôi Hạt nhân nhất tự đấu khải hoặc vỏ chính của hồn đạo khí cao giai.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Đấu La 1 quy đổi thành bách luyện tinh ngân giai tài, thuận lợi rèn đúc ám khí và trọng binh khí"},{"Tên":"Khế ước vào Thăng Linh Đài bạo động","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Khế ước đặc hứa của Truyền Linh Tháp, có thể miễn phí vào Thăng Linh Đài ảo để tôi luyện Niên hạn hồn linh; Đấu La 1 và Đấu La 2 quy đổi thành bí cảnh liệp thú đồ.","Điểm_rơi":"khác","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Vết thương trong Thăng Linh Đài tính theo Khí huyết hình chiếu, thu hoạch thật"},{"Tên":"Tôi luyện Niên hạn hồn hoàn trăm năm","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Quầng sáng Bản nguyên hồn thú tinh khiết, khiến một hồn hoàn sẵn có của Nhân vật chính tăng thêm năm trăm năm Niên hạn, tăng cường uy năng hồn kỹ của hoàn đó.","Điểm_rơi":"Hồn_hoàn","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Không thêm số hoàn mới, tổng Niên hạn không vượt quá mức trần chịu đựng của thể phách Hiện tại"},{"Tên":"Túi tiền thời đại · Hậu tư","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Quy đổi thành ba nghìn Kim hồn tệ theo Bộ hiện tại hoặc Đồng liên bang, Đấu La tệ tương đương giá trị; Thần giới và Anh hùng truyện quy đổi thành thần tinh thuần khiết đưa vào Hành trang.","Điểm_rơi":"Ví_tiền","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Nghiêm ngặt tuân thủ loại tiền tệ của bộ hiện tại, Thần giới và Anh hùng truyện không vào Ví tiền"},{"Tên":"Bách Chiến Thân Pháp Thục Luyện Ấn","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Tiến độ của một mục hồn kỹ hoặc thể phách bất kỳ trên Bảng Thâm Lam tăng mạnh; nếu không có Bảng thì quy đổi thành thân pháp đã có hoặc một môn hồn kỹ thuần thục thêm một bậc.","Điểm_rơi":"Bảng","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Không trực tiếp phá vỡ bình cảnh hồn hoàn và Tầng thứ lớn"},{"Tên":"Sổ tay thần quan tuần giới","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Ghi chép sở kiến sở văn tuần săn ở Thần giới cùng bí quyết khống thần, nghiên cứu có thể tăng một ít Điểm số tinh thần lực và mở rộng nhận thức về vị cách thần linh.","Điểm_rơi":"Tinh_thần_lực","Bậc_cường_độ":[4,5],"Hạn_chế":"Tuyệt đối không ban tặng thần vị hoặc thần khảo, chỉ trợ giúp thức hải ngưng luyện"},{"Tên":"Phôi đáy thần đoán Lam Dựng Đồng","Phẩm_giai":"Hoàng","Xuất_xứ":"斗罗","Ghi_chú":"Phôi thô Kim loại hiếm của tinh hệ Long Mã, thích hợp đúc đấu khải và hồn đạo khí cao giai; Đấu La 1 đến Đấu La 3 quy đổi thành khối Trầm Ngân Biển Sâu.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[4,5],"Hạn_chế":"Phải qua rèn đúc mới thành khí, bản thân không tăng chiến lực"},{"Tên":"Trúc Cơ Linh Dịch","Phẩm_giai":"Hoàng","Xuất_xứ":"Đấu Phá Thương Khung","Ghi_chú":"Dược dịch tẩy tuỷ do Tiêu Viêm luyện chế, trong Đấu La ngâm mình bảy ngày có thể củng cố kinh mạch giai thấp, tăng tốc tu luyện và tăng khả năng chịu áp lực từ hồn hoàn.","Điểm_rơi":"Hiệu_ứng_đang_có","Bậc_cường_độ":[1,2],"Hạn_chế":"Từ cấp 30 trở lên hiệu quả rất nhỏ, giới hạn dùng một lần"},{"Tên":"Trúc Cơ Đan","Phẩm_giai":"Hoàng","Xuất_xứ":"Phàm nhân tu tiên truyện","Ghi_chú":"Linh đan phá cảnh, trong Đấu La trợ giúp Hồn Sĩ đến Hồn Vương đột phá tiểu giai và bù đủ từ một đến hai cấp hồn lực, căn cơ càng vững chắc.","Điểm_rơi":"Cấp_hồn_lực","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Kẹt bình cảnh cấp 10 thì tích luỹ lực đợi hấp thu hoàn giải phóng, không vượt Tầng thứ lớn"},{"Tên":"Nguyên Thạch (khối nhỏ)","Phẩm_giai":"Hoàng","Xuất_xứ":"Già Thiên","Ghi_chú":"Khối Nguyên Thạch chứa tinh khí trời đất, trong Đấu La có thể quy đổi thành tiền tệ dồi dào của phần tương ứng, hoặc trực tiếp hấp nạp để tăng tốc hồi phục hồn lực.","Điểm_rơi":"Ví_tiền","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Thần giới và Anh hùng truyện không vào Ví tiền, chuyển vào Hành trang làm tinh khí tinh thể"},{"Tên":"Chân huyết hung thú (pha loãng)","Phẩm_giai":"Hoàng","Xuất_xứ":"Thế Giới Hoàn Mỹ","Ghi_chú":"Bảo huyết pha loãng của Thái Cổ Di Chủng, trong Đấu La dùng làm huyết dịch tắm tôi thể như hồn thú cao giai, cường kiện Khí huyết, hồn thú dùng cũng làm tráng kiện huyết mạch.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Phải dùng lửa ấm pha loãng tắm thuốc, tránh nuốt chửng giai cao để phòng nổ huyết"},{"Tên":"Cửu Trọng Lôi Đao (ba tầng đầu)","Phẩm_giai":"Hoàng","Xuất_xứ":"Thôn Phệ Tinh Không","Ghi_chú":"Ba tầng đầu của đao pháp điệp kình Cực Hạn Võ Quán, trong Đấu La dùng làm võ kỹ phát lực ám kình cận chiến, không Tiêu hao thêm hồn lực mà tăng bộc phát.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Uy lực chịu hạn chế bởi khả năng chịu áp lực của nhục thân và binh nhận, không thể vượt đoạn cưỡng sát"},{"Tên":"Thái Cực Huyền Thanh Đạo (quyển Ngọc Thanh)","Phẩm_giai":"Hoàng","Xuất_xứ":"Tru Tiên","Ghi_chú":"Quyển đầu nội công chính thống của Thanh Vân Môn, trong Đấu La dùng làm pháp minh tưởng trung chính bình hoà, củng cố vận chuyển hồn lực và có thể sơ bộ thông hiểu ngự vật.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Chỉ gồm bốn tầng đầu Ngọc Thanh, gặp bình cảnh vẫn phải hấp thu hồn hoàn"},{"Tên":"Tú Đông Xuân Lôi (song đao)","Phẩm_giai":"Hoàng","Xuất_xứ":"Tuyết Trung Hãn Đao Hành","Ghi_chú":"Cặp danh đao Bắc Lương một thanh nhẹ nhàng thanh thoát một thanh trầm trọng, trong Đấu La tương đương binh nhận tinh lương cấp Thiên Đoán, sắc bén và cực kỳ dễ dẫn hồn lực.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Thuộc danh đao phàm binh, không kèm theo hồn kỹ tự thân"},{"Tên":"Ghim cài áo Thái Dương","Phẩm_giai":"Hoàng","Xuất_xứ":"Quỷ Bí Chi Chủ","Ghi_chú":"Ghim cài áo chim Thái Dương hoàng kim ám sắc, trong Đấu La đeo vào có thể toả ra hơi ấm quang minh, khắc chế âm độc của tà võ hồn và bảo hộ thức hải thanh minh.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Người sở hữu võ hồn hắc ám hoặc tà võ hồn khi đeo sẽ chịu hạn chế bởi đau đớn bỏng rát"},{"Tên":"Tử Khí Ngự Đỉnh Công","Phẩm_giai":"Hoàng","Xuất_xứ":"Nhất Niệm Vĩnh Hằng","Ghi_chú":"Công pháp thổ nạp Hương Vân Sơn, trong Đấu La dẫn tử khí trời đất mở rộng nội tình kinh mạch, cần mẫn tu luyện lâu dài tăng nhẹ tốc độ hồi phục hồn lực.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Có hiệu quả theo tuần tự, không trực tiếp phá vỡ bình cảnh hồn hoàn"},{"Tên":"Vọng Khí Thuật (quyển sơ giai)","Phẩm_giai":"Hoàng","Xuất_xứ":"Đại Phụng Đả Canh Nhân","Ghi_chú":"Pháp môn quan khí của thuật sĩ Khâm Thiên Giám, trong Đấu La có thể xem lời đoán nguỵ, thu liễm khí cơ và phán đoán sơ bộ mạnh yếu hồn lực cùng hung cát của Mục tiêu.","Điểm_rơi":"Năng_lực_thiên_phú","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Không thể nhìn thấu người cao hơn bản thân một Tầng thứ lớn hoặc bị thần thức che giấu"},{"Tên":"Long Tu Châm (bản tinh phát kim)","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Ba cây kỳ châm phát kim mảnh như sợi tóc, gặp hồn lực liền co lại khoan sâu vào cơ thể, là kỳ môn ám khí cực khó đề phòng của Đường Môn.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Vật phẩm Tiêu hao một lần, khó xuyên qua hồn lực hộ thể của Phong Hào Đấu La"},{"Tên":"Như Ý Bách Bảo Nang","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Hồn đạo khí trữ vật bảo quản thực vật đỉnh cấp, bên trong có không gian rộng lớn, có thể trữ tiên thảo kỳ dược mà khiến dược tính không mất đi mảy may.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Có thể chứa kỳ trân cỏ cây cùng khí vật, không thể cất giữ thú sống và người"},{"Tên":"Ám Khí Bách Giải toàn quyển","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Tổng cương cơ quan ám khí và thủ pháp Đường Môn, nghiên tập có thể tăng mạnh tạo nghệ chế tạo ám khí cùng thiết kế cơ quan hồn đạo.","Điểm_rơi":"Nghề_phụ","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Đúc ám khí cao giai vẫn phải gom đủ vật liệu Kim loại tương ứng"},{"Tên":"Huyền Thiên Công (nội môn thiên)","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Nội công Hạt nhân Đường Môn, hồn lực tinh thuần miên trường, tăng tốc hồi phục và kinh mạch rộng dẻo dai, tu luyện ở mỗi giai đều có lợi ích lâu dài.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Kẹt bình cảnh cấp 10 vẫn phải hấp thu hồn hoàn trước mới có thể Thăng tiếp"},{"Tên":"Tử Cực Ma Đồng (Giới Tử Cảnh)","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Pháp môn đồng thuật Đường Môn, tăng mạnh Điểm số tinh thần lực, nhìn thấu sơ hở nhỏ nhặt, và kèm theo xung kích chấn nhiếp Tinh thần Cơ sở.","Điểm_rơi":"Tinh_thần_lực","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Phải sớm hấp thu tử khí đông lai cần cù tu luyện, không vượt mức trần Tinh thần của phần tương ứng"},{"Tên":"Bát Biện Tiên Lan","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Tiên phẩm ôn hoà của Băng Hỏa Lưỡng Nghi Nhãn, cố bản bồi nguyên khử tạp chất, khiến Nhân vật chính trong nửa năm sau đó nâng cao rõ rệt hiệu suất tu luyện minh tưởng.","Điểm_rơi":"Hiệu_ứng_đang_có","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Dược tính phát huy từ từ, không trực tiếp xông phá bình cảnh hồn hoàn"},{"Tên":"Cửu Phẩm Tử Chi","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Linh chi cấp Dược Vương ở Băng Hỏa, cố bản bồi nguyên, sau khi uống trực tiếp tăng tiến hồn lực từ hai đến ba cấp và tẩm bổ Khí huyết.","Điểm_rơi":"Cấp_hồn_lực","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Kẹt bình cảnh thì tích luỹ lực trước đợi hấp thu hoàn giải phóng, từ cấp 60 trở lên hiệu quả giảm"},{"Tên":"Thăng Hồn Đan","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Linh đan phá giai quý hiếm của Sử Lai Khắc, luyện chế riêng cho Hồn Sư trung giai, sau khi uống hồn lực tinh thuần ngưng thực và Thăng chắc một cấp.","Điểm_rơi":"Cấp_hồn_lực","Bậc_cường_độ":[2,3],"Hạn_chế":"Từ Hồn Tôn đến Hồn Vương hiệu quả tốt; Kẹt bình cảnh tích luỹ lực đợi hấp thu hoàn giải phóng"},{"Tên":"Khiên Vô Địch (cấp 6)","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Hồn đạo khí phòng ngự cấp 6, trong ba hơi thở sau khi kích hoạt có thể kháng trực diện đòn dốc toàn lực cấp Hồn Đế đến Hồn Thánh, là trang bị tốt để thoát hiểm lúc tuyệt cảnh.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Nạp năng lượng tốn Ba ngày, không thể đỡ trực diện sát chiêu từ Phong Hào trở lên"},{"Tên":"Loạn Phi Phong Chuỳ Pháp","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Tuyệt kỹ mượn lực điệp kích của Hạo Thiên Tông, liên chuỳ mượn thế tăng biên độ lực đạo từng tầng, cực kỳ thích hợp cho võ hồn hệ lực lượng và cường công bằng vũ khí nặng.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Đòn đánh liên hoàn gián đoạn phải tích thế lại, Tiêu hao Khí huyết khá lớn"},{"Tên":"Khế ước ấn hồn linh nghìn năm","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Khế ấn linh thức hồn thú nghìn năm ôn hoà, từ cuối Đấu La 2 có thể dung hợp làm hồn linh thay hoàn, Đấu La 1 quy đổi thành hồn hoàn nghìn năm tự nguyện.","Điểm_rơi":"Hồn_hoàn","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Phải đợi hồn lực đạt bình cảnh mới hấp thu, không vượt mức trần chín hoàn bình thường"},{"Tên":"Tôi luyện Niên hạn hồn hoàn vạn năm","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Ngưng tụ tinh hoa hồn linh, khiến một hồn hoàn đã có của Nhân vật chính nâng cao Niên hạn ba nghìn năm, tăng cường rõ rệt uy năng hồn kỹ của hoàn đó.","Điểm_rơi":"Hồn_hoàn","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Không tăng thêm số lượng hoàn, sau khi nâng cao không vượt mức trần chịu đựng của nhục thân"},{"Tên":"Cốt phù thông hành Long Cốc","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Cốt phù chứa tàn tức của cổ long, có thể mở ra cơ duyên tìm bảo vật ở ngoại vi Long Cốc và tăng nhẹ độ thân hoà với Long tộc; Đấu La 1/2 quy đổi thành phù dẫn đường hải đảo.","Điểm_rơi":"khác","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Chỉ làm tín vật vào sân và cơ duyên, không trực tiếp kèm theo chiến lực"},{"Tên":"Cơ duyên Từ điều dẫn (Tím)","Phẩm_giai":"Tử","Xuất_xứ":"斗罗","Ghi_chú":"Khí cơ u minh dẫn dắt, ban cho Nhân vật chính một Từ điều Khí vận chính diện giai Tím, khiến cho tao ngộ về sau thêm phần trợ lực.","Điểm_rơi":"Khí_vận","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Nghiêm thủ mức trần 9 điều và 2 Thải, khi đủ số lượng chỉ đổi vận may không triệt tiêu vận rủi"},{"Tên":"Huyền Trọng Xích","Phẩm_giai":"Tử","Xuất_xứ":"Đấu Phá Thương Khung","Ghi_chú":"Trọng xích bằng Địa Linh Thạch, tại Đấu La mang vác nặng có thể tôi luyện thể phách và mài giũa khả năng khống chế hồn lực, khi dỡ áp lực bộc phát cận chiến tăng mạnh.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3],"Hạn_chế":"Nặng hơn ngàn cân, giai đoạn thấp cần lượng sức mang vác tránh tổn thương gân cốt"},{"Tên":"Đại Diễn Quyết (sơ thiên)","Phẩm_giai":"Tử","Xuất_xứ":"Phàm nhân tu tiên truyện","Ghi_chú":"Hai tầng đầu của thần công luyện thần, tại Đấu La tăng mạnh điểm số tinh thần lực và có thể nhất tâm đa dụng, cực kỳ có lợi cho việc thao túng nhiều hồn đạo khí.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Tu tập khá hao tâm thần, mức tăng tinh thần lực vẫn bị phong mức trần theo bộ hiện tại"},{"Tên":"Nguyên Thiên Thư (tàn thiên)","Phẩm_giai":"Tử","Xuất_xứ":"Già Thiên","Ghi_chú":"Tàn quyển bí lục tầm nguyên khán mạch, tại Đấu La hoá thành tuyệt học tìm quặng tìm bảo vật và nhận biết địa thế, giúp tìm kiếm tiên thảo, quặng mỏ và di tàng.","Điểm_rơi":"Nghề_phụ","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Thiên về thăm dò tìm báu vật, không trực tiếp cung cấp uy năng đối chiến trực diện"},{"Tên":"Đả Thần Thạch (mảnh vỡ)","Phẩm_giai":"Tử","Xuất_xứ":"Thế Giới Hoàn Mỹ","Ghi_chú":"Mảnh đá kỳ dị, tại Đấu La ném ra mang kỳ hiệu phá giáp chấn hồn lại thông hiểu suy diễn trận văn, có thể kiêm làm ám khí và đá phụ trợ khắc ấn.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Mảnh vỡ không phải Thập Hung thể sống, uy lực công phạt bị phong mức trần theo cấp tương đương của người nắm giữ"},{"Tên":"Độn Thiên Thoa","Phẩm_giai":"Tử","Xuất_xứ":"Thôn Phệ Tinh Không","Ghi_chú":"Phi thoa tổ hợp niệm lực, tại Đấu La đóng vai hồn đạo khí tinh thần cao giai, dựa vào tinh thần lực ngự sử kiêm cả phi hành, khoan đâm và hộ thuẫn.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Cần tinh thần lực từ Linh Thông cảnh trở lên để giá ngự, uy lực bị phong mức trần theo giai đoạn hiện tại"},{"Tên":"Thiên Lân Cổ Kích","Phẩm_giai":"Tử","Xuất_xứ":"Vũ Động Càn Khôn","Ghi_chú":"Trọng kích cổ mộ kèm thế kích Thiên Lân, tại Đấu La đóng vai trọng binh khí cường công cao giai, vung chém mang theo sát khí vảy rồng và mũi nhọn phá giáp.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Uy lực bị phong mức trần theo hồn lực và thể phách của người nắm giữ, không vượt tầng thứ lớn"},{"Tên":"Tinh Thần Ma Bàn Quán Tưởng Pháp","Phẩm_giai":"Tử","Xuất_xứ":"Vũ Động Càn Khôn","Ghi_chú":"Pháp môn ngưng cối xay trong thức hải tôi luyện niệm lực, tại Đấu La làm tinh thuần điểm số tinh thần chi hải, đồng thời tăng cường rõ rệt năng lực kháng mị hoặc tinh thần.","Điểm_rơi":"Tinh_thần_lực","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Mỗi ngày tĩnh tu giới hạn một tuần hương, kiêng kỵ ép buộc quá độ làm tổn thương thức hải"},{"Tên":"Thương Tâm Hoa","Phẩm_giai":"Tử","Xuất_xứ":"Tru Tiên","Ghi_chú":"Bí bảo hoa ngọc trắng muốt, tại Đấu La rải cánh hoa ngợp trời mê hoặc tâm thần lại giấu độc tính mãnh liệt, đóng vai hồn đạo khí cao giai hệ khống chế và hệ độc.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Uy năng bị phong mức trần theo cấp tương đương của nhân vật chính, không phá được miễn dịch tinh thần cực cao"},{"Tên":"Lưỡng Tụ Thanh Xà Kiếm Quyết","Phẩm_giai":"Tử","Xuất_xứ":"Tuyết Trung Hãn Đao Hành","Ghi_chú":"Chiêu kiếm trứ danh của kiếm thần, tại Đấu La hoá thành tuyệt kỹ kiếm khí sắc bén tự sáng tạo, hai ống tay áo ánh xanh cuộn trào, cực kỳ giỏi tập kích tầm trung và gần.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Tu giả khí võ hồn hoặc kiếm đạo càng tốt, tiêu hao hồn lực tính theo hồn kỹ đồng giai"},{"Tên":"Dương Viêm Phù Chú","Phẩm_giai":"Tử","Xuất_xứ":"Quỷ Bí Chi Chủ","Ghi_chú":"Ba tấm phù chú liệt dương đúc bằng vàng kim, tại Đấu La thôi động sẽ bộc phát quang diễm rực lửa thần thánh, chuyên khắc chế tà võ hồn bóng tối và vong linh.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Tổng cộng ba tấm vật phẩm tiêu hao, uy lực bị phong mức trần theo sát chiêu cường công cùng giai đoạn"},{"Tên":"Hàn Môn Dưỡng Niệm Quyết","Phẩm_giai":"Tử","Xuất_xứ":"Nhất Niệm Vĩnh Hằng","Ghi_chú":"Bí pháp lấy hàn ngưng niệm, tại Đấu La tăng mạnh điểm số tinh thần lực và cường hoá khả năng khống chế sân băng hàn, tu giả hệ băng làm ít công nhiều.","Điểm_rơi":"Tinh_thần_lực","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Tu giả thuộc tính hỏa tu tập cần tiến hành chậm rãi để phòng băng hỏa xung khắc"},{"Tên":"Mảnh vỡ Địa Thư (kính đơn)","Phẩm_giai":"Tử","Xuất_xứ":"Đại Phụng Đả Canh Nhân","Ghi_chú":"Gương nhỏ bằng ngọc thạch, tại Đấu La đóng vai hồn đạo khí chứa đồ cầm tay 50 mét khối, đồng thời có thể khắc ghi lại tin nhắn một chiều để truyền tin cho người thân và bạn bè.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Chỉ gồm chứa đồ và để lại tin nhắn cự ly ngắn, không kèm chức năng trò chuyện nhóm xuyên thời không"},{"Tên":"Bạo Vũ Lê Hoa Châm","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Cơ quát ám khí thứ hai của Đường Môn, bên trong đặt 27 cây kim Trầm Ngân Biển Sâu, uy thế phát ra đột ngột đủ để trọng thương Hồn Thánh cho đến Phong Hào.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Một hộp cơ quan 27 cây kim, bắn xong phải tìm Thần Tượng chế tác lại kim bạc"},{"Tên":"Kê Quan Phượng Hoàng Quỳ","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Tiên phẩm thuần dương từ Băng Hỏa, giúp võ hồn thuộc tính hỏa hoặc loài cầm trừ khử tạp chất tà hỏa, đề thuần bản nguyên và thăng phẩm chất võ hồn.","Điểm_rơi":"Võ_hồn","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Đủ tam sinh chỉ theo hướng tiến hoá không thêm võ hồn thứ tư, tối đa thần cấp"},{"Tên":"Thuỷ Tiên Ngọc Cơ Cốt","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Tiên phẩm Băng Hỏa, nhuận gân bổ cốt, khí tức thông suốt, sau khi dùng hồn lực tiến thẳng và cải thiện rõ rệt tốc độ tu luyện cùng thể phách về sau.","Điểm_rơi":"Cấp_hồn_lực","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Kẹt bình cảnh tích lực đợi hấp thu hoàn phóng thích, tuyệt đối không phá mức trần của bộ hiện tại"},{"Tên":"U Hương Khỉ La Tiên Phẩm","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Dược vương tiên phẩm, mang theo bên mình có thể khắc chế trăm độc thế gian và trung hoà sương độc, bảo hộ tâm thần khỏi chướng khí độc xâm nhập, chí bảo kháng độc trong quần chiến.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Chỉ khắc kỳ độc và chướng khí, không chống đỡ được áp chế bằng hồn lực cùng thần lực thuần tuý"},{"Tên":"Lam Ngân Lĩnh Vực (hạt giống thảo mộc)","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Phôi thai lĩnh vực thiên phú thân hoà thực vật, nơi cỏ cây tươi tốt cảm tri và dòng hồi lưu hồn lực tăng mạnh, có thể theo thực lực từng bước tiến hoá.","Điểm_rơi":"Lĩnh_vực","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Thuộc lĩnh vực bình thường, chịu ảnh hưởng từ môi trường và không thể áp chế lĩnh vực thần cấp"},{"Tên":"Hồn Cốt Chân Trái Truy Phong Chi Cấp Tốc Tiền Hành","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Hồn cốt chân trái hệ phong vạn năm, ban cho kỹ năng đạp không cực tốc và bộc phát tật ảnh, nâng cao mạnh khả năng truy đuổi đào tẩu mẫn công và né tránh vượt cấp.","Điểm_rơi":"Hồn_cốt","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Vị trí chân trái đã chiếm thì giảm quy đổi thành cốt gốc tăng niên hạn 5000 năm hoặc vào hành trang"},{"Tên":"Đầu Cốt Trí Tuệ Chi Tinh Thần Ngưng Tụ","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Hồn cốt đầu 50.000 năm hiếm thấy, tăng mạnh điểm số tinh thần lực và đính kèm hồn cốt kỹ tia sáng tinh thần khống chế mạnh, tiên thủ trong quần chiến cực mạnh.","Điểm_rơi":"Hồn_cốt","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Vị trí đầu cốt đã chiếm thì giảm quy đổi thành điểm số tinh thần lực tăng mạnh hoặc vào hành trang"},{"Tên":"Hồng Trần Tí Hữu (hồn đạo khí hộ thân)","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Bộ kích hoạt hộ thân đỉnh phong Minh Đức Đường, gặp sát chiêu chí mạng sẽ tự động mở màn chắn cao giai cản lại một kiếp, đổi lấy cơ hội thoát hiểm.","Điểm_rơi":"Hiệu_ứng_đang_có","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Sau khi kích hoạt phải hồi chiêu 7 ngày điểm danh, không thể gượng chống thần uy vượt tầng thứ lớn"},{"Tên":"Bản vẽ hạt nhân cơ giáp cấp đen","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Toàn cảnh bản vẽ thiết kế và chế tạo siêu cấp cơ giáp, tăng mạnh tạo nghệ thiết kế chế tạo; Đấu La 1/2 giảm quy đổi thành bản vẽ chiến xa hồn đạo cỡ lớn cao giai.","Điểm_rơi":"Nghề_phụ","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Giá ngự cơ giáp cấp đen cần Hồn Đế và tinh thần lực từ Linh Hải cảnh trở lên"},{"Tên":"Hoàng Kim Long Thể (huyết mạch sơ giai)","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Thôi động khí huyết hoá lân phiến hoàng kim hộ thể tăng lực, cường công chống đòn thời gian ngắn sánh ngang cự thú đồng giai, hồn thú đạt được cũng tăng cường uy áp huyết mạch.","Điểm_rơi":"Năng_lực_thiên_phú","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Tiêu hao khí huyết chứ không phải hồn lực, uy năng bị phong mức trần theo cấp tương đương"},{"Tên":"Tuỷ Tôi Luyện Hồn Hoàn Mười Vạn Năm","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Tuỷ bản nguyên hồn thú mười vạn năm tinh thuần, khiến niên hạn của một hồn hoàn cao giai tăng 15.000 năm, có thể giúp bước vào hồng hoàn mười vạn năm.","Điểm_rơi":"Hồn_hoàn","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Không thêm mới số hoàn, tổng niên hạn không vượt quá sức chịu đựng nhục thân hiện tại của nhân vật chính"},{"Tên":"Tráp Tinh Thạch Thiên Dưỡng","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Tinh thạch Thiên Dưỡng quý hiếm của Tinh hệ Long Mã, quy đổi thành tiền tệ thời đại kếch xù theo bộ hiện tại; Thần giới và Anh hùng truyện giảm quy đổi thành thần tinh độ thuần cao vào hành trang.","Điểm_rơi":"Ví_tiền","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Nghiêm ngặt tuân thủ loại tiền tệ của bộ hiện tại, Thần giới và Anh hùng truyện không vào Ví tiền"},{"Tên":"Dẫn Lộ Thí Luyện Hải Thần Chi Quang","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Mượn uy áp bậc thang Hải Thần Chi Quang tôi thể ngộ đạo 10 ngày điểm danh, cực kỳ củng cố căn cơ hồn lực và tăng kháng áp tinh thần, mở rộng tiềm năng vững chắc.","Điểm_rơi":"khác","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Chỉ mượn uy áp bậc thang mài giũa, tuyệt đối không trực tiếp ban cho thần khảo hoặc thần vị"},{"Tên":"Tinh Thạch Phá Cảnh Ngộ Đạo Thâm Lam","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Bất kỳ mục không phải bình cảnh nào trên bảng Thâm Lam tiến thẳng một tầng; không có bảng thì giảm quy đổi thành một môn công pháp hạt nhân hoặc hồn kỹ tự sáng tạo nhảy vọt đến tinh thông.","Điểm_rơi":"Bảng","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Nghiêm thủ bình cảnh hồn hoàn, không thể vượt hoàn cưỡng ép thăng cấp hồn lực"},{"Tên":"Áp Chế Vận Rủi Phù","Phẩm_giai":"Hồng","Xuất_xứ":"斗罗","Ghi_chú":"Khiến một từ điều vận rủi đang hiệu lực của nhân vật chính chuyển sang trạng thái áp chế nhằm làm chậm phản phệ; nếu không có vận rủi thì tặng một từ điều chính diện giai đỏ.","Điểm_rơi":"Khí_vận","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Không thể trực tiếp xoá bỏ tử kiếp tuyệt đối, đồng thời không vượt mức trần 9 điều và 2 Thải"},{"Tên":"Bồ Đề Hoá Thể Diên","Phẩm_giai":"Hồng","Xuất_xứ":"Đấu Phá Thương Khung","Ghi_chú":"Lục phẩm hiếm đời linh dịch, tại Đấu La có thể trừ khử bá đạo kỳ độc, tẩy rửa thân thể cùng trợ giúp xung kích cao giai tiểu cảnh, căn cơ không tì vết.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Kẹt bình cảnh trước tích lực đợi hấp thu hoàn, tuyệt không vượt đại tầng thứ"},{"Tên":"Phong Lôi Dực","Phẩm_giai":"Hồng","Xuất_xứ":"Phàm nhân tu tiên truyện","Ghi_chú":"Phong lôi độn tốc bí bảo, tại Đấu La tương đương cao giai phong lôi phi hành hồn đạo khí, cực tốc truy địch cùng tuyệt cảnh độn đào vô song.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Độn tốc theo Nhân vật chính Cấp tương đương phong đỉnh, không vượt đại tầng thứ phá không"},{"Tên":"Bồ Đề Tử","Phẩm_giai":"Hồng","Xuất_xứ":"Già Thiên","Ghi_chú":"Cổ sát ngộ đạo phật bảo, tại Đấu La mang bên mình Bế quan có thể tăng mạnh tinh thần lực Điểm số, cùng cực lớn gia tốc lĩnh vực cùng tự sáng tạo kỹ lĩnh ngộ.","Điểm_rơi":"Tinh_thần_lực","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Trợ ngộ đạo không trực tiếp cộng Cấp hồn lực, chịu ước thúc mức trần Tinh thần Bộ hiện tại"},{"Tên":"Huyết Lạc Tinh (một viên)","Phẩm_giai":"Hồng","Xuất_xứ":"Thôn Phệ Tinh Không","Ghi_chú":"Huyết Lạc thế giới kỳ tinh, tại Đấu La nhẫn kịch thống luyện hoá có thể tăng mạnh nhục thân gien cùng không gian khế hợp, nội hàm chiến lực tăng vọt.","Điểm_rơi":"Năng_lực_thiên_phú","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Dung hợp cực đau cùng cả đời giới hạn dung ba viên, nghiêm thủ Bộ hiện tại phong đỉnh"},{"Tên":"Đại Hoang Tù Thiên Chỉ (quyển bốn ngón)","Phẩm_giai":"Hồng","Xuất_xứ":"Vũ Động Càn Khôn","Ghi_chú":"Đại Hoang cổ tông tạo hoá võ học, tại Đấu La hoá thành tứ trọng tiến dần tự sáng tạo tuyệt kỹ, uy thế ngón tay trấn áp có thể phá phòng ngự đồng giai.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Trọng cao Tiêu hao cực lớn hồn lực, uy năng theo Cấp tương đương phong đỉnh"},{"Tên":"Cực Cảnh Linh Thức Cảm Ngộ","Phẩm_giai":"Hồng","Xuất_xứ":"Tiên Nghịch","Ghi_chú":"Một tia huỷ diệt cực cảnh duệ ý, tại Đấu La khiến ba trận thực chiến tinh thần xung kích cùng công phạt xuyên thấu tăng vọt, đồng giai cực khó đỡ nổi.","Điểm_rơi":"Hiệu_ứng_đang_có","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Giới hạn ba trận kích chiến, quá cương dễ gãy cùng không thể vượt Cấp cưỡng sát thần linh"},{"Tên":"Thiên Nha Thần Kiếm","Phẩm_giai":"Hồng","Xuất_xứ":"Tru Tiên","Ghi_chú":"Cửu thiên chính đạo linh kiếm, tại Đấu La tương đương quang lôi thần thánh hệ cao giai khí binh, hạo nhiên kiếm khí chuyên khắc tà võ hồn cùng âm sát.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Tà võ hồn người tu luyện khó có thể ngự trị, uy năng theo giai đoạn người cầm phong đỉnh"},{"Tên":"Đại Hoàng Đình (ba tầng quán đỉnh)","Phẩm_giai":"Hồng","Xuất_xứ":"Tuyết Trung Hãn Đao Hành","Ghi_chú":"Võ Đang hạo nhiên đạo môn nội lực, tại Đấu La hoá thành tinh thuần hồn lực trợ Thăng tiểu giai cùng mở rộng kinh mạch, dư vị kéo dài hộ thân.","Điểm_rơi":"Cấp_hồn_lực","Bậc_cường_độ":[2,3,4],"Hạn_chế":"Kẹt mười Cấp bình cảnh tích lực đợi hấp thu hoàn phóng thích, tuyệt không vượt đại tầng thứ"},{"Tên":"Thâm Hồng Nguyệt Miện","Phẩm_giai":"Hồng","Xuất_xứ":"Quỷ Bí Chi Chủ","Ghi_chú":"Phi hồng kỳ sức, tại Đấu La kích phát có thể mở ra phi hồng trăng tròn lĩnh vực, tăng mạnh độn tốc tự lành cùng ổn định thức hải phòng điên cuồng.","Điểm_rơi":"Lĩnh_vực","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Thuộc bình thường cao giai lĩnh vực, không thể áp chế thần cấp lĩnh vực"},{"Tên":"Vĩnh Dạ Tán","Phẩm_giai":"Hồng","Xuất_xứ":"Nhất Niệm Vĩnh Hằng","Ghi_chú":"Hắc quang hộ thể linh tán, tại Đấu La giương mở hình thành đại phạm vi phòng hộ kết giới cùng hấp thu năng lượng xung kích, phòng ngự quần chiến cực tốt.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Cường độ phòng ngự theo hồn lực người cầm phong đỉnh, không cản thần kích vượt đại tầng thứ"},{"Tên":"Thiên Địa Nhất Đao Trảm (thiên đao ý)","Phẩm_giai":"Hồng","Xuất_xứ":"Đại Phụng Đả Canh Nhân","Ghi_chú":"Chứa đạo vận võ phu không gì cản nổi, tại Đấu La hoá thành tự sáng tạo tuyệt kỹ bộc phát cao, tụ lực một đao cực giỏi phá phòng trảm trận.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Vung ra sau Khí huyết hồn lực sụt giảm dữ dội, uy lực theo Cấp tương đương phong đỉnh"},{"Tên":"Vọng Xuyên Thu Thuỷ Lộ","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Băng hỏa tiên phẩm, trợ tu đồng thuật cùng bạo tăng tinh thần lực Điểm số, có thể nhìn thấu ẩn nấp cùng sơ hở ảo tượng, chí bảo hệ tinh thần.","Điểm_rơi":"Tinh_thần_lực","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Phải tĩnh tâm minh tưởng Ba ngày luyện hoá, không vượt mức trần tinh thần lực Bộ hiện tại"},{"Tên":"Kỳ Nhung Thông Thiên Cúc","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Băng hỏa trung tính tiên phẩm, ăn vào Khí vận tứ chi huyết thông bát mạch, luyện thành thể phách kim cương bất hoại, chịu áp lực hồn hoàn tăng lớn.","Điểm_rơi":"Năng_lực_thiên_phú","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Không phá bình cảnh hồn hoàn, tăng phúc thể phách theo giai đoạn Hiện tại hợp lý phong đỉnh"},{"Tên":"Khỉ La Uất Kim Hương","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Băng hỏa hoa quý tiên phẩm, dẫn thiên địa linh khí trợ khí võ hồn hoặc thực vật võ hồn Tiến hoá lương tính thăng phẩm, phá vỡ hạn chế bẩm sinh.","Điểm_rơi":"Võ_hồn","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Đủ tam sinh chỉ theo hướng tiến hoá không thêm võ hồn thứ tư, tối đa thần cấp"},{"Tên":"Băng Hỏa Luyện Kim Thân Bí Tuyền","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Mượn Liệt Hỏa Hạnh Kiều Sơ cùng Bát Giác Huyền Băng Thảo điều hoà tuyền lực tôi thể, nhận băng hỏa song kháng cùng nội hàm nhục thân cường hoành.","Điểm_rơi":"Hiệu_ứng_đang_có","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Phải cắn răng cùng chống dược lực băng hỏa, nghiêm thủ giai đoạn Hiện tại phong đỉnh"},{"Tên":"Bát Chu Mâu (ngoại phụ cốt ấu thái)","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Ngoại phụ hồn cốt có thể trưởng thành cực hiếm thấy, mang phong mang kịch độc cùng tiềm chất thôn phệ, theo Cấp hồn lực Nhân vật chính tuần tự Tiến hoá.","Điểm_rơi":"Hồn_cốt","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Vị trí ngoại phụ đã chiếm thì chuyển thành ngoại phụ cốt cũ tôi luyện hoặc vào Hành trang"},{"Tên":"Phật Nộ Đường Liên (một quả)","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Đỉnh cao cơ quan ám khí Đường Môn, uy năng bộc phát của một quả đủ để trọng thương thậm chí trảm sát Phong Hào Đấu La, uy hiếp chiến lược cực mạnh.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Tiêu hao một lần, không thể đánh xuyên đại tầng thứ thần linh nắm giữ thần vị"},{"Tên":"Đại Tu Di Chuỳ Bí Truyền","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Hạo Thiên Tông chí cao bí pháp, đem hồn hoàn nổ tung hoá thành lực bộc phát thuần tuý, đổi lấy uy năng vượt Cấp cực lớn trong thời gian ngắn, phá địch tuyệt cảnh.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Nổ hoàn xong lập tức rơi vào cạn hồn lực cùng suy yếu nặng, không vượt đại tầng thứ"},{"Tên":"Sát Thần Lĩnh Vực (tàn ấn)","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Ngưng đọng sát khí nồng liệt nhất của Sát Lục Chi Đô, mở ra làm yếu Thuộc tính Đối thủ cùng tăng phúc sát thế bản thân, theo thực chiến huyết chiến có thể Tiến hoá.","Điểm_rơi":"Lĩnh_vực","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Thuộc bình thường thiên phú lĩnh vực, không thể áp chế thần cấp lĩnh vực"},{"Tên":"Lam Ngân Hoàng Hữu Thối Cốt","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Mười vạn năm sinh mệnh hữu thối cốt, kèm song kỹ lăng không phi hành cùng xuân phong xuy hựu sinh tự lành đứt chi siêu cường, khả năng duy trì đứng đầu đồng giai.","Điểm_rơi":"Hồn_cốt","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Vị trí chân phải đã chiếm thì chuyển thành Niên hạn cốt cũ tăng vọt hoặc vào Hành trang"},{"Tên":"Thái Thản Cự Viên Tả Tí Cốt","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Mười vạn năm lực lượng tả tí cốt, kèm song tuyệt kỹ Thái Thản Thương Khung Phá cùng Trọng Lực Nê Chiểu, khống chế hay cường công đều có bộc phát khủng bố.","Điểm_rơi":"Hồn_cốt","Bậc_cường_độ":[4,5],"Hạn_chế":"Vị trí cánh tay trái đã chiếm thì chuyển thành Niên hạn cốt cũ tăng ba vạn năm hoặc vào Hành trang"},{"Tên":"Ám Kim Khủng Trảo Hùng Hữu Chưởng Cốt","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Hiếm đời cường công hữu tí chưởng cốt, kèm tuyệt kỹ xé rách Ám Kim Khủng Trảo, sắc bén vô song có thể phá giáp kiên cố cùng có tiềm năng trưởng thành.","Điểm_rơi":"Hồn_cốt","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Vị trí cánh tay phải đã chiếm thì chuyển thành Niên hạn cốt cũ thăng Cấp hoặc vào Hành trang"},{"Tên":"Sinh Linh Thủ Vọng Chi Nhận (khắc đao)","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Phệ Linh khắc đao dung hợp Sinh Linh Chi Kim biến thành liệt bảng thần đao, tăng mạnh tỷ lệ khắc ấn Hạt nhân hồn đạo cùng đấu khải pháp trận đồng thời mang sinh cơ.","Điểm_rơi":"Nghề_phụ","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Không có Phệ Linh phản phệ, Giai vị thành khí vẫn chịu giai đoạn Hiện tại của Nhân vật chính phong đỉnh"},{"Tên":"Cực Trí Huyền Băng Tuỷ","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Hàn tuỷ do băng cực thần tinh ở Cực Bắc biến thành, có thể khiến võ hồn hệ băng hoá ra Thuộc tính Cực Trí chi Băng, có áp chế mạnh đối với băng hỏa bình thường.","Điểm_rơi":"Võ_hồn","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Đầy tam sinh chỉ đi Tiến hoá không thêm võ hồn thứ tư, không phải hệ băng đổi thành vào Hành trang"},{"Tên":"Càn Khôn Tạo Hoá Đan","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Tiên đan vô thượng do Băng Hỏa dược linh luyện chế, khiến Phong Hào Đấu La hồn lực đại tiến cùng củng cố nội hàm cực hạn, trừ bỏ ám tật cao giai.","Điểm_rơi":"Cấp_hồn_lực","Bậc_cường_độ":[4,5],"Hạn_chế":"Đấu La 1 đến Đấu La 3 nhân gian phong đỉnh Cấp 99, tuyệt không trực tiếp thành thần"},{"Tên":"Thiên Đoán Thần Tượng Thủ Trát Cùng Trầm Ngân Chuỳ","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Bí điển rèn đúc cùng bảo chuỳ uẩn hàm áo nghĩa dẫn lôi phú mệnh, tăng mạnh tạo nghệ rèn đúc, trợ giúp từ tông tượng vững bước xung kích cảnh giới Thần Tượng.","Điểm_rơi":"Nghề_phụ","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Thành Thiên Đoán Thần Tượng vẫn cần hồn lực cùng tinh thần lực bản thân đạt chuẩn"},{"Tên":"Thẻ Tấn Giai Chính Vận","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Khiến Nhân vật chính một Từ điều Khí vận chính diện Từ giai hồng trở xuống trực tiếp Tấn giai một giai; nếu không có mục có thể thăng thì đổi tặng cơ duyên giai kim.","Điểm_rơi":"Khí_vận","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Nghiêm thủ mức trần 9 điều cùng 2 màu thái, không thay đổi Từ điều ách vận"},{"Tên":"Vạn Pháp Thông Minh Ngộ Đạo Tinh","Phẩm_giai":"Kim","Xuất_xứ":"斗罗","Ghi_chú":"Bảng Thâm Lam tùy chọn hai Mục Kỹ nghệ hồn kỹ không phải nút thắt Thăng thẳng một tầng; không có Bảng thì chuyển thành Độ thuần thục của hai môn Công pháp thăng vọt.","Điểm_rơi":"Bảng","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Nghiêm ngặt tuân thủ nút thắt hồn hoàn, không thể vượt hoàn cưỡng ép tăng Cấp hồn lực"},{"Tên":"Côn Bằng Bảo Thuật (tàn văn)","Phẩm_giai":"Kim","Xuất_xứ":"Thế Giới Hoàn Mỹ","Ghi_chú":"Tàn thiên bảo thuật cực tốc âm dương của Thập Hung, tại Đấu La hoá thành bộc phát song cực cương nhu cùng bí năng độn tốc, thú thân hoá thành kỹ năng bản mệnh.","Điểm_rơi":"Năng_lực_thiên_phú","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Uy năng lấy mức trần theo Cấp tương đương của Nhân vật chính, nghiêm cấm vượt đại Tầng thứ"},{"Tên":"Liễu Thần Pháp (chồi biếc)","Phẩm_giai":"Kim","Xuất_xứ":"Thế Giới Hoàn Mỹ","Ghi_chú":"Liễu Thần pháp tàn vận ẩn chứa sinh cơ khô vinh, tại Đấu La hoá thành hình thức ban đầu của Lĩnh vực vừa trị liệu vừa trói địch, trưởng thành theo Cảnh giới của Nhân vật chính.","Điểm_rơi":"Lĩnh_vực","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Thuộc Lĩnh vực bình thường kiểu trưởng thành, không thể áp chế Lĩnh vực thần cấp"},{"Tên":"Ma Vân Đằng (cây con)","Phẩm_giai":"Kim","Xuất_xứ":"Thôn Phệ Tinh Không","Ghi_chú":"Dây leo non của sinh mệnh thực vật vũ trụ, tại Đấu La nhỏ máu nhận chủ làm linh thực hộ thể bạn sinh, dần dần trưởng thành theo linh tài được cho ăn.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Cả đời chỉ nhận một chủ nhân duy nhất, chiến lực vĩnh viễn không vượt qua đoạn vị Hiện tại của Nhân vật chính"},{"Tên":"Cổ Thần Quyết (thiên luyện thể một sao)","Phẩm_giai":"Kim","Xuất_xứ":"Tiên Nghịch","Ghi_chú":"Công pháp luyện thể chính thống của Cổ Thần, tại Đấu La ngưng tinh ở mi tâm để tôi luyện Khí huyết nhục thân cùng năng lực tự lành, tăng mạnh khả năng chịu áp lực khi vượt hoàn.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Chỉ gồm thiên Điểm tinh sơ kỳ, tu tập cần lượng lớn linh tài Khí huyết cung dưỡng"},{"Tên":"Xạ Thần Xa (dạng Phong linh)","Phẩm_giai":"Kim","Xuất_xứ":"Tiên Nghịch","Ghi_chú":"Cổ chiến xa Phong thú hồn của Lôi Thú, tại Đấu La có thể bắn ra đòn lôi kích tương đương đạn pháo hồn đạo định trang cấp chín, chấn động Phong Hào.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[4,5],"Hạn_chế":"Mỗi lần bắn phải nạp năng lượng ba mươi Ngày điểm danh, không xuyên thủng đại Tầng thứ Thần Vương"},{"Tên":"Huyền Hỏa Giám","Phẩm_giai":"Kim","Xuất_xứ":"Tru Tiên","Ghi_chú":"Cổ kính vạn hỏa chi tổ của Phần Hương Cốc, tại Đấu La tăng cường cực lớn hồn kỹ hệ hỏa đồng thời ngự cực hàn, có thể dẫn thuần dương hỏa long phá trận.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Uy lực lấy mức trần theo Cấp tương đương của Nhân vật chính, tuyệt đối không ban tặng Thần vị"},{"Tên":"Kiếm ý Nhất Kiếm Khai Thiên Môn","Phẩm_giai":"Kim","Xuất_xứ":"Tuyết Trung Hãn Đao Hành","Ghi_chú":"Phong tồn một sợi kiếm ý tuyệt đỉnh của Lục Địa Thần Tiên, tại Đấu La lúc nguy cục có thể mượn thế vung ra một kiếm kinh thiên, phá trận nghịch chuyển chiến cục.","Điểm_rơi":"Hiệu_ứng_đang_có","Bậc_cường_độ":[4,5],"Hạn_chế":"Chiêu sát thủ dùng một lần, uy lực lấy mức trần đại Tầng thứ Hiện tại không trảm Thần Vương"},{"Tên":"Thái Bình Đao (dạng phong ấn)","Phẩm_giai":"Kim","Xuất_xứ":"Đại Phụng Đả Canh Nhân","Ghi_chú":"Thần binh phá pháp do Giám Chính tặng, tại Đấu La phong mang có thể chém rách Lĩnh vực cùng giai và trói buộc hồn kỹ, dần giải Phong theo Cảnh giới.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Dạng phong ấn chỉ phá quy tắc cùng đoạn, tuyệt đối không vượt đại Tầng thứ trảm thần"},{"Tên":"Tương Tư Đoạn Trường Hồng","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Vương của tiên phẩm, phải xích thành nhỏ máu nhận chủ, mang theo bên mình bảo hộ tâm mạch tránh tai ách dị thường, che giấu khí tức hồn thú và giúp thoát thai hoán cốt.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Tâm niệm không thành thì hoa rụng cự tuyệt chủ nhân; lấy mức trần theo đoạn không phá thẳng nút thắt"},{"Tên":"Sinh Linh Chi Kim (khối Bản nguyên)","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Bản nguyên Kim loại sinh mệnh hiếm thấy trên đời, lớn mạnh biển Tinh thần và nuôi dưỡng sinh cơ miên viễn, dần dần luyện hoá hấp thu theo Cảnh giới của Nhân vật chính.","Điểm_rơi":"Tinh_thần_lực","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Dần mở khoá hiệu dụng theo đoạn vị Hiện tại, tuyệt đối không vượt đại Tầng thứ của Bộ hiện tại"},{"Tên":"Tự Nhiên Chi Chủng (mầm Cây Vĩnh Hằng)","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Hạt giống sinh mệnh non của Cây Vĩnh Hằng, bồi dưỡng Khí huyết hồn hạch đồng thời thân hoà năng lượng sinh mệnh trời đất, Hồn Sư nhân loại và hồn thú đều thích hợp.","Điểm_rơi":"Năng_lực_thiên_phú","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Bản nguyên kiểu trưởng thành, lấy mức trần theo Bộ hiện tại tuyệt đối không ban tặng Thần vị"},{"Tên":"Hãn Hải Càn Khôn Tráo (dạng nhận chủ)","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Bao gồm hiệu quả ẩn thân, phòng hộ và càn khôn định thần, bên trong ẩn chứa ánh sáng thân hoà Hải Thần, lúc nguy cục hộ thân hay khống chế địch đều thuộc hàng tuyệt phẩm.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Lấy mức trần theo đoạn Hiện tại, chỉ làm dẫn đường thân hoà tuyệt đối không trực tiếp ban Thần vị"},{"Tên":"Hoàng Kim Long Thương (chín tầng phong ấn)","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Thần thương Bản nguyên Kim Long Vương, đâm trúng địch có thể thôn phệ năng lượng phản bổ Khí huyết người cầm, dần giải Phong từng tầng theo Cấp tương đương của Nhân vật chính.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Dạng phong ấn lấy mức trần theo đoạn Hiện tại, tuyệt đối không vượt đại Tầng thứ thôn phệ thần"},{"Tên":"Xương thân Băng Bích Đế Hoàng Hạt","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Xương thân Băng Cực trí do hung thú Cực Bắc để lại, kèm song tuyệt kỹ đồng thời tăng mạnh kháng áp hệ băng, đỉnh cao trân bảo xương thân.","Điểm_rơi":"Hồn_cốt","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Vị trí xương thân đã chiếm thì đổi xương thân ban đầu tăng Niên hạn hoặc vào Hành trang"},{"Tên":"Thần Ban Hồn Hoàn (Chí Tôn)","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Dựa theo cực hạn thể phách của người hấp thu ngưng tụ ra hồn hoàn chạm nóc phù hợp nhất, phớt lờ mức trần Niên hạn săn giết và chắc chắn đi kèm hồn kỹ cực phẩm.","Điểm_rơi":"Hồn_hoàn","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Phải đạt nút thắt hồn hoàn cấp 10 mới hấp thu, không vượt mức trần chín hoàn bình thường, chưa thành thần tuyệt đối không ban hồn hoàn thần cấp"},{"Tên":"Vảy tàn Hạt nhân Long Thần","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Ẩn chứa uy áp Bản nguyên Long Thần, giúp Võ hồn loài rồng hoặc đỉnh cấp Tiến hoá theo hướng tốt để thăng phẩm; cơ duyên năm đoạn Thần Vương có thể dẫn phát Tiến hoá siêu thần.","Điểm_rơi":"Võ_hồn","Bậc_cường_độ":[3,4,5],"Hạn_chế":"Đủ Tam sinh chỉ đi theo Tiến hoá không thêm Võ hồn thứ tư; bốn đoạn trở xuống tối đa thần cấp"},{"Tên":"Hạt nhân Cực Băng Thiên Vực (tàn)","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Lĩnh vực hàn băng do Mảnh vụn Băng Thần Chi Tâm ngưng tụ thành, triển khai đóng băng áp chế cường địch cùng giai và tăng cường cực lớn uy năng Thuộc tính băng.","Điểm_rơi":"Lĩnh_vực","Bậc_cường_độ":[4,5],"Hạn_chế":"Lấy mức trần theo đoạn Hiện tại, bốn đoạn thuộc Lĩnh vực tuyệt đỉnh phàm gian không ban tặng Thần vị"},{"Tên":"Sổ tay Song Hồn Hạch Âm Dương Hỗ Bổ","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Bí điển ngưng kết song hồn hạch chí cao, tu thành khiến hồn lực sinh sôi không ngừng, nội hàm chiến lực tăng vọt, sánh ngang căn cơ tuyệt đỉnh cực hạn.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[4,5],"Hạn_chế":"Phải Từ Phong Hào Đấu La trở lên mới bắt đầu tu luyện, tuyệt đối không vô cớ phá trăm cấp thành thần"},{"Tên":"Tàn vết kiếm ý Tam Giới Thẩm Phán","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Phong tồn một sợi kiếm vận do quyền trượng của ngũ đại Thần Vương hợp đúc, lúc nguy cục có thể hoá thành sát chiêu phá trận tuyệt thế, quét sạch cường địch cùng giai.","Điểm_rơi":"Hiệu_ứng_đang_có","Bậc_cường_độ":[4,5],"Hạn_chế":"Chỉ có thể kích phát một lần, uy lực lấy mức trần đại Tầng thứ Hiện tại không ban tặng Thần vị"},{"Tên":"Kim Giản Nghịch Mệnh Cải Vận","Phẩm_giai":"Thải","Xuất_xứ":"斗罗","Ghi_chú":"Khiến một đường vận tốt bậc vàng của Nhân vật chính Tấn giai bậc bảy màu, hoặc áp chế mạnh mẽ một đường ách vận; đã đủ 2 bảy màu thì đổi sang tặng cơ duyên bậc vàng.","Điểm_rơi":"Khí_vận","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Nghiêm ngặt tuân thủ mức trần 9 đường và 2 bảy màu, Tử kiếp tuyệt đối vẫn phải đích thân trả Cái giá để Hoá giải"},{"Tên":"Phần Quyết","Phẩm_giai":"Thải","Xuất_xứ":"Đấu Phá Thương Khung","Ghi_chú":"Kỳ công kiểu trưởng thành, tại Đấu La giai đoạn đầu chỉ tăng nhẹ hồn lực hỏa, thôn phệ kỳ trân hệ hỏa có thể Tiến hoá từng giai, tiềm lực vô cùng.","Điểm_rơi":"Công_pháp","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Phải tuần tự thôn luyện kỳ trân hệ hỏa, nghiêm ngặt tuân thủ mức trần Bộ hiện tại và nút thắt hồn hoàn"},{"Tên":"Chưởng Thiên Bình","Phẩm_giai":"Thải","Xuất_xứ":"Phàm nhân tu tiên truyện","Ghi_chú":"Chiếc bình nhỏ thần bí ngưng tụ Nguyệt Hoa sinh chất lỏng xanh lục, tại Đấu La có thể thúc chín Tiên thảo linh dược, xoa dịu cực lớn nỗi khó khăn vì thiếu hụt kỳ trân.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Tuổi thuốc được thúc chín lấy mức trần theo đoạn vị Hiện tại, tuyệt đối không thúc sinh thần dược siêu giai"},{"Tên":"Cửu Bí · Giả Tự Bí (tàn ấn)","Phẩm_giai":"Thải","Xuất_xứ":"Già Thiên","Ghi_chú":"Cổ bí trị thương tuyệt đỉnh, tại Đấu La tiêu hao hồn lực có thể mau chóng lành lại vết thương nặng và xương gãy, dần hiểu ra áo nghĩa theo Cảnh giới của Nhân vật chính.","Điểm_rơi":"Năng_lực_thiên_phú","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Làm lành trọng thương cực kỳ hao phí hồn lực, không thể khiến người đã chết sống lại hoặc vượt đại Tầng thứ"},{"Tên":"Nguyên Thủy Chân Giải (Thiên Thần Dẫn)","Phẩm_giai":"Thải","Xuất_xứ":"Thế Giới Hoàn Mỹ","Ghi_chú":"Sơ thiên của phù văn vạn pháp, tại Đấu La nhiều Mục lĩnh ngộ và Kỹ nghệ trên Bảng Thâm Lam cùng tiến bộ; không có Bảng thì chuyển thành hiểu biết sâu sắc về Công pháp tăng mạnh.","Điểm_rơi":"Bảng","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Chỉ gồm sơ thiên Thần Dẫn, không phá nút thắt hồn hoàn và không ban tặng Thần vị"},{"Tên":"Thạch Phù Thần Bí (Tổ Thạch)","Phẩm_giai":"Thải","Xuất_xứ":"Vũ Động Càn Khôn","Ghi_chú":"Bên trong chứa năng lực tịnh thất diễn võ và tinh luyện linh dịch, tại Đấu La giúp Suy diễn hồn kỹ, bồi dưỡng thức hải và dần dần giải Phong.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Chỉ làm khí cụ phụ trợ diễn võ và tinh luyện, nghiêm ngặt tuân thủ mức trần đại Tầng thứ của Bộ hiện tại"},{"Tên":"Thiên Nghịch Châu (sơ phong ngũ hành)","Phẩm_giai":"Thải","Xuất_xứ":"Tiên Nghịch","Ghi_chú":"Bí bảo tụ linh khí ngũ hành và tịnh thất Bế quan, tại Đấu La ở đoạn thấp tinh luyện hồn lực và vi chỉnh tiết tấu tu luyện, giải Phong theo Cảnh giới.","Điểm_rơi":"Hành_trang","Bậc_cường_độ":[1,2,3,4,5],"Hạn_chế":"Tốc độ dòng thời gian và uy năng lấy mức trần theo đoạn vị, tuyệt đối không phá nút thắt thành thần"},{"Tên":"Mảnh Vụn Sương Mù Xám Nguyên Bảo","Phẩm_giai":"Thải","Xuất_xứ":"Quỷ Bí Chi Chủ","Ghi_chú":"Ấn ký bảo hộ kỳ dị từ linh giới, tại Đấu La giúp cách ly kẻ địch nhòm ngó, chống đỡ tinh thần ăn mòn và củng cố biển tinh thần.","Điểm_rơi":"Tinh_thần_lực","Bậc_cường_độ":[2,3,4,5],"Hạn_chế":"Cường độ bảo hộ giải phong theo cảnh giới tinh thần lực, không dính líu đến thần vị và thảo phạt"},{"Tên":"Quy Văn Oa","Phẩm_giai":"Thải","Xuất_xứ":"Nhất Niệm Vĩnh Hằng","Ghi_chú":"Nồi đen luyện linh kỳ dị, tại Đấu La có thể tuần tự luyện linh nâng cao phẩm chất cho binh khí, hồn đạo khí hoặc bộ phận đấu khải, diệu dụng vô cùng.","Điểm_rơi":"Nghề_phụ","Bậc_cường_độ":[1,2,3,4],"Hạn_chế":"Số lần luyện linh và mức trần thành khí bị khóa chặt nghiêm ngặt theo phân đoạn hiện tại của Nhân vật chính"}];
 
 /* 金手指 · 外挂变量结构的共用部分（纯函数，不碰宿主；ADR 0008）
@@ -4404,14 +10632,22 @@ function gfRewardSchema(z, K) {
     Phẩm_giai: K.pickNull(GF_REWARD_TIERS, null),
     Nguồn: K.pick(GF_REWARD_SOURCES, 'Nhiệm_vụ'),
     Xuất_xứ: K.str('斗罗', 40),
+    Phân_loại: K.pre((v) => (typeof v === 'string' && v.trim() ? K.clipStr(v.trim(), 8) : undefined), z.string().optional()).catch(undefined),
+    Số_lượng: K.pre((v) => {
+      const n = Number(v);
+      return Number.isFinite(n) && Math.round(n) > 1 ? Math.min(9999, Math.round(n)) : undefined;
+    }, z.number().optional()).catch(undefined),
     Ghi_chú: K.str('', 480),
     Điểm_rơi: K.pick(GF_DROP_TARGETS, 'khác'),
     Ngày: K.str('', 24),
     Trạng_thái: K.pick(['Chờ_nhập', 'đã nhập'], 'Chờ_nhập'),
     Từ_điều: K.pre((v) => (gfIsPlainObj(v) ? v : undefined), luckObj.optional()).catch(undefined),
   }).transform((r) => {
-    if (!r.Từ_điều) { const o = { ...r }; delete o.Từ_điều; return o; }
-    return r;
+    const o = { ...r };
+    if (!o.Từ_điều) delete o.Từ_điều;
+    if (!o.Phân_loại) delete o.Phân_loại;
+    if (!(o.Số_lượng > 1)) delete o.Số_lượng;
+    return o;
   });
 }
 
@@ -4435,7 +10671,7 @@ function gfCommonShape(z, K, gfType, tones, opts) {
     Trạng_thái: K.pick(GF_TASK_STATES, 'đang tiến hành'),
   });
   const logSchema = z.object({
-    Tên: K.str('', 20),
+    Tên: K.str('', 24),
     Điểm_rơi: K.pick(GF_DROP_TARGETS, 'khác'),
     Ngày: K.str('', 24),
   });
@@ -4445,8 +10681,9 @@ function gfCommonShape(z, K, gfType, tones, opts) {
     Nhắc_nhở: K.str('', 160),
     Khẩu_khí: toneSchema,
     Nhiệm_vụ: K.list(taskSchema, 8),
-    Chờ_nhập: K.list(gfRewardSchema(z, K), 20),
-    Sổ_đã_nhập: K.headList(logSchema, 12),
+    Chờ_nhập: K.list(gfRewardSchema(z, K), 999),
+    Sổ_đã_nhập: K.headList(logSchema, 50),
+    Tóm_tắt_nhập_thẳng: K.strList(120, 36),
   };
 }
 
@@ -4460,16 +10697,14 @@ function gfBlockSchema(z, gfType, extraShape, finish, tones, opts) {
   return typeof finish === 'function' ? base.transform(finish) : base;
 }
 
-/** 从 stat 读取主角等效等级（优先常态，免受临时加成波动影响） */
+/** 从 stat 读取主角修为参考阶数（由 3.0.0 常态战力反推，供奖池 1–5 强度段匹配） */
 function gfHeroEq(stat) {
   const h = stat && stat.Nhân_vật_chính;
   if (!h || typeof h !== 'object') return 1;
-  const eq = h.Cấp_tương_đương;
-  if (eq && typeof eq === 'object') {
-    if (Number.isFinite(eq.Thường_thái)) return eq.Thường_thái;
-    if (Number.isFinite(eq.Hiện_tại)) return eq.Hiện_tại;
+  if (h.Chiến_lực && typeof h.Chiến_lực === 'object' && Number.isFinite(h.Chiến_lực.Thường_thái) && typeof realmLvOfPower === 'function') {
+    return Math.max(1, Math.round(realmLvOfPower(h.Chiến_lực.Thường_thái)));
   }
-  return Number.isFinite(h.Cấp_hồn_lực) ? h.Cấp_hồn_lực : 1;
+  return Number.isFinite(h.Cấp_hồn_lực) ? Math.max(1, h.Cấp_hồn_lực) : 1;
 }
 
 /** 从 stat 推断主角类型（给气运词条适用筛查用） */
@@ -4487,19 +10722,120 @@ function gfFixDropTarget(target, part) {
   return target;
 }
 
-/** 追加一条待入账（保留最新 20 条，按 B7 修正落点） */
+/** 追加一条待入账（上限 999 条绝不截断丢件；同名同落点的行囊/钱包可堆叠合并数量，按 B7 修正落点） */
 function gfPushPending(G, reward, part) {
-  const item = { ...reward, Điểm_rơi: gfFixDropTarget(reward.Điểm_rơi || 'khác', part), Trạng_thái: 'Chờ_nhập' };
+  const drop = gfFixDropTarget(reward.Điểm_rơi || 'khác', part);
+  const addQty = Math.max(1, Math.round(Number(reward.Số_lượng) || 1));
+  const item = { ...reward, Điểm_rơi: drop, Trạng_thái: 'Chờ_nhập' };
+  if (addQty > 1) item.Số_lượng = addQty; else delete item.Số_lượng;
   const list = Array.isArray(G.Chờ_nhập) ? G.Chờ_nhập.slice() : [];
+  if (drop === 'Hành_trang' || drop === 'Ví_tiền') {
+    const idx = list.findIndex((x) => x && x.Trạng_thái === 'Chờ_nhập' && x.Tên === item.Tên && x.Điểm_rơi === drop && !x.Từ_điều);
+    if (idx >= 0) {
+      const curQty = Math.max(1, Math.round(Number(list[idx].Số_lượng) || 1));
+      list[idx] = { ...list[idx], Số_lượng: Math.min(9999, curQty + addQty) };
+      G.Chờ_nhập = list.slice(-999);
+      return list[idx];
+    }
+  }
   list.push(item);
-  G.Chờ_nhập = list.slice(-20);
+  G.Chờ_nhập = list.slice(-999);
   return item;
+}
+
+const GF_AI_PENDING_CAP = 12;
+const GF_WALLET_TIER_VAL = Object.freeze({ Bạch: 100, Hoàng: 500, Tử: 2500, Hồng: 12000, Kim: 60000, Thải: 300000 });
+
+/** ADR 0015：当单层待入账超过 12 条（如连抽 20～100 次）时，超额的常规确定性落点（行囊 / 钱包 / 自带词条对象的气运）
+ *  由脚本直接安全写入 stat 主线变量并记入 入账记录 + 直入摘要，留 ≤12 条高阶/复杂落点给 AI 双向对账，保证 100% 全部到账 */
+function gfAutoSettleBulk(stat, cap = GF_AI_PENDING_CAP) {
+  const G = stat && stat.Bàn_Tay_Vàng;
+  if (!G || !Array.isArray(G.Chờ_nhập)) return [];
+  const pend = G.Chờ_nhập.filter((r) => r && r.Trạng_thái === 'Chờ_nhập');
+  if (pend.length <= cap) return [];
+  const part = (stat.Thời_không && stat.Thời_không.Bộ_hiện_tại) || 'Đấu La 1';
+  const today = (stat.Thời_không && stat.Thời_không.Ngày_thế_giới) || '';
+  const tierRank = (t) => { const i = GF_TIER_UP.indexOf(t); return i < 0 ? -1 : i; };
+
+  // 判断一条奖励能否由脚本安全直入
+  const canAuto = (r) => {
+    const drop = gfFixDropTarget(r.Điểm_rơi || 'khác', part);
+    if (drop === 'Hành_trang' || drop === 'Ví_tiền') return true;
+    if (drop === 'Khí_vận' && gfIsPlainObj(r.Từ_điều)) {
+      const hero = stat.Nhân_vật_chính || (stat.Nhân_vật_chính = {});
+      const luck = hero.Khí_vận && gfIsPlainObj(hero.Khí_vận) ? hero.Khí_vận : (hero.Khí_vận = { Từ_điều: {}, Kết_cục: null });
+      const bag = gfIsPlainObj(luck.Từ_điều) ? luck.Từ_điều : (luck.Từ_điều = {});
+      if (bag[r.Tên] || Object.keys(bag).length >= 9) return false;
+      if (r.Phẩm_giai === 'Thải' && Object.values(bag).filter((x) => x && x.Phẩm_giai === 'Thải').length >= 2) return false;
+      return true;
+    }
+    return false;
+  };
+
+  // 优先把不可直入的复杂落点（武魂/魂环/魂骨/功法等）和高品阶留在待入账给 AI 写；低品阶常规项先直入
+  const indexed = G.Chờ_nhập.map((r, idx) => ({ r, idx }));
+  const autoCands = indexed
+    .filter(({ r }) => r && r.Trạng_thái === 'Chờ_nhập' && canAuto(r))
+    .sort((a, b) => tierRank(a.r.Phẩm_giai) - tierRank(b.r.Phẩm_giai) || a.idx - b.idx);
+
+  let needSettle = pend.length - cap;
+  const settledIdx = new Set();
+  const summaries = Array.isArray(G.Tóm_tắt_nhập_thẳng) ? G.Tóm_tắt_nhập_thẳng.slice() : [];
+  const log = Array.isArray(G.Sổ_đã_nhập) ? G.Sổ_đã_nhập.slice() : [];
+
+  for (const { r, idx } of autoCands) {
+    if (needSettle <= 0) break;
+    const drop = gfFixDropTarget(r.Điểm_rơi || 'khác', part);
+    const qty = Math.max(1, Math.round(Number(r.Số_lượng) || 1));
+    if (drop === 'Hành_trang') {
+      if (!gfIsPlainObj(stat.Hành_trang)) stat.Hành_trang = {};
+      const ex = gfIsPlainObj(stat.Hành_trang[r.Tên]) ? stat.Hành_trang[r.Tên] : null;
+      if (ex) {
+        ex.Số_lượng = Math.min(1e9, Math.max(1, Number(ex.Số_lượng) || 1) + qty);
+      } else {
+        stat.Hành_trang[r.Tên] = {
+          Phân_loại: r.Phân_loại || 'Kỳ trân',
+          Số_lượng: qty,
+          Ghi_chú: r.Ghi_chú || `${r.Xuất_xứ && r.Xuất_xứ !== '斗罗' ? `Xuyên giới (${r.Xuất_xứ}）·` : ''}${r.Phẩm_giai || ''}Giai phần thưởng`,
+          ...(r.Phẩm_giai ? { Phẩm_cấp: `${r.Phẩm_giai}阶` } : {}),
+        };
+      }
+    } else if (drop === 'Ví_tiền') {
+      if (!gfIsPlainObj(stat.Ví_tiền)) stat.Ví_tiền = {};
+      const coin = (part === 'Đấu La 3' || part === 'Đấu La 4') ? 'Đồng liên bang' : 'Kim hồn tệ';
+      const mult = (part === 'Đấu La 3' || part === 'Đấu La 4') ? 50 : 1;
+      const mNum = /(\d+)\s*(万|vạn)?\s*(金魂币|联邦币|斗罗币|星罗币|Kim hồn tệ|Đồng liên bang|Đấu La tệ|Tinh La tệ)/u.exec(String(r.Ghi_chú || '') + String(r.Tên || ''));
+      const unitVal = mNum
+        ? Number(mNum[1]) * (mNum[2] ? 10000 : 1)
+        : (GF_WALLET_TIER_VAL[r.Phẩm_giai] || 200) * mult;
+      const curCoin = mNum && mNum[3] ? mNum[3] : coin;
+      stat.Ví_tiền[curCoin] = Math.max(0, Number(stat.Ví_tiền[curCoin]) || 0) + unitVal * qty;
+    } else if (drop === 'Khí_vận' && gfIsPlainObj(r.Từ_điều)) {
+      const bag = stat.Nhân_vật_chính.Khí_vận.Từ_điều;
+      if (bag[r.Tên] || Object.keys(bag).length >= 9) continue;
+      if (r.Phẩm_giai === 'Thải' && Object.values(bag).filter((x) => x && x.Phẩm_giai === 'Thải').length >= 2) continue;
+      bag[r.Tên] = { ...JSON.parse(JSON.stringify(r.Từ_điều)), Nguồn: r.Nguồn || 'Rút Thăm', Ngày_nhận: r.Ngày || today };
+    } else {
+      continue;
+    }
+    settledIdx.add(idx);
+    needSettle -= 1;
+    const label = qty > 1 ? `${r.Tên}×${qty}` : r.Tên;
+    log.unshift({ Tên: label.slice(0, 24), Điểm_rơi: drop, Ngày: r.Ngày || today });
+    summaries.push(`${label}（${r.Phẩm_giai ? r.Phẩm_giai + ' giai→' : '→'}${drop}）`.slice(0, 36));
+  }
+
+  if (!settledIdx.size) return [];
+  G.Chờ_nhập = G.Chờ_nhập.filter((_, i) => !settledIdx.has(i));
+  G.Sổ_đã_nhập = log.slice(0, 50);
+  G.Tóm_tắt_nhập_thẳng = [...new Set(summaries)].slice(-120);
+  return [...settledIdx];
 }
 
 /** 每轮更新后的通用把关（所有金手指在自己的 onUpdated 之前执行）：
  *  - 保护口吻、入账记录不被 AI 篡改
  *  - 任务：进行中上限 3 条（超出不收）；过期还在进行中的改“已失败”
- *  - 待入账：B7 神界/英雄 钱包→行囊；状态“已入账”的条目（含当轮新增直标已入账 B5）挪入入账记录（最新在前，上限 12） */
+ *  - 待入账：B7 神界/英雄 钱包→行囊；状态“已入账”的条目（含当轮新增直标已入账 B5）挪入入账记录（最新在前，上限 50）；本轮消费完清空 直入摘要 */
 function gfOnUpdatedCommon(gfType, after, before) {
   const G = after && after.Bàn_Tay_Vàng;
   if (!G || G.Loại !== gfType) return;
@@ -4508,10 +10844,11 @@ function gfOnUpdatedCommon(gfType, after, before) {
   const todayStr = (after.Thời_không && after.Thời_không.Ngày_thế_giới) || '';
   const todayKey = dateKey(todayStr);
 
-  // 1. 口吻、气运知情与入账记录由玩家面板或脚本写，AI 更新不覆盖
+  // 1. 口吻、气运知情与入账记录由玩家面板或脚本写，AI 更新不覆盖；上一轮的直入摘要在本轮正文生成后清空
   if (prevG && gfIsPlainObj(prevG.Khẩu_khí)) G.Khẩu_khí = JSON.parse(JSON.stringify(prevG.Khẩu_khí));
   if (prevG && typeof prevG.Biết_khí_vận === 'boolean') G.Biết_khí_vận = prevG.Biết_khí_vận;
   const log = prevG && Array.isArray(prevG.Sổ_đã_nhập) ? JSON.parse(JSON.stringify(prevG.Sổ_đã_nhập)) : (Array.isArray(G.Sổ_đã_nhập) ? G.Sổ_đã_nhập.slice() : []);
+  G.Tóm_tắt_nhập_thẳng = [];
 
   // 2. 任务：保留原有进行中 + 新增进行中至多 3 条，超出不收；到期未完成改已失败
   const prevActive = new Set((prevG && Array.isArray(prevG.Nhiệm_vụ) ? prevG.Nhiệm_vụ : []).filter((t) => t.Trạng_thái === 'đang tiến hành').map((t) => t.Tiêu_đề));
@@ -4545,13 +10882,14 @@ function gfOnUpdatedCommon(gfType, after, before) {
   for (const r of (Array.isArray(G.Chờ_nhập) ? G.Chờ_nhập : [])) {
     const fixed = { ...r, Điểm_rơi: gfFixDropTarget(r.Điểm_rơi, part) };
     if (fixed.Trạng_thái === 'đã nhập') {
-      log.unshift({ Tên: fixed.Tên, Điểm_rơi: fixed.Điểm_rơi, Ngày: fixed.Ngày || todayStr });
+      const label = fixed.Số_lượng > 1 ? `${fixed.Tên}×${fixed.Số_lượng}` : fixed.Tên;
+      log.unshift({ Tên: label.slice(0, 24), Điểm_rơi: fixed.Điểm_rơi, Ngày: fixed.Ngày || todayStr });
     } else {
       pending.push(fixed);
     }
   }
-  G.Chờ_nhập = pending.slice(-20);
-  G.Sổ_đã_nhập = log.slice(0, 12);
+  G.Chờ_nhập = pending.slice(-999);
+  G.Sổ_đã_nhập = log.slice(0, 50);
 }
 
 /** 按权重表掷品阶：table = [['彩', 0.5], ['金', 4], ...] */
@@ -4611,19 +10949,35 @@ function gfPickLuckReward(luckLib, stat, tier, source, today, rand = Math.random
   };
 }
 
+/** 推断奖品大类（供十连/连抽分散类别，避免一发十连全是丹药或全是兵器） */
+function gfPrizeCategory(x) {
+  if (!x) return 'khác';
+  if (x.Phân_loại) return x.Phân_loại;
+  const n = String(x.Tên || '') + ' ' + String(x.Ghi_chú || '');
+  if (/记忆|心得|手札|体悟|战忆|感悟|[Kk]ý ức|[Tt]âm đắc|[Tt]hủ trát|[Tt]hể ngộ|[Cc]hiến ức|[Cc]ảm ngộ/u.test(n)) return 'Ký ức tu hành';
+  if (/丹|汤|丸|散|液|露|酒|面|果|草|芝|莲|参|花|[Đđ]an dược|[Đđ]an\b|[Ll]inh đan|[Tt]hang\b|[Hh]oàn\b|[Tt]ửu|[Tt]iên thảo|[Ll]inh thảo|[Ll]inh quả|[Tt]iên quả|[Ll]inh chi|[Ll]iên hoa|[Nn]hân sâm|[Dd]ược/u.test(n)) return 'Đan dược linh thực';
+  if (/功|诀|经|法|术|剑意|呼吸|步|瞳|[Cc]ông pháp|[Tt]âm pháp|[Qq]uyết|[Cc]hân kinh|[Bb]í thuật|[Kk]iếm ý|[Hh]ô hấp|[Bb]ộ pháp|[Tt]hân pháp|[Đđ]ồng thuật/u.test(n) || x.Điểm_rơi === 'Công_pháp') return 'Công_pháp';
+  if (/精血|血脉|骨|髓|魂环|兽魂|[Tt]inh huyết|[Hh]uyết mạch|[Hh]ồn cốt|[Cc]ốt tuỷ|[Cc]ốt tủy|[Hh]ồn hoàn|[Tt]hú hồn/u.test(n) || x.Điểm_rơi === 'Hồn_cốt' || x.Điểm_rơi === 'Hồn_hoàn') return 'Huyết mạch cốt hoàn';
+  if (/图|方|卷|谱|阵|[Bb]ản đồ|[Đđ]an phương|[Bb]í quyển|[Qq]uyển trục|[Tt]àn quyển|[Đđ]ồ phổ|[Kk]iếm phổ|[Tt]rận đồ|[Tt]rận pháp|[Bb]ản vẽ/u.test(n)) return 'Bí quyển bản vẽ';
+  if (/剑|刀|枪|锤|盾|甲|针|炮|镜|塔|鼎|钟|印|尺|刃|[Kk]iếm|[Đđ]ao|[Tt]rường thương|[Cc]huỳ|[Cc]hùy|[Tt]huẫn|[Kk]hiên|[Cc]hiến giáp|[Hh]ộ giáp|[Pp]háo|[Bb]ảo kính|[Bb]ảo tháp|[Đđ]ỉnh\b|[Cc]hung\b|[Bb]ảo ấn|[Tt]hước|[Ll]ưỡi/u.test(n)) return 'Pháp bảo khí vật';
+  return x.Điểm_rơi || 'Kỳ vật';
+}
+
 /** 从通用奖池抽一件指定品阶奖品：
  *  - B6：非深蓝加点过滤落点“面板”
  *  - 按主角等效等级算强度段（1–5），无命中退回最近强度段
+ *  - 防重复与连抽打散：本局已出过的奖品降权至 1/20（新品优先）；同次连抽（batch）内重名降权至 0.001，同作品/同类别超额自动降权分散
  *  - B8：抽到紫及以上且原奖品落点不是“气运”时，有 10% 概率改成同品阶气运词条（带 词条 原文，审查第二段 B6）
  *  - B7：神界与英雄部把“钱包”落点转“行囊” */
-function gfRollPoolReward({ pool, luckLib, stat, gfType, tier, source, rand = Math.random, luckChance = 0.1 }) {
+function gfRollPoolReward({ pool, luckLib, stat, gfType, tier, source, rand = Math.random, luckChance = 0.1, seen = null, batch = null }) {
   const part = (stat && stat.Thời_không && stat.Thời_không.Bộ_hiện_tại) || null;
   const today = (stat && stat.Thời_không && stat.Thời_không.Ngày_thế_giới) || '';
   const band = gfStrengthBand(gfHeroEq(stat));
   const items = (Array.isArray(pool) ? pool : (pool && pool.Giải_thưởng) || []).filter(
     (x) => x && x.Phẩm_giai === tier && !(gfType !== 'Thâm Lam Cộng Điểm' && x.Điểm_rơi === 'Bảng'),
   );
-  let cand = items.filter((x) => Array.isArray(x.Bậc_cường_độ) && x.Bậc_cường_độ.includes(band));
+  // 原版 145 件标了强度段（如 [1,2]），扩充的 3463 件未标强度段（代表全强度段通用，按品阶概率与当前段位折算生效）
+  let cand = items.filter((x) => !Array.isArray(x.Bậc_cường_độ) || !x.Bậc_cường_độ.length || x.Bậc_cường_độ.includes(band));
   if (!cand.length && items.length) {
     // 退回距离当前强度段最近的候选
     let bestDist = Infinity;
@@ -4634,12 +10988,58 @@ function gfRollPoolReward({ pool, luckLib, stat, gfType, tier, source, rand = Ma
       else if (dist === bestDist) cand.push(x);
     }
   }
-  const picked = cand.length ? cand[Math.floor(rand() * cand.length)] : null;
+
+  let picked = null;
+  if (cand.length === 1) {
+    picked = cand[0];
+  } else if (cand.length > 1) {
+    const seenSet = seen && typeof seen.has === 'function' ? seen : null;
+    const hasCustomWeight = !!(seenSet && seenSet.size) || !!batch;
+    if (!hasCustomWeight) {
+      picked = cand[Math.floor(rand() * cand.length)];
+    } else {
+      let totalW = 0;
+      const weights = cand.map((x) => {
+        let w = 1;
+        if (batch && batch.names && batch.names.has(x.Tên)) w *= 0.001;
+        else if (seenSet && seenSet.has(x.Tên)) w *= 0.05;
+        if (batch && batch.sources) {
+          const src = x.Xuất_xứ || '斗罗';
+          const cnt = batch.sources.get(src) || 0;
+          const lim = src === '斗罗' ? 2 : 1;
+          if (cnt >= lim) w *= 0.15;
+        }
+        if (batch && batch.cats) {
+          const cat = gfPrizeCategory(x);
+          if ((batch.cats.get(cat) || 0) >= 2) w *= 0.25;
+        }
+        totalW += w;
+        return w;
+      });
+      if (!(totalW > 0)) {
+        picked = cand[Math.floor(rand() * cand.length)];
+      } else {
+        let roll = rand() * totalW;
+        picked = cand[cand.length - 1];
+        for (let i = 0; i < cand.length; i += 1) {
+          roll -= weights[i];
+          if (roll < 0) { picked = cand[i]; break; }
+        }
+      }
+    }
+  }
+
   const highTier = GF_TIER_UP.indexOf(tier) >= GF_TIER_UP.indexOf('Tử');
   // B8：原奖品落点已是“气运”时跳过 10% 替换，免得叠两次
   if (highTier && (!picked || picked.Điểm_rơi !== 'Khí_vận') && rand() < luckChance) {
     const lr = gfPickLuckReward(luckLib, stat, tier, source, today, rand);
-    if (lr) return lr;
+    if (lr) {
+      if (batch) {
+        if (batch.names) batch.names.add(lr.Tên);
+        if (batch.cats) batch.cats.set('Khí_vận', (batch.cats.get('Khí_vận') || 0) + 1);
+      }
+      return lr;
+    }
   }
   if (!picked) {
     return {
@@ -4653,7 +11053,14 @@ function gfRollPoolReward({ pool, luckLib, stat, gfType, tier, source, rand = Ma
       Trạng_thái: 'Chờ_nhập',
     };
   }
-  return {
+  if (batch) {
+    const src = picked.Xuất_xứ || '斗罗';
+    const cat = gfPrizeCategory(picked);
+    if (batch.names) batch.names.add(picked.Tên);
+    if (batch.sources) batch.sources.set(src, (batch.sources.get(src) || 0) + 1);
+    if (batch.cats) batch.cats.set(cat, (batch.cats.get(cat) || 0) + 1);
+  }
+  const out = {
     Tên: picked.Tên,
     Phẩm_giai: picked.Phẩm_giai,
     Nguồn: source,
@@ -4663,6 +11070,8 @@ function gfRollPoolReward({ pool, luckLib, stat, gfType, tier, source, rand = Ma
     Ngày: today,
     Trạng_thái: 'Chờ_nhập',
   };
+  if (picked.Phân_loại) out.Phân_loại = picked.Phân_loại;
+  return out;
 }
 
 /** 改口吻（系统页随时可改） */
@@ -4704,7 +11113,7 @@ function gfPromptContext(stat, env) {
   const h = (stat && stat.Nhân_vật_chính) || {};
   const t = (stat && stat.Thời_không) || {};
   const G = (stat && stat.Bàn_Tay_Vàng) || {};
-  const eq = h.Cấp_tương_đương && typeof h.Cấp_tương_đương === 'object' ? (h.Cấp_tương_đương.Hiện_tại ?? h.Cấp_tương_đương.Thường_thái ?? h.Cấp_hồn_lực) : h.Cấp_hồn_lực;
+  const pw = h.Chiến_lực && typeof h.Chiến_lực === 'object' ? (h.Chiến_lực.Văn_bản_thực_chiến || fmtPower(h.Chiến_lực.Thực_chiến || h.Chiến_lực.Thường_thái)) : null;
   const souls = h.Võ_hồn && typeof h.Võ_hồn === 'object' ? Object.keys(h.Võ_hồn).join('、') : '';
   const present = stat && stat.Nhân_vật && typeof stat.Nhân_vật === 'object'
     ? Object.entries(stat.Nhân_vật).filter(([, p]) => p && p.Có_mặt).map(([k]) => k)
@@ -4715,7 +11124,7 @@ function gfPromptContext(stat, env) {
     t.Ngày_thế_giới ? `Ngày thế giới:${t.Ngày_thế_giới}` : '',
     t.Địa_điểm ? `Địa điểm:${t.Địa_điểm}` : '',
     h.Xuất_thân ? `Xuất thân:${h.Xuất_thân}` : '',
-    eq != null ? `Cấp tương đương:${eq}` : '',
+    pw ? `Chiến lực thực chiến:${pw}` : '',
     h.Cấp_hồn_lực != null ? `Hồn lực:${h.Cấp_hồn_lực} cấp` : '',
     souls ? `Võ hồn:${souls}` : '',
     h.Thương_thế && h.Thương_thế !== 'không' ? `Thương thế:${h.Thương_thế}` : '',
@@ -4781,14 +11190,18 @@ function gfParseJsonObject(raw) {
   }
 }
 
-/* 金手指 · 抽奖（结构、每轮把关、单抽/十连掷骰）
- * 规则出处：气运金手指/变量契约.md §2.2、§5；审查记录 B6–B8、第二段 B6。
+/* 金手指 · 抽奖（结构、每轮把关、单抽/十连/五十连掷骰、去重打散、PR#1 按日补券、彩蛋「咕咕的视奸」）
+ * 规则出处：气运金手指/变量契约.md §2.2、§5；ADR 0015。
  * 概率：白 38%、黄 28%、紫 20%、红 9.5%、金 4%、彩 0.5%；
- * 保底：10 抽保底红及以上、50 抽保底金及以上、未出彩满 60 抽后每抽彩率 +0.5%。
+ * 保底：10 抽保底红及以上、50 抽保底金及以上、未出彩满 60 抽后每抽彩率 +0.5%；
+ * 彩蛋：「咕咕的视奸」独立 0.15% 概率，每局最多触发 1 次，面板 4 选 1。
  */
 const GACHA_BASE_ODDS = Object.freeze([
   ['Bạch', 38], ['Hoàng', 28], ['Tử', 20], ['Hồng', 9.5], ['Kim', 4], ['Thải', 0.5],
 ]);
+
+const GACHA_EGG_NAME = 'Gu Gu nhìn trộm';
+const GACHA_EGG_GREET = 'Lại đang chơi thẻ à? Có nghỉ ngơi đàng hoàng, ăn uống đầy đủ không đấy? Đừng chỉ mải thức đêm cày Đấu La chứ—— Tác giả của thẻ này Gu Gu lén nhìn bạn một cái qua màn hình, tiện tay nhét cho bạn một phần quà nhỏ phạm quy, bốn món dưới đây chỉ được chọn một thôi nhé!';
 
 function gachaOddsTable(noRainbowCount) {
   const bonus = noRainbowCount >= 60 ? (noRainbowCount - 59) * 0.5 : 0;
@@ -4804,9 +11217,19 @@ function gachaOddsTable(noRainbowCount) {
   return [['Thải', rb], ...base.reverse()];
 }
 
+function gachaRainbowCandidates(luckLib, stat) {
+  if (!luckLib || !Array.isArray(luckLib.Từ_điều)) return [];
+  const ownedObj = (stat && stat.Nhân_vật_chính && stat.Nhân_vật_chính.Khí_vận && stat.Nhân_vật_chính.Khí_vận.Từ_điều) || {};
+  const pendingLuck = ((stat && stat.Bàn_Tay_Vàng && stat.Bàn_Tay_Vàng.Chờ_nhập) || [])
+    .filter((r) => r && r.Trạng_thái === 'Chờ_nhập' && r.Điểm_rơi === 'Khí_vận' && r.Từ_điều);
+  const ownedNames = [...new Set(Object.keys(ownedObj).concat(pendingLuck.map((r) => r.Tên)))];
+  const heroType = gfHeroType(stat);
+  return luckLib.Từ_điều.filter((e) => e && e.Phẩm_giai === 'Thải' && !isLuckBad(e) && luckFits(e, heroType) && !ownedNames.includes(e.Tên) && !luckClash(luckLib, ownedNames, e));
+}
+
 function gachaDraw(stat, n, rand = Math.random) {
   const count = Math.round(Number(n));
-  if (count !== 1 && count !== 10) return { ok: false, why: 'Chỉ hỗ trợ rút đơn (1) hoặc mười lần liên tiếp (10)' };
+  if (count !== 1 && count !== 10 && count !== 50) return { ok: false, why: 'Chỉ hỗ trợ rút đơn (1), mười lần liên tiếp (10) hoặc năm mươi lần liên tiếp (50)' };
   const G = stat && stat.Bàn_Tay_Vàng;
   const C = G && G['Rút Thăm'];
   if (!C || typeof C !== 'object') return { ok: false, why: 'Không tìm thấy dữ liệu Rút Thăm' };
@@ -4819,7 +11242,40 @@ function gachaDraw(stat, n, rand = Math.random) {
   const out = [];
   const pool = typeof GF_POOL !== 'undefined' ? GF_POOL : [];
   const luckLib = typeof LUCK_LIB !== 'undefined' ? (typeof getLuckLib === 'function' ? getLuckLib(LUCK_LIB) : LUCK_LIB) : null;
+
+  const seenList = Array.isArray(C.Đã_ra) ? C.Đã_ra.slice() : [];
+  const seen = new Set(seenList);
+  for (const r of (Array.isArray(G.Chờ_nhập) ? G.Chờ_nhập : [])) if (r && r.Tên) seen.add(r.Tên);
+  for (const r of (Array.isArray(G.Sổ_đã_nhập) ? G.Sổ_đã_nhập : [])) if (r && r.Tên) seen.add(String(r.Tên).replace(/×\d+$/u, ''));
+  const batch = count > 1 ? { names: new Set(), sources: new Map(), cats: new Map() } : null;
+
+  let triggeredEgg = false;
   for (let i = 0; i < count; i += 1) {
+    // 独立 0.15% 概率触发每局唯一作者彩蛋「咕咕的视奸」（取 [0.512, 0.5135) 区间，与极值测试随机源互不干扰）
+    if (!C.Trứng_phục_sinh_đã_ra && !C.Trứng_phục_sinh_chờ_chọn) {
+      const eggRoll = rand();
+      if (eggRoll >= 0.512 && eggRoll < 0.5135) {
+        C.Trứng_phục_sinh_đã_ra = true;
+        C.Trứng_phục_sinh_chờ_chọn = true;
+        C.Tích_luỹ += 1;
+        triggeredEgg = true;
+        const eggCard = {
+          Tên: GACHA_EGG_NAME,
+          Phẩm_giai: 'Thải',
+          Nguồn: 'Rút Thăm',
+          Xuất_xứ: 'Tác giả Gu Gu',
+          Ghi_chú: 'Lại đang chơi thẻ à? Có nghỉ ngơi đàng hoàng, ăn uống đầy đủ không đấy? Vui lòng chọn một trong bốn trên bảng trứng phục sinh phía trên để nhận!',
+          Điểm_rơi: 'khác',
+          Ngày: today,
+          Trạng_thái: 'Chờ lựa chọn',
+          'Trứng phục sinh': true,
+        };
+        C.Gần_đây = [{ Tên: GACHA_EGG_NAME, Phẩm_giai: 'Thải', Ngày: today }, ...(Array.isArray(C.Gần_đây) ? C.Gần_đây : [])].slice(0, 50);
+        out.push(eggCard);
+        continue;
+      }
+    }
+
     let tier = gfRollTable(gachaOddsTable(C.Chưa_ra_Thải), rand);
     if (C.Còn_tới_bảo_hiểm_Kim <= 1 && up(tier) < up('Kim')) tier = 'Kim';
     else if (C.Còn_tới_bảo_hiểm_Hồng <= 1 && up(tier) < up('Hồng')) tier = 'Hồng';
@@ -4829,12 +11285,119 @@ function gachaDraw(stat, n, rand = Math.random) {
     C.Chưa_ra_Thải = tier === 'Thải' ? 0 : C.Chưa_ra_Thải + 1;
     C.Tích_luỹ += 1;
 
-    const reward = gfRollPoolReward({ pool, luckLib, stat, gfType: 'Rút Thăm', tier, source: 'Rút Thăm', rand });
+    const reward = gfRollPoolReward({ pool, luckLib, stat, gfType: 'Rút Thăm', tier, source: 'Rút Thăm', rand, seen, batch });
     gfPushPending(G, reward, part);
-    C.Gần_đây = [{ Tên: reward.Tên, Phẩm_giai: tier, Ngày: today }, ...(Array.isArray(C.Gần_đây) ? C.Gần_đây : [])].slice(0, 10);
+    if (reward && reward.Tên && !seen.has(reward.Tên)) {
+      seen.add(reward.Tên);
+      seenList.push(reward.Tên);
+    }
+    C.Gần_đây = [{ Tên: reward.Tên, Phẩm_giai: tier, Ngày: today }, ...(Array.isArray(C.Gần_đây) ? C.Gần_đây : [])].slice(0, 50);
     out.push(reward);
   }
-  return { ok: true, out };
+  C.Đã_ra = seenList.slice(-4000);
+  const autoSettled = gfAutoSettleBulk(stat);
+  return { ok: true, out, egg: triggeredEgg, autoSettledCount: autoSettled.length };
+}
+
+function gachaPickEgg(stat, payload = {}) {
+  const G = stat && stat.Bàn_Tay_Vàng;
+  const C = G && G['Rút Thăm'];
+  if (!C || typeof C !== 'object') return { ok: false, why: 'Không tìm thấy dữ liệu Rút Thăm' };
+  if (!C.Trứng_phục_sinh_chờ_chọn) return { ok: false, why: 'Hiện tại không có trứng phục sinh "Gu Gu nhìn trộm" chờ nhận' };
+  const part = (stat.Thời_không && stat.Thời_không.Bộ_hiện_tại) || null;
+  const today = (stat.Thời_không && stat.Thời_không.Ngày_thế_giới) || '';
+  const choice = String(payload.Lựa_chọn || '').trim();
+  const luckLib = typeof LUCK_LIB !== 'undefined' ? (typeof getLuckLib === 'function' ? getLuckLib(LUCK_LIB) : LUCK_LIB) : null;
+
+  let reward = null;
+  if (choice === 'Võ hồn siêu thần') {
+    const souls = stat.Nhân_vật_chính && gfIsPlainObj(stat.Nhân_vật_chính.Võ_hồn) ? stat.Nhân_vật_chính.Võ_hồn : null;
+    const soulNames = souls ? Object.keys(souls) : [];
+    const target = (payload.Mục_tiêu && souls && souls[payload.Mục_tiêu]) ? String(payload.Mục_tiêu).trim() : (soulNames[0] || '');
+    if (target && souls && gfIsPlainObj(souls[target])) {
+      const w = souls[target];
+      w.Phẩm_chất = 'siêu thần cấp';
+      w.Thức_tỉnh = { ...(gfIsPlainObj(w.Thức_tỉnh) ? w.Thức_tỉnh : {}), Cách_thức: 'Tiến hoá hậu thiên · Gu Gu ban phúc trứng phục sinh', Ngày: today || (w.Thức_tỉnh && w.Thức_tỉnh.Ngày) || null };
+      if (!w.Tiến_hoá) w.Tiến_hoá = { Từ: target };
+      reward = {
+        Tên: 'Gu Gu ban phúc · Võ hồn siêu thần',
+        Phẩm_giai: 'Thải',
+        Nguồn: 'Rút Thăm',
+        Xuất_xứ: 'Tác giả Gu Gu',
+        Ghi_chú: `Trứng phục sinh "Gu Gu nhìn trộm": Võ hồn "${target}" đã tấn thăng thẳng lên phẩm chất siêu thần cấp (giữ nguyên hồn hoàn ban đầu và thăng hoa bản nguyên, trứng phục sinh ngoài sàn được miễn trừ hạn chế).`,
+        Điểm_rơi: 'Võ_hồn',
+        Ngày: today,
+      };
+    } else {
+      reward = {
+        Tên: 'Gu Gu ban phúc · Bản nguyên siêu thần',
+        Phẩm_giai: 'Thải',
+        Nguồn: 'Rút Thăm',
+        Xuất_xứ: 'Tác giả Gu Gu',
+        Ghi_chú: 'Trứng phục sinh "Gu Gu nhìn trộm": Lệnh cho võ hồn chính hoặc bản nguyên huyết mạch hạt nhân của hồn thú trực tiếp lột xác thành phẩm chất siêu thần cấp (miễn trừ hợp pháp trứng phục sinh ngoài sàn).',
+        Điểm_rơi: 'Võ_hồn',
+        Ngày: today,
+      };
+    }
+  } else if (choice === 'Hồn hoàn hung thú 1000000 năm') {
+    reward = {
+      Tên: 'Gu Gu cất giấu · Hồn hoàn hung thú 1000000 năm',
+      Phẩm_giai: 'Thải',
+      Nguồn: 'Rút Thăm',
+      Xuất_xứ: 'Tác giả Gu Gu',
+      Ghi_chú: 'Trứng phục sinh "Gu Gu nhìn trộm": Bỏ qua mức trần chịu đựng trực tiếp thức tỉnh hồn hoàn hung thú màu chanh kim 1000000 năm (kèm bốn hồn kỹ; nếu không thiếu hoàn thì thăng hoàn cao nhất sẵn có lên hung thú 1000000 năm hoặc lưu lại làm tinh thể chờ dung hợp).',
+      Điểm_rơi: 'Hồn_hoàn',
+      Ngày: today,
+    };
+  } else if (choice === 'Hồn cốt hung thú 1000000 năm') {
+    reward = {
+      Tên: 'Gu Gu cất giấu · Hồn cốt hung thú 1000000 năm',
+      Phẩm_giai: 'Thải',
+      Nguồn: 'Rút Thăm',
+      Xuất_xứ: 'Tác giả Gu Gu',
+      Ghi_chú: 'Trứng phục sinh "Gu Gu nhìn trộm": Trực tiếp dung hợp không tổn hao một khối hồn cốt ngoại phụ hung thú 1000000 năm (ngoại phụ đã có thì chuyển hoá thành hồn cốt hung thú 1000000 năm của bất kỳ bộ vị nào còn trống, kèm hai kỹ năng hồn cốt hung thú lớn).',
+      Điểm_rơi: 'Hồn_cốt',
+      Ngày: today,
+    };
+  } else if (choice === 'Tự chọn khí vận giai thải') {
+    const ownedObj = (stat.Nhân_vật_chính && stat.Nhân_vật_chính.Khí_vận && stat.Nhân_vật_chính.Khí_vận.Từ_điều) || {};
+    const pendingLuck = (G.Chờ_nhập || []).filter((r) => r && r.Trạng_thái === 'Chờ_nhập' && r.Điểm_rơi === 'Khí_vận' && r.Từ_điều);
+    const totalOwned = new Set(Object.keys(ownedObj).concat(pendingLuck.map((r) => r.Tên))).size;
+    const rbOwned = Object.values(ownedObj).filter((x) => x && x.Phẩm_giai === 'Thải').length + pendingLuck.filter((r) => r.Phẩm_giai === 'Thải').length;
+    if (totalOwned >= 9) return { ok: false, why: 'Từ điều khí vận đã đầy mức trần 9 điều, vui lòng đổi sang chọn võ hồn, hồn hoàn 1000000 năm hoặc hồn cốt' };
+    if (rbOwned >= 2) return { ok: false, why: 'Từ điều khí vận giai thải đã đầy mức trần 2 cái, vui lòng đổi sang chọn võ hồn, hồn hoàn 1000000 năm hoặc hồn cốt' };
+    const cands = gachaRainbowCandidates(luckLib, stat);
+    if (!cands.length) return { ok: false, why: 'Tạm thời không có từ điều giai thải có thể tiếp tục nhận, vui lòng đổi sang chọn ba mục quà lớn còn lại' };
+    const wantName = String(payload.Mục_tiêu || '').trim();
+    const picked = (wantName && cands.find((x) => x.Tên === wantName)) || cands[0];
+    reward = {
+      Tên: picked.Tên,
+      Phẩm_giai: 'Thải',
+      Nguồn: 'Rút Thăm',
+      Xuất_xứ: 'Tác giả Gu Gu',
+      Ghi_chú: `Trứng phục sinh "Gu Gu nhìn trộm" ban tặng khí vận giai thải:${picked.简介}`,
+      Điểm_rơi: 'Khí_vận',
+      Ngày: today,
+      Từ_điều: {
+        Phẩm_giai: 'Thải',
+        Phân_loại: picked.Phân_loại,
+        Hiệu_quả: picked.Hiệu_quả,
+        Cái_giá: picked.Cái_giá || null,
+        Trạng_thái: 'hiệu lực',
+        Tấn_giai: null,
+        Hoá_giải: null,
+        Tử_kiếp: null,
+      },
+    };
+  } else {
+    return { ok: false, why: 'Vui lòng chọn một trong bốn mục quà lớn trứng phục sinh' };
+  }
+
+  C.Trứng_phục_sinh_chờ_chọn = false;
+  const pushed = gfPushPending(G, reward, part);
+  C.Gần_đây = [{ Tên: pushed.Tên, Phẩm_giai: 'Thải', Ngày: today }, ...(Array.isArray(C.Gần_đây) ? C.Gần_đây : [])].slice(0, 50);
+  gfAutoSettleBulk(stat);
+  return { ok: true, Phần_thưởng: pushed, Lựa_chọn: choice };
 }
 
 const GF_DEF = {
@@ -4851,7 +11414,10 @@ const GF_DEF = {
       Còn_tới_bảo_hiểm_Hồng: K.int(10, 0, 10),
       Còn_tới_bảo_hiểm_Kim: K.int(50, 0, 50),
       Chưa_ra_Thải: K.int(0, 0, 999999),
-      Gần_đây: K.headList(recShape, 10),
+      Trứng_phục_sinh_đã_ra: K.bool(false),
+      Trứng_phục_sinh_chờ_chọn: K.bool(false),
+      Đã_ra: K.strList(4000, 24),
+      Gần_đây: K.headList(recShape, 50),
     }));
     return gfBlockSchema(z, 'Rút Thăm', { 'Rút Thăm': gachaShape }, null, tones);
   },
@@ -4868,27 +11434,51 @@ const GF_DEF = {
       G['Rút Thăm'].Còn_tới_bảo_hiểm_Hồng = prevC.Còn_tới_bảo_hiểm_Hồng;
       G['Rút Thăm'].Còn_tới_bảo_hiểm_Kim = prevC.Còn_tới_bảo_hiểm_Kim;
       G['Rút Thăm'].Chưa_ra_Thải = prevC.Chưa_ra_Thải;
+      G['Rút Thăm'].Trứng_phục_sinh_đã_ra = !!prevC.Trứng_phục_sinh_đã_ra;
+      G['Rút Thăm'].Trứng_phục_sinh_chờ_chọn = !!prevC.Trứng_phục_sinh_chờ_chọn;
+      G['Rút Thăm'].Đã_ra = JSON.parse(JSON.stringify(prevC.Đã_ra || []));
       G['Rút Thăm'].Gần_đây = JSON.parse(JSON.stringify(prevC.Gần_đây || []));
     }
     const today = (after.Thời_không && after.Thời_không.Ngày_thế_giới) || '';
     const todayKey = dateKey(today);
     if (todayKey == null) return;
+    const prevPart = before && before.Thời_không && before.Thời_không.Bộ_hiện_tại;
+    const curPart = after.Thời_không && after.Thời_không.Bộ_hiện_tại;
+    const crossedPart = !!(prevPart && curPart && prevPart !== curPart);
     const lastKey = dateKey(G['Rút Thăm'].Lần_miễn_phí_trước);
-    if (lastKey == null) {
+    if (lastKey == null || crossedPart) {
       G['Rút Thăm'].Lần_miễn_phí_trước = today;
-    } else if (todayKey > lastKey) {
-      G['Rút Thăm'].Phiếu = Math.min(999, G['Rút Thăm'].Phiếu + 1);
+      return;
+    }
+    // PR #1：按两次结算相差的自然日数每日补发 1 张免费券；跳时闭关单轮封顶 60 张，跨部转场不补
+    const elapsedDays = dayNo(todayKey) - dayNo(lastKey);
+    if (elapsedDays > 0) {
+      const hasSkipSummary = !!(after.Thời_không && after.Thời_không.Tóm_tắt_nhảy_thời_gian && String(after.Thời_không.Tóm_tắt_nhảy_thời_gian).trim());
+      const grant = (hasSkipSummary || elapsedDays > 60) ? Math.min(60, elapsedDays) : elapsedDays;
+      G['Rút Thăm'].Phiếu = Math.min(999, G['Rút Thăm'].Phiếu + grant);
       G['Rút Thăm'].Lần_miễn_phí_trước = today;
     }
   },
 
   act(action, payload, stat) {
     if (action === 'Rút Thăm') return gachaDraw(stat, payload && payload.n, payload && typeof payload.rand === 'function' ? payload.rand : Math.random);
+    if (action === 'Chọn trứng phục sinh') return gachaPickEgg(stat, payload || {});
     return { ok: false, why: `Rút Thăm không hỗ trợ thao tác:${action}` };
+  },
+
+  pageData() {
+    return {
+      eggName: GACHA_EGG_NAME,
+      eggGreet: GACHA_EGG_GREET,
+      rainbowTraits: (stat) => {
+        const lib = typeof LUCK_LIB !== 'undefined' ? (typeof getLuckLib === 'function' ? getLuckLib(LUCK_LIB) : LUCK_LIB) : null;
+        return gachaRainbowCandidates(lib, stat).map((e) => ({ Tên: e.Tên, Phân_loại: e.Phân_loại, 简介: e.简介, Hiệu_quả: e.Hiệu_quả }));
+      },
+    };
   },
 };
 
-const GF_PAGE = "function __vnDate(t) {\n  if (typeof t !== 'string') return t;\n  return t.replace(/(?:ng\\u00e0y\\s*(\\d{1,2})\\s*)?(?:th\\u00e1ng\\s*(\\d{1,2})\\s*)?n\\u0103m\\s*(\\d{1,9})(\\s*tr\\u01b0\\u1edbc)?(\\s*\\u0110\\u1ea5u\\s*La\\s*l\\u1ecbch)?/giu,\n    (m0, d, mo, y, neg, suf) => (suf ? '\\u6597\\u7f57\\u5386' : '') + (neg ? '\\u524d' : '') + y + '\\u5e74'\n      + (mo ? String(mo).padStart(2, '0') + '\\u6708' : '') + (d ? String(d).padStart(2, '0') + '\\u65e5' : ''))\n    .replace(/([\\u5e74\\u6708\\u65e5])\\s*\\u0111\\u1ebfn\\s*(?=\\u524d?\\d)/gu, '$1\\u81f3');\n}\n/* 金手指 · 主页面代码的共用部分（状态栏系统页外壳 + 正文 <系统> 六皮标签）\n * build.py 把 本文件 + 页面/<类型>.js 拼起来，末尾加一句 return DLGF_PAGE_<类型>(GF, INFO, BRIDGE, DLGF_SHARED(GF, INFO, BRIDGE))，\n * 整段由金手指脚本在主页面里用 new Function('GF', 'INFO', 'BRIDGE', 代码) 执行。\n * 视觉红线：无朱砂主色、无大圆角（≤4px）、无 emoji 图标、无远程资源、三档动效（full / reduced→lite / off）+ prefers-reduced-motion。\n */\nfunction DLGF_SHARED(GF, INFO, BRIDGE) {\n  const esc = (s) => String(s == null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\n  const TIER = ['Thải', 'Kim', 'Hồng', 'Tử', 'Hoàng', 'Bạch'];\n  const SYS_KEY = { 'Mô Phỏng Tương Lai': 'sim', 'Thâm Lam Cộng Điểm': 'pts', 'Chư Thiên Đánh Thuê': 'hero', 'Điểm Danh Ký Tên': 'sign', 'Rút Thăm': 'gacha', 'Nhóm Chat Xuyên Thời Đại': 'chat' };\n  const gfOf = (st) => (st && st.Bàn_Tay_Vàng && typeof st.Bàn_Tay_Vàng === 'object' ? st.Bàn_Tay_Vàng : null);\n  const mine = (st) => { const g = gfOf(st); return !!g && g.Loại === GF; };\n\n  function dayNo(s) {\n    const m = /(前)?(\\d{1,9})年(\\d{1,2})月(\\d{1,2})日/u.exec(__vnDate(String(s || '')));\n    if (!m) return null;\n    const y0 = (m[1] ? -1 : 1) * Number(m[2]), mo = Number(m[3]), d = Number(m[4]);\n    const y = y0 - (mo <= 2 ? 1 : 0), era = Math.floor(y / 400), yoe = y - era * 400;\n    const doy = Math.floor((153 * ((mo + 9) % 12) + 2) / 5) + d - 1;\n    return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;\n  }\n  const daysTo = (from, to) => { const a = dayNo(from), b = dayNo(to); return a == null || b == null ? null : b - a; };\n  const short = (s) => { const m = /(\\d{1,2})月(\\d{1,2})日/u.exec(__vnDate(String(s || ''))); return m ? `${m[1].padStart(2, '0')}.${m[2].padStart(2, '0')}` : '—'; };\n  const year = (s) => { const m = /(前)?(\\d{1,9})年/u.exec(__vnDate(String(s || ''))); return m ? (m[1] ? '前' : '') + m[2] : '—'; };\n  const tierIn = (text) => { const t = String(text || ''); const m = /([彩金红紫黄白])阶/u.exec(t) || /(?:[Bb]ậc|[Pp]hẩm|[Gg]iai) (Thải|Kim|Hồng|Tử|Hoàng|Bạch)|(Thải|Kim|Hồng|Tử|Hoàng|Bạch) (?:giai|bậc|phẩm)/u.exec(t); return m ? (({ [String.fromCharCode(0x5f69)]: 'Thải', [String.fromCharCode(0x91d1)]: 'Kim', [String.fromCharCode(0x7ea2)]: 'Hồng', [String.fromCharCode(0x7d2b)]: 'Tử', [String.fromCharCode(0x9ec4)]: 'Hoàng', [String.fromCharCode(0x767d)]: 'Bạch' })[m[1] || m[2]] || m[1] || m[2]) : null; };\n\n  function motionOf(kit) {\n    const raw = (kit && kit.motion) || (document.documentElement.dataset.dlMotion) || 'full';\n    if (raw === 'off') return 'off';\n    try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'off'; } catch (_) { /* ignore */ }\n    return raw === 'reduced' || raw === 'lite' ? 'lite' : 'full';\n  }\n  const still = (kit) => motionOf(kit) !== 'full';\n\n  function frag(html) {\n    const t = document.createElement('template');\n    t.innerHTML = String(html || '').trim();\n    return t.content.firstElementChild;\n  }\n\n  function typeIn(el, text, kit, speed = 26) {\n    if (!el) return;\n    if (el._typing) { clearInterval(el._typing); el._typing = null; }\n    const s = String(text || '');\n    if (still(kit)) { el.innerHTML = `<q>${esc(s)}</q>`; return; }\n    let i = 0;\n    const q = document.createElement('q');\n    const cur = document.createElement('i');\n    cur.className = 'cur';\n    el.replaceChildren(q, cur);\n    el._typing = setInterval(() => {\n      if (!el.isConnected) { clearInterval(el._typing); el._typing = null; return; }\n      i += 1;\n      q.textContent = s.slice(0, i);\n      if (i >= s.length) {\n        clearInterval(el._typing); el._typing = null;\n        setTimeout(() => { if (cur.isConnected) cur.remove(); }, 1600);\n      }\n    }, speed);\n  }\n\n  function roll(el, to, kit, ms = 700) {\n    if (!el) return;\n    let tn = [...el.childNodes].find((n) => n.nodeType === 3);\n    if (!tn) tn = el.insertBefore(document.createTextNode(''), el.firstChild);\n    const from = Number(el.dataset.v != null ? el.dataset.v : parseFloat(tn.textContent)) || 0;\n    el.dataset.v = String(to);\n    if (still(kit) || from === to) { tn.textContent = String(to); return; }\n    const t0 = performance.now();\n    const step = () => {\n      if (!el.isConnected) return;\n      const p = Math.min(1, (performance.now() - t0) / ms);\n      tn.textContent = String(Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3))));\n      if (p < 1) setTimeout(step, 16);\n    };\n    step();\n  }\n\n  function burst(host, x, y, colors, kit, n = 18, spread = 90) {\n    if (still(kit) || !host || !host.isConnected) return;\n    const cols = colors && colors.length ? colors : ['#fff'];\n    for (let i = 0; i < n; i += 1) {\n      const s = document.createElement('i');\n      s.className = 'jp-spark';\n      s.style.left = x + 'px';\n      s.style.top = y + 'px';\n      s.style.setProperty('--c', cols[i % cols.length]);\n      host.appendChild(s);\n      const a = Math.random() * Math.PI * 2;\n      const r = spread * (0.4 + Math.random() * 0.8);\n      if (s.animate) {\n        s.animate([\n          { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },\n          { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) scale(.2)`, opacity: 0 },\n        ], { duration: 700 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.2,1)' }).onfinish = () => s.remove();\n      } else {\n        setTimeout(() => s.remove(), 400);\n      }\n    }\n  }\n\n  function toast(root, msg) {\n    if (!root) return;\n    root.querySelectorAll('.jp-toast').forEach((t) => t.remove());\n    const t = document.createElement('div');\n    t.className = 'jp-toast';\n    t.setAttribute('role', 'status');\n    t.textContent = String(msg || '');\n    root.appendChild(t);\n    setTimeout(() => { if (t.isConnected) t.remove(); }, 2700);\n  }\n\n  const disabled = (kit) => (BRIDGE && typeof BRIDGE.disabled === 'function' ? BRIDGE.disabled(kit) : '');\n  const act = (action, payload, opts) => (BRIDGE && typeof BRIDGE.act === 'function'\n    ? BRIDGE.act(action, payload, opts)\n    : Promise.resolve({ ok: false, why: 'Cầu ghi Bàn Tay Vàng không khả dụng' }));\n  const syncBar = () => { if (BRIDGE && typeof BRIDGE.syncBar === 'function') BRIDGE.syncBar(); };\n\n  function lockBanner(reason) {\n    return reason ? `<div class=\"jp-lock\" role=\"note\">${esc(reason)}</div>` : '';\n  }\n\n  function caveat(extra) {\n    const text = extra || 'Thao tác bảng được ghi vào tầng AI mới nhất; khi tạo lại hoặc trượt sang phải ở tầng này, các thao tác đã thực hiện tại tầng này như điểm danh, Rút Thăm, cộng điểm sẽ bị huỷ bỏ cùng lúc.';\n    return `<p class=\"jp-caveat\">${esc(text)}</p>`;\n  }\n\n  // ── 页头（含随时改口吻入口） ──\n  function head(G, o, kit) {\n    const tone = (G && G.Khẩu_khí) || {};\n    const lock = disabled(kit);\n    return `<header class=\"jp-hd\">\n      <div class=\"jp-mark\" aria-hidden=\"true\">${o.mark || ''}</div>\n      <div class=\"jp-nm\"><b>${esc(tone.Tên_gọi || o.Tên_gọi || INFO.Tên_mặc_định || 'Hệ thống')}</b><span>${esc(G.Loại)}${tone.Thiết_lập_sẵn ? ' · ' + esc(tone.Thiết_lập_sẵn) : ' · Khẩu khí tự định'}</span><button type=\"button\" class=\"jp-tone-btn\" data-tone-toggle ${lock ? 'disabled' : ''}>Đổi khẩu khí</button></div>\n      <div class=\"jp-hs\">${(o.stats || []).map((s) => `<div><b data-k=\"${esc(s.k)}\">${esc(s.v)}${s.u ? `<small>${esc(s.u)}</small>` : ''}</b><span>${esc(s.label)}</span></div>`).join('')}</div>\n      <p class=\"jp-say\" aria-live=\"polite\"></p>\n    </header><div class=\"jp-tone\" data-part=\"tone\" hidden></div>`;\n  }\n\n  function bindToneEditor(root, G, kit) {\n    const btn = root.querySelector('[data-tone-toggle]');\n    const box = root.querySelector('[data-part=\"tone\"]');\n    if (!btn || !box) return;\n    const isChat = G.Loại === 'Nhóm Chat Xuyên Thời Đại' || !!(INFO && INFO.Khẩu_khí_soạn_sẵn === 'Bot_trưởng_nhóm');\n    const presets = Array.isArray(INFO && INFO.Khẩu_khí_soạn_sẵn)\n      ? INFO.Khẩu_khí_soạn_sẵn\n      : ((BRIDGE && BRIDGE.tones && (isChat ? BRIDGE.tones.Bot_trưởng_nhóm : BRIDGE.tones.Hệ_thống)) || []);\n    let open = false;\n    function renderBox() {\n      if (!open) { box.hidden = true; box.replaceChildren(); return; }\n      const tone = G.Khẩu_khí || {};\n      box.hidden = false;\n      box.innerHTML = `<div class=\"jp-tone-in\">\n        <div class=\"jp-tone-row\">\n          <label><span>${isChat ? 'Tên bot' : 'Tên hệ thống'}</span><input type=\"text\" data-tk=\"nm\" maxlength=\"24\" value=\"${esc(tone.Tên_gọi || '')}\"></label>\n          <label><span>Cách gọi${isChat ? ' thành viên nhóm' : ' bạn'}</span><input type=\"text\" data-tk=\"call\" maxlength=\"24\" value=\"${esc(tone.Cách_gọi || '')}\"></label>\n        </div>\n        ${presets.length ? `<div class=\"jp-tone-pre\">${presets.map((p, i) => `<button type=\"button\" data-tp=\"${i}\" aria-pressed=\"${String(tone.Thiết_lập_sẵn === p.Thiết_lập_sẵn)}\">${esc(p.Thiết_lập_sẵn)}</button>`).join('')}</div>` : ''}\n        <label class=\"jp-tone-desc\"><span>Tính cách và cách nói chuyện</span><textarea data-tk=\"desc\" maxlength=\"360\" rows=\"2\">${esc(tone.Mô_tả || '')}</textarea></label>\n        <div class=\"jp-tone-acts\">\n          <button type=\"button\" class=\"jp-btn\" data-tone-cancel>Hủy</button>\n          <button type=\"button\" class=\"jp-btn pri\" data-tone-save>Lưu khẩu khí</button>\n        </div>\n      </div>`;\n      let curPreset = tone.Thiết_lập_sẵn || null;\n      const nmIn = box.querySelector('[data-tk=\"nm\"]');\n      const callIn = box.querySelector('[data-tk=\"call\"]');\n      const descIn = box.querySelector('[data-tk=\"desc\"]');\n      box.querySelectorAll('[data-tp]').forEach((b) => b.addEventListener('click', () => {\n        const p = presets[Number(b.dataset.tp)];\n        if (!p) return;\n        curPreset = p.Thiết_lập_sẵn;\n        nmIn.value = (isChat ? p.Tên_gọi : p.Tự_xưng) || nmIn.value;\n        callIn.value = p.Cách_gọi || callIn.value;\n        descIn.value = p.Mô_tả || '';\n        box.querySelectorAll('[data-tp]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));\n      }));\n      descIn.addEventListener('input', () => {\n        curPreset = null;\n        box.querySelectorAll('[data-tp]').forEach((x) => x.setAttribute('aria-pressed', 'false'));\n      });\n      box.querySelector('[data-tone-cancel]').addEventListener('click', () => { open = false; renderBox(); });\n      box.querySelector('[data-tone-save]').addEventListener('click', async () => {\n        const r = await act('Đổi khẩu khí', { Tên_gọi: nmIn.value, Cách_gọi: callIn.value, Thiết_lập_sẵn: curPreset, Mô_tả: descIn.value });\n        if (!r.ok) { toast(root, r.why || 'Chưa lưu được'); return; }\n        open = false;\n        toast(root, 'Khẩu khí đã cập nhật, có hiệu lực từ chính văn lượt sau');\n      });\n    }\n    btn.addEventListener('click', () => {\n      if (btn.disabled) return;\n      open = !open;\n      renderBox();\n    });\n  }\n\n  // ── 任务 ──\n  function tasks(G, S) {\n    const list = Array.isArray(G.Nhiệm_vụ) ? G.Nhiệm_vụ : [];\n    const on = list.filter((t) => t.Trạng_thái === 'đang tiến hành').length;\n    const today = S && S.Thời_không && S.Thời_không.Ngày_thế_giới;\n    return `<section class=\"jp-sec\" data-part=\"tasks\"><h5 class=\"jp-st\">Nhiệm vụ<em>đang tiến hành ${on}/3</em></h5>\n      ${list.length ? `<div class=\"jp-tks\">${list.map((t) => {\n        const d = t.Kỳ_hạn === '不限' ? null : daysTo(today, t.Kỳ_hạn);\n        const due = t.Kỳ_hạn === '不限' ? 'Không giới hạn kỳ hạn' : d == null ? short(t.Kỳ_hạn) : d < 0 ? 'Đã hết hạn' : d === 0 ? 'Hôm nay hết hạn' : `còn ${d} ngày`;\n        const tier = tierIn(t.Phần_thưởng);\n        return `<article class=\"jp-tk\" data-c=\"${esc(t.Phân_loại)}\" data-s=\"${esc(t.Trạng_thái)}\">\n          <span class=\"jp-tk-k\">${esc(t.Phân_loại)}</span>\n          <div class=\"jp-tk-b\">\n            <div class=\"jp-tk-t\"><b>${esc(t.Tiêu_đề)}</b>${t.Trạng_thái === 'đang tiến hành' ? `<time data-k=\"${d != null && d <= 1 ? 'soon' : ''}\">${esc(due)}</time>` : ''}</div>\n            <p class=\"jp-tk-c\">${esc(t.Nội_dung)}</p>\n            <div class=\"jp-tk-f\"><span class=\"g\"${tier ? ` data-tier=\"${tier}\" style=\"color:var(--c1)\"` : ''}>${esc(t.Phần_thưởng)}</span>${t.Thất_bại && t.Thất_bại !== 'không' ? `<span class=\"l\">${esc(t.Thất_bại)}</span>` : ''}</div>\n          </div>\n          ${t.Trạng_thái !== 'đang tiến hành' ? `<span class=\"jp-tk-stamp\">${t.Trạng_thái === 'đã hoàn thành' ? 'Hoàn thành' : 'Thất bại'}</span>` : ''}\n        </article>`;\n      }).join('')}</div>` : `<p class=\"jp-none\">${esc((G.Khẩu_khí && G.Khẩu_khí.Tên_gọi) || 'Hệ thống')}: chưa phát nhiệm vụ.</p>`}\n    </section>`;\n  }\n\n  // ── 待入账 ──\n  function rewardCard(r, cls = '') {\n    const cross = r.Xuất_xứ && r.Xuất_xứ !== '斗罗';\n    return `<article class=\"jp-rw ${cls}\"${r.Phẩm_giai ? ` data-tier=\"${esc(r.Phẩm_giai)}\"` : ''}>\n      <div class=\"jp-rw-h\">${r.Phẩm_giai ? `<span class=\"jp-rw-t\">${esc(r.Phẩm_giai)}</span>` : ''}<b>${esc(r.Tên)}</b>${cross ? `<span class=\"jp-rw-x\">Liên giới · ${esc(r.Xuất_xứ)}</span>` : ''}</div>\n      ${r.Ghi_chú ? `<p>${esc(r.Ghi_chú)}</p>` : ''}\n      <div class=\"jp-rw-f\"><span class=\"to\">${esc(String(r.Điểm_rơi || 'khác').replace(/_/gu, ' '))}</span><span>${esc(String(r.Nguồn || '').replace(/_/gu, ' '))} · ${short(r.Ngày)}</span>${r.Trạng_thái === 'Chờ_nhập' ? '<span class=\"wait\">Chờ chính văn ghi nhận</span>' : ''}</div>\n    </article>`;\n  }\n\n  function ledger(G, freshCount = 0) {\n    // 待入账按时间追加在末尾，显示时最新排最前\n    const list = (Array.isArray(G.Chờ_nhập) ? G.Chờ_nhập : []).filter((r) => r.Trạng_thái === 'Chờ_nhập').slice().reverse();\n    const log = Array.isArray(G.Sổ_đã_nhập) ? G.Sổ_đã_nhập : [];\n    return `<section class=\"jp-sec\" data-part=\"ledger\"><h5 class=\"jp-st\">Chờ nhập<em>${list.length} món · ghi nhận trong chính văn lượt sau</em></h5>\n      ${list.length ? `<div class=\"jp-lg\">${list.map((r, i) => rewardCard(r, i < freshCount ? 'new' : '')).join('')}</div>` : '<p class=\"jp-none\">Không có thứ gì đang chờ ghi nhận.</p>'}\n      ${log.length ? `<ol class=\"jp-log\">${log.slice(0, 4).map((x) => `<li><b>${esc(x.Tên)}</b><span>→ ${esc(String(x.Điểm_rơi || '').replace(/_/gu, ' '))}</span><time>${short(x.Ngày)}</time></li>`).join('')}</ol>` : ''}\n    </section>`;\n  }\n\n  function swap(root, part, html) {\n    const old = root.querySelector(`[data-part=\"${part}\"]`);\n    const nu = frag(html);\n    if (old && nu) old.replaceWith(nu);\n    return nu;\n  }\n\n  function dockMark(sys, iconPath, inner, k, title, kit, tab) {\n    const el = frag(`<button type=\"button\" class=\"jp-dk\" data-sys=\"${esc(sys)}\" data-k=\"${esc(k || '')}\" title=\"${esc(title || '')}\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"square\" aria-hidden=\"true\">${iconPath}</svg>${inner}</button>`);\n    if (kit && typeof kit.open === 'function' && tab) el.addEventListener('click', () => kit.open(tab));\n    return el;\n  }\n\n  // ── 正文块头解析（契约 §3） ──\n  const BLOCK_META_KEYS = new Set(['Phân_loại', 'Tiêu_đề', 'Nhân_vật', 'Xuất_xứ', 'Giai_đoạn']);\n  function parseBlock(inner) {\n    const lines = String(inner == null ? '' : inner).replace(/^\\n+|\\n+$/gu, '').split('\\n');\n    const meta = {};\n    let i = 0;\n    for (; i < lines.length; i += 1) {\n      const m = /^\\s*([^｜|\\n]{1,24}?)\\s*[｜|](.*)$/u.exec(lines[i]);\n      const k = m && ((x) => { const t = x.trim(); for (const [zh, vi] of [[String.fromCharCode(0x7c7b, 0x522b), 'Phân_loại'], [String.fromCharCode(0x6807, 0x9898), 'Tiêu_đề'], [String.fromCharCode(0x4eba, 0x7269), 'Nhân_vật'], [String.fromCharCode(0x51fa, 0x5904), 'Xuất_xứ'], [String.fromCharCode(0x9636, 0x6bb5), '']]) if (t === zh) return vi || zh; const u = t.replace(/ /gu, '_').toLowerCase(); return [...BLOCK_META_KEYS].find((y) => y.toLowerCase() === u) || t; })(m[1]);\n      if (!m || !BLOCK_META_KEYS.has(k)) break;\n      meta[k] = m[2].trim();\n    }\n    return { meta, body: lines.slice(i).join('\\n').trim() };\n  }\n\n  // ── 正文 <系统> 块渲染器（六个金手指共用，按 金手指.类型 换皮） ──\n  const systemBlock = {\n    render(seg, kit) {\n      const { meta, body } = parseBlock(seg.inner);\n      const st = kit && kit.env && kit.env.stat;\n      const G = (st && st.Bàn_Tay_Vàng) || { Loại: GF, Khẩu_khí: { Tên_gọi: INFO.Tên_mặc_định } };\n      const key = (INFO && INFO.key) || SYS_KEY[G.Loại] || 'sim';\n      const tone = G.Khẩu_khí || {};\n      const cat = meta.Phân_loại || 'Gợi_ý';\n      const t = kit && typeof kit.playAt === 'function' ? kit.playAt() : null;\n      const attrs = {\n        class: 'sx qt-sx' + (t != null ? ' in' : ''),\n        'data-sys': key,\n        'data-cat': cat,\n        style: t != null ? { '--gf-t': `-${t.toFixed(2)}s` } : null,\n      };\n      const lines = body ? body.split('\\n').filter((l) => l.trim()) : [];\n      return kit.h('section', attrs,\n        kit.h('div', { class: 'sx-hd' },\n          kit.h('span', { class: 'sx-ding', text: key === 'chat' ? 'Thông báo nhóm' : 'Ting!' }),\n          kit.h('span', { class: 'sx-nm', text: tone.Tên_gọi || G.Loại || 'Hệ thống' }),\n          kit.h('span', { class: 'sx-k', text: cat })),\n        meta.Tiêu_đề ? kit.h('h5', { class: 'qt-sx-t', text: meta.Tiêu_đề }) : null,\n        lines.map((l) => kit.h('p', { class: 'sx-line' }, kit.sub ? kit.sub(l) : l)));\n    },\n  };\n\n  // ── 共用样式（自带 @property --qa、品阶色、系统色、关键帧、.jp 外壳与 <系统> 六皮） ──\n  const CSS = `\n@property --qa{syntax:'<angle>';inherits:false;initial-value:0deg}\n@keyframes qyHue{to{--qa:360deg}}\n@keyframes qyShine{0%{background-position:130% 0}55%,100%{background-position:-130% 0}}\n@keyframes sxBlink{50%{opacity:0}}\n@keyframes sxIn{from{opacity:0;transform:translateY(8px)}}\n@keyframes sxScan{to{top:110%}}\n@keyframes sxGlitch{0%{opacity:0;clip-path:inset(40% 0 52% 0);transform:translateX(-6px)}20%{opacity:1;clip-path:inset(10% 0 70% 0);transform:translateX(5px)}40%{clip-path:inset(60% 0 10% 0);transform:translateX(-3px)}60%{clip-path:inset(0 0 30% 0)}80%,100%{clip-path:inset(0);transform:none}}\n@keyframes sxFlowY{to{background-position:0 14px}}\n@keyframes sxRoll{from{transform:translateY(70%);opacity:0}}\n@keyframes sxTurn{to{transform:rotate(405deg)}}\n@keyframes sxStamp{0%{transform:rotate(-10deg) scale(2.4);opacity:0}60%{transform:rotate(-10deg) scale(.92);opacity:1}100%{transform:rotate(-10deg) scale(1)}}\n@keyframes sxSweep{40%,100%{transform:translateX(100%)}}\n@keyframes jpRise{from{opacity:0;transform:translateY(10px)}}\n@keyframes jpPulse{50%{opacity:.2}}\n@keyframes jpDrop{0%{opacity:0;transform:translateY(-16px) scale(1.04);filter:brightness(2.2)}60%{opacity:1}100%{filter:none}}\n@keyframes jpToast{0%{opacity:0;transform:translate(-50%,10px)}12%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-6px)}}\n@keyframes jpSpin{to{transform:rotate(360deg)}}\n\n:is(.jp,.jp-dk,.sx)[data-sys=\"sim\"]{--s1:#5FE3F0;--s2:#04141c;--sg:rgba(95,227,240,.45);--s3:#FF4D6A}\n:is(.jp,.jp-dk,.sx)[data-sys=\"pts\"]{--s1:#4C9BFF;--s2:#030b1c;--sg:rgba(76,155,255,.45);--s3:#9FF3FF}\n:is(.jp,.jp-dk,.sx)[data-sys=\"hero\"]{--s1:#B994FF;--s2:#0b0718;--sg:rgba(185,148,255,.45);--s3:#FFD36B}\n:is(.jp,.jp-dk,.sx)[data-sys=\"sign\"]{--s1:#E6B562;--s2:#140c04;--sg:rgba(230,181,98,.45);--s3:#FFF0C2}\n:is(.jp,.jp-dk,.sx)[data-sys=\"gacha\"]{--s1:#FFB341;--s2:#0d0a12;--sg:rgba(255,179,65,.42);--s3:#D96BFF}\n:is(.jp,.jp-dk,.sx)[data-sys=\"chat\"]{--s1:#7CF5C8;--s2:#061412;--sg:rgba(124,245,200,.4);--s3:#D8C39A}\n${INFO && INFO.key && !SYS_KEY[GF] && Array.isArray(INFO.Màu_sắc) ? `:is(.jp,.jp-dk,.sx)[data-sys=\"${String(INFO.key).replace(/[^a-z0-9-]/g, '')}\"]{--s1:${INFO.Màu_sắc[0] || '#5FE3F0'};--s2:${INFO.Màu_sắc[1] || '#04141c'};--sg:color-mix(in srgb,${INFO.Màu_sắc[0] || '#5FE3F0'} 45%,transparent);--s3:${INFO.Màu_sắc[2] || '#FFD36B'}}` : ''}\n\n#dl-root .jp [data-tier=\"白\"]{--c1:#F4F1EA;--c2:#A9A291;--cg:rgba(244,241,234,.28)}\n#dl-root .jp [data-tier=\"黄\"]{--c1:#F2D46B;--c2:#C08A17;--cg:rgba(242,212,107,.36)}\n#dl-root .jp [data-tier=\"紫\"]{--c1:#C3A2F2;--c2:#4E2585;--cg:rgba(176,138,224,.44)}\n#dl-root .jp [data-tier=\"红\"]{--c1:#F0565E;--c2:#7A111B;--cg:rgba(224,71,79,.5)}\n#dl-root .jp [data-tier=\"金\"]{--c1:#F6D877;--c2:#B8891F;--cg:rgba(240,207,106,.55)}\n#dl-root .jp [data-tier=\"彩\"]{--c1:#FFE45C;--c2:#6C7BFF;--cg:rgba(255,228,92,.45)}\n#dl-root .jp [data-tier=\"厄\"]{--c1:#A49FB1;--c2:#0A090D;--cg:rgba(0,0,0,.9)}\n#dl-root .jp [data-tier=\"绝\"]{--c1:#E0263B;--c2:#060509;--cg:rgba(150,10,26,.6)}\n\n#dl-root .jp{--tx:#E8ECF2;--tx2:#A9B0BF;--tx3:#687084;--ln:color-mix(in srgb,var(--s1) 16%,transparent);--ln2:color-mix(in srgb,var(--s1) 32%,transparent);--ok:#7BE0A6;--bad:#FF7A86;--warn:#FFC15A;--serif:\"Noto Serif SC\",\"Source Han Serif SC\",\"Songti SC\",\"STSong\",\"SimSun\",serif;--sans:\"Noto Sans SC\",system-ui,-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;--mono:\"JetBrains Mono\",\"Cascadia Mono\",Consolas,ui-monospace,monospace;--ease:cubic-bezier(.2,.7,.2,1);--snap:cubic-bezier(.7,0,.2,1);container:jp/inline-size;position:relative;isolation:isolate;min-height:100%;color:var(--tx);background:var(--s2);font:13.5px/1.65 var(--sans);overflow-x:clip;border:1px solid var(--ln)}\n#dl-root .jp *,#dl-root .jp *::before,#dl-root .jp *::after{box-sizing:border-box}\n#dl-root .jp button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}\n#dl-root .jp :focus-visible{outline:1px solid var(--s1);outline-offset:2px}\n#dl-root .jp p{margin:0}#dl-root .jp h4,#dl-root .jp h5{margin:0}\n#dl-root .jp-in>*{animation:jpRise .55s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}\n\n#dl-root .jp-lock{padding:8px 16px;font:600 12px/1.5 var(--sans);color:var(--warn);background:rgba(255,193,90,.09);border-bottom:1px solid rgba(255,193,90,.28)}\n#dl-root .jp-caveat{padding:10px 20px 14px;font:11.5px/1.55 var(--sans);color:var(--tx3);border-top:1px solid var(--ln)}\n\n#dl-root .jp-hd{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:18px 20px 16px;border-bottom:1px solid var(--ln);overflow:hidden}\n#dl-root .jp-hd::before{content:\"\";position:absolute;inset:0;z-index:-1;background:radial-gradient(80% 140% at 0% 0%,color-mix(in srgb,var(--s1) 18%,transparent),transparent 60%)}\n#dl-root .jp-mark{grid-row:span 2;width:54px;height:54px;color:var(--s1);filter:drop-shadow(0 0 10px var(--sg))}\n#dl-root .jp-mark svg{width:100%;height:100%;overflow:visible}\n#dl-root .jp-nm{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;min-width:0}\n#dl-root .jp-nm b{font:900 22px/1.1 var(--serif);letter-spacing:.16em;color:#fff;text-shadow:0 0 18px var(--sg)}\n#dl-root .jp-nm span{font:600 10.5px/1 var(--mono);letter-spacing:.2em;color:color-mix(in srgb,var(--s1) 75%,#fff)}\n#dl-root .jp .jp-tone-btn{padding:2px 8px;font:600 11px/1.5 var(--sans);color:var(--s1);border:1px solid var(--ln2);background:color-mix(in srgb,var(--s1) 8%,transparent)}\n#dl-root .jp .jp-tone-btn:hover:not([disabled]){border-color:var(--s1)}\n#dl-root .jp .jp-tone-btn[disabled]{opacity:.38;cursor:not-allowed}\n#dl-root .jp-say{grid-column:2/4;min-height:1.65em;color:var(--tx2);font-size:13px}\n#dl-root .jp-say q{quotes:\"「\" \"」\";color:var(--tx)}\n#dl-root .jp-say .cur{display:inline-block;width:.45em;height:1em;margin-left:2px;vertical-align:-.12em;background:var(--s1);animation:sxBlink 1s steps(1) infinite}\n#dl-root .jp-hs{grid-row:1;grid-column:3;display:flex;gap:18px}\n#dl-root .jp-hs div{text-align:right}\n#dl-root .jp-hs b{display:block;font:700 22px/1 var(--mono);color:var(--s1);text-shadow:0 0 12px var(--sg);font-variant-numeric:tabular-nums}\n#dl-root .jp-hs b small{font-size:12px;color:var(--tx3);margin-left:2px}\n#dl-root .jp-hs span{font:600 10px/1.9 var(--mono);letter-spacing:.2em;color:var(--tx3)}\n\n#dl-root .jp-tone{padding:12px 20px 14px;background:rgba(0,0,0,.32);border-bottom:1px solid var(--ln)}\n#dl-root .jp-tone-in{display:flex;flex-direction:column;gap:10px}\n#dl-root .jp-tone-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}\n#dl-root .jp-tone label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--tx2)}\n#dl-root .jp-tone input,#dl-root .jp-tone textarea{width:100%;padding:7px 10px;font:13px/1.5 var(--sans);color:var(--tx);background:#05060a;border:1px solid var(--ln2);outline:none;border-radius:0}\n#dl-root .jp-tone input:focus,#dl-root .jp-tone textarea:focus{border-color:var(--s1)}\n#dl-root .jp-tone-pre{display:flex;flex-wrap:wrap;gap:6px}\n#dl-root .jp .jp-tone-pre button{padding:4px 10px;font:600 12px/1.4 var(--serif);color:var(--tx2);border:1px solid var(--ln2);background:rgba(255,255,255,.02)}\n#dl-root .jp .jp-tone-pre button[aria-pressed=\"true\"]{color:var(--s2);background:var(--s1);border-color:var(--s1)}\n#dl-root .jp-tone-acts{display:flex;justify-content:flex-end;gap:8px}\n#dl-root .jp .jp-tone-acts .jp-btn{min-height:34px;padding:0 14px;font-size:12px}\n\n#dl-root .jp-sec{position:relative;padding:16px 20px}\n#dl-root .jp-sec+.jp-sec{border-top:1px solid var(--ln)}\n#dl-root .jp-st{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:700 11px/1 var(--mono);letter-spacing:.3em;color:color-mix(in srgb,var(--s1) 80%,#fff)}\n#dl-root .jp-st::before{content:\"\";width:14px;height:2px;background:var(--s1);box-shadow:0 0 6px var(--s1)}\n#dl-root .jp-st::after{content:\"\";flex:1;height:1px;background:linear-gradient(90deg,var(--ln2),transparent)}\n#dl-root .jp-st em{order:2;font-style:normal;font-weight:500;letter-spacing:.12em;color:var(--tx3)}\n#dl-root .jp-none{color:var(--tx3);font-size:12.5px}\n\n#dl-root .jp .jp-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;font:700 13px/1 var(--serif);letter-spacing:.2em;color:var(--s1);border:1px solid var(--ln2);background:color-mix(in srgb,var(--s1) 6%,transparent);clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);transition:background .25s,border-color .25s,color .25s,transform .15s}\n#dl-root .jp .jp-btn:hover:not([disabled]){border-color:var(--s1);background:color-mix(in srgb,var(--s1) 14%,transparent)}\n#dl-root .jp .jp-btn:active:not([disabled]){transform:translateY(1px)}\n#dl-root .jp .jp-btn.pri{color:var(--s2);background:linear-gradient(100deg,color-mix(in srgb,var(--s1) 80%,#fff),var(--s1));border-color:transparent;box-shadow:0 0 18px var(--sg)}\n#dl-root .jp .jp-btn[disabled]{opacity:.38;cursor:not-allowed;filter:saturate(.3)}\n#dl-root .jp .jp-btn svg{width:15px;height:15px}\n#dl-root .jp .jp-seg{display:inline-flex;border:1px solid var(--ln2)}\n#dl-root .jp .jp-seg button{padding:7px 14px;font:600 12px/1 var(--serif);letter-spacing:.16em;color:var(--tx2);transition:background .25s,color .25s}\n#dl-root .jp .jp-seg button[aria-pressed=\"true\"]{color:var(--s2);background:var(--s1)}\n#dl-root .jp-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;font:600 11px/1.5 var(--mono);letter-spacing:.06em;color:var(--tx2);border:1px solid var(--ln2)}\n#dl-root .jp-chip[data-tier]{color:var(--c1);border-color:color-mix(in srgb,var(--c1) 45%,transparent);background:color-mix(in srgb,var(--c1) 8%,transparent)}\n\n#dl-root .jp-tks{display:grid;gap:8px}\n#dl-root .jp-tk{--kc:var(--tx3);position:relative;display:grid;grid-template-columns:26px minmax(0,1fr);background:rgba(255,255,255,.025);border:1px solid var(--ln);overflow:hidden;transition:border-color .3s,background .3s}\n#dl-root .jp-tk[data-c=\"tuyến chính\"]{--kc:var(--s1)}\n#dl-root .jp-tk[data-c=\"đột phát\"]{--kc:#FF9A3D}\n#dl-root .jp-tk:hover{border-color:var(--ln2);background:rgba(255,255,255,.04)}\n#dl-root .jp-tk-k{display:grid;place-items:center;writing-mode:vertical-rl;font:800 11px/1 var(--serif);letter-spacing:.4em;color:var(--s2);background:var(--kc)}\n#dl-root .jp-tk[data-c=\"hằng ngày\"] .jp-tk-k{color:var(--tx2);background:rgba(255,255,255,.06)}\n#dl-root .jp-tk[data-c=\"đột phát\"] .jp-tk-k{background:repeating-linear-gradient(-45deg,#FF9A3D 0 6px,#E07A1C 6px 12px)}\n#dl-root .jp-tk-b{padding:9px 12px 10px;min-width:0}\n#dl-root .jp-tk-t{display:flex;align-items:baseline;gap:10px}\n#dl-root .jp-tk-t b{font:700 14px/1.4 var(--serif);letter-spacing:.06em}\n#dl-root .jp-tk-t time{margin-left:auto;flex:none;font:600 11px/1 var(--mono);color:var(--tx3)}\n#dl-root .jp-tk-t time[data-k=\"soon\"]{color:var(--warn)}\n#dl-root .jp-tk-c{margin-top:3px;color:var(--tx2);font-size:12.5px}\n#dl-root .jp-tk-f{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:7px;font-size:11.5px;color:var(--tx3)}\n#dl-root .jp-tk-f .g{color:var(--tx)}#dl-root .jp-tk-f .g::before{content:\"奖 \";color:var(--kc);font-family:var(--mono)}\n#dl-root .jp-tk-f .l::before{content:\"罚 \";color:var(--bad);font-family:var(--mono)}\n#dl-root .jp-tk[data-s=\"đã hoàn thành\"],#dl-root .jp-tk[data-s=\"đã thất bại\"]{opacity:.55}\n#dl-root .jp-tk[data-s=\"đã hoàn thành\"] .jp-tk-t b{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--ok) 70%,transparent)}\n#dl-root .jp-tk[data-s=\"đã thất bại\"] .jp-tk-t b{text-decoration:line-through;text-decoration-color:var(--bad)}\n#dl-root .jp-tk-stamp{position:absolute;right:12px;bottom:6px;padding:1px 6px;font:900 13px/1.3 var(--serif);letter-spacing:.3em;border:2px solid;transform:rotate(-8deg);opacity:.9}\n#dl-root .jp-tk[data-s=\"đã hoàn thành\"] .jp-tk-stamp{color:var(--ok)}#dl-root .jp-tk[data-s=\"đã thất bại\"] .jp-tk-stamp{color:var(--bad)}\n\n#dl-root .jp-lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}\n#dl-root .jp-rw{position:relative;padding:10px 12px 10px 15px;border:1px solid color-mix(in srgb,var(--c1,#888) 30%,transparent);background:linear-gradient(100deg,color-mix(in srgb,var(--c1,#888) 13%,transparent),transparent 70%),rgba(0,0,0,.25);overflow:hidden}\n#dl-root .jp-rw::before{content:\"\";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c1,#888);box-shadow:0 0 10px var(--c1,#888)}\n#dl-root .jp-rw[data-tier=\"彩\"]::before{background:linear-gradient(180deg,#FF5A5F,#FFE45C,#5FD88A,#3FC1F0,#D96BFF)}\n#dl-root .jp-rw[data-tier=\"金\"]::after,#dl-root .jp-rw[data-tier=\"彩\"]::after{content:\"\";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,rgba(255,240,190,.16) 50%,transparent 60%);background-size:250% 100%;animation:qyShine 4.4s var(--ease) infinite;pointer-events:none}\n#dl-root .jp-rw-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}\n#dl-root .jp-rw-h b{font:700 14.5px/1.35 var(--serif);color:#fff}\n#dl-root .jp-rw-t{flex:none;padding:1px 5px;font:800 10.5px/1.4 var(--mono);color:#0b0c10;background:var(--c1,#888)}\n#dl-root .jp-rw[data-tier=\"彩\"] .jp-rw-t{background:linear-gradient(90deg,#FF5A5F,#FFE45C,#3FC1F0,#D96BFF)}\n#dl-root .jp-rw-x{margin-left:auto;flex:none;padding:1px 6px;font:700 10.5px/1.4 var(--mono);letter-spacing:.08em;color:var(--s3);border:1px solid color-mix(in srgb,var(--s3) 55%,transparent);text-shadow:0 0 6px var(--s3)}\n#dl-root .jp-rw p{margin-top:4px;color:var(--tx2);font-size:12px}\n#dl-root .jp-rw-f{display:flex;align-items:center;gap:10px;margin-top:7px;font:600 10.5px/1 var(--mono);color:var(--tx3);letter-spacing:.06em;flex-wrap:wrap}\n#dl-root .jp-rw-f .to{color:var(--tx)}#dl-root .jp-rw-f .to::before{content:\"→ \";color:var(--c1,#888)}\n#dl-root .jp-rw-f .wait{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:var(--warn)}\n#dl-root .jp-rw-f .wait::before{content:\"\";width:5px;height:5px;background:var(--warn);animation:jpPulse 1.4s ease-in-out infinite}\n#dl-root .jp-rw.new{animation:jpDrop .7s var(--snap) both}\n#dl-root .jp-log{display:grid;gap:2px;margin-top:10px;padding:0;margin-bottom:0;font-size:12px;color:var(--tx3)}\n#dl-root .jp-log li{display:flex;gap:10px;list-style:none}\n#dl-root .jp-log b{font-weight:500;color:var(--tx2)}#dl-root .jp-log time{margin-left:auto;font-family:var(--mono)}\n\n#dl-root .jp-toast{position:absolute;left:50%;bottom:14px;z-index:30;max-width:calc(100% - 32px);padding:9px 16px;font:600 13px/1.4 var(--serif);letter-spacing:.06em;color:var(--s2);background:var(--s1);box-shadow:0 0 24px var(--sg);transform:translateX(-50%);animation:jpToast 2.6s var(--ease) both;pointer-events:none}\n#dl-root .jp-spark{position:absolute;z-index:25;width:4px;height:4px;background:var(--c,#fff);box-shadow:0 0 6px var(--c,#fff);pointer-events:none}\n\n#dl-root .jp-dk{display:inline-flex;align-items:center;gap:5px;padding:2px 6px;font:700 12px/1 ui-monospace,Consolas,monospace;color:var(--s1);font-variant-numeric:tabular-nums;background:transparent;border:0;cursor:pointer;white-space:nowrap}\n#dl-root .jp-dk svg{width:15px;height:15px;flex:none;filter:drop-shadow(0 0 4px var(--sg))}\n#dl-root .jp-dk small{font-weight:500;color:var(--dl-ink3,#7a8090)}\n#dl-root .jp-dk[data-k=\"dim\"]{color:var(--dl-ink3,#7a8090)}\n#dl-root .jp-dk[data-k=\"hot\"] svg{animation:jpPulse 1.6s ease-in-out infinite}\n#dl-root .jp-dk .dot{width:6px;height:6px;background:var(--s3);box-shadow:0 0 6px var(--s3)}\n\n/* ── 正文 <系统> 标签六套皮肤 ── */\n[data-dlp-theme] .sx{position:relative;max-width:560px;margin:16px auto;padding:14px 18px 16px;font:14.5px/1.75 var(--dlp-sans,system-ui,sans-serif);color:#E8ECF2;background:var(--s2);border:1px solid color-mix(in srgb,var(--s1) 45%,transparent);isolation:isolate;overflow:hidden;--dlp-on:#E8ECF2;--dlp-on2:#A9B0BF}\n[data-dlp-theme] .sx-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}\n[data-dlp-theme] .sx-ding{font:900 15px/1 var(--dlp-serif,serif);letter-spacing:.3em;color:var(--s1)}\n[data-dlp-theme] .sx-nm{font:700 13px/1 var(--dlp-serif,serif);letter-spacing:.2em;color:#fff}\n[data-dlp-theme] .sx-k{margin-left:auto;padding:4px 8px;font:600 11px/1 ui-monospace,Consolas,monospace;letter-spacing:.2em;color:var(--s2);background:var(--s1)}\n[data-dlp-theme] .qt-sx-t{margin:0 0 4px;font:800 15px/1.4 var(--dlp-serif,serif);letter-spacing:.1em;color:#fff}\n[data-dlp-theme] .qt-sx[data-cat=\"警告\"] .sx-k{background:#FF7A86!important;color:#1a0508!important}\n[data-dlp-theme] .qt-sx[data-cat=\"任务失败\"] .sx-k{background:#6f7689!important;color:#fff!important}\n[data-dlp-theme] .sx-line{margin:4px 0 0;min-height:1.5em}\n[data-dlp-theme] .sx.in{animation:sxIn .7s var(--gf-t,0s) cubic-bezier(.7,0,.2,1) both}\n[data-dlp-theme] .sx[data-sys=\"sim\"]{background:linear-gradient(180deg,rgba(8,40,52,.9),rgba(3,16,22,.94)),var(--s2);border-color:rgba(95,227,240,.55);box-shadow:0 0 24px rgba(95,227,240,.16),inset 0 0 30px rgba(95,227,240,.08)}\n[data-dlp-theme] .sx[data-sys=\"sim\"]::before{content:\"\";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(0deg,rgba(95,227,240,.06) 0 1px,transparent 1px 3px)}\n[data-dlp-theme] .sx[data-sys=\"sim\"]::after{content:\"\";position:absolute;left:0;right:0;top:-30%;height:30%;background:linear-gradient(180deg,transparent,rgba(95,227,240,.14),transparent);animation:sxScan 3.2s linear infinite;pointer-events:none}\n[data-dlp-theme] .sx[data-sys=\"sim\"] .sx-nm::before{content:\"◇ \";color:var(--s1)}\n[data-dlp-theme] .sx[data-sys=\"sim\"].in{animation:sxGlitch .6s var(--gf-t,0s) steps(6) both}\n[data-dlp-theme] .sx[data-sys=\"pts\"]{padding-left:26px;background:linear-gradient(100deg,rgba(10,36,84,.95),rgba(3,11,28,.96));border-color:rgba(76,155,255,.5);font-family:ui-monospace,Consolas,monospace;font-size:13.5px}\n[data-dlp-theme] .sx[data-sys=\"pts\"]::before{content:\"\";position:absolute;left:9px;top:12px;bottom:12px;width:4px;background:repeating-linear-gradient(180deg,var(--s1) 0 3px,transparent 3px 7px);opacity:.7;animation:sxFlowY 1.2s linear infinite}\n[data-dlp-theme] .sx[data-sys=\"pts\"] .sx-ding{font-family:ui-monospace,Consolas,monospace;letter-spacing:.1em}\n[data-dlp-theme] .sx[data-sys=\"hero\"]{background:radial-gradient(60% 90% at 85% 0%,rgba(185,148,255,.28),transparent 70%),radial-gradient(1px 1px at 20% 30%,#fff8,transparent),radial-gradient(1px 1px at 70% 60%,#fff6,transparent),radial-gradient(1px 1px at 40% 80%,#fff7,transparent),linear-gradient(180deg,#120b26,#07040f);border:1px solid rgba(255,211,107,.45);border-top:2px solid var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"hero\"] .sx-ding{color:var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"hero\"] .sx-k{background:linear-gradient(90deg,var(--s3),var(--s1))}\n[data-dlp-theme] .sx[data-sys=\"hero\"]::after{content:\"\";position:absolute;right:-40px;top:-40px;width:120px;height:120px;border:1px solid rgba(255,211,107,.25);transform:rotate(45deg);box-shadow:0 0 0 10px rgba(185,148,255,.06),0 0 0 22px rgba(185,148,255,.04);animation:sxTurn 18s linear infinite;z-index:-1}\n[data-dlp-theme] .sx[data-sys=\"sign\"]{background:linear-gradient(135deg,rgba(230,181,98,.10),transparent 40%),linear-gradient(180deg,#24160a,#130b04);border:1px solid #8a6328;box-shadow:inset 0 0 0 3px #130b04,inset 0 0 0 4px rgba(230,181,98,.5)}\n[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-ding,[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-nm{color:var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-k{color:#2a1808;background:linear-gradient(180deg,#F4D28E,#B9852F)}\n[data-dlp-theme] .sx[data-sys=\"sign\"]::after{content:\"签\";position:absolute;right:14px;bottom:10px;z-index:-1;display:grid;place-items:center;width:46px;height:46px;font:900 26px/1 var(--dlp-serif,serif);color:rgba(230,181,98,.22);border:2px solid rgba(230,181,98,.22);transform:rotate(-10deg)}\n[data-dlp-theme] .sx[data-sys=\"sign\"].in::after{animation:sxStamp .7s .25s cubic-bezier(.7,0,.2,1) both}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]{padding-top:18px;background:linear-gradient(180deg,#1a1222,#0b0810);border-color:rgba(255,179,65,.4)}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]::before{content:\"\";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#F4F1EA 0 16.6%,#F2D46B 0 33.3%,#C3A2F2 0 50%,#F0565E 0 66.6%,#F6D877 0 83.3%,transparent 0),conic-gradient(from var(--qa,0deg),#FF5A5F,#FFE45C,#3FC1F0,#D96BFF,#FF5A5F);animation:qyHue 4s linear infinite}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]::after{content:\"\";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,transparent 35%,rgba(255,236,190,.12),transparent 65%);transform:translateX(-100%);animation:sxSweep 3.4s cubic-bezier(.2,.7,.2,1) infinite}\n[data-dlp-theme] .sx[data-sys=\"chat\"]{background:linear-gradient(180deg,#0c201d,#061210);border-color:rgba(124,245,200,.4);border-left:3px solid var(--s1)}\n[data-dlp-theme] .sx[data-sys=\"chat\"] .sx-ding{font-size:13px;letter-spacing:.1em}\n\n@container jp (max-width:560px){\n  #dl-root .jp-hd{grid-template-columns:auto minmax(0,1fr);padding:14px 16px 12px}\n  #dl-root .jp-hs{grid-column:1/-1;grid-row:auto;justify-content:flex-start;gap:22px;padding-top:6px}\n  #dl-root .jp-hs div{text-align:left}\n  #dl-root .jp-say{grid-column:1/-1}\n  #dl-root .jp-mark{width:44px;height:44px;grid-row:span 1}\n  #dl-root .jp-nm b{font-size:19px}\n  #dl-root .jp-sec{padding:14px 16px}\n  #dl-root .jp-lg{grid-template-columns:1fr}\n  #dl-root .jp-st{flex-wrap:wrap;row-gap:5px;white-space:nowrap}\n  #dl-root .jp-st em{order:3;flex:1 0 100%;padding-left:24px;font-size:10px;letter-spacing:.06em;white-space:normal}\n  #dl-root .jp-tone-row{grid-template-columns:1fr}\n}\n#dl-root[data-motion=\"off\"] .jp *,#dl-root[data-motion=\"off\"] .jp *::before,#dl-root[data-motion=\"off\"] .jp *::after,#dl-root[data-motion=\"off\"] .jp-dk svg,[data-dlp-motion=\"off\"] .sx,[data-dlp-motion=\"off\"] .sx *,[data-dlp-motion=\"off\"] .sx::before,[data-dlp-motion=\"off\"] .sx::after{animation:none!important;transition:none!important}\n#dl-root[data-motion=\"reduced\"] .jp-rw::after,#dl-root[data-motion=\"reduced\"] .jp-say .cur,#dl-root[data-motion=\"reduced\"] .jp-dk[data-k=\"hot\"] svg,[data-dlp-motion=\"reduced\"] .sx::before,[data-dlp-motion=\"reduced\"] .sx::after{animation:none!important}\n@media (prefers-reduced-motion:reduce){#dl-root .jp *,#dl-root .jp *::before,#dl-root .jp *::after,#dl-root .jp-dk svg,[data-dlp-theme] .sx,[data-dlp-theme] .sx *,[data-dlp-theme] .sx::before,[data-dlp-theme] .sx::after{animation:none!important;transition:none!important}}\n`;\n\n  return {\n    GF, INFO, BRIDGE, CSS, TIER, esc, gfOf, mine, dayNo, daysTo, short, year, tierIn,\n    motionOf, still, frag, typeIn, roll, burst, toast, disabled, act, syncBar,\n    lockBanner, caveat, head, bindToneEditor, tasks, rewardCard, ledger, swap, dockMark,\n    parseBlock, systemBlock,\n  };\n}\n\n/* 系统页 · 抽奖（金手指.抽奖）\n * 六色光柱：转盘按六色概率分段；红保底、金保底是两道充能魂环；十连时光柱升起、卡片逐张翻开。\n */\nfunction DLGF_PAGE_抽奖(GF, INFO, BRIDGE, U) {\n  const ODDS = [['Bạch', 38], ['Hoàng', 28], ['Tử', 20], ['Hồng', 9.5], ['Kim', 4], ['Thải', 0.5]];\n  const TC = { Bạch: '#F4F1EA', Hoàng: '#F2D46B', Tử: '#C3A2F2', Hồng: '#F0565E', Kim: '#F6D877', Thải: '#FFE45C' };\n  const RANK = ['Bạch', 'Hoàng', 'Tử', 'Hồng', 'Kim', 'Thải'];\n  const iconPath = '<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 3.5V12l6 6\"/><circle cx=\"12\" cy=\"12\" r=\"2\" fill=\"currentColor\"/>';\n  const mark = `<svg viewBox=\"-30 -30 60 60\" fill=\"none\" stroke-width=\"3\">\n    <g class=\"ga-mk\">${ODDS.map(([t], i) => `<path d=\"M0 -24 A24 24 0 0 1 ${(24 * Math.sin(Math.PI / 3)).toFixed(1)} ${(-24 * Math.cos(Math.PI / 3)).toFixed(1)}\" stroke=\"${TC[t]}\" transform=\"rotate(${i * 60})\"/>`).join('')}</g>\n    <path d=\"M0-30v10\" stroke=\"currentColor\" stroke-width=\"2\"/><circle r=\"5\" fill=\"currentColor\"/>\n  </svg>`;\n\n  const P = (r, a) => [(r * Math.sin(a)).toFixed(2), (-r * Math.cos(a)).toFixed(2)];\n  function arc(r, a0, a1) {\n    const [x0, y0] = P(r, a0), [x1, y1] = P(r, a1);\n    return `M${x0} ${y0} A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1} ${y1}`;\n  }\n\n  let lastDraw = null; // { total, n, best, out, tally }：刷新状态栏后仍保留刚抽完的翻牌结果\n\n  function altar(C, lock) {\n    let a = 0;\n    const segs = ODDS.map(([t, p]) => {\n      const da = Math.max(p, 1.6) / 100 * Math.PI * 2;\n      const s = `<path class=\"sg\" data-tier=\"${t}\" d=\"${arc(92, a + 0.01, a + da - 0.01)}\" style=\"stroke:${TC[t]}\"/>`;\n      a += da;\n      return s;\n    }).join('');\n    const red = Math.max(0, Math.min(1, (10 - C.Còn_tới_bảo_hiểm_Hồng) / 10));\n    const gold = Math.max(0, Math.min(1, (50 - C.Còn_tới_bảo_hiểm_Kim) / 50));\n    const ringR = 66, ringG = 76;\n    const bonus = C.Chưa_ra_Thải >= 60 ? (C.Chưa_ra_Thải - 59) * 0.5 : 0;\n    const rbPct = Math.min(100, 0.5 + bonus).toFixed(1);\n    return `<section class=\"jp-sec ga-top\" data-part=\"altar\">\n      <div class=\"ga-wheel\">\n        <svg viewBox=\"-110 -110 220 220\" aria-hidden=\"true\">\n          <g class=\"ga-seg\">${segs}</g>\n          <circle r=\"${ringG}\" class=\"tr\"/><path class=\"pg gold\" d=\"${arc(ringG, 0, Math.max(0.001, gold) * Math.PI * 2 - 0.0001)}\"/>\n          <circle r=\"${ringR}\" class=\"tr\"/><path class=\"pg red\" d=\"${arc(ringR, 0, Math.max(0.001, red) * Math.PI * 2 - 0.0001)}\"/>\n          <g class=\"ga-tick\">${Array.from({ length: 60 }, (_, i) => `<path d=\"M0-${i % 5 ? 52 : 50}V-55\" transform=\"rotate(${i * 6})\"/>`).join('')}</g>\n        </svg>\n        <div class=\"ga-core\"><b data-k=\"tk\">${C.Phiếu}</b><span>Tấm Phiếu</span></div>\n      </div>\n      <div class=\"ga-side\">\n        <div class=\"ga-pity\" data-c=\"red\"><i></i><b>${C.Còn_tới_bảo_hiểm_Hồng}</b><span>Lần rút chắc chắn ra bậc Đỏ</span><em style=\"--p:${(red * 100).toFixed(0)}%\"></em></div>\n        <div class=\"ga-pity\" data-c=\"gold\"><i></i><b>${C.Còn_tới_bảo_hiểm_Kim}</b><span>Lần rút chắc chắn ra bậc Vàng</span><em style=\"--p:${(gold * 100).toFixed(0)}%\"></em></div>\n        <div class=\"ga-pity\" data-c=\"rb\"><i></i><b>${C.Chưa_ra_Thải}</b><span>Lần rút Chưa ra Thải · Tỷ lệ Thải ${rbPct}%${C.Chưa_ra_Thải < 60 ? '(Đủ 60 lần rút bắt đầu cộng)' : ''}</span></div>\n        <div class=\"ga-go\">\n          <button type=\"button\" class=\"jp-btn\" data-n=\"1\" ${lock || C.Phiếu < 1 ? 'disabled' : ''}>Rút 1 lần<small>1 Phiếu</small></button>\n          <button type=\"button\" class=\"jp-btn pri\" data-n=\"10\" ${lock || C.Phiếu < 10 ? 'disabled' : ''}>Rút 10 lần<small>10 Phiếu</small></button>\n        </div>\n        <p class=\"ga-free\">Mỗi Ngày điểm danh thế giới bên ngoài bù 1 tấm Phiếu miễn phí · Tích luỹ ${C.Tích_luỹ} Lần rút</p>\n      </div>\n    </section>`;\n  }\n\n  function cardsHtml(out, flipped) {\n    return out.map((x, i) => `<div class=\"ga-card${flipped ? ' flip' : ''}\" data-tier=\"${U.esc(x.Phẩm_giai)}\" style=\"--i:${i};--tc:${TC[x.Phẩm_giai] || '#F4F1EA'}\"><div class=\"in\">\n      <div class=\"b\" aria-hidden=\"true\"><i></i></div>\n      <div class=\"f\"><span class=\"t\">${U.esc(x.Phẩm_giai)}</span><b>${U.esc(x.Tên)}</b>${x.Xuất_xứ && x.Xuất_xứ !== '斗罗' ? `<em>Vượt giới · ${U.esc(x.Xuất_xứ)}</em>` : ''}${x.Điểm_rơi === 'Khí_vận' ? '<em class=\"qy\">Từ điều Khí vận</em>' : ''}</div>\n    </div></div>`).join('');\n  }\n\n  function stageHtml(C) {\n    const hit = lastDraw && lastDraw.total === C.Tích_luỹ ? lastDraw : null;\n    if (!hit) {\n      return '<section class=\"jp-sec ga-stage\" data-part=\"stage\" hidden><div class=\"ga-pillars\"></div><div class=\"ga-cards\"></div><p class=\"ga-sum\"></p></section>';\n    }\n    return `<section class=\"jp-sec ga-stage done\" data-part=\"stage\" data-best=\"${U.esc(hit.best)}\" data-n=\"${hit.n}\">\n      <div class=\"ga-pillars\"></div>\n      <div class=\"ga-cards\">${cardsHtml(hit.out, true)}</div>\n      <p class=\"ga-sum\">Lần này:${U.esc(hit.tally)}　Đã chuyển vào Chờ nhập</p>\n    </section>`;\n  }\n\n  function odds() {\n    return `<section class=\"jp-sec ga-odds\"><details><summary class=\"jp-st\">Xác suất và mức sàn<em>Nhấn mở xem</em></summary>\n      <ul class=\"ga-od\">${ODDS.slice().reverse().map(([t, p]) => `<li data-tier=\"${t}\"><i></i><b>${t}Bậc</b><span>${p}%</span><em style=\"--w:${(Math.max(p, 0.8) / 38 * 100).toFixed(1)}%\"></em></li>`).join('')}</ul>\n      <p class=\"jp-none\">10 Lần rút không ra Đỏ trở lên, lần rút thứ 10 chắc chắn ra Đỏ; 50 lần rút không ra Vàng trở lên, lần rút thứ 50 chắc chắn ra Vàng; Màu sắc Thải không có mức sàn, Chưa ra Thải đủ 60 lần rút thì mỗi lần rút tỷ lệ Thải +0.5%. Khi rút trúng bậc Tím trở lên, có 10% sẽ biến thành Từ điều Khí vận cùng Phẩm giai.</p>\n    </details></section>`;\n  }\n\n  function recent(C) {\n    const list = Array.isArray(C.Gần_đây) ? C.Gần_đây : [];\n    return `<section class=\"jp-sec\" data-part=\"recent\"><h5 class=\"jp-st\">Gần đây nhận được<em>Tối đa 10 mục</em></h5>\n      ${list.length ? `<ol class=\"ga-rc\">${list.map((r) => `<li data-tier=\"${U.esc(r.Phẩm_giai)}\"><i></i><b>${U.esc(r.Tên)}</b><time>${U.short(r.Ngày)}</time></li>`).join('')}</ol>` : '<p class=\"jp-none\">Chưa từng rút thăm.</p>'}</section>`;\n  }\n\n  function say(G) {\n    const C = G['Rút Thăm'], c = (G.Khẩu_khí && G.Khẩu_khí.Cách_gọi) || 'Ký chủ';\n    if (C.Còn_tới_bảo_hiểm_Hồng <= 3) return `${c}, rút thêm ${C.Còn_tới_bảo_hiểm_Hồng} lần nữa chắc chắn ra Hồng giai.`;\n    return `${c}, hiện có ${C.Phiếu} phiếu rút thăm. Rút đơn hay mười lần?`;\n  }\n\n  let busy = false;\n  async function draw(el, S, kit, n) {\n    if (busy) return;\n    const lock = U.disabled(kit);\n    if (lock) { U.toast(el, lock); return; }\n    busy = true;\n    const btns = [...el.querySelectorAll('.ga-go [data-n]')];\n    btns.forEach((b) => { b.disabled = true; });\n    try {\n      const r = await U.act('Rút Thăm', { n }, { deferRefresh: true });\n      if (!r.ok) { U.toast(el, r.why || 'Rút Thăm Thất bại'); busy = false; btns.forEach((b) => { b.disabled = S.Bàn_Tay_Vàng['Rút Thăm'].Phiếu < Number(b.dataset.n); }); return; }\n      const nextG = r.stat.Bàn_Tay_Vàng;\n      const out = r.out || [];\n      const best = out.reduce((m, x) => (RANK.indexOf(x.Phẩm_giai) > RANK.indexOf(m) ? x.Phẩm_giai : m), 'Bạch');\n      const tally = RANK.slice().reverse().map((t) => [t, out.filter((x) => x.Phẩm_giai === t).length]).filter(([, k]) => k).map(([t, k]) => `${t}×${k}`).join('  ');\n      lastDraw = { total: nextG['Rút Thăm'].Tích_luỹ, n, best, out, tally };\n\n      if (U.still(kit)) {\n        busy = false;\n        U.syncBar();\n        return;\n      }\n\n      const st = el.querySelector('.ga-stage');\n      st.hidden = false;\n      st.dataset.best = best;\n      st.dataset.n = String(n);\n      st.classList.remove('go', 'done');\n      void st.offsetWidth;\n      const pil = st.querySelector('.ga-pillars');\n      const cards = st.querySelector('.ga-cards');\n      pil.innerHTML = out.map((x, i) => `<i data-tier=\"${U.esc(x.Phẩm_giai)}\" style=\"--i:${i};--tc:${TC[x.Phẩm_giai] || '#F4F1EA'}\"></i>`).join('');\n      cards.innerHTML = cardsHtml(out, false);\n      st.querySelector('.ga-sum').textContent = '';\n      if (st.scrollIntoView) st.scrollIntoView({ block: 'nearest', behavior: 'smooth' });\n      const step = n > 1 ? 180 : 0;\n      const lead = 760;\n      st.classList.add('go');\n      out.forEach((x, i) => setTimeout(() => {\n        if (!el.isConnected) return;\n        const c = cards.children[i];\n        if (!c) return;\n        c.classList.add('flip');\n        if (RANK.indexOf(x.Phẩm_giai) >= 4) {\n          const hRect = el.getBoundingClientRect(), bRect = c.getBoundingClientRect();\n          U.burst(el, bRect.left - hRect.left + bRect.width / 2, bRect.top - hRect.top + bRect.height / 2,\n            x.Phẩm_giai === 'Thải' ? ['#FF5A5F', '#FFE45C', '#3FC1F0', '#D96BFF', '#5FD88A'] : ['#F6D877', '#FFF1B8', '#fff'], kit, 26, 110);\n          el.classList.remove('ga-flash');\n          void el.offsetWidth;\n          el.classList.add('ga-flash');\n        }\n      }, lead + i * step));\n      setTimeout(() => {\n        busy = false;\n        if (el.isConnected) {\n          st.querySelector('.ga-sum').textContent = `Lần này:${tally}　Đã chuyển vào Chờ nhập`;\n          U.swap(el, 'altar', altar(nextG['Rút Thăm'], U.disabled(kit)));\n          U.swap(el, 'recent', recent(nextG['Rút Thăm']));\n          U.swap(el, 'ledger', U.ledger(nextG, out.length));\n          U.roll(el.querySelector('[data-k=\"tk2\"]'), nextG['Rút Thăm'].Phiếu, kit);\n          const call = (nextG.Khẩu_khí && nextG.Khẩu_khí.Cách_gọi) || 'Ký chủ';\n          U.typeIn(el.querySelector('.jp-say'), RANK.indexOf(best) >= 4 ? `${call}，出${best}Bậc rồi! Đã chuyển vào Chờ nhập.` : RANK.indexOf(best) >= 3 ? `Ánh đỏ lóe lên,${call}Vận may không tệ.` : `Kết quả đã ghi vào Chờ nhập, lần sau sẽ tốt hơn.`, kit);\n        }\n        U.syncBar();\n      }, lead + Math.max(0, out.length - 1) * step + 620);\n    } catch (e) {\n      busy = false;\n      U.toast(el, 'Rút Thăm phát sinh lỗi:' + ((e && e.message) || e));\n    }\n  }\n\n  function page(S, kit) {\n    const G = U.gfOf(S), C = G['Rút Thăm'];\n    const lock = U.disabled(kit);\n    const m = U.motionOf(kit);\n    const el = U.frag(`<div class=\"jp jp-in\" data-sys=\"gacha\" data-motion=\"${m}\">\n      <div class=\"ga-bg\" aria-hidden=\"true\"></div>\n      ${U.lockBanner(lock)}\n      ${U.head(G, { mark, stats: [{ k: 'tk2', v: C.Phiếu, u: '张', label: 'Phiếu Rút Thăm' }] }, kit)}\n      ${altar(C, lock)}\n      ${stageHtml(C)}\n      ${odds()}\n      ${recent(C)}\n      ${U.tasks(G, S)}\n      ${U.ledger(G)}\n      ${U.caveat()}\n    </div>`);\n    [...el.children].forEach((c, i) => c.style.setProperty('--i', String(i)));\n    U.bindToneEditor(el, G, kit);\n    el.addEventListener('click', (e) => {\n      const b = e.target.closest('.ga-go [data-n]');\n      if (b && !b.disabled) draw(el, S, kit, Number(b.dataset.n));\n    });\n    setTimeout(() => U.typeIn(el.querySelector('.jp-say'), say(G), kit), 160);\n    return el;\n  }\n\n  function dock(S, kit) {\n    const C = S.Bàn_Tay_Vàng && S.Bàn_Tay_Vàng['Rút Thăm'];\n    if (!C) return null;\n    return U.dockMark('gacha', iconPath, `${C.Phiếu}<small>Phiếu</small>`, C.Phiếu ? '' : 'dim',\n      `Rút Thăm · ${C.Phiếu} Tấm Phiếu · Còn tới bảo hiểm Hồng ${C.Còn_tới_bảo_hiểm_Hồng} · Còn tới bảo hiểm Kim ${C.Còn_tới_bảo_hiểm_Kim}`, kit, INFO.Tab);\n  }\n\n  const pageCss = `\n#dl-root .jp[data-sys=\"gacha\"]{background:radial-gradient(60% 45% at 50% 0%,rgba(255,179,65,.13),transparent 65%),radial-gradient(50% 40% at 100% 60%,rgba(217,107,255,.08),transparent 70%),linear-gradient(180deg,#120c1a,#07050b)}\n#dl-root .ga-bg{position:absolute;left:0;right:0;top:0;height:3px;z-index:2;background:linear-gradient(90deg,#F4F1EA 0 16.6%,#F2D46B 0 33.3%,#C3A2F2 0 50%,#F0565E 0 66.6%,#F6D877 0 83.3%,transparent 0),conic-gradient(from var(--qa,0deg),#FF5A5F,#FFE45C,#3FC1F0,#D96BFF,#FF5A5F);animation:qyHue 4s linear infinite}\n#dl-root .ga-mk{transform-origin:0 0;animation:jpSpin 10s linear infinite}\n#dl-root .ga-top{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:center}\n#dl-root .ga-wheel{position:relative;aspect-ratio:1}\n#dl-root .ga-wheel svg{width:100%;height:100%;overflow:visible}\n#dl-root .ga-seg{transform-origin:0 0;animation:jpSpin 40s linear infinite}\n#dl-root .ga-seg .sg{fill:none;stroke-width:9;filter:drop-shadow(0 0 4px currentColor)}\n#dl-root .ga-seg .sg[data-tier=\"彩\"]{stroke:#fff!important;animation:gaRb 2s linear infinite}\n@keyframes gaRb{0%{stroke:#FF5A5F}33%{stroke:#FFE45C}66%{stroke:#3FC1F0}100%{stroke:#D96BFF}}\n#dl-root .ga-wheel .tr{fill:none;stroke:rgba(255,255,255,.06);stroke-width:6}\n#dl-root .ga-wheel .pg{fill:none;stroke-width:6;stroke-linecap:butt}\n#dl-root .ga-wheel .pg.red{stroke:#F0565E;filter:drop-shadow(0 0 6px #F0565E);animation:gaCharge 1.8s ease-in-out infinite}\n#dl-root .ga-wheel .pg.gold{stroke:#F6D877;filter:drop-shadow(0 0 6px #F6D877);animation:gaCharge 2.4s ease-in-out infinite}\n@keyframes gaCharge{50%{filter:drop-shadow(0 0 12px currentColor) brightness(1.4)}}\n#dl-root .ga-tick{stroke:rgba(255,179,65,.4);stroke-width:1}\n#dl-root .ga-core{position:absolute;inset:0;display:grid;place-content:center;text-align:center}\n#dl-root .ga-core b{font:800 44px/1 var(--mono);color:#fff;text-shadow:0 0 20px rgba(255,179,65,.7)}\n#dl-root .ga-core span{font:600 11px/1.8 var(--mono);letter-spacing:.3em;color:#FFB341}\n#dl-root .ga-pity{position:relative;display:grid;grid-template-columns:12px auto minmax(0,1fr);gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05)}\n#dl-root .ga-pity i{width:10px;height:10px;align-self:center;border-radius:50%;border:2px solid}\n#dl-root .ga-pity[data-c=\"red\"] i{border-color:#F0565E;box-shadow:0 0 8px #F0565E}\n#dl-root .ga-pity[data-c=\"gold\"] i{border-color:#F6D877;box-shadow:0 0 8px #F6D877}\n#dl-root .ga-pity[data-c=\"rb\"] i{border-color:#fff;animation:gaRbB 2s linear infinite}\n@keyframes gaRbB{0%{border-color:#FF5A5F}33%{border-color:#FFE45C}66%{border-color:#3FC1F0}100%{border-color:#D96BFF}}\n#dl-root .ga-pity b{font:800 22px/1 var(--mono);color:#fff}\n#dl-root .ga-pity span{font-size:12px;color:var(--tx2)}\n#dl-root .ga-pity em{position:absolute;left:0;bottom:-1px;height:1px;width:var(--p);background:currentColor}\n#dl-root .ga-pity[data-c=\"red\"] em{color:#F0565E}#dl-root .ga-pity[data-c=\"gold\"] em{color:#F6D877}\n#dl-root .ga-go{display:flex;gap:10px;margin-top:14px}\n#dl-root .jp .ga-go .jp-btn{min-height:50px;padding:6px 24px;font-size:15px;flex-direction:column;gap:3px}\n#dl-root .jp .ga-go .jp-btn small{font:600 10px/1 var(--mono);letter-spacing:.1em;opacity:.75}\n#dl-root .jp .ga-go .jp-btn.pri{background:linear-gradient(100deg,#FFD27A,#FFB341 50%,#FF8A3D);color:#1a0d02;box-shadow:0 0 22px rgba(255,179,65,.5)}\n#dl-root .ga-free{margin-top:8px;font:500 11px/1.4 var(--mono);color:var(--tx3)}\n#dl-root .ga-stage{position:relative;min-height:190px;overflow:hidden;background:radial-gradient(70% 90% at 50% 100%,rgba(255,179,65,.12),transparent 70%)}\n#dl-root .ga-stage[data-best=\"金\"]{background:radial-gradient(70% 90% at 50% 100%,rgba(246,216,119,.28),transparent 70%)}\n#dl-root .ga-stage[data-best=\"彩\"]{background:radial-gradient(70% 90% at 50% 100%,rgba(108,123,255,.3),transparent 70%)}\n#dl-root .ga-pillars{position:absolute;left:20px;right:20px;bottom:0;top:0;display:flex;justify-content:center;gap:4%;pointer-events:none}\n#dl-root .ga-pillars i{flex:0 1 26px;height:100%;background:linear-gradient(0deg,var(--tc),color-mix(in srgb,var(--tc) 30%,transparent) 50%,transparent);filter:blur(5px);opacity:0;transform-origin:50% 100%;transform:scaleY(0)}\n#dl-root .ga-pillars i[data-tier=\"彩\"]{background:linear-gradient(0deg,#FF5A5F,#FFE45C 25%,#3FC1F0 50%,#D96BFF 75%,transparent)}\n#dl-root .ga-stage.go .ga-pillars i{animation:gaPillar 1.6s calc(var(--i) * 60ms) cubic-bezier(.2,.7,.2,1) forwards}\n@keyframes gaPillar{0%{opacity:0;transform:scaleY(0)}40%{opacity:1;transform:scaleY(1)}100%{opacity:.18;transform:scaleY(1)}}\n#dl-root .ga-pillars i[data-tier=\"白\"],#dl-root .ga-pillars i[data-tier=\"黄\"]{flex-basis:14px}\n#dl-root .ga-cards{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;perspective:900px}\n#dl-root .ga-stage[data-n=\"1\"] .ga-cards{grid-template-columns:minmax(0,220px);justify-content:center}\n#dl-root .ga-card{height:118px}\n#dl-root .ga-card .in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.7,.2,1)}\n#dl-root .ga-card.flip .in{transform:rotateY(180deg)}\n#dl-root .ga-card .b,#dl-root .ga-card .f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}\n#dl-root .ga-card .b{display:grid;place-items:center;background:repeating-linear-gradient(45deg,#2a1a08 0 6px,#1a1006 6px 12px);border:1px solid rgba(255,179,65,.45)}\n#dl-root .ga-card .b i{width:28px;height:28px;border:2px solid #FFB341;transform:rotate(45deg);box-shadow:0 0 10px rgba(255,179,65,.6)}\n#dl-root .ga-card .f{transform:rotateY(180deg);display:flex;flex-direction:column;justify-content:flex-end;gap:3px;padding:10px;border:1px solid color-mix(in srgb,var(--tc) 55%,transparent);background:linear-gradient(0deg,color-mix(in srgb,var(--tc) 30%,#0b0810),#0b0810 85%);overflow:hidden}\n#dl-root .ga-card .f::before{content:\"\";position:absolute;left:0;right:0;top:0;height:3px;background:var(--tc);box-shadow:0 0 12px var(--tc)}\n#dl-root .ga-card[data-tier=\"彩\"] .f::before{background:linear-gradient(90deg,#FF5A5F,#FFE45C,#5FD88A,#3FC1F0,#D96BFF)}\n#dl-root .ga-card[data-tier=\"金\"] .f::after,#dl-root .ga-card[data-tier=\"彩\"] .f::after{content:\"\";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,241,184,.35) 50%,transparent 60%);background-size:250% 100%;animation:qyShine 2.4s cubic-bezier(.2,.7,.2,1) infinite}\n#dl-root .ga-card .t{position:absolute;right:8px;top:8px;font:900 22px/1 var(--serif);color:var(--tc);text-shadow:0 0 10px var(--tc)}\n#dl-root .ga-card .f b{position:relative;font:700 13px/1.35 var(--serif);color:#fff}\n#dl-root .ga-card .f em{position:relative;font:600 10px/1.3 var(--mono);font-style:normal;color:#D96BFF}\n#dl-root .ga-card .f em.qy{color:#E9D9A6}\n#dl-root .ga-sum{margin-top:12px;text-align:center;font:600 12.5px/1.4 var(--mono);color:#FFB341;letter-spacing:.06em;min-height:1.4em}\n#dl-root .jp.ga-flash::after{content:\"\";position:absolute;inset:0;z-index:40;background:radial-gradient(circle,rgba(255,240,200,.5),transparent 70%);pointer-events:none;animation:gaFlash .6s ease-out forwards}\n@keyframes gaFlash{from{opacity:1}to{opacity:0}}\n#dl-root .ga-odds summary{cursor:pointer;list-style:none}#dl-root .ga-odds summary::-webkit-details-marker{display:none}\n#dl-root .ga-od{display:grid;gap:4px;margin:0 0 10px;padding:0;list-style:none}\n#dl-root .ga-od li{display:grid;grid-template-columns:10px 44px 50px minmax(0,1fr);gap:10px;align-items:center;font-size:12px}\n#dl-root .ga-od li i{width:8px;height:8px;background:var(--c1);transform:rotate(45deg)}\n#dl-root .ga-od li b{color:var(--c1);font-family:var(--serif)}#dl-root .ga-od li span{font-family:var(--mono);color:var(--tx2)}\n#dl-root .ga-od li em{height:4px;width:var(--w);background:var(--c1);box-shadow:0 0 6px var(--c1)}\n#dl-root .ga-rc{display:grid;gap:3px;margin:0;padding:0;list-style:none}\n#dl-root .ga-rc li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:12.5px}\n#dl-root .ga-rc i{width:8px;height:8px;background:var(--c1);transform:rotate(45deg);box-shadow:0 0 6px var(--c1)}\n#dl-root .ga-rc b{font-weight:500;color:var(--tx);white-space:normal}#dl-root .ga-rc time{font:500 11px var(--mono);color:var(--tx3)}\n@container jp (max-width:560px){\n  #dl-root .ga-top{grid-template-columns:150px minmax(0,1fr);gap:14px}\n  #dl-root .ga-core b{font-size:30px}\n  #dl-root .ga-pity span{font-size:11px}\n  #dl-root .ga-go{grid-column:1/-1}#dl-root .jp .ga-go .jp-btn{flex:1}\n  #dl-root .ga-cards{grid-template-columns:repeat(2,minmax(0,1fr))}\n  #dl-root .ga-card{height:88px}\n}\n@container jp (max-width:400px){#dl-root .ga-top{grid-template-columns:1fr}#dl-root .ga-wheel{max-width:200px;margin:0 auto;width:100%}}\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-seg,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-bg,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-mk,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-wheel .pg,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-pity[data-c=\"rb\"] i,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-card .f::after{animation:none!important}\n`;\n\n  return {\n    css: U.CSS + pageCss,\n    blocks: { Hệ_thống: U.systemBlock },\n    bar: { tab: INFO.Tab, iconPath, when: U.mine, page, dock },\n  };\n}\n\nreturn DLGF_PAGE_抽奖(GF, INFO, BRIDGE, DLGF_SHARED(GF, INFO, BRIDGE));";
+const GF_PAGE = "function __vnDate(t) {\n  if (typeof t !== 'string') return t;\n  return t.replace(/(?:ng\\u00e0y\\s*(\\d{1,2})\\s*)?(?:th\\u00e1ng\\s*(\\d{1,2})\\s*)?n\\u0103m\\s*(\\d{1,9})(\\s*tr\\u01b0\\u1edbc)?(\\s*\\u0110\\u1ea5u\\s*La\\s*l\\u1ecbch)?/giu,\n    (m0, d, mo, y, neg, suf) => (suf ? '\\u6597\\u7f57\\u5386' : '') + (neg ? '\\u524d' : '') + y + '\\u5e74'\n      + (mo ? String(mo).padStart(2, '0') + '\\u6708' : '') + (d ? String(d).padStart(2, '0') + '\\u65e5' : ''))\n    .replace(/([\\u5e74\\u6708\\u65e5])\\s*\\u0111\\u1ebfn\\s*(?=\\u524d?\\d)/gu, '$1\\u81f3');\n}\n/* 金手指 · 主页面代码的共用部分（状态栏系统页外壳 + 正文 <系统> 六皮标签）\n * build.py 把 本文件 + 页面/<类型>.js 拼起来，末尾加一句 return DLGF_PAGE_<类型>(GF, INFO, BRIDGE, DLGF_SHARED(GF, INFO, BRIDGE))，\n * 整段由金手指脚本在主页面里用 new Function('GF', 'INFO', 'BRIDGE', 代码) 执行。\n * 视觉红线：无朱砂主色、无大圆角（≤4px）、无 emoji 图标、无远程资源、三档动效（full / reduced→lite / off）+ prefers-reduced-motion。\n */\nfunction DLGF_SHARED(GF, INFO, BRIDGE) {\n  const esc = (s) => String(s == null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\n  const TIER = ['Thải', 'Kim', 'Hồng', 'Tử', 'Hoàng', 'Bạch'];\n  const SYS_KEY = { 'Mô Phỏng Tương Lai': 'sim', 'Thâm Lam Cộng Điểm': 'pts', 'Chư Thiên Đánh Thuê': 'hero', 'Điểm Danh Ký Tên': 'sign', 'Rút Thăm': 'gacha', 'Nhóm Chat Xuyên Thời Đại': 'chat' };\n  const gfOf = (st) => (st && st.Bàn_Tay_Vàng && typeof st.Bàn_Tay_Vàng === 'object' ? st.Bàn_Tay_Vàng : null);\n  const mine = (st) => { const g = gfOf(st); return !!g && g.Loại === GF; };\n\n  function dayNo(s) {\n    const m = /(前)?(\\d{1,9})年(\\d{1,2})月(\\d{1,2})日/u.exec(__vnDate(String(s || '')));\n    if (!m) return null;\n    const y0 = (m[1] ? -1 : 1) * Number(m[2]), mo = Number(m[3]), d = Number(m[4]);\n    const y = y0 - (mo <= 2 ? 1 : 0), era = Math.floor(y / 400), yoe = y - era * 400;\n    const doy = Math.floor((153 * ((mo + 9) % 12) + 2) / 5) + d - 1;\n    return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;\n  }\n  const daysTo = (from, to) => { const a = dayNo(from), b = dayNo(to); return a == null || b == null ? null : b - a; };\n  const short = (s) => { const m = /(\\d{1,2})月(\\d{1,2})日/u.exec(__vnDate(String(s || ''))); return m ? `${m[1].padStart(2, '0')}.${m[2].padStart(2, '0')}` : '—'; };\n  const year = (s) => { const m = /(前)?(\\d{1,9})年/u.exec(__vnDate(String(s || ''))); return m ? (m[1] ? '前' : '') + m[2] : '—'; };\n  const tierIn = (text) => { const t = String(text || ''); const m = /([彩金红紫黄白])阶/u.exec(t) || /(?:[Bb]ậc|[Pp]hẩm|[Gg]iai) (Thải|Kim|Hồng|Tử|Hoàng|Bạch)|(Thải|Kim|Hồng|Tử|Hoàng|Bạch) (?:giai|bậc|phẩm)/u.exec(t); return m ? (({ [String.fromCharCode(0x5f69)]: 'Thải', [String.fromCharCode(0x91d1)]: 'Kim', [String.fromCharCode(0x7ea2)]: 'Hồng', [String.fromCharCode(0x7d2b)]: 'Tử', [String.fromCharCode(0x9ec4)]: 'Hoàng', [String.fromCharCode(0x767d)]: 'Bạch' })[m[1] || m[2]] || m[1] || m[2]) : null; };\n\n  function motionOf(kit) {\n    const raw = (kit && kit.motion) || (document.documentElement.dataset.dlMotion) || 'full';\n    if (raw === 'off') return 'off';\n    try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'off'; } catch (_) { /* ignore */ }\n    return raw === 'reduced' || raw === 'lite' ? 'lite' : 'full';\n  }\n  const still = (kit) => motionOf(kit) !== 'full';\n\n  function frag(html) {\n    const t = document.createElement('template');\n    t.innerHTML = String(html || '').trim();\n    return t.content.firstElementChild;\n  }\n\n  function typeIn(el, text, kit, speed = 26) {\n    if (!el) return;\n    if (el._typing) { clearInterval(el._typing); el._typing = null; }\n    const s = String(text || '');\n    if (still(kit)) { el.innerHTML = `<q>${esc(s)}</q>`; return; }\n    let i = 0;\n    const q = document.createElement('q');\n    const cur = document.createElement('i');\n    cur.className = 'cur';\n    el.replaceChildren(q, cur);\n    el._typing = setInterval(() => {\n      if (!el.isConnected) { clearInterval(el._typing); el._typing = null; return; }\n      i += 1;\n      q.textContent = s.slice(0, i);\n      if (i >= s.length) {\n        clearInterval(el._typing); el._typing = null;\n        setTimeout(() => { if (cur.isConnected) cur.remove(); }, 1600);\n      }\n    }, speed);\n  }\n\n  function roll(el, to, kit, ms = 700) {\n    if (!el) return;\n    let tn = [...el.childNodes].find((n) => n.nodeType === 3);\n    if (!tn) tn = el.insertBefore(document.createTextNode(''), el.firstChild);\n    const from = Number(el.dataset.v != null ? el.dataset.v : parseFloat(tn.textContent)) || 0;\n    el.dataset.v = String(to);\n    if (still(kit) || from === to) { tn.textContent = String(to); return; }\n    const t0 = performance.now();\n    const step = () => {\n      if (!el.isConnected) return;\n      const p = Math.min(1, (performance.now() - t0) / ms);\n      tn.textContent = String(Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3))));\n      if (p < 1) setTimeout(step, 16);\n    };\n    step();\n  }\n\n  function burst(host, x, y, colors, kit, n = 18, spread = 90) {\n    if (still(kit) || !host || !host.isConnected) return;\n    const cols = colors && colors.length ? colors : ['#fff'];\n    for (let i = 0; i < n; i += 1) {\n      const s = document.createElement('i');\n      s.className = 'jp-spark';\n      s.style.left = x + 'px';\n      s.style.top = y + 'px';\n      s.style.setProperty('--c', cols[i % cols.length]);\n      host.appendChild(s);\n      const a = Math.random() * Math.PI * 2;\n      const r = spread * (0.4 + Math.random() * 0.8);\n      if (s.animate) {\n        s.animate([\n          { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },\n          { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) scale(.2)`, opacity: 0 },\n        ], { duration: 700 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.2,1)' }).onfinish = () => s.remove();\n      } else {\n        setTimeout(() => s.remove(), 400);\n      }\n    }\n  }\n\n  function toast(root, msg) {\n    if (!root) return;\n    root.querySelectorAll('.jp-toast').forEach((t) => t.remove());\n    const t = document.createElement('div');\n    t.className = 'jp-toast';\n    t.setAttribute('role', 'status');\n    t.textContent = String(msg || '');\n    root.appendChild(t);\n    setTimeout(() => { if (t.isConnected) t.remove(); }, 2700);\n  }\n\n  const disabled = (kit) => (BRIDGE && typeof BRIDGE.disabled === 'function' ? BRIDGE.disabled(kit) : '');\n  const act = (action, payload, opts) => (BRIDGE && typeof BRIDGE.act === 'function'\n    ? BRIDGE.act(action, payload, opts)\n    : Promise.resolve({ ok: false, why: 'Cầu ghi Bàn Tay Vàng không khả dụng' }));\n  const syncBar = () => { if (BRIDGE && typeof BRIDGE.syncBar === 'function') BRIDGE.syncBar(); };\n\n  function lockBanner(reason) {\n    return reason ? `<div class=\"jp-lock\" role=\"note\">${esc(reason)}</div>` : '';\n  }\n\n  function caveat(extra) {\n    const text = extra || 'Thao tác bảng được ghi vào tầng AI mới nhất; khi tạo lại hoặc trượt sang phải ở tầng này, các thao tác đã thực hiện tại tầng này như điểm danh, Rút Thăm, cộng điểm sẽ bị huỷ bỏ cùng lúc.';\n    return `<p class=\"jp-caveat\">${esc(text)}</p>`;\n  }\n\n  // ── 页头（含随时改口吻入口） ──\n  function head(G, o, kit) {\n    const tone = (G && G.Khẩu_khí) || {};\n    const lock = disabled(kit);\n    return `<header class=\"jp-hd\">\n      <div class=\"jp-mark\" aria-hidden=\"true\">${o.mark || ''}</div>\n      <div class=\"jp-nm\"><b>${esc(tone.Tên_gọi || o.Tên_gọi || INFO.Tên_mặc_định || 'Hệ thống')}</b><span>${esc(G.Loại)}${tone.Thiết_lập_sẵn ? ' · ' + esc(tone.Thiết_lập_sẵn) : ' · Khẩu khí tự định'}</span><button type=\"button\" class=\"jp-tone-btn\" data-tone-toggle ${lock ? 'disabled' : ''}>Đổi khẩu khí</button></div>\n      <div class=\"jp-hs\">${(o.stats || []).map((s) => `<div><b data-k=\"${esc(s.k)}\">${esc(s.v)}${s.u ? `<small>${esc(s.u)}</small>` : ''}</b><span>${esc(s.label)}</span></div>`).join('')}</div>\n      <p class=\"jp-say\" aria-live=\"polite\"></p>\n    </header><div class=\"jp-tone\" data-part=\"tone\" hidden></div>`;\n  }\n\n  function bindToneEditor(root, G, kit) {\n    const btn = root.querySelector('[data-tone-toggle]');\n    const box = root.querySelector('[data-part=\"tone\"]');\n    if (!btn || !box) return;\n    const isChat = G.Loại === 'Nhóm Chat Xuyên Thời Đại' || !!(INFO && INFO.Khẩu_khí_soạn_sẵn === 'Bot_trưởng_nhóm');\n    const presets = Array.isArray(INFO && INFO.Khẩu_khí_soạn_sẵn)\n      ? INFO.Khẩu_khí_soạn_sẵn\n      : ((BRIDGE && BRIDGE.tones && (isChat ? BRIDGE.tones.Bot_trưởng_nhóm : BRIDGE.tones.Hệ_thống)) || []);\n    let open = false;\n    function renderBox() {\n      if (!open) { box.hidden = true; box.replaceChildren(); return; }\n      const tone = G.Khẩu_khí || {};\n      box.hidden = false;\n      box.innerHTML = `<div class=\"jp-tone-in\">\n        <div class=\"jp-tone-row\">\n          <label><span>${isChat ? 'Tên bot' : 'Tên hệ thống'}</span><input type=\"text\" data-tk=\"nm\" maxlength=\"24\" value=\"${esc(tone.Tên_gọi || '')}\"></label>\n          <label><span>Cách gọi${isChat ? ' thành viên nhóm' : ' bạn'}</span><input type=\"text\" data-tk=\"call\" maxlength=\"24\" value=\"${esc(tone.Cách_gọi || '')}\"></label>\n        </div>\n        ${presets.length ? `<div class=\"jp-tone-pre\">${presets.map((p, i) => `<button type=\"button\" data-tp=\"${i}\" aria-pressed=\"${String(tone.Thiết_lập_sẵn === p.Thiết_lập_sẵn)}\">${esc(p.Thiết_lập_sẵn)}</button>`).join('')}</div>` : ''}\n        <label class=\"jp-tone-desc\"><span>Tính cách và cách nói chuyện</span><textarea data-tk=\"desc\" maxlength=\"360\" rows=\"2\">${esc(tone.Mô_tả || '')}</textarea></label>\n        <div class=\"jp-tone-acts\">\n          <button type=\"button\" class=\"jp-btn\" data-tone-cancel>Hủy</button>\n          <button type=\"button\" class=\"jp-btn pri\" data-tone-save>Lưu khẩu khí</button>\n        </div>\n      </div>`;\n      let curPreset = tone.Thiết_lập_sẵn || null;\n      const nmIn = box.querySelector('[data-tk=\"nm\"]');\n      const callIn = box.querySelector('[data-tk=\"call\"]');\n      const descIn = box.querySelector('[data-tk=\"desc\"]');\n      box.querySelectorAll('[data-tp]').forEach((b) => b.addEventListener('click', () => {\n        const p = presets[Number(b.dataset.tp)];\n        if (!p) return;\n        curPreset = p.Thiết_lập_sẵn;\n        nmIn.value = (isChat ? p.Tên_gọi : p.Tự_xưng) || nmIn.value;\n        callIn.value = p.Cách_gọi || callIn.value;\n        descIn.value = p.Mô_tả || '';\n        box.querySelectorAll('[data-tp]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));\n      }));\n      descIn.addEventListener('input', () => {\n        curPreset = null;\n        box.querySelectorAll('[data-tp]').forEach((x) => x.setAttribute('aria-pressed', 'false'));\n      });\n      box.querySelector('[data-tone-cancel]').addEventListener('click', () => { open = false; renderBox(); });\n      box.querySelector('[data-tone-save]').addEventListener('click', async () => {\n        const r = await act('Đổi khẩu khí', { Tên_gọi: nmIn.value, Cách_gọi: callIn.value, Thiết_lập_sẵn: curPreset, Mô_tả: descIn.value });\n        if (!r.ok) { toast(root, r.why || 'Chưa lưu được'); return; }\n        open = false;\n        toast(root, 'Khẩu khí đã cập nhật, có hiệu lực từ chính văn lượt sau');\n      });\n    }\n    btn.addEventListener('click', () => {\n      if (btn.disabled) return;\n      open = !open;\n      renderBox();\n    });\n  }\n\n  // ── 任务 ──\n  function tasks(G, S) {\n    const list = Array.isArray(G.Nhiệm_vụ) ? G.Nhiệm_vụ : [];\n    const on = list.filter((t) => t.Trạng_thái === 'đang tiến hành').length;\n    const today = S && S.Thời_không && S.Thời_không.Ngày_thế_giới;\n    return `<section class=\"jp-sec\" data-part=\"tasks\"><h5 class=\"jp-st\">Nhiệm vụ<em>đang tiến hành ${on}/3</em></h5>\n      ${list.length ? `<div class=\"jp-tks\">${list.map((t) => {\n        const d = t.Kỳ_hạn === '不限' ? null : daysTo(today, t.Kỳ_hạn);\n        const due = t.Kỳ_hạn === '不限' ? 'Không giới hạn kỳ hạn' : d == null ? short(t.Kỳ_hạn) : d < 0 ? 'Đã hết hạn' : d === 0 ? 'Hôm nay hết hạn' : `còn ${d} ngày`;\n        const tier = tierIn(t.Phần_thưởng);\n        return `<article class=\"jp-tk\" data-c=\"${esc(t.Phân_loại)}\" data-s=\"${esc(t.Trạng_thái)}\">\n          <span class=\"jp-tk-k\">${esc(t.Phân_loại)}</span>\n          <div class=\"jp-tk-b\">\n            <div class=\"jp-tk-t\"><b>${esc(t.Tiêu_đề)}</b>${t.Trạng_thái === 'đang tiến hành' ? `<time data-k=\"${d != null && d <= 1 ? 'soon' : ''}\">${esc(due)}</time>` : ''}</div>\n            <p class=\"jp-tk-c\">${esc(t.Nội_dung)}</p>\n            <div class=\"jp-tk-f\"><span class=\"g\"${tier ? ` data-tier=\"${tier}\" style=\"color:var(--c1)\"` : ''}>${esc(t.Phần_thưởng)}</span>${t.Thất_bại && t.Thất_bại !== 'không' ? `<span class=\"l\">${esc(t.Thất_bại)}</span>` : ''}</div>\n          </div>\n          ${t.Trạng_thái !== 'đang tiến hành' ? `<span class=\"jp-tk-stamp\">${t.Trạng_thái === 'đã hoàn thành' ? 'Hoàn thành' : 'Thất bại'}</span>` : ''}\n        </article>`;\n      }).join('')}</div>` : `<p class=\"jp-none\">${esc((G.Khẩu_khí && G.Khẩu_khí.Tên_gọi) || 'Hệ thống')}: chưa phát nhiệm vụ.</p>`}\n    </section>`;\n  }\n\n  // ── 待入账 ──\n  function rewardCard(r, cls = '') {\n    const cross = r.Xuất_xứ && r.Xuất_xứ !== '斗罗';\n    const qty = Number(r.Số_lượng) > 1 ? ` ×${Math.round(Number(r.Số_lượng))}` : '';\n    return `<article class=\"jp-rw ${cls}\"${r.Phẩm_giai ? ` data-tier=\"${esc(r.Phẩm_giai)}\"` : ''}>\n      <div class=\"jp-rw-h\">${r.Phẩm_giai ? `<span class=\"jp-rw-t\">${esc(r.Phẩm_giai)}</span>` : ''}<b>${esc(r.Tên)}${esc(qty)}</b>${cross ? `<span class=\"jp-rw-x\">${r['Trứng phục sinh'] ? 'Trứng phục sinh · ' : 'Xuyên giới · '}${esc(r.Xuất_xứ)}</span>` : ''}</div>\n      ${r.Ghi_chú ? `<p>${esc(r.Ghi_chú)}</p>` : ''}\n      <div class=\"jp-rw-f\"><span class=\"to\">${esc(String(r.Điểm_rơi || 'khác').replace(/_/gu, ' '))}</span><span>${esc(String(r.Nguồn || '').replace(/_/gu, ' '))} · ${short(r.Ngày)}</span>${r.Trạng_thái === 'Chờ_nhập' ? '<span class=\"wait\">Chờ chính văn ghi nhận</span>' : ''}</div>\n    </article>`;\n  }\n\n  function ledger(G, freshCount = 0) {\n    // 待入账按时间追加在末尾，显示时最新排最前\n    const list = (Array.isArray(G.Chờ_nhập) ? G.Chờ_nhập : []).filter((r) => r.Trạng_thái === 'Chờ_nhập').slice().reverse();\n    const log = Array.isArray(G.Sổ_đã_nhập) ? G.Sổ_đã_nhập : [];\n    const autoList = Array.isArray(G.Tóm_tắt_nhập_thẳng) ? G.Tóm_tắt_nhập_thẳng : [];\n    return `<section class=\"jp-sec\" data-part=\"ledger\"><h5 class=\"jp-st\">Chờ nhập<em>${list.length} Món chờ hạ cánh${autoList.length ? ` · Tầng này đã vào thẳng ${autoList.length} sự kiện` : ''}</em></h5>\n      ${autoList.length ? `<p class=\"jp-none\" style=\"margin-bottom:8px;color:var(--ok)\">Đã tự động vào túi (đã có hiệu lực trong ba lô/ví tiền/khí vận, chính văn lượt kế sẽ khái quát tiện thể):${esc(autoList.slice(-12).join('、'))}${autoList.length > 12 ? ` 等 ${autoList.length} sự kiện` : ''}</p>` : ''}\n      ${list.length ? `<div class=\"jp-lg\">${list.map((r, i) => rewardCard(r, i < freshCount ? 'new' : '')).join('')}</div>` : '<p class=\"jp-none\">Không có thứ gì đang chờ ghi nhận.</p>'}\n      ${log.length ? `<ol class=\"jp-log\">${log.slice(0, 8).map((x) => `<li><b>${esc(x.Tên)}</b><span>→ ${esc(String(x.Điểm_rơi || '').replace(/_/gu, ' '))}</span><time>${short(x.Ngày)}</time></li>`).join('')}</ol>` : ''}\n    </section>`;\n  }\n\n  function swap(root, part, html) {\n    const old = root.querySelector(`[data-part=\"${part}\"]`);\n    const nu = frag(html);\n    if (old && nu) old.replaceWith(nu);\n    return nu;\n  }\n\n  function dockMark(sys, iconPath, inner, k, title, kit, tab) {\n    const el = frag(`<button type=\"button\" class=\"jp-dk\" data-sys=\"${esc(sys)}\" data-k=\"${esc(k || '')}\" title=\"${esc(title || '')}\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"square\" aria-hidden=\"true\">${iconPath}</svg>${inner}</button>`);\n    if (kit && typeof kit.open === 'function' && tab) el.addEventListener('click', () => kit.open(tab));\n    return el;\n  }\n\n  // ── 正文块头解析（契约 §3） ──\n  const BLOCK_META_KEYS = new Set(['Phân_loại', 'Tiêu_đề', 'Nhân_vật', 'Xuất_xứ', 'Giai_đoạn']);\n  function parseBlock(inner) {\n    const lines = String(inner == null ? '' : inner).replace(/^\\n+|\\n+$/gu, '').split('\\n');\n    const meta = {};\n    let i = 0;\n    for (; i < lines.length; i += 1) {\n      const m = /^\\s*([^｜|\\n]{1,24}?)\\s*[｜|](.*)$/u.exec(lines[i]);\n      const k = m && ((x) => { const t = x.trim(); for (const [zh, vi] of [[String.fromCharCode(0x7c7b, 0x522b), 'Phân_loại'], [String.fromCharCode(0x6807, 0x9898), 'Tiêu_đề'], [String.fromCharCode(0x4eba, 0x7269), 'Nhân_vật'], [String.fromCharCode(0x51fa, 0x5904), 'Xuất_xứ'], [String.fromCharCode(0x9636, 0x6bb5), '']]) if (t === zh) return vi || zh; const u = t.replace(/ /gu, '_').toLowerCase(); return [...BLOCK_META_KEYS].find((y) => y.toLowerCase() === u) || t; })(m[1]);\n      if (!m || !BLOCK_META_KEYS.has(k)) break;\n      meta[k] = m[2].trim();\n    }\n    return { meta, body: lines.slice(i).join('\\n').trim() };\n  }\n\n  // ── 正文 <系统> 块渲染器（六个金手指共用，按 金手指.类型 换皮） ──\n  const systemBlock = {\n    render(seg, kit) {\n      const { meta, body } = parseBlock(seg.inner);\n      const st = kit && kit.env && kit.env.stat;\n      const G = (st && st.Bàn_Tay_Vàng) || { Loại: GF, Khẩu_khí: { Tên_gọi: INFO.Tên_mặc_định } };\n      const key = (INFO && INFO.key) || SYS_KEY[G.Loại] || 'sim';\n      const tone = G.Khẩu_khí || {};\n      const cat = meta.Phân_loại || 'Gợi_ý';\n      const t = kit && typeof kit.playAt === 'function' ? kit.playAt() : null;\n      const attrs = {\n        class: 'sx qt-sx' + (t != null ? ' in' : ''),\n        'data-sys': key,\n        'data-cat': cat,\n        style: t != null ? { '--gf-t': `-${t.toFixed(2)}s` } : null,\n      };\n      const lines = body ? body.split('\\n').filter((l) => l.trim()) : [];\n      return kit.h('section', attrs,\n        kit.h('div', { class: 'sx-hd' },\n          kit.h('span', { class: 'sx-ding', text: key === 'chat' ? 'Thông báo nhóm' : 'Ting!' }),\n          kit.h('span', { class: 'sx-nm', text: tone.Tên_gọi || G.Loại || 'Hệ thống' }),\n          kit.h('span', { class: 'sx-k', text: cat })),\n        meta.Tiêu_đề ? kit.h('h5', { class: 'qt-sx-t', text: meta.Tiêu_đề }) : null,\n        lines.map((l) => kit.h('p', { class: 'sx-line' }, kit.sub ? kit.sub(l) : l)));\n    },\n  };\n\n  // ── 共用样式（自带 @property --qa、品阶色、系统色、关键帧、.jp 外壳与 <系统> 六皮） ──\n  const CSS = `\n@property --qa{syntax:'<angle>';inherits:false;initial-value:0deg}\n@keyframes qyHue{to{--qa:360deg}}\n@keyframes qyShine{0%{background-position:130% 0}55%,100%{background-position:-130% 0}}\n@keyframes sxBlink{50%{opacity:0}}\n@keyframes sxIn{from{opacity:0;transform:translateY(8px)}}\n@keyframes sxScan{to{top:110%}}\n@keyframes sxGlitch{0%{opacity:0;clip-path:inset(40% 0 52% 0);transform:translateX(-6px)}20%{opacity:1;clip-path:inset(10% 0 70% 0);transform:translateX(5px)}40%{clip-path:inset(60% 0 10% 0);transform:translateX(-3px)}60%{clip-path:inset(0 0 30% 0)}80%,100%{clip-path:inset(0);transform:none}}\n@keyframes sxFlowY{to{background-position:0 14px}}\n@keyframes sxRoll{from{transform:translateY(70%);opacity:0}}\n@keyframes sxTurn{to{transform:rotate(405deg)}}\n@keyframes sxStamp{0%{transform:rotate(-10deg) scale(2.4);opacity:0}60%{transform:rotate(-10deg) scale(.92);opacity:1}100%{transform:rotate(-10deg) scale(1)}}\n@keyframes sxSweep{40%,100%{transform:translateX(100%)}}\n@keyframes jpRise{from{opacity:0;transform:translateY(10px)}}\n@keyframes jpPulse{50%{opacity:.2}}\n@keyframes jpDrop{0%{opacity:0;transform:translateY(-16px) scale(1.04);filter:brightness(2.2)}60%{opacity:1}100%{filter:none}}\n@keyframes jpToast{0%{opacity:0;transform:translate(-50%,10px)}12%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-6px)}}\n@keyframes jpSpin{to{transform:rotate(360deg)}}\n\n:is(.jp,.jp-dk,.sx)[data-sys=\"sim\"]{--s1:#5FE3F0;--s2:#04141c;--sg:rgba(95,227,240,.45);--s3:#FF4D6A}\n:is(.jp,.jp-dk,.sx)[data-sys=\"pts\"]{--s1:#4C9BFF;--s2:#030b1c;--sg:rgba(76,155,255,.45);--s3:#9FF3FF}\n:is(.jp,.jp-dk,.sx)[data-sys=\"hero\"]{--s1:#B994FF;--s2:#0b0718;--sg:rgba(185,148,255,.45);--s3:#FFD36B}\n:is(.jp,.jp-dk,.sx)[data-sys=\"sign\"]{--s1:#E6B562;--s2:#140c04;--sg:rgba(230,181,98,.45);--s3:#FFF0C2}\n:is(.jp,.jp-dk,.sx)[data-sys=\"gacha\"]{--s1:#FFB341;--s2:#0d0a12;--sg:rgba(255,179,65,.42);--s3:#D96BFF}\n:is(.jp,.jp-dk,.sx)[data-sys=\"chat\"]{--s1:#7CF5C8;--s2:#061412;--sg:rgba(124,245,200,.4);--s3:#D8C39A}\n${INFO && INFO.key && !SYS_KEY[GF] && Array.isArray(INFO.Màu_sắc) ? `:is(.jp,.jp-dk,.sx)[data-sys=\"${String(INFO.key).replace(/[^a-z0-9-]/g, '')}\"]{--s1:${INFO.Màu_sắc[0] || '#5FE3F0'};--s2:${INFO.Màu_sắc[1] || '#04141c'};--sg:color-mix(in srgb,${INFO.Màu_sắc[0] || '#5FE3F0'} 45%,transparent);--s3:${INFO.Màu_sắc[2] || '#FFD36B'}}` : ''}\n\n#dl-root .jp [data-tier=\"白\"]{--c1:#F4F1EA;--c2:#A9A291;--cg:rgba(244,241,234,.28)}\n#dl-root .jp [data-tier=\"黄\"]{--c1:#F2D46B;--c2:#C08A17;--cg:rgba(242,212,107,.36)}\n#dl-root .jp [data-tier=\"紫\"]{--c1:#C3A2F2;--c2:#4E2585;--cg:rgba(176,138,224,.44)}\n#dl-root .jp [data-tier=\"红\"]{--c1:#F0565E;--c2:#7A111B;--cg:rgba(224,71,79,.5)}\n#dl-root .jp [data-tier=\"金\"]{--c1:#F6D877;--c2:#B8891F;--cg:rgba(240,207,106,.55)}\n#dl-root .jp [data-tier=\"彩\"]{--c1:#FFE45C;--c2:#6C7BFF;--cg:rgba(255,228,92,.45)}\n#dl-root .jp [data-tier=\"厄\"]{--c1:#A49FB1;--c2:#0A090D;--cg:rgba(0,0,0,.9)}\n#dl-root .jp [data-tier=\"绝\"]{--c1:#E0263B;--c2:#060509;--cg:rgba(150,10,26,.6)}\n\n#dl-root .jp{--tx:#E8ECF2;--tx2:#A9B0BF;--tx3:#687084;--ln:color-mix(in srgb,var(--s1) 16%,transparent);--ln2:color-mix(in srgb,var(--s1) 32%,transparent);--ok:#7BE0A6;--bad:#FF7A86;--warn:#FFC15A;--serif:\"Noto Serif SC\",\"Source Han Serif SC\",\"Songti SC\",\"STSong\",\"SimSun\",serif;--sans:\"Noto Sans SC\",system-ui,-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;--mono:\"JetBrains Mono\",\"Cascadia Mono\",Consolas,ui-monospace,monospace;--ease:cubic-bezier(.2,.7,.2,1);--snap:cubic-bezier(.7,0,.2,1);container:jp/inline-size;position:relative;isolation:isolate;min-height:100%;color:var(--tx);background:var(--s2);font:13.5px/1.65 var(--sans);overflow-x:clip;border:1px solid var(--ln)}\n#dl-root .jp *,#dl-root .jp *::before,#dl-root .jp *::after{box-sizing:border-box}\n#dl-root .jp button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}\n#dl-root .jp :focus-visible{outline:1px solid var(--s1);outline-offset:2px}\n#dl-root .jp p{margin:0}#dl-root .jp h4,#dl-root .jp h5{margin:0}\n#dl-root .jp-in>*{animation:jpRise .55s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}\n\n#dl-root .jp-lock{padding:8px 16px;font:600 12px/1.5 var(--sans);color:var(--warn);background:rgba(255,193,90,.09);border-bottom:1px solid rgba(255,193,90,.28)}\n#dl-root .jp-caveat{padding:10px 20px 14px;font:11.5px/1.55 var(--sans);color:var(--tx3);border-top:1px solid var(--ln)}\n\n#dl-root .jp-hd{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:18px 20px 16px;border-bottom:1px solid var(--ln);overflow:hidden}\n#dl-root .jp-hd::before{content:\"\";position:absolute;inset:0;z-index:-1;background:radial-gradient(80% 140% at 0% 0%,color-mix(in srgb,var(--s1) 18%,transparent),transparent 60%)}\n#dl-root .jp-mark{grid-row:span 2;width:54px;height:54px;color:var(--s1);filter:drop-shadow(0 0 10px var(--sg))}\n#dl-root .jp-mark svg{width:100%;height:100%;overflow:visible}\n#dl-root .jp-nm{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;min-width:0}\n#dl-root .jp-nm b{font:900 22px/1.1 var(--serif);letter-spacing:.16em;color:#fff;text-shadow:0 0 18px var(--sg)}\n#dl-root .jp-nm span{font:600 10.5px/1 var(--mono);letter-spacing:.2em;color:color-mix(in srgb,var(--s1) 75%,#fff)}\n#dl-root .jp .jp-tone-btn{padding:2px 8px;font:600 11px/1.5 var(--sans);color:var(--s1);border:1px solid var(--ln2);background:color-mix(in srgb,var(--s1) 8%,transparent)}\n#dl-root .jp .jp-tone-btn:hover:not([disabled]){border-color:var(--s1)}\n#dl-root .jp .jp-tone-btn[disabled]{opacity:.38;cursor:not-allowed}\n#dl-root .jp-say{grid-column:2/4;min-height:1.65em;color:var(--tx2);font-size:13px}\n#dl-root .jp-say q{quotes:\"「\" \"」\";color:var(--tx)}\n#dl-root .jp-say .cur{display:inline-block;width:.45em;height:1em;margin-left:2px;vertical-align:-.12em;background:var(--s1);animation:sxBlink 1s steps(1) infinite}\n#dl-root .jp-hs{grid-row:1;grid-column:3;display:flex;gap:18px}\n#dl-root .jp-hs div{text-align:right}\n#dl-root .jp-hs b{display:block;font:700 22px/1 var(--mono);color:var(--s1);text-shadow:0 0 12px var(--sg);font-variant-numeric:tabular-nums}\n#dl-root .jp-hs b small{font-size:12px;color:var(--tx3);margin-left:2px}\n#dl-root .jp-hs span{font:600 10px/1.9 var(--mono);letter-spacing:.2em;color:var(--tx3)}\n\n#dl-root .jp-tone{padding:12px 20px 14px;background:rgba(0,0,0,.32);border-bottom:1px solid var(--ln)}\n#dl-root .jp-tone-in{display:flex;flex-direction:column;gap:10px}\n#dl-root .jp-tone-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}\n#dl-root .jp-tone label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--tx2)}\n#dl-root .jp-tone input,#dl-root .jp-tone textarea{width:100%;padding:7px 10px;font:13px/1.5 var(--sans);color:var(--tx);background:#05060a;border:1px solid var(--ln2);outline:none;border-radius:0}\n#dl-root .jp-tone input:focus,#dl-root .jp-tone textarea:focus{border-color:var(--s1)}\n#dl-root .jp-tone-pre{display:flex;flex-wrap:wrap;gap:6px}\n#dl-root .jp .jp-tone-pre button{padding:4px 10px;font:600 12px/1.4 var(--serif);color:var(--tx2);border:1px solid var(--ln2);background:rgba(255,255,255,.02)}\n#dl-root .jp .jp-tone-pre button[aria-pressed=\"true\"]{color:var(--s2);background:var(--s1);border-color:var(--s1)}\n#dl-root .jp-tone-acts{display:flex;justify-content:flex-end;gap:8px}\n#dl-root .jp .jp-tone-acts .jp-btn{min-height:34px;padding:0 14px;font-size:12px}\n\n#dl-root .jp-sec{position:relative;padding:16px 20px}\n#dl-root .jp-sec+.jp-sec{border-top:1px solid var(--ln)}\n#dl-root .jp-st{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:700 11px/1 var(--mono);letter-spacing:.3em;color:color-mix(in srgb,var(--s1) 80%,#fff)}\n#dl-root .jp-st::before{content:\"\";width:14px;height:2px;background:var(--s1);box-shadow:0 0 6px var(--s1)}\n#dl-root .jp-st::after{content:\"\";flex:1;height:1px;background:linear-gradient(90deg,var(--ln2),transparent)}\n#dl-root .jp-st em{order:2;font-style:normal;font-weight:500;letter-spacing:.12em;color:var(--tx3)}\n#dl-root .jp-none{color:var(--tx3);font-size:12.5px}\n\n#dl-root .jp .jp-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;font:700 13px/1 var(--serif);letter-spacing:.2em;color:var(--s1);border:1px solid var(--ln2);background:color-mix(in srgb,var(--s1) 6%,transparent);clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);transition:background .25s,border-color .25s,color .25s,transform .15s}\n#dl-root .jp .jp-btn:hover:not([disabled]){border-color:var(--s1);background:color-mix(in srgb,var(--s1) 14%,transparent)}\n#dl-root .jp .jp-btn:active:not([disabled]){transform:translateY(1px)}\n#dl-root .jp .jp-btn.pri{color:var(--s2);background:linear-gradient(100deg,color-mix(in srgb,var(--s1) 80%,#fff),var(--s1));border-color:transparent;box-shadow:0 0 18px var(--sg)}\n#dl-root .jp .jp-btn[disabled]{opacity:.38;cursor:not-allowed;filter:saturate(.3)}\n#dl-root .jp .jp-btn svg{width:15px;height:15px}\n#dl-root .jp .jp-seg{display:inline-flex;border:1px solid var(--ln2)}\n#dl-root .jp .jp-seg button{padding:7px 14px;font:600 12px/1 var(--serif);letter-spacing:.16em;color:var(--tx2);transition:background .25s,color .25s}\n#dl-root .jp .jp-seg button[aria-pressed=\"true\"]{color:var(--s2);background:var(--s1)}\n#dl-root .jp-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;font:600 11px/1.5 var(--mono);letter-spacing:.06em;color:var(--tx2);border:1px solid var(--ln2)}\n#dl-root .jp-chip[data-tier]{color:var(--c1);border-color:color-mix(in srgb,var(--c1) 45%,transparent);background:color-mix(in srgb,var(--c1) 8%,transparent)}\n\n#dl-root .jp-tks{display:grid;gap:8px}\n#dl-root .jp-tk{--kc:var(--tx3);position:relative;display:grid;grid-template-columns:26px minmax(0,1fr);background:rgba(255,255,255,.025);border:1px solid var(--ln);overflow:hidden;transition:border-color .3s,background .3s}\n#dl-root .jp-tk[data-c=\"tuyến chính\"]{--kc:var(--s1)}\n#dl-root .jp-tk[data-c=\"đột phát\"]{--kc:#FF9A3D}\n#dl-root .jp-tk:hover{border-color:var(--ln2);background:rgba(255,255,255,.04)}\n#dl-root .jp-tk-k{display:grid;place-items:center;writing-mode:vertical-rl;font:800 11px/1 var(--serif);letter-spacing:.4em;color:var(--s2);background:var(--kc)}\n#dl-root .jp-tk[data-c=\"hằng ngày\"] .jp-tk-k{color:var(--tx2);background:rgba(255,255,255,.06)}\n#dl-root .jp-tk[data-c=\"đột phát\"] .jp-tk-k{background:repeating-linear-gradient(-45deg,#FF9A3D 0 6px,#E07A1C 6px 12px)}\n#dl-root .jp-tk-b{padding:9px 12px 10px;min-width:0}\n#dl-root .jp-tk-t{display:flex;align-items:baseline;gap:10px}\n#dl-root .jp-tk-t b{font:700 14px/1.4 var(--serif);letter-spacing:.06em}\n#dl-root .jp-tk-t time{margin-left:auto;flex:none;font:600 11px/1 var(--mono);color:var(--tx3)}\n#dl-root .jp-tk-t time[data-k=\"soon\"]{color:var(--warn)}\n#dl-root .jp-tk-c{margin-top:3px;color:var(--tx2);font-size:12.5px}\n#dl-root .jp-tk-f{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:7px;font-size:11.5px;color:var(--tx3)}\n#dl-root .jp-tk-f .g{color:var(--tx)}#dl-root .jp-tk-f .g::before{content:\"奖 \";color:var(--kc);font-family:var(--mono)}\n#dl-root .jp-tk-f .l::before{content:\"罚 \";color:var(--bad);font-family:var(--mono)}\n#dl-root .jp-tk[data-s=\"đã hoàn thành\"],#dl-root .jp-tk[data-s=\"đã thất bại\"]{opacity:.55}\n#dl-root .jp-tk[data-s=\"đã hoàn thành\"] .jp-tk-t b{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--ok) 70%,transparent)}\n#dl-root .jp-tk[data-s=\"đã thất bại\"] .jp-tk-t b{text-decoration:line-through;text-decoration-color:var(--bad)}\n#dl-root .jp-tk-stamp{position:absolute;right:12px;bottom:6px;padding:1px 6px;font:900 13px/1.3 var(--serif);letter-spacing:.3em;border:2px solid;transform:rotate(-8deg);opacity:.9}\n#dl-root .jp-tk[data-s=\"đã hoàn thành\"] .jp-tk-stamp{color:var(--ok)}#dl-root .jp-tk[data-s=\"đã thất bại\"] .jp-tk-stamp{color:var(--bad)}\n\n#dl-root .jp-lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}\n#dl-root .jp-rw{position:relative;padding:10px 12px 10px 15px;border:1px solid color-mix(in srgb,var(--c1,#888) 30%,transparent);background:linear-gradient(100deg,color-mix(in srgb,var(--c1,#888) 13%,transparent),transparent 70%),rgba(0,0,0,.25);overflow:hidden}\n#dl-root .jp-rw::before{content:\"\";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c1,#888);box-shadow:0 0 10px var(--c1,#888)}\n#dl-root .jp-rw[data-tier=\"彩\"]::before{background:linear-gradient(180deg,#FF5A5F,#FFE45C,#5FD88A,#3FC1F0,#D96BFF)}\n#dl-root .jp-rw[data-tier=\"金\"]::after,#dl-root .jp-rw[data-tier=\"彩\"]::after{content:\"\";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,rgba(255,240,190,.16) 50%,transparent 60%);background-size:250% 100%;animation:qyShine 4.4s var(--ease) infinite;pointer-events:none}\n#dl-root .jp-rw-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}\n#dl-root .jp-rw-h b{font:700 14.5px/1.35 var(--serif);color:#fff}\n#dl-root .jp-rw-t{flex:none;padding:1px 5px;font:800 10.5px/1.4 var(--mono);color:#0b0c10;background:var(--c1,#888)}\n#dl-root .jp-rw[data-tier=\"彩\"] .jp-rw-t{background:linear-gradient(90deg,#FF5A5F,#FFE45C,#3FC1F0,#D96BFF)}\n#dl-root .jp-rw-x{margin-left:auto;flex:none;padding:1px 6px;font:700 10.5px/1.4 var(--mono);letter-spacing:.08em;color:var(--s3);border:1px solid color-mix(in srgb,var(--s3) 55%,transparent);text-shadow:0 0 6px var(--s3)}\n#dl-root .jp-rw p{margin-top:4px;color:var(--tx2);font-size:12px}\n#dl-root .jp-rw-f{display:flex;align-items:center;gap:10px;margin-top:7px;font:600 10.5px/1 var(--mono);color:var(--tx3);letter-spacing:.06em;flex-wrap:wrap}\n#dl-root .jp-rw-f .to{color:var(--tx)}#dl-root .jp-rw-f .to::before{content:\"→ \";color:var(--c1,#888)}\n#dl-root .jp-rw-f .wait{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:var(--warn)}\n#dl-root .jp-rw-f .wait::before{content:\"\";width:5px;height:5px;background:var(--warn);animation:jpPulse 1.4s ease-in-out infinite}\n#dl-root .jp-rw.new{animation:jpDrop .7s var(--snap) both}\n#dl-root .jp-log{display:grid;gap:2px;margin-top:10px;padding:0;margin-bottom:0;font-size:12px;color:var(--tx3)}\n#dl-root .jp-log li{display:flex;gap:10px;list-style:none}\n#dl-root .jp-log b{font-weight:500;color:var(--tx2)}#dl-root .jp-log time{margin-left:auto;font-family:var(--mono)}\n\n#dl-root .jp-toast{position:absolute;left:50%;bottom:14px;z-index:30;max-width:calc(100% - 32px);padding:9px 16px;font:600 13px/1.4 var(--serif);letter-spacing:.06em;color:var(--s2);background:var(--s1);box-shadow:0 0 24px var(--sg);transform:translateX(-50%);animation:jpToast 2.6s var(--ease) both;pointer-events:none}\n#dl-root .jp-spark{position:absolute;z-index:25;width:4px;height:4px;background:var(--c,#fff);box-shadow:0 0 6px var(--c,#fff);pointer-events:none}\n\n#dl-root .jp-dk{display:inline-flex;align-items:center;gap:5px;padding:2px 6px;font:700 12px/1 ui-monospace,Consolas,monospace;color:var(--s1);font-variant-numeric:tabular-nums;background:transparent;border:0;cursor:pointer;white-space:nowrap}\n#dl-root .jp-dk svg{width:15px;height:15px;flex:none;filter:drop-shadow(0 0 4px var(--sg))}\n#dl-root .jp-dk small{font-weight:500;color:var(--dl-ink3,#7a8090)}\n#dl-root .jp-dk[data-k=\"dim\"]{color:var(--dl-ink3,#7a8090)}\n#dl-root .jp-dk[data-k=\"hot\"] svg{animation:jpPulse 1.6s ease-in-out infinite}\n#dl-root .jp-dk .dot{width:6px;height:6px;background:var(--s3);box-shadow:0 0 6px var(--s3)}\n\n/* ── 正文 <系统> 标签六套皮肤 ── */\n[data-dlp-theme] .sx{position:relative;max-width:560px;margin:16px auto;padding:14px 18px 16px;font:14.5px/1.75 var(--dlp-sans,system-ui,sans-serif);color:#E8ECF2;background:var(--s2);border:1px solid color-mix(in srgb,var(--s1) 45%,transparent);isolation:isolate;overflow:hidden;--dlp-on:#E8ECF2;--dlp-on2:#A9B0BF}\n[data-dlp-theme] .sx-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}\n[data-dlp-theme] .sx-ding{font:900 15px/1 var(--dlp-serif,serif);letter-spacing:.3em;color:var(--s1)}\n[data-dlp-theme] .sx-nm{font:700 13px/1 var(--dlp-serif,serif);letter-spacing:.2em;color:#fff}\n[data-dlp-theme] .sx-k{margin-left:auto;padding:4px 8px;font:600 11px/1 ui-monospace,Consolas,monospace;letter-spacing:.2em;color:var(--s2);background:var(--s1)}\n[data-dlp-theme] .qt-sx-t{margin:0 0 4px;font:800 15px/1.4 var(--dlp-serif,serif);letter-spacing:.1em;color:#fff}\n[data-dlp-theme] .qt-sx[data-cat=\"警告\"] .sx-k{background:#FF7A86!important;color:#1a0508!important}\n[data-dlp-theme] .qt-sx[data-cat=\"任务失败\"] .sx-k{background:#6f7689!important;color:#fff!important}\n[data-dlp-theme] .sx-line{margin:4px 0 0;min-height:1.5em}\n[data-dlp-theme] .sx.in{animation:sxIn .7s var(--gf-t,0s) cubic-bezier(.7,0,.2,1) both}\n[data-dlp-theme] .sx[data-sys=\"sim\"]{background:linear-gradient(180deg,rgba(8,40,52,.9),rgba(3,16,22,.94)),var(--s2);border-color:rgba(95,227,240,.55);box-shadow:0 0 24px rgba(95,227,240,.16),inset 0 0 30px rgba(95,227,240,.08)}\n[data-dlp-theme] .sx[data-sys=\"sim\"]::before{content:\"\";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(0deg,rgba(95,227,240,.06) 0 1px,transparent 1px 3px)}\n[data-dlp-theme] .sx[data-sys=\"sim\"]::after{content:\"\";position:absolute;left:0;right:0;top:-30%;height:30%;background:linear-gradient(180deg,transparent,rgba(95,227,240,.14),transparent);animation:sxScan 3.2s linear infinite;pointer-events:none}\n[data-dlp-theme] .sx[data-sys=\"sim\"] .sx-nm::before{content:\"◇ \";color:var(--s1)}\n[data-dlp-theme] .sx[data-sys=\"sim\"].in{animation:sxGlitch .6s var(--gf-t,0s) steps(6) both}\n[data-dlp-theme] .sx[data-sys=\"pts\"]{padding-left:26px;background:linear-gradient(100deg,rgba(10,36,84,.95),rgba(3,11,28,.96));border-color:rgba(76,155,255,.5);font-family:ui-monospace,Consolas,monospace;font-size:13.5px}\n[data-dlp-theme] .sx[data-sys=\"pts\"]::before{content:\"\";position:absolute;left:9px;top:12px;bottom:12px;width:4px;background:repeating-linear-gradient(180deg,var(--s1) 0 3px,transparent 3px 7px);opacity:.7;animation:sxFlowY 1.2s linear infinite}\n[data-dlp-theme] .sx[data-sys=\"pts\"] .sx-ding{font-family:ui-monospace,Consolas,monospace;letter-spacing:.1em}\n[data-dlp-theme] .sx[data-sys=\"hero\"]{background:radial-gradient(60% 90% at 85% 0%,rgba(185,148,255,.28),transparent 70%),radial-gradient(1px 1px at 20% 30%,#fff8,transparent),radial-gradient(1px 1px at 70% 60%,#fff6,transparent),radial-gradient(1px 1px at 40% 80%,#fff7,transparent),linear-gradient(180deg,#120b26,#07040f);border:1px solid rgba(255,211,107,.45);border-top:2px solid var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"hero\"] .sx-ding{color:var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"hero\"] .sx-k{background:linear-gradient(90deg,var(--s3),var(--s1))}\n[data-dlp-theme] .sx[data-sys=\"hero\"]::after{content:\"\";position:absolute;right:-40px;top:-40px;width:120px;height:120px;border:1px solid rgba(255,211,107,.25);transform:rotate(45deg);box-shadow:0 0 0 10px rgba(185,148,255,.06),0 0 0 22px rgba(185,148,255,.04);animation:sxTurn 18s linear infinite;z-index:-1}\n[data-dlp-theme] .sx[data-sys=\"sign\"]{background:linear-gradient(135deg,rgba(230,181,98,.10),transparent 40%),linear-gradient(180deg,#24160a,#130b04);border:1px solid #8a6328;box-shadow:inset 0 0 0 3px #130b04,inset 0 0 0 4px rgba(230,181,98,.5)}\n[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-ding,[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-nm{color:var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-k{color:#2a1808;background:linear-gradient(180deg,#F4D28E,#B9852F)}\n[data-dlp-theme] .sx[data-sys=\"sign\"]::after{content:\"签\";position:absolute;right:14px;bottom:10px;z-index:-1;display:grid;place-items:center;width:46px;height:46px;font:900 26px/1 var(--dlp-serif,serif);color:rgba(230,181,98,.22);border:2px solid rgba(230,181,98,.22);transform:rotate(-10deg)}\n[data-dlp-theme] .sx[data-sys=\"sign\"].in::after{animation:sxStamp .7s .25s cubic-bezier(.7,0,.2,1) both}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]{padding-top:18px;background:linear-gradient(180deg,#1a1222,#0b0810);border-color:rgba(255,179,65,.4)}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]::before{content:\"\";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#F4F1EA 0 16.6%,#F2D46B 0 33.3%,#C3A2F2 0 50%,#F0565E 0 66.6%,#F6D877 0 83.3%,transparent 0),conic-gradient(from var(--qa,0deg),#FF5A5F,#FFE45C,#3FC1F0,#D96BFF,#FF5A5F);animation:qyHue 4s linear infinite}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]::after{content:\"\";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,transparent 35%,rgba(255,236,190,.12),transparent 65%);transform:translateX(-100%);animation:sxSweep 3.4s cubic-bezier(.2,.7,.2,1) infinite}\n[data-dlp-theme] .sx[data-sys=\"chat\"]{background:linear-gradient(180deg,#0c201d,#061210);border-color:rgba(124,245,200,.4);border-left:3px solid var(--s1)}\n[data-dlp-theme] .sx[data-sys=\"chat\"] .sx-ding{font-size:13px;letter-spacing:.1em}\n\n@container jp (max-width:560px){\n  #dl-root .jp-hd{grid-template-columns:auto minmax(0,1fr);padding:14px 16px 12px}\n  #dl-root .jp-hs{grid-column:1/-1;grid-row:auto;justify-content:flex-start;gap:22px;padding-top:6px}\n  #dl-root .jp-hs div{text-align:left}\n  #dl-root .jp-say{grid-column:1/-1}\n  #dl-root .jp-mark{width:44px;height:44px;grid-row:span 1}\n  #dl-root .jp-nm b{font-size:19px}\n  #dl-root .jp-sec{padding:14px 16px}\n  #dl-root .jp-lg{grid-template-columns:1fr}\n  #dl-root .jp-st{flex-wrap:wrap;row-gap:5px;white-space:nowrap}\n  #dl-root .jp-st em{order:3;flex:1 0 100%;padding-left:24px;font-size:10px;letter-spacing:.06em;white-space:normal}\n  #dl-root .jp-tone-row{grid-template-columns:1fr}\n}\n#dl-root[data-motion=\"off\"] .jp *,#dl-root[data-motion=\"off\"] .jp *::before,#dl-root[data-motion=\"off\"] .jp *::after,#dl-root[data-motion=\"off\"] .jp-dk svg,[data-dlp-motion=\"off\"] .sx,[data-dlp-motion=\"off\"] .sx *,[data-dlp-motion=\"off\"] .sx::before,[data-dlp-motion=\"off\"] .sx::after{animation:none!important;transition:none!important}\n#dl-root[data-motion=\"reduced\"] .jp-rw::after,#dl-root[data-motion=\"reduced\"] .jp-say .cur,#dl-root[data-motion=\"reduced\"] .jp-dk[data-k=\"hot\"] svg,[data-dlp-motion=\"reduced\"] .sx::before,[data-dlp-motion=\"reduced\"] .sx::after{animation:none!important}\n@media (prefers-reduced-motion:reduce){#dl-root .jp *,#dl-root .jp *::before,#dl-root .jp *::after,#dl-root .jp-dk svg,[data-dlp-theme] .sx,[data-dlp-theme] .sx *,[data-dlp-theme] .sx::before,[data-dlp-theme] .sx::after{animation:none!important;transition:none!important}}\n`;\n\n  return {\n    GF, INFO, BRIDGE, CSS, TIER, esc, gfOf, mine, dayNo, daysTo, short, year, tierIn,\n    motionOf, still, frag, typeIn, roll, burst, toast, disabled, act, syncBar,\n    lockBanner, caveat, head, bindToneEditor, tasks, rewardCard, ledger, swap, dockMark,\n    parseBlock, systemBlock,\n  };\n}\n\n/* 系统页 · 抽奖（金手指.抽奖）\n * 六色光柱：转盘按六色概率分段；红保底、金保底是两道充能魂环；支持单抽/十连/五十连与作者彩蛋「咕咕的视奸」四选一。\n */\nfunction DLGF_PAGE_抽奖(GF, INFO, BRIDGE, U) {\n  const ODDS = [['Bạch', 38], ['Hoàng', 28], ['Tử', 20], ['Hồng', 9.5], ['Kim', 4], ['Thải', 0.5]];\n  const TC = { Bạch: '#F4F1EA', Hoàng: '#F2D46B', Tử: '#C3A2F2', Hồng: '#F0565E', Kim: '#F6D877', Thải: '#FFE45C' };\n  const RANK = ['Bạch', 'Hoàng', 'Tử', 'Hồng', 'Kim', 'Thải'];\n  const iconPath = '<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 3.5V12l6 6\"/><circle cx=\"12\" cy=\"12\" r=\"2\" fill=\"currentColor\"/>';\n  const mark = `<svg viewBox=\"-30 -30 60 60\" fill=\"none\" stroke-width=\"3\">\n    <g class=\"ga-mk\">${ODDS.map(([t], i) => `<path d=\"M0 -24 A24 24 0 0 1 ${(24 * Math.sin(Math.PI / 3)).toFixed(1)} ${(-24 * Math.cos(Math.PI / 3)).toFixed(1)}\" stroke=\"${TC[t]}\" transform=\"rotate(${i * 60})\"/>`).join('')}</g>\n    <path d=\"M0-30v10\" stroke=\"currentColor\" stroke-width=\"2\"/><circle r=\"5\" fill=\"currentColor\"/>\n  </svg>`;\n\n  const P = (r, a) => [(r * Math.sin(a)).toFixed(2), (-r * Math.cos(a)).toFixed(2)];\n  function arc(r, a0, a1) {\n    const [x0, y0] = P(r, a0), [x1, y1] = P(r, a1);\n    return `M${x0} ${y0} A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1} ${y1}`;\n  }\n\n  let lastDraw = null; // { total, n, best, out, tally, autoCount }\n  let eggSel = { choice: 'Võ hồn siêu thần', soul: '', luck: '' };\n\n  function altar(C, lock) {\n    let a = 0;\n    const segs = ODDS.map(([t, p]) => {\n      const da = Math.max(p, 1.6) / 100 * Math.PI * 2;\n      const s = `<path class=\"sg\" data-tier=\"${t}\" d=\"${arc(92, a + 0.01, a + da - 0.01)}\" style=\"stroke:${TC[t]}\"/>`;\n      a += da;\n      return s;\n    }).join('');\n    const red = Math.max(0, Math.min(1, (10 - C.Còn_tới_bảo_hiểm_Hồng) / 10));\n    const gold = Math.max(0, Math.min(1, (50 - C.Còn_tới_bảo_hiểm_Kim) / 50));\n    const ringR = 66, ringG = 76;\n    const bonus = C.Chưa_ra_Thải >= 60 ? (C.Chưa_ra_Thải - 59) * 0.5 : 0;\n    const rbPct = Math.min(100, 0.5 + bonus).toFixed(1);\n    return `<section class=\"jp-sec ga-top\" data-part=\"altar\">\n      <div class=\"ga-wheel\">\n        <svg viewBox=\"-110 -110 220 220\" aria-hidden=\"true\">\n          <g class=\"ga-seg\">${segs}</g>\n          <circle r=\"${ringG}\" class=\"tr\"/><path class=\"pg gold\" d=\"${arc(ringG, 0, Math.max(0.001, gold) * Math.PI * 2 - 0.0001)}\"/>\n          <circle r=\"${ringR}\" class=\"tr\"/><path class=\"pg red\" d=\"${arc(ringR, 0, Math.max(0.001, red) * Math.PI * 2 - 0.0001)}\"/>\n          <g class=\"ga-tick\">${Array.from({ length: 60 }, (_, i) => `<path d=\"M0-${i % 5 ? 52 : 50}V-55\" transform=\"rotate(${i * 6})\"/>`).join('')}</g>\n        </svg>\n        <div class=\"ga-core\"><b data-k=\"tk\">${C.Phiếu}</b><span>Tấm Phiếu</span></div>\n      </div>\n      <div class=\"ga-side\">\n        <div class=\"ga-pity\" data-c=\"red\"><i></i><b>${C.Còn_tới_bảo_hiểm_Hồng}</b><span>Lần rút chắc chắn ra bậc Đỏ</span><em style=\"--p:${(red * 100).toFixed(0)}%\"></em></div>\n        <div class=\"ga-pity\" data-c=\"gold\"><i></i><b>${C.Còn_tới_bảo_hiểm_Kim}</b><span>Lần rút chắc chắn ra bậc Vàng</span><em style=\"--p:${(gold * 100).toFixed(0)}%\"></em></div>\n        <div class=\"ga-pity\" data-c=\"rb\"><i></i><b>${C.Chưa_ra_Thải}</b><span>Lần rút Chưa ra Thải · Tỷ lệ Thải ${rbPct}%${C.Chưa_ra_Thải < 60 ? '(Đủ 60 lần rút bắt đầu cộng)' : ''}</span></div>\n        <div class=\"ga-go\">\n          <button type=\"button\" class=\"jp-btn\" data-n=\"1\" ${lock || C.Phiếu < 1 ? 'disabled' : ''}>Rút 1 lần<small>1 Phiếu</small></button>\n          <button type=\"button\" class=\"jp-btn pri\" data-n=\"10\" ${lock || C.Phiếu < 10 ? 'disabled' : ''}>Mười lần liên tiếp<small>10 phiếu</small></button>\n          <button type=\"button\" class=\"jp-btn\" data-n=\"50\" ${lock || C.Phiếu < 50 ? 'disabled' : ''}>Năm mươi lần liên tiếp<small>50 phiếu</small></button>\n        </div>\n        <p class=\"ga-free\">Mỗi ngày bù 1 phiếu miễn phí theo ngày thế giới trôi qua (bế quan một vòng mức trần 60) · Tích luỹ ${C.Tích_luỹ} 抽${C.Trứng_phục_sinh_đã_ra ? ' · Đã gặp trứng phục sinh Gu Gu' : ''}</p>\n      </div>\n    </section>`;\n  }\n\n  function eggHtml(S, C, lock) {\n    if (!C || !C.Trứng_phục_sinh_chờ_chọn) return '<section class=\"jp-sec ga-egg\" data-part=\"egg\" hidden></section>';\n    const greet = (BRIDGE && BRIDGE.data && BRIDGE.data.eggGreet) || 'Lại đang chơi thẻ à? Có nghỉ ngơi đàng hoàng, ăn uống đầy đủ không đấy? Tác giả của thẻ này Gu Gu lén nhìn bạn một cái qua màn hình, tặng bạn một phần quà nhỏ phạm quy chọn một trong bốn!';\n    const souls = S && S.Nhân_vật_chính && S.Nhân_vật_chính.Võ_hồn && typeof S.Nhân_vật_chính.Võ_hồn === 'object' ? Object.keys(S.Nhân_vật_chính.Võ_hồn) : [];\n    if (!eggSel.soul || !souls.includes(eggSel.soul)) eggSel.soul = souls[0] || '';\n    const rbs = BRIDGE && BRIDGE.data && typeof BRIDGE.data.rainbowTraits === 'function' ? BRIDGE.data.rainbowTraits(S) : [];\n    if (!eggSel.luck || !rbs.some((x) => x.Tên === eggSel.luck)) eggSel.luck = (rbs[0] && rbs[0].Tên) || '';\n    const curRb = rbs.find((x) => x.Tên === eggSel.luck) || null;\n\n    const opts = [\n      { k: 'Võ hồn siêu thần', t: 'Võ hồn thăng thẳng lên siêu thần cấp', d: souls.length ? 'Khiến võ hồn chỉ định trực tiếp lột xác thành phẩm chất siêu thần cấp (giữ nguyên hồn hoàn ban đầu)' : 'Ban cho võ hồn bản nguyên siêu thần cấp hoặc lệnh cho huyết mạch hạt nhân tấn thăng thẳng lên siêu thần cấp' },\n      { k: 'Hồn hoàn hung thú 1000000 năm', t: 'Hồn hoàn hung thú 1000000 năm', d: 'Bỏ qua niên hạn chịu đựng thức tỉnh hồn hoàn hung thú 1000000 năm màu chanh kim (kèm bốn hồn kỹ)' },\n      { k: 'Hồn cốt hung thú 1000000 năm', t: 'Hồn cốt hung thú 1000000 năm', d: 'Trực tiếp dung hợp không tổn hao hồn cốt ngoại phụ hoặc bộ vị còn trống hung thú 1000000 năm' },\n      { k: 'Tự chọn khí vận giai thải', t: 'Tự chọn từ điều khí vận giai thải', d: rbs.length ? 'Từ kho mệnh cách giai thải chọn tuỳ ý một điều trực tiếp nhập mệnh' : 'Hiện tại từ điều giai thải đã đầy hoặc tạm thời không có mục để chọn' },\n    ];\n    return `<section class=\"jp-sec ga-egg\" data-part=\"egg\">\n      <div class=\"ga-egg-hd\"><span class=\"ga-egg-tag\">Trứng phục sinh · Tác giả giáng lâm</span><h4>Gu Gu nhìn trộm</h4></div>\n      <p class=\"ga-egg-msg\">\"${U.esc(greet)}」</p>\n      <div class=\"ga-egg-grid\">\n        ${opts.map((o) => `<button type=\"button\" class=\"ga-egg-opt${eggSel.choice === o.k ? ' on' : ''}\" data-egg-choice=\"${U.esc(o.k)}\" ${lock || (o.k === 'Tự chọn khí vận giai thải' && !rbs.length) ? 'disabled' : ''}>\n          <b>${U.esc(o.t)}</b><span>${U.esc(o.d)}</span>\n        </button>`).join('')}\n      </div>\n      ${eggSel.choice === 'Võ hồn siêu thần' && souls.length > 1 ? `<div class=\"ga-egg-sub\"><span>Chọn võ hồn tấn thăng:</span><div class=\"jp-seg\">${souls.map((sn) => `<button type=\"button\" data-egg-soul=\"${U.esc(sn)}\" aria-pressed=\"${String(eggSel.soul === sn)}\">${U.esc(sn)}</button>`).join('')}</div></div>` : ''}\n      ${eggSel.choice === 'Tự chọn khí vận giai thải' && rbs.length ? `<div class=\"ga-egg-sub\"><span>Chọn từ điều giai thải:</span><select class=\"ga-egg-sel\" data-egg-luck>${rbs.map((x) => `<option value=\"${U.esc(x.Tên)}\" ${eggSel.luck === x.Tên ? 'selected' : ''}>${U.esc(x.Tên)}（${U.esc(x.Phân_loại)}）— ${U.esc(x.简介)}</option>`).join('')}</select>${curRb ? `<p class=\"ga-egg-eff\">${U.esc(curRb.Hiệu_quả)}</p>` : ''}</div>` : ''}\n      <div class=\"ga-egg-act\"><button type=\"button\" class=\"jp-btn pri\" data-egg-confirm ${lock ? 'disabled' : ''}>Nhận lấy tấm lòng này của Cu Cu (chọn 1 trong 4 khoá lại)</button></div>\n    </section>`;\n  }\n\n  function cardsHtml(out, flipped) {\n    return out.map((x, i) => `<div class=\"ga-card${flipped ? ' flip' : ''}${x['Trứng phục sinh'] ? ' egg' : ''}\" data-tier=\"${U.esc(x.Phẩm_giai)}\" style=\"--i:${i};--tc:${TC[x.Phẩm_giai] || '#F4F1EA'}\"><div class=\"in\">\n      <div class=\"b\" aria-hidden=\"true\"><i></i></div>\n      <div class=\"f\"><span class=\"t\">${U.esc(x['Trứng phục sinh'] ? '蛋' : x.Phẩm_giai)}</span><b>${U.esc(x.Tên)}</b>${x['Trứng phục sinh'] ? '<em>Trứng phục sinh · Tác giả Gu Gu</em>' : x.Xuất_xứ && x.Xuất_xứ !== '斗罗' ? `<em>Vượt giới · ${U.esc(x.Xuất_xứ)}</em>` : ''}${x.Điểm_rơi === 'Khí_vận' ? '<em class=\"qy\">Từ điều Khí vận</em>' : ''}</div>\n    </div></div>`).join('');\n  }\n\n  function stageHtml(C) {\n    const hit = lastDraw && lastDraw.total === C.Tích_luỹ ? lastDraw : null;\n    if (!hit) {\n      return '<section class=\"jp-sec ga-stage\" data-part=\"stage\" hidden><div class=\"ga-pillars\"></div><div class=\"ga-cards\"></div><p class=\"ga-sum\"></p></section>';\n    }\n    const autoNote = hit.autoCount ? `(Trong đó ${hit.autoCount} món vật tư thường đã trực tiếp vào túi, phần còn lại chuyển vào Chờ nhập)` : '　Đã đưa tất cả vào chờ nhập';\n    return `<section class=\"jp-sec ga-stage done\" data-part=\"stage\" data-best=\"${U.esc(hit.best)}\" data-n=\"${hit.n}\">\n      <div class=\"ga-pillars\"></div>\n      <div class=\"ga-cards\">${cardsHtml(hit.out, true)}</div>\n      <p class=\"ga-sum\">Lần này:${U.esc(hit.tally)}${U.esc(autoNote)}</p>\n    </section>`;\n  }\n\n  function odds() {\n    return `<section class=\"jp-sec ga-odds\"><details><summary class=\"jp-st\">Xác suất và mức sàn<em>Mở ra xem · Chư thiên vạn giới tam thiên kỳ trân</em></summary>\n      <ul class=\"ga-od\">${ODDS.slice().reverse().map(([t, p]) => `<li data-tier=\"${t}\"><i></i><b>${t}Bậc</b><span>${p}%</span><em style=\"--w:${(Math.max(p, 0.8) / 38 * 100).toFixed(1)}%\"></em></li>`).join('')}</ul>\n      <p class=\"jp-none\">10 lần rút chắc chắn ra Đỏ trở lên, 50 lần rút chắc chắn ra Vàng trở lên; Chưa ra Thải đủ 60 lần rút thì mỗi lần rút tỉ lệ Thải +0.5%. Giải thưởng đã rút trúng sẽ giảm mạnh trọng số để ưu tiên ra món mới, rút 10 lần Tự động phân tán Xuất xứ và Phân loại. Phẩm giai Tím trở lên có một phần mười chuyển thành từ điều khí vận cùng Phẩm giai; ngoài ra có tỉ lệ cực thấp kích hoạt trứng phục sinh ẩn mỗi ván một lần \"Ánh nhìn soi mói của Cu Cu\". Rút bao nhiêu lần trong một tầng cũng 100% vào tài khoản Tất cả.</p>\n    </details></section>`;\n  }\n\n  function recent(C) {\n    const list = Array.isArray(C.Gần_đây) ? C.Gần_đây : [];\n    return `<section class=\"jp-sec\" data-part=\"recent\"><h5 class=\"jp-st\">Hàng ra gần đây<em>Tối đa 50 mục · Đã mở khoá ${Array.isArray(C.Đã_ra) ? C.Đã_ra.length : 0} loại</em></h5>\n      ${list.length ? `<ol class=\"ga-rc\">${list.slice(0, 15).map((r) => `<li data-tier=\"${U.esc(r.Phẩm_giai)}\"><i></i><b>${U.esc(r.Tên)}</b><time>${U.short(r.Ngày)}</time></li>`).join('')}</ol>` : '<p class=\"jp-none\">Chưa từng rút thăm.</p>'}</section>`;\n  }\n\n  function say(G) {\n    const C = G['Rút Thăm'], c = (G.Khẩu_khí && G.Khẩu_khí.Cách_gọi) || 'Ký chủ';\n    if (C.Trứng_phục_sinh_chờ_chọn) return `${c}, đã kích hoạt trứng phục sinh của tác giả \"Ánh nhìn soi mói của Cu Cu\" rồi! Mau lên trên chọn 1 trong 4 để nhận quà nhé.`;\n    if (C.Còn_tới_bảo_hiểm_Hồng <= 3) return `${c}, rút thêm ${C.Còn_tới_bảo_hiểm_Hồng} lần nữa chắc chắn ra Hồng giai.`;\n    return `${c}, hiện có ${C.Phiếu} phiếu rút thăm. Rút đơn, mười lần hay năm mươi lần?`;\n  }\n\n  let busy = false;\n  async function draw(el, S, kit, n) {\n    if (busy) return;\n    const lock = U.disabled(kit);\n    if (lock) { U.toast(el, lock); return; }\n    busy = true;\n    const btns = [...el.querySelectorAll('.ga-go [data-n]')];\n    btns.forEach((b) => { b.disabled = true; });\n    try {\n      const r = await U.act('Rút Thăm', { n }, { deferRefresh: true });\n      if (!r.ok) { U.toast(el, r.why || 'Rút Thăm Thất bại'); busy = false; btns.forEach((b) => { b.disabled = S.Bàn_Tay_Vàng['Rút Thăm'].Phiếu < Number(b.dataset.n); }); return; }\n      const nextS = r.stat || S;\n      const nextG = nextS.Bàn_Tay_Vàng;\n      const out = r.out || [];\n      const best = out.reduce((m, x) => (RANK.indexOf(x.Phẩm_giai) > RANK.indexOf(m) ? x.Phẩm_giai : m), 'Bạch');\n      const tally = RANK.slice().reverse().map((t) => [t, out.filter((x) => x.Phẩm_giai === t).length]).filter(([, k]) => k).map(([t, k]) => `${t}×${k}`).join('  ');\n      lastDraw = { total: nextG['Rút Thăm'].Tích_luỹ, n, best, out, tally, autoCount: r.autoSettledCount || 0 };\n\n      if (U.still(kit)) {\n        busy = false;\n        U.syncBar();\n        return;\n      }\n\n      const st = el.querySelector('.ga-stage');\n      st.hidden = false;\n      st.dataset.best = best;\n      st.dataset.n = String(n);\n      st.classList.remove('go', 'done');\n      void st.offsetWidth;\n      const pil = st.querySelector('.ga-pillars');\n      const cards = st.querySelector('.ga-cards');\n      pil.innerHTML = out.slice(0, 15).map((x, i) => `<i data-tier=\"${U.esc(x.Phẩm_giai)}\" style=\"--i:${i};--tc:${TC[x.Phẩm_giai] || '#F4F1EA'}\"></i>`).join('');\n      cards.innerHTML = cardsHtml(out, false);\n      st.querySelector('.ga-sum').textContent = '';\n      if (st.scrollIntoView) st.scrollIntoView({ block: 'nearest', behavior: 'smooth' });\n      const step = n > 10 ? 45 : n > 1 ? 160 : 0;\n      const lead = n > 10 ? 420 : 720;\n      st.classList.add('go');\n      out.forEach((x, i) => setTimeout(() => {\n        if (!el.isConnected) return;\n        const c = cards.children[i];\n        if (!c) return;\n        c.classList.add('flip');\n        if (RANK.indexOf(x.Phẩm_giai) >= 4 || x['Trứng phục sinh']) {\n          const hRect = el.getBoundingClientRect(), bRect = c.getBoundingClientRect();\n          U.burst(el, bRect.left - hRect.left + bRect.width / 2, bRect.top - hRect.top + bRect.height / 2,\n            x.Phẩm_giai === 'Thải' || x['Trứng phục sinh'] ? ['#FF5A5F', '#FFE45C', '#3FC1F0', '#D96BFF', '#5FD88A'] : ['#F6D877', '#FFF1B8', '#fff'], kit, n > 10 ? 12 : 24, 105);\n          el.classList.remove('ga-flash');\n          void el.offsetWidth;\n          el.classList.add('ga-flash');\n        }\n      }, lead + i * step));\n      setTimeout(() => {\n        busy = false;\n        if (el.isConnected) {\n          const autoNote = r.autoSettledCount ? `(Trong đó ${r.autoSettledCount} món vật tư thường đã trực tiếp vào túi, phần còn lại chuyển vào Chờ nhập)` : '　Đã đưa tất cả vào chờ nhập';\n          st.querySelector('.ga-sum').textContent = `Lần này:${tally}${autoNote}`;\n          U.swap(el, 'altar', altar(nextG['Rút Thăm'], U.disabled(kit)));\n          U.swap(el, 'egg', eggHtml(nextS, nextG['Rút Thăm'], U.disabled(kit)));\n          U.swap(el, 'recent', recent(nextG['Rút Thăm']));\n          U.swap(el, 'ledger', U.ledger(nextG, out.length));\n          U.roll(el.querySelector('[data-k=\"tk2\"]'), nextG['Rút Thăm'].Phiếu, kit);\n          const call = (nextG.Khẩu_khí && nextG.Khẩu_khí.Cách_gọi) || 'Ký chủ';\n          const line = r.egg\n            ? `${call}, đã rút trúng trứng phục sinh ẩn \"Ánh nhìn soi mói của Cu Cu\" rồi! Mau lên phía trên chọn 1 trong 4 để nhận quà nhé!`\n            : RANK.indexOf(best) >= 4\n              ? `${call}，出${best}giai rồi! Tất cả giải thưởng đã thu nhận ổn thoả.`\n              : RANK.indexOf(best) >= 3\n                ? `Ánh đỏ lóe lên,${call}Vận may không tệ.`\n                : `Kết quả đã vào sổ Tất cả, lần sau sẽ tốt hơn.`;\n          U.typeIn(el.querySelector('.jp-say'), line, kit);\n        }\n        U.syncBar();\n      }, lead + Math.max(0, out.length - 1) * step + 520);\n    } catch (e) {\n      busy = false;\n      U.toast(el, 'Rút Thăm phát sinh lỗi:' + ((e && e.message) || e));\n    }\n  }\n\n  async function confirmEgg(el, S, kit) {\n    if (busy) return;\n    const lock = U.disabled(kit);\n    if (lock) { U.toast(el, lock); return; }\n    busy = true;\n    try {\n      const target = eggSel.choice === 'Võ hồn siêu thần' ? eggSel.soul : eggSel.choice === 'Tự chọn khí vận giai thải' ? eggSel.luck : '';\n      const r = await U.act('Chọn trứng phục sinh', { Lựa_chọn: eggSel.choice, Mục_tiêu: target });\n      if (!r || !r.ok) {\n        U.toast(el, (r && r.why) || 'Nhận trứng phục sinh thất bại');\n        return;\n      }\n      U.toast(el, `Đã nhận「${r.Phần_thưởng.Tên}」! Hãy ăn uống đầy đủ và nghỉ ngơi thật tốt nhé`);\n      U.syncBar();\n    } finally {\n      busy = false;\n    }\n  }\n\n  function page(S, kit) {\n    const G = U.gfOf(S), C = G['Rút Thăm'];\n    const lock = U.disabled(kit);\n    const m = U.motionOf(kit);\n    const el = U.frag(`<div class=\"jp jp-in\" data-sys=\"gacha\" data-motion=\"${m}\">\n      <div class=\"ga-bg\" aria-hidden=\"true\"></div>\n      ${U.lockBanner(lock)}\n      ${U.head(G, { mark, stats: [{ k: 'tk2', v: C.Phiếu, u: '张', label: 'Phiếu Rút Thăm' }] }, kit)}\n      ${eggHtml(S, C, lock)}\n      ${altar(C, lock)}\n      ${stageHtml(C)}\n      ${odds()}\n      ${recent(C)}\n      ${U.tasks(G, S)}\n      ${U.ledger(G)}\n      ${U.caveat()}\n    </div>`);\n    [...el.children].forEach((c, i) => c.style.setProperty('--i', String(i)));\n    U.bindToneEditor(el, G, kit);\n    el.addEventListener('click', (e) => {\n      const b = e.target.closest('.ga-go [data-n]');\n      if (b && !b.disabled) { draw(el, S, kit, Number(b.dataset.n)); return; }\n      const ec = e.target.closest('[data-egg-choice]');\n      if (ec && !ec.disabled) {\n        eggSel.choice = ec.dataset.eggChoice;\n        U.swap(el, 'egg', eggHtml(S, G['Rút Thăm'], U.disabled(kit)));\n        return;\n      }\n      const es = e.target.closest('[data-egg-soul]');\n      if (es) {\n        eggSel.soul = es.dataset.eggSoul;\n        U.swap(el, 'egg', eggHtml(S, G['Rút Thăm'], U.disabled(kit)));\n        return;\n      }\n      if (e.target.closest('[data-egg-confirm]')) confirmEgg(el, S, kit);\n    });\n    el.addEventListener('change', (e) => {\n      const sel = e.target.closest('[data-egg-luck]');\n      if (sel) {\n        eggSel.luck = sel.value;\n        U.swap(el, 'egg', eggHtml(S, G['Rút Thăm'], U.disabled(kit)));\n      }\n    });\n    setTimeout(() => U.typeIn(el.querySelector('.jp-say'), say(G), kit), 160);\n    return el;\n  }\n\n  function dock(S, kit) {\n    const C = S.Bàn_Tay_Vàng && S.Bàn_Tay_Vàng['Rút Thăm'];\n    if (!C) return null;\n    if (C.Trứng_phục_sinh_chờ_chọn) {\n      return U.dockMark('gacha', iconPath, `Trứng phục sinh<i class=\"dot\"></i>`, 'hot',\n        'Kích hoạt trứng phục sinh ẩn \"Gu Gu nhìn trộm\"! Nhấn mở chọn một trong bốn để nhận', kit, INFO.Tab);\n    }\n    return U.dockMark('gacha', iconPath, `${C.Phiếu}<small>Phiếu</small>`, C.Phiếu ? '' : 'dim',\n      `Rút Thăm · ${C.Phiếu} Tấm Phiếu · Còn tới bảo hiểm Hồng ${C.Còn_tới_bảo_hiểm_Hồng} · Còn tới bảo hiểm Kim ${C.Còn_tới_bảo_hiểm_Kim}`, kit, INFO.Tab);\n  }\n\n  const pageCss = `\n#dl-root .jp[data-sys=\"gacha\"]{background:radial-gradient(60% 45% at 50% 0%,rgba(255,179,65,.13),transparent 65%),radial-gradient(50% 40% at 100% 60%,rgba(217,107,255,.08),transparent 70%),linear-gradient(180deg,#120c1a,#07050b)}\n#dl-root .ga-bg{position:absolute;left:0;right:0;top:0;height:3px;z-index:2;background:linear-gradient(90deg,#F4F1EA 0 16.6%,#F2D46B 0 33.3%,#C3A2F2 0 50%,#F0565E 0 66.6%,#F6D877 0 83.3%,transparent 0),conic-gradient(from var(--qa,0deg),#FF5A5F,#FFE45C,#3FC1F0,#D96BFF,#FF5A5F);animation:qyHue 4s linear infinite}\n#dl-root .ga-mk{transform-origin:0 0;animation:jpSpin 10s linear infinite}\n#dl-root .ga-top{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:center}\n#dl-root .ga-wheel{position:relative;aspect-ratio:1}\n#dl-root .ga-wheel svg{width:100%;height:100%;overflow:visible}\n#dl-root .ga-seg{transform-origin:0 0;animation:jpSpin 40s linear infinite}\n#dl-root .ga-seg .sg{fill:none;stroke-width:9;filter:drop-shadow(0 0 4px currentColor)}\n#dl-root .ga-seg .sg[data-tier=\"彩\"]{stroke:#fff!important;animation:gaRb 2s linear infinite}\n@keyframes gaRb{0%{stroke:#FF5A5F}33%{stroke:#FFE45C}66%{stroke:#3FC1F0}100%{stroke:#D96BFF}}\n#dl-root .ga-wheel .tr{fill:none;stroke:rgba(255,255,255,.06);stroke-width:6}\n#dl-root .ga-wheel .pg{fill:none;stroke-width:6;stroke-linecap:butt}\n#dl-root .ga-wheel .pg.red{stroke:#F0565E;filter:drop-shadow(0 0 6px #F0565E);animation:gaCharge 1.8s ease-in-out infinite}\n#dl-root .ga-wheel .pg.gold{stroke:#F6D877;filter:drop-shadow(0 0 6px #F6D877);animation:gaCharge 2.4s ease-in-out infinite}\n@keyframes gaCharge{50%{filter:drop-shadow(0 0 12px currentColor) brightness(1.4)}}\n#dl-root .ga-tick{stroke:rgba(255,179,65,.4);stroke-width:1}\n#dl-root .ga-core{position:absolute;inset:0;display:grid;place-content:center;text-align:center}\n#dl-root .ga-core b{font:800 44px/1 var(--mono);color:#fff;text-shadow:0 0 20px rgba(255,179,65,.7)}\n#dl-root .ga-core span{font:600 11px/1.8 var(--mono);letter-spacing:.3em;color:#FFB341}\n#dl-root .ga-pity{position:relative;display:grid;grid-template-columns:12px auto minmax(0,1fr);gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05)}\n#dl-root .ga-pity i{width:10px;height:10px;align-self:center;border-radius:50%;border:2px solid}\n#dl-root .ga-pity[data-c=\"red\"] i{border-color:#F0565E;box-shadow:0 0 8px #F0565E}\n#dl-root .ga-pity[data-c=\"gold\"] i{border-color:#F6D877;box-shadow:0 0 8px #F6D877}\n#dl-root .ga-pity[data-c=\"rb\"] i{border-color:#fff;animation:gaRbB 2s linear infinite}\n@keyframes gaRbB{0%{border-color:#FF5A5F}33%{border-color:#FFE45C}66%{border-color:#3FC1F0}100%{border-color:#D96BFF}}\n#dl-root .ga-pity b{font:800 22px/1 var(--mono);color:#fff}\n#dl-root .ga-pity span{font-size:12px;color:var(--tx2)}\n#dl-root .ga-pity em{position:absolute;left:0;bottom:-1px;height:1px;width:var(--p);background:currentColor}\n#dl-root .ga-pity[data-c=\"red\"] em{color:#F0565E}#dl-root .ga-pity[data-c=\"gold\"] em{color:#F6D877}\n#dl-root .ga-go{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}\n#dl-root .jp .ga-go .jp-btn{min-height:50px;padding:6px 20px;font-size:15px;flex-direction:column;gap:3px}\n#dl-root .jp .ga-go .jp-btn small{font:600 10px/1 var(--mono);letter-spacing:.1em;opacity:.75}\n#dl-root .jp .ga-go .jp-btn.pri{background:linear-gradient(100deg,#FFD27A,#FFB341 50%,#FF8A3D);color:#1a0d02;box-shadow:0 0 22px rgba(255,179,65,.5)}\n#dl-root .ga-free{margin-top:8px;font:500 11px/1.4 var(--mono);color:var(--tx3)}\n#dl-root .ga-egg{background:radial-gradient(80% 120% at 0% 0%,rgba(255,228,92,.18),transparent 60%),radial-gradient(80% 120% at 100% 100%,rgba(217,107,255,.16),transparent 60%),rgba(20,14,28,.92);border-top:2px solid #FFE45C;border-bottom:1px solid rgba(255,228,92,.4)}\n#dl-root .ga-egg-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}\n#dl-root .ga-egg-tag{padding:2px 8px;font:800 10.5px/1.4 var(--mono);color:#1a0d02;background:linear-gradient(90deg,#FFE45C,#FFB341,#FF7AD9)}\n#dl-root .ga-egg-hd h4{font:900 19px/1.2 var(--serif);letter-spacing:.16em;color:#FFF4B8;text-shadow:0 0 14px rgba(255,228,92,.55)}\n#dl-root .ga-egg-msg{padding:10px 12px;font:13.5px/1.7 var(--serif);color:#F7EFE0;background:rgba(0,0,0,.35);border-left:3px solid #FFE45C}\n#dl-root .ga-egg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}\n#dl-root .jp .ga-egg-opt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px;text-align:left;border:1px solid rgba(255,228,92,.28);background:rgba(255,255,255,.03);transition:border-color .2s,background .2s}\n#dl-root .jp .ga-egg-opt b{font:800 14px/1.3 var(--serif);color:#FFE45C}\n#dl-root .jp .ga-egg-opt span{font-size:12px;line-height:1.45;color:var(--tx2)}\n#dl-root .jp .ga-egg-opt.on{border-color:#FFE45C;background:rgba(255,228,92,.14);box-shadow:0 0 16px rgba(255,228,92,.22)}\n#dl-root .jp .ga-egg-opt[disabled]{opacity:.38;cursor:not-allowed}\n#dl-root .ga-egg-sub{margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--tx2)}\n#dl-root .ga-egg-sel{width:100%;padding:7px 10px;font:13px/1.4 var(--sans);color:var(--tx);background:#09070f;border:1px solid rgba(255,228,92,.45)}\n#dl-root .ga-egg-eff{padding:6px 10px;font-size:12px;color:#FFF4B8;background:rgba(255,228,92,.07);border-left:2px solid #FFE45C}\n#dl-root .ga-egg-act{margin-top:12px;display:flex;justify-content:flex-end}\n#dl-root .ga-stage{position:relative;min-height:190px;overflow:hidden;background:radial-gradient(70% 90% at 50% 100%,rgba(255,179,65,.12),transparent 70%)}\n#dl-root .ga-stage[data-best=\"金\"]{background:radial-gradient(70% 90% at 50% 100%,rgba(246,216,119,.28),transparent 70%)}\n#dl-root .ga-stage[data-best=\"彩\"]{background:radial-gradient(70% 90% at 50% 100%,rgba(108,123,255,.3),transparent 70%)}\n#dl-root .ga-pillars{position:absolute;left:20px;right:20px;bottom:0;top:0;display:flex;justify-content:center;gap:4%;pointer-events:none}\n#dl-root .ga-pillars i{flex:0 1 26px;height:100%;background:linear-gradient(0deg,var(--tc),color-mix(in srgb,var(--tc) 30%,transparent) 50%,transparent);filter:blur(5px);opacity:0;transform-origin:50% 100%;transform:scaleY(0)}\n#dl-root .ga-pillars i[data-tier=\"彩\"]{background:linear-gradient(0deg,#FF5A5F,#FFE45C 25%,#3FC1F0 50%,#D96BFF 75%,transparent)}\n#dl-root .ga-stage.go .ga-pillars i{animation:gaPillar 1.6s calc(var(--i) * 60ms) cubic-bezier(.2,.7,.2,1) forwards}\n@keyframes gaPillar{0%{opacity:0;transform:scaleY(0)}40%{opacity:1;transform:scaleY(1)}100%{opacity:.18;transform:scaleY(1)}}\n#dl-root .ga-pillars i[data-tier=\"白\"],#dl-root .ga-pillars i[data-tier=\"黄\"]{flex-basis:14px}\n#dl-root .ga-cards{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;perspective:900px}\n#dl-root .ga-stage[data-n=\"1\"] .ga-cards{grid-template-columns:minmax(0,220px);justify-content:center}\n#dl-root .ga-card{height:118px}\n#dl-root .ga-card .in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.7,.2,1)}\n#dl-root .ga-card.flip .in{transform:rotateY(180deg)}\n#dl-root .ga-card .b,#dl-root .ga-card .f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}\n#dl-root .ga-card .b{display:grid;place-items:center;background:repeating-linear-gradient(45deg,#2a1a08 0 6px,#1a1006 6px 12px);border:1px solid rgba(255,179,65,.45)}\n#dl-root .ga-card .b i{width:28px;height:28px;border:2px solid #FFB341;transform:rotate(45deg);box-shadow:0 0 10px rgba(255,179,65,.6)}\n#dl-root .ga-card .f{transform:rotateY(180deg);display:flex;flex-direction:column;justify-content:flex-end;gap:3px;padding:10px;border:1px solid color-mix(in srgb,var(--tc) 55%,transparent);background:linear-gradient(0deg,color-mix(in srgb,var(--tc) 30%,#0b0810),#0b0810 85%);overflow:hidden}\n#dl-root .ga-card .f::before{content:\"\";position:absolute;left:0;right:0;top:0;height:3px;background:var(--tc);box-shadow:0 0 12px var(--tc)}\n#dl-root .ga-card[data-tier=\"彩\"] .f::before,#dl-root .ga-card.egg .f::before{background:linear-gradient(90deg,#FF5A5F,#FFE45C,#5FD88A,#3FC1F0,#D96BFF)}\n#dl-root .ga-card[data-tier=\"金\"] .f::after,#dl-root .ga-card[data-tier=\"彩\"] .f::after,#dl-root .ga-card.egg .f::after{content:\"\";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,241,184,.35) 50%,transparent 60%);background-size:250% 100%;animation:qyShine 2.4s cubic-bezier(.2,.7,.2,1) infinite}\n#dl-root .ga-card .t{position:absolute;right:8px;top:8px;font:900 22px/1 var(--serif);color:var(--tc);text-shadow:0 0 10px var(--tc)}\n#dl-root .ga-card .f b{position:relative;font:700 13px/1.35 var(--serif);color:#fff}\n#dl-root .ga-card .f em{position:relative;font:600 10px/1.3 var(--mono);font-style:normal;color:#D96BFF}\n#dl-root .ga-card .f em.qy{color:#E9D9A6}\n#dl-root .ga-sum{margin-top:12px;text-align:center;font:600 12.5px/1.4 var(--mono);color:#FFB341;letter-spacing:.06em;min-height:1.4em}\n#dl-root .jp.ga-flash::after{content:\"\";position:absolute;inset:0;z-index:40;background:radial-gradient(circle,rgba(255,240,200,.5),transparent 70%);pointer-events:none;animation:gaFlash .6s ease-out forwards}\n@keyframes gaFlash{from{opacity:1}to{opacity:0}}\n#dl-root .ga-odds summary{cursor:pointer;list-style:none}#dl-root .ga-odds summary::-webkit-details-marker{display:none}\n#dl-root .ga-odds summary::-webkit-details-marker{display:none}\n#dl-root .ga-od{display:grid;gap:4px;margin:0 0 10px;padding:0;list-style:none}\n#dl-root .ga-od li{display:grid;grid-template-columns:10px 44px 50px minmax(0,1fr);gap:10px;align-items:center;font-size:12px}\n#dl-root .ga-od li i{width:8px;height:8px;background:var(--c1);transform:rotate(45deg)}\n#dl-root .ga-od li b{color:var(--c1);font-family:var(--serif)}#dl-root .ga-od li span{font-family:var(--mono);color:var(--tx2)}\n#dl-root .ga-od li em{height:4px;width:var(--w);background:var(--c1);box-shadow:0 0 6px var(--c1)}\n#dl-root .ga-rc{display:grid;gap:3px;margin:0;padding:0;list-style:none}\n#dl-root .ga-rc li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:12.5px}\n#dl-root .ga-rc i{width:8px;height:8px;background:var(--c1);transform:rotate(45deg);box-shadow:0 0 6px var(--c1)}\n#dl-root .ga-rc b{font-weight:500;color:var(--tx);white-space:normal}#dl-root .ga-rc time{font:500 11px var(--mono);color:var(--tx3)}\n@container jp (max-width:560px){\n  #dl-root .ga-top{grid-template-columns:150px minmax(0,1fr);gap:14px}\n  #dl-root .ga-core b{font-size:30px}\n  #dl-root .ga-pity span{font-size:11px}\n  #dl-root .ga-go{grid-column:1/-1}#dl-root .jp .ga-go .jp-btn{flex:1}\n  #dl-root .ga-egg-grid{grid-template-columns:1fr}\n  #dl-root .ga-cards{grid-template-columns:repeat(2,minmax(0,1fr))}\n  #dl-root .ga-card{height:88px}\n}\n@container jp (max-width:400px){#dl-root .ga-top{grid-template-columns:1fr}#dl-root .ga-wheel{max-width:200px;margin:0 auto;width:100%}}\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-seg,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-bg,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-mk,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-wheel .pg,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-pity[data-c=\"rb\"] i,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-card .f::after{animation:none!important}\n`;\n\n  return {\n    css: U.CSS + pageCss,\n    blocks: { Hệ_thống: U.systemBlock },\n    bar: { tab: INFO.Tab, iconPath, when: U.mine, page, dock },\n  };\n}\n\nreturn DLGF_PAGE_抽奖(GF, INFO, BRIDGE, DLGF_SHARED(GF, INFO, BRIDGE));";
 /* 斗罗金手指·<类型>（酒馆助手脚本，模块方式加载）
  * build.py 在本段之前注入：
  *   import registerMvuSchema、GF（本金手指类型名）、共用/规则.js、共用/气运.js（+按需 气运词条库.js）、
@@ -5180,6 +11770,7 @@ function start() {
   try { if (W[GLOBAL] && typeof W[GLOBAL].destroy === 'function') W[GLOBAL].destroy(); } catch (_) { /* 旧实例已失效 */ }
   W[GLOBAL] = {
     destroy, refresh, act,
+    extra: typeof GF_DEF.bridge === 'function' ? GF_DEF.bridge({ W, D, latestStat, syncBar }) : null,
     status: () => ({ Bàn_Tay_Vàng: GF, Phiên_hiện_tại: chatGf(openingRecord(), latestStat()), Đang_hiển_thị: !!mounted }),
   };
   registerSchema();

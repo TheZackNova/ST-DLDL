@@ -1,16 +1,16 @@
 {
  "名": "Vũ trụ Đấu La",
- "Phiên bản sách": "fa0449757ca9",
- "Nhãn": "2.1.8",
+ "Phiên bản sách": "81a2f9cde247",
+ "Nhãn": "3.0.0",
  "条数": 1563,
- "字节": 36397276,
- "传输字节": 9763462,
+ "字节": 36406515,
+ "传输字节": 9766968,
  "分片": [
   {
    "文件": "part-01.json.gz",
    "条数": 146,
-   "字节": 4990081,
-   "h53": "0c5cd263e21a6e"
+   "字节": 4998712,
+   "h53": "04e748d5eead0b"
   },
   {
    "文件": "part-02.json.gz",
@@ -45,41 +45,47 @@
   {
    "文件": "part-07.json.gz",
    "条数": 339,
-   "字节": 4992581,
-   "h53": "1e837e3b74df9c"
+   "字节": 4992648,
+   "h53": "0a40968f6299c5"
   },
   {
    "文件": "part-08.json.gz",
    "条数": 336,
-   "字节": 1543025,
-   "h53": "1adaeb46651590"
+   "字节": 1543566,
+   "h53": "1065a6da77bb39"
   }
  ],
  "Bản gốc đã biết": {
   "[initvar] Khởi tạo biến": [
    "0229807f570977",
-   "04bb2d6b6aa48d"
+   "04bb2d6b6aa48d",
+   "17645e153d97ed"
   ],
   "[mvu_update] Quy tắc cập nhật biến": [
    "1ea4d1dadfa71b",
-   "01caecfc2706b2"
+   "01caecfc2706b2",
+   "0c9db8bc294ac6"
   ],
   "[mvu_update] Định dạng xuất biến": [
    "1d8d0c60412b08",
-   "13b3421e30010e"
+   "13b3421e30010e",
+   "0b40b8ce6ecc44"
   ],
   "Hiển thị biến": [
    "0738b54d5dde71",
    "127c3780694e52",
-   "0b3a8ab76ca534"
+   "0b3a8ab76ca534",
+   "17b64714df94c3"
   ],
   "Hệ thống sức mạnh Đấu La": [
    "0b3d387ef827fc",
-   "0938004f511151"
+   "0938004f511151",
+   "11719ca50c2acc"
   ],
   "Định dạng chính văn": [
    "0a39531099f5f6",
-   "0663e5bfb9ddef"
+   "0663e5bfb9ddef",
+   "0250926bb3b511"
   ],
   "Hướng dẫn nguyên tác: mở đầu": [
    "08155235056504"
@@ -3726,20 +3732,24 @@
   ],
   "Hạt nhân tự sự·Vạn Niên Hắc Mạc·Thẩm tra": [
    "11d8a9ae983ed8",
-   "16e93f907ba037"
+   "16e93f907ba037",
+   "1c30f8ce682474"
   ],
   "[mvu_update]Hạt nhân tự sự·Vạn Niên Hắc Mạc·Quy tắc cập nhật biến": [
    "1f8e8d0e0f3836",
    "0f9b3fa15362f3"
   ],
   "Hạt nhân tự sự·Toàn Viên Gia Hào·Thiết lập": [
-   "0672ff1e9d4c2c"
+   "0672ff1e9d4c2c",
+   "05e819da6881a1"
   ],
   "Hạt nhân tự sự·Toàn Viên Gia Hào·Thẩm tra": [
-   "1f781f67ff31ce"
+   "1f781f67ff31ce",
+   "04b81d15c8912d"
   ],
   "[mvu_update]Hạt nhân tự sự·Toàn Viên Gia Hào·Quy tắc cập nhật biến": [
-   "0932b171d1db7f"
+   "0932b171d1db7f",
+   "1a0c590f228cc7"
   ],
   "Hạt nhân tự sự·Thần Giới Ô Nhiễm·Thiết lập": [
    "0382b6a788cc40"
@@ -3751,7 +3761,8 @@
    "0044d149a980b9"
   ],
   "Hạt nhân tự sự·Tố Giảm Cầu Không·Thiết lập": [
-   "11207425ddea02"
+   "11207425ddea02",
+   "097a1e19ddb151"
   ],
   "Hạt nhân tự sự·Tố Giảm Cầu Không·Thẩm tra": [
    "08c7d2a7a2c2f2"
@@ -3781,51 +3792,61 @@
    "1c16372054f6a8"
   ],
   "Hạt nhân tự sự·Chư Thiên Liệp Trường·Thẩm tra": [
-   "19dfa485c153a2"
+   "19dfa485c153a2",
+   "0c4e2eb03995c2"
   ],
   "[mvu_update]Hạt nhân tự sự·Chư Thiên Liệp Trường·Quy tắc cập nhật biến": [
    "1483a3d247a5ae"
   ],
   "Bàn Tay Vàng·Mô Phỏng Tương Lai·Thiết lập": [
-   "1e231bf3d2da04"
+   "1e231bf3d2da04",
+   "0e664f801ca679"
   ],
   "[mvu_update]Bàn Tay Vàng·Mô Phỏng Tương Lai·Quy tắc cập nhật biến": [
    "16a011469d5bbb"
   ],
   "Bàn Tay Vàng·Thâm Lam Cộng Điểm·Thiết lập": [
-   "190518da33f3a5"
+   "190518da33f3a5",
+   "0274d82d05004a"
   ],
   "[mvu_update]Bàn Tay Vàng·Thâm Lam Cộng Điểm·Quy tắc cập nhật biến": [
    "11ffca84d79aad"
   ],
   "Bàn Tay Vàng·Chư Thiên Đánh Thuê·Thiết lập": [
-   "15d7f7d08dd6e7"
+   "15d7f7d08dd6e7",
+   "1ae69dadd94120"
   ],
   "[mvu_update]Bàn Tay Vàng·Chư Thiên Đánh Thuê·Quy tắc cập nhật biến": [
-   "12130f2e650941"
+   "12130f2e650941",
+   "1fbee6c8ed84f9"
   ],
   "Bàn Tay Vàng·Điểm Danh Ký Tên·Thiết lập": [
    "036a0ade3c7f67",
-   "1936155c7c472b"
+   "1936155c7c472b",
+   "1b1a8b134dc1f6"
   ],
   "[mvu_update]Bàn Tay Vàng·Điểm Danh Ký Tên·Quy tắc cập nhật biến": [
    "058674cfabe2dd",
    "1f10de5e123713"
   ],
   "Bàn Tay Vàng·Rút Thăm·Thiết lập": [
-   "0d3915493e6737"
+   "0d3915493e6737",
+   "063d77a1c84560"
   ],
   "[mvu_update]Bàn Tay Vàng·Rút Thăm·Quy tắc cập nhật biến": [
-   "08ce49e6b20a53"
+   "08ce49e6b20a53",
+   "18c68564543e42"
   ],
   "Bàn Tay Vàng·Nhóm Chat Xuyên Thời Đại·Thiết lập": [
    "0056b5aa3258bd",
    "1661a96531e449",
-   "0a12d27c607b44"
+   "0a12d27c607b44",
+   "188c64fb9d1a7a"
   ],
   "[mvu_update]Bàn Tay Vàng·Nhóm Chat Xuyên Thời Đại·Quy tắc cập nhật biến": [
    "1fe7a12ea1374d",
-   "065c001c9f623e"
+   "065c001c9f623e",
+   "1319cbdb03c144"
   ],
   "Tra nhanh tông môn": [
    "01a53359d86e36"

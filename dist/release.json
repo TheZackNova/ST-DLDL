@@ -1,0 +1,363 @@
+{
+ "version": "3.0.0",
+ "major": 3,
+ "repo": "TheZackNova/ST-DLDL",
+ "cdns": [
+  "https://testingcf.jsdelivr.net/gh/",
+  "https://cdn.jsdelivr.net/gh/",
+  "https://fastly.jsdelivr.net/gh/"
+ ],
+ "channels": [
+  "https://testingcf.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json",
+  "https://cdn.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json",
+  "https://fastly.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json",
+  "https://raw.githubusercontent.com/TheZackNova/ST-DLDL/main/channels.json"
+ ],
+ "wait": 4000,
+ "notes": [
+  "3.0.0: nâng lên bản gốc 3.0. Bỏ cấp tương đương, thay bằng chiến lực toàn chiều (chiến lực thường thái / thực chiến, ba vùng hệ số, cảnh giới quy đổi); xúc xắc đối kháng 2d10 tung trước khi gửi, phiếu phán quyết trận đấu và các chốt chặn chống phịa; bàn phán định chiến đấu trên thanh trạng thái để chọn chiến thuật.",
+  "Cập nhật nóng cả thẻ trong Cài đặt của thanh trạng thái và trang mở đầu, lấy từ repo bản Việt TheZackNova/ST-DLDL.",
+  "Rút thưởng theo script 3.0 (rút năm mươi lần, trứng phục sinh), kho thưởng vẫn là 145 món của bản Việt."
+ ],
+ "loaderTemplate": "// Bộ tải script từ xa của thẻ Đấu La (bản Việt). Thân script nằm ở GitHub TheZackNova/ST-DLDL, tải qua jsDelivr rồi chạy\n// trong chính iframe này, giống hệt khi thân script nằm trong thẻ. Thẻ ghi cứng phiên bản tối thiểu; bản vá cùng\n// đại phiên bản được dùng ngay khi tải lại trang, không cần nhập lại thẻ. Sinh bởi tools/remote_vi.py, không sửa tay.\nconst DL_REMOTE = \"__DL_REMOTE_CFG__\";\nconst DL_REMOTE_RESOLVER = \"__DL_RESOLVER__\";\n\nawait (async (cfg) => {\n  const W = window.parent;\n  const R = W.__DL_REMOTE_V1__ || (W.__DL_REMOTE_V1__ = new W.Function(DL_REMOTE_RESOLVER)());\n  const ver = await R.version(cfg);\n  const head = '// 斗罗远程正文 ' + cfg.file + ' ' + ver + '\\n';\n  const tail = '\\n// 斗罗远程正文结束\\n';\n  async function getText(url) {\n    const ac = new AbortController();\n    const t = setTimeout(() => ac.abort(), cfg.headWait || 15000);\n    let r;\n    try {\n      r = await fetch(url, { signal: ac.signal });\n    } finally {\n      clearTimeout(t);\n    }\n    if (!r.ok) throw new Error('HTTP ' + r.status);\n    const text = await r.text();\n    if (!text.startsWith(head) || !text.endsWith(tail)) throw new Error('nội dung không đủ hoặc không phải file này');\n    return text;\n  }\n\n  const errors = [];\n  for (const cdn of cfg.cdns) {\n    const url = cdn + cfg.repo + '@' + ver + '/dist/' + cfg.file;\n    let text;\n    try {\n      text = await getText(url);\n    } catch (e) {\n      errors.push(cdn + ': ' + (e && e.name === 'AbortError' ? 'quá giờ' : (e && e.message) || e));\n      continue;\n    }\n    const blob = URL.createObjectURL(new Blob([text, '//# sourceURL=' + url + '\\n'], { type: 'text/javascript' }));\n    try {\n      await import(blob);\n    } finally {\n      URL.revokeObjectURL(blob);\n    }\n    R.note(cfg.name, { version: ver, url, at: Date.now() });\n    console.info('[Đấu La remote] ' + cfg.name + ' ' + ver + ' ← ' + cdn);\n    return;\n  }\n  R.note(cfg.name, { version: ver, error: errors.join('; '), at: Date.now() });\n  const msg = 'Script「' + cfg.name + '」của thẻ Đấu La tải từ mạng thất bại (' + ver + '): ' + errors.join('; ');\n  console.error('[Đấu La remote] ' + msg);\n  if (R.shouldToast() && typeof toastr !== 'undefined') {\n    toastr.error('Một số script của thẻ Đấu La không tải được từ mạng (không kết nối được jsDelivr). Kiểm tra mạng rồi tải lại trang; chi tiết xem console của trình duyệt.', 'Vũ trụ Đấu La', { timeOut: 12000 });\n  }\n  throw new Error(msg);\n})(DL_REMOTE);\n",
+ "resolverCode": "// 斗罗远程脚本·版本解析器（主窗口里只建一份，所有远程脚本共用）。\n// 这段是函数体：卡内加载器用 new window.parent.Function(这段)() 在主窗口里建出来。\n// 放在主窗口而不是脚本自己的 iframe 里，是因为切聊天时 iframe 会被拆掉，挂在拆掉的 iframe 上的 Promise 永远不会完成。\n//\n// 版本规则（Q21 A：卡里只认一个大版本）：\n//   - 卡里写死一个保底版本 min（合卡那一刻的版本，GitHub 上的 tag 永远在）；\n//   - 渠道文件 channels.json（放在默认分支上）写着每个大版本当前最新的小版本，比如 {\"1\": \"1.0.3\"}；\n//   - 本页第一次要版本时：本机记过就直接用（不等网络，后台再问一次渠道，下次刷新生效）；没记过就去问渠道，最多等 wait 毫秒；\n//   - 永远不低于 min；渠道里别的大版本、格式不对的一律不认；问不到就用 min。\n// 同一页面里所有脚本拿到的是同一个版本（memo），不会出现一半新一半旧。\nconst memo = new Map();\nconst loaded = Object.create(null);\nlet lastToast = 0;\n\nconst isSemver = (v) => typeof v === 'string' && /^\\d+\\.\\d+\\.\\d+$/.test(v);\nconst valid = (v, major, allowCross = false) => isSemver(v) && (allowCross || major === 'auto' || Number(v.split('.')[0]) === major);\nconst cmp = (a, b) => {\n  const x = a.split('.').map(Number);\n  const y = b.split('.').map(Number);\n  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];\n};\nconst atLeast = (min, v) => (v && cmp(v, min) > 0 ? v : min);\nconst store = (() => {\n  try {\n    return window.localStorage;\n  } catch (_) {\n    return null;\n  }\n})();\nconst read = (k) => {\n  try {\n    return store ? store.getItem(k) : null;\n  } catch (_) {\n    return null;\n  }\n};\nconst write = (k, v) => {\n  try {\n    if (store) store.setItem(k, v);\n  } catch (_) {\n    /* 隐私模式、存储满了：下次再问渠道 */\n  }\n};\n\nasync function fetchJson(url, ms) {\n  const ac = new AbortController();\n  const t = setTimeout(() => ac.abort(), ms);\n  try {\n    const r = await fetch(url, { cache: 'no-cache', signal: ac.signal });\n    if (!r.ok) throw new Error('HTTP ' + r.status);\n    return await r.json();\n  } finally {\n    clearTimeout(t);\n  }\n}\n\n/** 同时问所有渠道：第一个有效回答到了以后再等 300 毫秒，收一个更高的；全失败或超时给 null */\nfunction ask(cfg) {\n  const wait = cfg.wait || 4000;\n  return new Promise((resolve) => {\n    let best = null;\n    let left = cfg.channels.length;\n    let grace = null;\n    let over = false;\n    const done = () => {\n      if (over) return;\n      over = true;\n      clearTimeout(hard);\n      clearTimeout(grace);\n      resolve(best);\n    };\n    const hard = setTimeout(done, wait);\n    if (!left) done();\n    for (const url of cfg.channels) {\n      fetchJson(url, wait)\n        .then((j) => {\n          if (!j || typeof j !== 'object') return;\n          const autoMap = j.auto && typeof j.auto === 'object' ? j.auto : null;\n          let v = null, allowCross = false;\n          if (cfg.major === 'auto') {\n            v = j.latest;\n            allowCross = true;\n          } else if (autoMap && isSemver(autoMap[String(cfg.major)])) {\n            v = autoMap[String(cfg.major)];\n            allowCross = Number(v.split('.')[0]) >= Number(cfg.major);\n          } else {\n            v = j[String(cfg.major)];\n          }\n          if (!valid(v, cfg.major, allowCross)) return;\n          best = best && cmp(best, v) >= 0 ? best : v;\n          if (!grace) grace = setTimeout(done, 2500);\n        })\n        .catch(() => {})\n        .finally(() => {\n          left -= 1;\n          if (!left) done();\n        });\n    }\n  });\n}\n\n/** 本页面这一仓库这一大版本用哪个小版本（不含保底，保底由各脚本自己套） */\nfunction pick(cfg) {\n  const key = cfg.repo + '@' + cfg.major;\n  if (memo.has(key)) return memo.get(key);\n  const lsKey = 'dl-remote:' + key;\n  const saved = read(lsKey);\n  const fresh = ask(cfg).then((v) => {\n    if (v) write(lsKey, v);\n    return v;\n  });\n  const okSaved = isSemver(saved) && (cfg.major === 'auto' || Number(saved.split('.')[0]) >= Number(cfg.major));\n  const p = okSaved ? Promise.resolve(saved) : fresh;\n  memo.set(key, p);\n  return p;\n}\n\nreturn {\n  async version(cfg) {\n    return atLeast(cfg.min, await pick(cfg));\n  },\n  /** 记一笔：哪个脚本从哪里、按哪个版本装上了（查问题时在控制台看 window.__DL_REMOTE_V1__.loaded） */\n  note(name, info) {\n    loaded[name] = info;\n  },\n  /** 好几个脚本一起失败时只弹一次 */\n  shouldToast() {\n    const now = Date.now();\n    if (now - lastToast < 15000) return false;\n    lastToast = now;\n    return true;\n  },\n  loaded,\n};\n",
+ "scripts": [
+  {
+   "name": "Tầng Đấu La",
+   "id": "c12836c1-b1d7-41ba-b108-a3ebbe81f7a0",
+   "remote": true,
+   "file": "floor.js",
+   "enabled": true,
+   "info": "Hiển thị chính văn: Thẻ Màn <story> vẽ thành thẻ bài nhỏ ở đầu mỗi câu trả lời, {Tên đầy đủ}「Lời nói」vẽ thành avatar, tên và bong bóng thoại (nhân vật chính ở bên phải), chuyển cảnh <scene> vẽ thành một đường phân cách, thẻ kỹ năng <skill> vẽ thành thẻ kỹ năng có mang hồn hoàn (niên hạn, màu, hiệu quả lấy trước từ biến của tầng này); tên người tự động tô màu. Giao diện và hiệu ứng động đi theo thanh trạng thái Đấu La, avatar dùng hình tích hợp sẵn trong script avatar Đấu La.\nCập nhật biến: Khối UpdateVariable trong câu trả lời của AI xếp thành thẻ “Cập nhật biến” có thể thu gọn, khi viết dở dang sẽ hiển thị “Đang cập nhật biến”; cuối câu trả lời của AI ở mỗi tầng để lại vị trí huy hiệu snapshot (do thanh trạng thái Đấu La điền).\nNút script “Loại trừ kết xuất”: Điền thẻ bắt đầu và kết thúc, ẩn nội dung mà chúng bao quanh (chẳng hạn như chuỗi suy nghĩ ở đầu ra định sẵn); ngoài ra tự động loại bỏ các thẻ định sẵn thường gặp như thinking, think.\nHạt nhân tự sự: Thẻ khối được script hạt nhân đăng ký (như <瞥视>) vẽ theo hình dạng của hạt nhân; <核心审查> do regex loại bỏ khỏi nội dung hiển thị và nội dung gửi cho AI, khi gỡ lỗi hãy đổi biến script “Hiển thị kiểm duyệt hạt nhân” thành true, sẽ hiển thị một thẻ “Kiểm duyệt hạt nhân” thu gọn ở trước chính văn.\nTất cả điều trên chỉ thay đổi hiển thị, nguyên văn trong nhật ký trò chuyện không đổi.\nTrước khi gửi cho AI: Xoá bỏ placeholder trạng thái của MVU; khối cập nhật biến chỉ giữ lại 3 tầng gần nhất, viết dở dang đều bị xoá bỏ. Số tầng sửa trong biến script “Số tầng giữ lại khối cập nhật”. Ví dụ định dạng trong World Info không bị ảnh hưởng."
+  },
+  {
+   "name": "Đấu La ZOD",
+   "id": "f711915c-3ee2-4cfa-a037-3e86f085ee2a",
+   "remote": true,
+   "file": "zod.js",
+   "enabled": true,
+   "info": "Cấu trúc biến số Đấu La 1–4 (3.0.0): AI viết sai Loại sẽ lùi về giá trị mặc định; theo Ngày thế giới định vị Màn hiện tại từ chỉ mục màn và sắp xếp Sự kiện nguyên tác; tính chiến lực tổng hợp toàn diện (chiến lực thường thái, chiến lực thực chiến, bóc tách ba vùng hệ số lớn, cảnh giới quy đổi) cùng Bội suất Đối chiếu địch ta; thực thi guardBattle chống phịa cưỡng chế rollback; ép buộc chín hoàn, mức trần cấp 99, Số chữ đấu khải; chuyển cảnh xuyên bộ lưu trữ Nhân vật phần cũ, thu thúc hiệu ứng cánh bướm. Cần kích hoạt script MVU (MagVarUpdate) trước."
+  },
+  {
+   "name": "Cửa sổ cốt truyện Đấu La",
+   "id": "628f803d-445b-4489-b579-ec3ae7dca75b",
+   "remote": true,
+   "file": "story-window.js",
+   "enabled": true,
+   "info": "Mục Màn trong World Info bình thường đóng, script này chỉ mở Màn hiện tại và vài màn xếp phía sau theo thứ tự thời gian thật (mặc định 4 màn sau, có thể xuyên thiên, xuyên bộ), các màn còn lại đóng; ngoài ra mở chỉ mục “Thiên chương cốt truyện” của bộ hiện tại và bộ kế tiếp (Đấu La 4 chỉ mở chính nó).\nMàn hiện tại trước tiên xem Thời không. Màn hiện tại của biến ở tầng mới nhất; khi để trống (tiền sử, giữa các màn) thì suy luận theo Ngày thế giới; khi không có biến thì xem thẻ Màn <story> của phản hồi mới nhất; nếu đều không nhận diện được thì không đụng vào World Info. Đồng bộ một lần trước khi AI bắt đầu viết, tính toán lại sau khi kết thúc tạo văn bản, thêm/xoá/sửa tầng, đổi phiên trò chuyện, MVU viết xong biến. Chỉ sửa các mục có tên hoàn toàn trùng khớp với tiêu đề Màn và bốn mục chỉ mục, không đụng vào các mục khác.\nMục hạt nhân tự sự (Hạt nhân tự sự · <hạt nhân> · Thiết lập / Kiểm duyệt, [mvu_update] Hạt nhân tự sự · <hạt nhân> · Quy tắc cập nhật biến): Chỉ mở các mục thuộc hạt nhân được chọn trong phiên trò chuyện hiện tại, đóng các hạt nhân khác, không phụ thuộc công tắc tự động.\nNút script “Cửa sổ cốt truyện” mở bảng điều khiển: Công tắc tự động, mở thêm mấy màn sau điểm neo (0–4), nhắc nhở khi di chuyển, cửa sổ hiện tại, thiếu các mục Màn nào, tính toán lại theo tầng hiện tại. Cài đặt lưu trong biến script. Công tắc viết trong World Info, dùng chung cho mọi phiên trò chuyện của cùng một thẻ. Cần bật trước MVU và Đấu La ZOD."
+  },
+  {
+   "name": "Mở đầu Đấu La",
+   "id": "9abe89f4-23ee-4757-a574-985d34f5c4c6",
+   "remote": true,
+   "file": "opening.js",
+   "enabled": true,
+   "info": "Khi trong lời mở đầu có viết <opening_create>, tầng 0 đổi thành menu trang bìa: Bắt đầu trò chơi / Tải bản lưu / Xưởng sáng tạo (khi đoạn chat này có bản thảo chưa hạ bút thì có thêm mục \"Tiếp tục lập hồ sơ\"). Bắt đầu trò chơi sẽ mở trang lập hồ sơ toàn màn hình: Chọn phần → Thời điểm (thiên, Màn, sự kiện nguyên tác) → Hạt nhân tự sự → Thân phận → võ hồn → Tu vi và hồn hoàn → Phụ gia → Hạ bút. Hạt nhân tự sự chọn một trong tám (Không hạt nhân, Vạn Niên Hắc Mạc, Toàn Viên Gia Hào, Thần Giới Ô Nhiễm, Tố Giảm Cầu Không, Chư Thần Vây Xem, Y Quan Tu La, Chư Thiên Liệp Trường), hạ bút xong sẽ khoá lại, chỉ khi \"Khởi đầu lại\" mới có thể đổi; bảy script \"Đấu La Hạt Nhân · …\" cứ duy trì bật là được, chỉ có hạt nhân được chọn mới phát huy tác dụng. Võ hồn có thể chọn đơn võ hồn, song sinh, tam sinh (nhãn ghi vào biến); mỗi hồn hoàn mặc định tô màu theo niên hạn, cũng có thể tự chọn màu hồn hoàn (Long Thần màu sắc, Ngân Long Vương kim nhạt, Tu La hồng kim, Hải Thần lam kim, La Sát tử kim, Sinh Mệnh lục, Tam Nhãn Kim Nghê vàng hồng, Y Lai Khắc Tư xám, v.v., hoặc tự đặt từ ngữ màu sắc, mã màu). Nhân vật nguyên tác bỏ qua võ hồn, hồn hoàn và phụ gia, thú thân bỏ qua hồn hoàn. Hồn kỹ chỉ điền tên và loại, hiệu quả giao cho AI.\nKhi hạ bút hoàn thành trong một lần: Ghi biến tầng 0 và đọc lại đối chiếu, mở mục Màn và mục lục thiên cốt truyện theo thiết lập của cửa sổ cốt truyện Đấu La, ghi lại ghi chép khởi đầu, gửi tin nhắn khởi đầu từ khung nhập liệu; trước khi gửi nếu bất kỳ bước nào thất bại đều sẽ thu hồi. Khi tin nhắn không thể tự động gửi đi, nó sẽ lưu lại trong khung nhập liệu, chỉ cần gửi thủ công là được.\nSau khi khởi đầu, tầng 0 hiển thị thẻ hồ sơ khởi đầu chỉ đọc. Nút script \"Khởi đầu lại\": Chỉ khả dụng khi chỉ còn lời mở đầu, trước tiên khôi phục biến tầng 0 về trạng thái trước khi khởi đầu, rồi mới mở trang lập hồ sơ.\nBản lưu: Tại trang hạ bút nhấn \"Lưu bản lưu\" đặt tên để lưu (tối đa 30 bản, khi hạ bút thành công tự động lưu thêm một bản \"Khởi đầu lần trước\"); trong \"Tải bản lưu\" ở trang bìa có thể đọc (vào thẳng trang hạ bút, có thể quay lại bất kỳ bước nào để sửa), đổi tên, xuất, nhập, xoá, đăng lên Xưởng sáng tạo. Bản lưu được lưu trong biến toàn cục SillyTavern (đổi trình duyệt kết nối cùng một SillyTavern vẫn còn), trình duyệt này giữ thêm một bản sao lưu.\nBản thảo lưu theo đoạn chat trong trình duyệt này. Phông chữ tiêu đề tải từ jsDelivr, nếu không tải được sẽ dùng phông chữ hệ thống. Cần bật trước MVU, Đấu La ZOD; ảnh đại diện lấy từ script Avatar Đấu La (có thể không bật); lối vào Xưởng sáng tạo cần bật script Xưởng Sáng Tạo Đấu La."
+  },
+  {
+   "name": "Xưởng sáng tạo Đấu La",
+   "id": "3d9b6a52-8f1e-4c37-b0a4-5e2c71d9f846",
+   "remote": true,
+   "file": "workshop.js",
+   "enabled": true,
+   "info": "Xưởng Sáng Tạo Đấu La: Nhấn nút「Xưởng sáng tạo」phía trên khung nhập liệu, hoặc \"Xưởng sáng tạo\" trong trang khởi đầu. Duyệt tác phẩm của người chơi (Hạt nhân tự sự, Khí vận, Bàn Tay Vàng, Sách thế giới, Regex, Script, gói ảnh đại diện, bản lưu khởi đầu), dùng Discord đăng nhập rồi nhập một chạm, huỷ cài đặt một chạm bất cứ lúc nào.\nTrước khi ghi vào SillyTavern chắc chắn sẽ bật hộp thoại xác nhận, mục chứa mã nguồn được đánh dấu đỏ, mục động vào script hạt nhân được đánh dấu vàng; nội dung bản gốc bị thay thế hoặc tạm ngưng được sao lưu trong Sách thế giới「Xưởng Sáng Tạo Đấu La · Sao lưu (đừng xoá)」, khi huỷ cài đặt sẽ khôi phục từ đó, vui lòng đừng xoá.\nGói từ điều khí vận được nhập sẽ tự động gộp vào \"Thiên Thư Mệnh Bàn\" ở trang khởi đầu; ảnh đại diện lưu vào user/images/dl-workshop-avatars, hiển thị bởi script \"Avatar Đấu La\"; bản lưu được nhập sẽ xuất hiện trong \"Tải bản lưu\" ở trang khởi đầu.\nGhi chép nhập lưu trong cài đặt của SillyTavern này, khi không kết nối được mạng vẫn có thể huỷ cài đặt. Khi mở thẻ sẽ ẩn danh kiểm tra một lần xem tác phẩm đã nhập có phiên bản mới hay không (tối đa một lần mỗi ngày). Yêu cầu Tavern Helper 4.11 trở lên."
+  },
+  {
+   "name": "Điện thoại Đấu La",
+   "id": "26c8c09b-f02a-405e-91e1-006cab72f414",
+   "remote": true,
+   "file": "phone.js",
+   "enabled": true,
+   "info": "Hồn đạo thông tấn khí (điện thoại): Mở bằng nút nổi góc dưới bên phải (có thể kéo thả) hoặc nút kịch bản “Điện thoại”.\nHồn tấn: Gửi tin nhắn cho người đã trao đổi liên lạc trong chính văn, đối phương sẽ trả lời dựa theo tính cách, hoàn cảnh lúc này và hảo cảm đối với bạn; không trả lời khi đang giao chiến, hôn mê, qua đời, hảo cảm giảm xuống dưới “địch ý” có thể chặn bạn (trở lại “người dưng” sẽ tự động gỡ chặn). Nhóm chat: Kéo vài người lập nhóm, bạn nói một câu, có người tiếp lời, có người làm lơ, cũng có thể tất cả đều trả lời. Có thể gửi hình ảnh (lưu trong cuộc trò chuyện này, gửi cho AI là miêu tả hình ảnh do bạn viết).\nDanh bạ: Nhân vật lấy từ biến thanh trạng thái; biến Nhân_vật.X.Liên_lạc thành true mới có thể trò chuyện (AI sẽ ghi lại khi trao đổi liên lạc trong chính văn; khi sót có thể đăng ký thủ công trong danh thiếp). Avatar đi theo cài đặt avatar của thanh trạng thái và avatar nhập từ Workshop, màu hồn hoàn đi theo màu hồn hoàn trong biến.\nTuyến song song: Một dòng thời gian nguyên tác khác chưa từng bị bạn ảnh hưởng. Diễn đàn và bình phẩm “Kính Hồ” sẽ cập nhật sau mỗi vài tầng chính văn dựa theo những việc bạn làm gần đây; có thể viết thư cho người ở tuyến gốc, trả lời bài viết xuyên tuyến.\nTin nhắn chủ động: Sau khi chính văn tiến triển vài tầng (mặc định cách ít nhất 4 tầng), những người có hảo cảm cao, gần đây có trò chuyện, hoặc bị lay động bởi sự việc trong chính văn sẽ chủ động nhắn tin riêng, mở đầu câu chuyện trong nhóm, người ở tuyến gốc cũng có thể gửi thư đến; có thể tắt hoặc điều chỉnh khoảng cách tầng trong cài đặt.\nTin nhắn điện thoại gần đây sẽ được ghi vào ngữ cảnh chính văn (mặc định là tầng thứ 2 từ dưới lên, kèm 6 tin gần nhất), các nhân vật trong chính văn sẽ ghi nhớ.\nCài đặt: Sáu bộ chủ đề (Lam Ngân Hoàng, Băng Hỏa Lưỡng Nghi, Sử Lai Khắc, Võ Hồn Điện, Tinh Tế Liên Bang, Truyền Linh Tháp), hiệu ứng động, đi theo API SillyTavern hoặc cấu hình riêng một API tương thích OpenAI, số tầng và số lượng tin nhắn chèn vào, quy tắc trả lời, xuất / xoá rỗng. Lịch sử trò chuyện được lưu trong biến trò chuyện của đoạn chat này (đổi đoạn chat sẽ là một chiếc điện thoại khác), cài đặt và API key tuỳ chỉnh chỉ lưu trong trình duyệt này.\nPhản hồi điện thoại dùng generateRaw của TavernHelper để tạo âm thầm, không chiếm nút gửi của chính văn. Cần kích hoạt MVU và Đấu La ZOD trước; avatar lấy từ script avatar Đấu La (có thể không bật)."
+  },
+  {
+   "name": "Thanh trạng thái Đấu La",
+   "id": "9af7a32f-9043-41f7-b486-4948a6ca5fda",
+   "remote": true,
+   "file": "status-bar.js",
+   "enabled": true,
+   "info": "Thanh trạng thái Đấu La: Thanh đáy thường trực phía trên khung nhập liệu (avatar hồn hoàn, danh hiệu và cấp độ, ba thanh tài nguyên, Màn hiện tại, nhân vật có mặt, nhắc nhở giao chiến), mở rộng thành bảng Nhân vật chính ｜ Có mặt ｜ Nhân vật chí ｜ Nguyên tác ｜ Hành trang ｜ Thế lực ｜ Thần đồ ｜ Chiến đấu ｜ Cài đặt; chín bộ chủ đề (Thủ trát nguyên bản, Thiết bị đầu cuối, Rừng rậm tự động chuyển đổi theo bộ hiện tại; ngoài ra còn có Hải Thần, Tinh Khung theo bố cục cột hoàn; Lưu Ly, Băng Tinh theo bố cục hồn thẻ; Lôi Đình, Lục Dực Thánh Huy theo bố cục mũi nhọn, chọn trong Cài đặt); huy hiệu snapshot mỗi tầng có thể xem lại trạng thái lúc đó. Hiển thị chỉ đọc, biến do MVU duy trì. Cần bật trước MVU và Đấu La ZOD; vị trí huy hiệu snapshot do script tầng Đấu La cung cấp."
+  },
+  {
+   "name": "Hạt nhân Đấu La · Vạn Niên Hắc Mạc",
+   "id": "0578ff10-b50c-4e66-8b1c-9582152c189c",
+   "remote": true,
+   "file": "core-wannianheimu.js",
+   "enabled": true,
+   "info": "Cấu trúc biến và hiển thị của hạt nhân tự sự \"Vạn Niên Hắc Mạc · Ngụy Thần Đường Vương\". Bảy script hạt nhân có thể luôn mở: Chỉ đoạn chat chọn hạt nhân này lúc khởi đầu mới có hành động, trong các đoạn chat khác không làm gì cả.\nBiến: Đăng ký riêng một cấu trúc bên ngoài Đấu La ZOD, chỉ quản lý mảng Hạt nhân tự sự này (Đấu La ZOD không cần sửa); kiểm soát sau mỗi lượt cập nhật, hạt nhân không thể bị sửa đổi hay xoá bỏ.\nHiển thị: Đăng ký nhãn chuyên biệt của hạt nhân này cho chính văn, thêm một tab mang tên hạt nhân cùng đánh dấu thanh đáy cho thanh trạng thái. Công tắc Sách thế giới của mục hạt nhân do cửa sổ cốt truyện Đấu La phụ trách.\nKết cục: Sau khi tầng mới nhất viết ra <结局>, đoạn chat này sẽ không tiếp tục thúc đẩy nữa (gửi, tiếp tục, tạo lại, vuốt phải đều bị chặn lại); muốn làm lại thì xoá tầng chứa kết cục đó.\nCần bật trước MVU, Đấu La ZOD, Đấu La Tầng Lầu, Thanh Trạng Thái Đấu La."
+  },
+  {
+   "name": "Hạt nhân Đấu La · Toàn Viên Gia Hào",
+   "id": "a681237d-f263-4768-8b7e-d239a676eb50",
+   "remote": true,
+   "file": "core-quanyuanjiahao.js",
+   "enabled": true,
+   "info": "Cấu trúc biến và hiển thị của hạt nhân tự sự \"Toàn Viên Gia Hào · Thể diện chí thượng\". Bảy script hạt nhân có thể luôn mở: Chỉ đoạn chat chọn hạt nhân này lúc khởi đầu mới có hành động, trong các đoạn chat khác không làm gì cả.\nBiến: Đăng ký riêng một cấu trúc bên ngoài Đấu La ZOD, chỉ quản lý mảng Hạt nhân tự sự này (Đấu La ZOD không cần sửa); kiểm soát sau mỗi lượt cập nhật, hạt nhân không thể bị sửa đổi hay xoá bỏ.\nHiển thị: Đăng ký nhãn chuyên biệt của hạt nhân này cho chính văn, thêm một tab mang tên hạt nhân cùng đánh dấu thanh đáy cho thanh trạng thái. Công tắc Sách thế giới của mục hạt nhân do cửa sổ cốt truyện Đấu La phụ trách.\nKết cục: Sau khi tầng mới nhất viết ra <结局>, đoạn chat này sẽ không tiếp tục thúc đẩy nữa (gửi, tiếp tục, tạo lại, vuốt phải đều bị chặn lại); muốn làm lại thì xoá tầng chứa kết cục đó.\nCần bật trước MVU, Đấu La ZOD, Đấu La Tầng Lầu, Thanh Trạng Thái Đấu La."
+  },
+  {
+   "name": "Hạt nhân Đấu La · Thần Giới Ô Nhiễm",
+   "id": "359a890f-a109-43c8-8131-f50919deb307",
+   "remote": true,
+   "file": "core-shenjiewuran.js",
+   "enabled": true,
+   "info": "Cấu trúc biến và hiển thị của hạt nhân tự sự \"Thần Giới Ô Nhiễm · Cú lừa phi thăng\". Bảy script hạt nhân có thể luôn mở: Chỉ đoạn chat chọn hạt nhân này lúc khởi đầu mới có hành động, trong các đoạn chat khác không làm gì cả.\nBiến: Đăng ký riêng một cấu trúc bên ngoài Đấu La ZOD, chỉ quản lý mảng Hạt nhân tự sự này (Đấu La ZOD không cần sửa); kiểm soát sau mỗi lượt cập nhật, hạt nhân không thể bị sửa đổi hay xoá bỏ.\nHiển thị: Đăng ký nhãn chuyên biệt của hạt nhân này cho chính văn, thêm một tab mang tên hạt nhân cùng đánh dấu thanh đáy cho thanh trạng thái. Công tắc Sách thế giới của mục hạt nhân do cửa sổ cốt truyện Đấu La phụ trách.\nKết cục: Sau khi tầng mới nhất viết ra <结局>, đoạn chat này sẽ không tiếp tục thúc đẩy nữa (gửi, tiếp tục, tạo lại, vuốt phải đều bị chặn lại); muốn làm lại thì xoá tầng chứa kết cục đó.\nCần bật trước MVU, Đấu La ZOD, Đấu La Tầng Lầu, Thanh Trạng Thái Đấu La."
+  },
+  {
+   "name": "Hạt nhân Đấu La · Tố Giảm Cầu Không",
+   "id": "c47e19a2-6d38-4b51-9e24-8a1f3c7d5b09",
+   "remote": true,
+   "file": "core-zuojianqiukong.js",
+   "enabled": true,
+   "info": "Cấu trúc biến và hiển thị của hạt nhân tự sự \"Tố Giảm Cầu Không · Chém ta thấy chân\". Bảy script hạt nhân có thể luôn mở: Chỉ đoạn chat chọn hạt nhân này lúc khởi đầu mới có hành động, trong các đoạn chat khác không làm gì cả.\nBiến: Đăng ký riêng một cấu trúc bên ngoài Đấu La ZOD, chỉ quản lý mảng Hạt nhân tự sự này (Đấu La ZOD không cần sửa); kiểm soát sau mỗi lượt cập nhật, hạt nhân không thể bị sửa đổi hay xoá bỏ.\nHiển thị: Đăng ký nhãn chuyên biệt của hạt nhân này cho chính văn, thêm một tab mang tên hạt nhân cùng đánh dấu thanh đáy cho thanh trạng thái. Công tắc Sách thế giới của mục hạt nhân do cửa sổ cốt truyện Đấu La phụ trách.\nKết cục: Sau khi tầng mới nhất viết ra <结局>, đoạn chat này sẽ không tiếp tục thúc đẩy nữa (gửi, tiếp tục, tạo lại, vuốt phải đều bị chặn lại); muốn làm lại thì xoá tầng chứa kết cục đó.\nCần bật trước MVU, Đấu La ZOD, Đấu La Tầng Lầu, Thanh Trạng Thái Đấu La."
+  },
+  {
+   "name": "Hạt nhân Đấu La · Chư Thần Vây Xem",
+   "id": "8b3d52e4-1f7a-49c6-a382-6e9b0d4c7f18",
+   "remote": true,
+   "file": "core-zhushenweiguan.js",
+   "enabled": true,
+   "info": "Cấu trúc biến và hiển thị của hạt nhân tự sự \"Chư Thần Vây Xem · Thần Toạ Thưởng\". Bảy script hạt nhân có thể luôn mở: Chỉ đoạn chat chọn hạt nhân này lúc khởi đầu mới có hành động, trong các đoạn chat khác không làm gì cả.\nBiến: Đăng ký riêng một cấu trúc bên ngoài Đấu La ZOD, chỉ quản lý mảng Hạt nhân tự sự này (Đấu La ZOD không cần sửa); kiểm soát sau mỗi lượt cập nhật, hạt nhân không thể bị sửa đổi hay xoá bỏ.\nHiển thị: Đăng ký nhãn chuyên biệt của hạt nhân này cho chính văn, thêm một tab mang tên hạt nhân cùng đánh dấu thanh đáy cho thanh trạng thái. Công tắc Sách thế giới của mục hạt nhân do cửa sổ cốt truyện Đấu La phụ trách.\nKết cục: Sau khi tầng mới nhất viết ra <结局>, đoạn chat này sẽ không tiếp tục thúc đẩy nữa (gửi, tiếp tục, tạo lại, vuốt phải đều bị chặn lại); muốn làm lại thì xoá tầng chứa kết cục đó.\nCần bật trước MVU, Đấu La ZOD, Đấu La Tầng Lầu, Thanh Trạng Thái Đấu La."
+  },
+  {
+   "name": "Đấu La Hạt Nhân · Y Quan Tu La",
+   "id": "d74a2c91-5e3b-48f2-9a64-1c8e3b7d50f2",
+   "remote": true,
+   "file": "core-yiguanxiuluo.js",
+   "enabled": true,
+   "info": "Cấu trúc biến và hiển thị của Hạt nhân tự sự “Y Quan Tu La · Giai Vi Lợi Vãng”. Bảy script Hạt nhân có thể luôn bật: Chỉ những cuộc trò chuyện chọn Hạt nhân này khi khởi đầu mới hoạt động, trong các cuộc trò chuyện khác sẽ không làm gì cả.\nBiến: Đăng ký riêng một cấu trúc bên ngoài Đấu La ZOD, chỉ quản lý mảng Hạt nhân tự sự này (không cần sửa Đấu La ZOD); kiểm soát sau mỗi lượt cập nhật, Hạt nhân không thể bị sửa đổi hoặc xóa bỏ.\nHiển thị: Đăng ký Nhãn độc quyền của Hạt nhân này cho chính văn, thêm một Tab đặt tên theo Hạt nhân và đánh dấu thanh đáy cho thanh trạng thái. Công tắc thế giới thư của mục Hạt nhân do cửa sổ cốt truyện Đấu La phụ trách.\nKết cục: Sau khi tầng mới nhất viết ra <结局>, cuộc trò chuyện này sẽ không tiếp tục tiến triển (gửi, tiếp tục, tạo lại, trượt phải đều bị chặn); muốn làm lại thì xóa tầng Kết cục đó đi.\nCần kích hoạt MVU, Đấu La ZOD, tầng lầu Đấu La, thanh trạng thái Đấu La trước."
+  },
+  {
+   "name": "Hạt nhân Đấu La · Chư Thiên Liệp Trường",
+   "id": "9e2f6b48-3c1d-47a5-8d92-6f4a1e8c73b5",
+   "remote": true,
+   "file": "core-zhutianliechang.js",
+   "enabled": true,
+   "info": "Cấu trúc biến và hiển thị của Hạt nhân tự sự “Chư Thiên Liệp Trường · Đoạt Xá Mê Cục”. Bảy script Hạt nhân có thể luôn bật: Chỉ những cuộc trò chuyện chọn Hạt nhân này khi khởi đầu mới hoạt động, trong các cuộc trò chuyện khác sẽ không làm gì cả.\nBiến: Đăng ký riêng một cấu trúc bên ngoài Đấu La ZOD, chỉ quản lý mảng Hạt nhân tự sự này (không cần sửa Đấu La ZOD); kiểm soát sau mỗi lượt cập nhật, Hạt nhân không thể bị sửa đổi hoặc xóa bỏ.\nHiển thị: Đăng ký Nhãn độc quyền của Hạt nhân này cho chính văn, thêm một Tab đặt tên theo Hạt nhân và đánh dấu thanh đáy cho thanh trạng thái. Công tắc thế giới thư của mục Hạt nhân do cửa sổ cốt truyện Đấu La phụ trách.\nKết cục: Sau khi tầng mới nhất viết ra <结局>, cuộc trò chuyện này sẽ không tiếp tục tiến triển (gửi, tiếp tục, tạo lại, trượt phải đều bị chặn); muốn làm lại thì xóa tầng Kết cục đó đi.\nCần kích hoạt MVU, Đấu La ZOD, tầng lầu Đấu La, thanh trạng thái Đấu La trước."
+  },
+  {
+   "name": "Hạt nhân Đấu La · Galgame",
+   "id": "cae78ef4-ec49-5bed-b281-1c24bf4c81fc",
+   "remote": true,
+   "file": "core-galgame.js",
+   "enabled": true,
+   "info": "Thần khảo Ái Thần; AI phán định cốt truyện, thưởng phạt và chinh phục, thẻ chính xử lý biến tuyến chính; script chỉ đăng ký cấu trúc, hiển thị và điền lựa chọn. Bản Việt hoá. Tích hợp sẵn trong thẻ."
+  },
+  {
+   "name": "Hạt nhân Đấu La · Đệ Tứ Thiên Tai",
+   "id": "de76e231-54a6-5325-9149-82a45b4eb45d",
+   "remote": true,
+   "file": "core-thientai.js",
+   "enabled": true,
+   "info": "Hai danh vọng (thổ dân / người chơi), quy đổi khi lần đầu sang thế hệ muộn hơn, thẻ sự kiện và tab thanh trạng thái kiểu game online. Bản Việt hoá (tác giả gốc Necrosa). Tích hợp sẵn trong thẻ."
+  },
+  {
+   "name": "Bàn Tay Vàng Đấu La · Mô Phỏng Tương Lai",
+   "id": "e1a4c8d2-5f37-4b90-8c12-7a6e9d4b2f01",
+   "remote": true,
+   "file": "gf-weilaimoniqi.js",
+   "enabled": true,
+   "info": "Bàn Tay Vàng “Mô Phỏng Tương Lai”: Suy diễn Ba ngày tương lai (Hành động / cách chết) và kết toán Nhiệm vụ.\nSáu script Bàn Tay Vàng có thể luôn bật: Chỉ những cuộc trò chuyện chọn Bàn Tay Vàng này khi khởi đầu mới hoạt động, trong các cuộc trò chuyện khác sẽ không làm gì cả.\nBiến: Đăng ký riêng một cấu trúc bên ngoài Đấu La ZOD, chỉ quản lý mảng Bàn Tay Vàng tầng đỉnh này (không cần sửa Đấu La ZOD); tương tác Bảng trực tiếp sửa stat_data.Bàn_Tay_Vàng của tầng AI mới nhất, vô hiệu hoá nút khi xem ảnh chụp lịch sử, AI đang tạo hoặc đã Kết cục.\nHiển thị: Đăng ký <系统> (và Nhãn độc quyền) cho chính văn, thêm một Tab Hệ thống và đánh dấu thanh đáy cho thanh trạng thái. Mục thế giới thư Tự động bật tắt theo Phiên hiện tại bởi khởi đầu và cửa sổ cốt truyện Đấu La.\nCần kích hoạt MVU, Đấu La ZOD, tầng lầu Đấu La, thanh trạng thái Đấu La trước."
+  },
+  {
+   "name": "Bàn Tay Vàng Đấu La · Thâm Lam Cộng Điểm",
+   "id": "b3d7e9f1-6a48-4c02-9d23-8b7f0e5c3a02",
+   "remote": true,
+   "file": "gf-shenlanjiadian.js",
+   "enabled": true,
+   "info": "Bàn Tay Vàng “Thâm Lam Cộng Điểm”: Khổ tu đổi Điểm, đột phá bảy tầng, bình cảnh hồn hoàn và khoá dừng độ kiếp thú thân.\nSáu script Bàn Tay Vàng có thể luôn bật: Chỉ những cuộc trò chuyện chọn Bàn Tay Vàng này khi khởi đầu mới hoạt động, trong các cuộc trò chuyện khác sẽ không làm gì cả.\nBiến: Đăng ký riêng một cấu trúc bên ngoài Đấu La ZOD, chỉ quản lý mảng Bàn Tay Vàng tầng đỉnh này (không cần sửa Đấu La ZOD); tương tác Bảng trực tiếp sửa stat_data.Bàn_Tay_Vàng của tầng AI mới nhất, vô hiệu hoá nút khi xem ảnh chụp lịch sử, AI đang tạo hoặc đã Kết cục.\nHiển thị: Đăng ký <系统> (và Nhãn độc quyền) cho chính văn, thêm một Tab Hệ thống và đánh dấu thanh đáy cho thanh trạng thái. Mục thế giới thư Tự động bật tắt theo Phiên hiện tại bởi khởi đầu và cửa sổ cốt truyện Đấu La.\nCần kích hoạt MVU, Đấu La ZOD, tầng lầu Đấu La, thanh trạng thái Đấu La trước."
+  },
+  {
+   "name": "Bàn Tay Vàng Đấu La · Chư Thiên Đánh Thuê",
+   "id": "c5e8f0a2-7b59-4d13-ae34-9c801f6d4b03",
+   "remote": true,
+   "file": "gf-zhutiandaida.js",
+   "enabled": true,
+   "info": "Bàn Tay Vàng “Chư Thiên Đánh Thuê”: Triệu hồi Tinh Môn Chư Thiên, Giới hạn chịu tải, lượt và hồi chiêu, triệu hồi Át chủ bài.\nSáu script Bàn Tay Vàng có thể luôn bật: Chỉ những cuộc trò chuyện chọn Bàn Tay Vàng này khi khởi đầu mới hoạt động, trong các cuộc trò chuyện khác sẽ không làm gì cả.\nBiến: Đăng ký riêng một cấu trúc bên ngoài Đấu La ZOD, chỉ quản lý mảng Bàn Tay Vàng tầng đỉnh này (không cần sửa Đấu La ZOD); tương tác Bảng trực tiếp sửa stat_data.Bàn_Tay_Vàng của tầng AI mới nhất, vô hiệu hoá nút khi xem ảnh chụp lịch sử, AI đang tạo hoặc đã Kết cục.\nHiển thị: Đăng ký <系统> (và Nhãn độc quyền) cho chính văn, thêm một Tab Hệ thống và đánh dấu thanh đáy cho thanh trạng thái. Mục thế giới thư Tự động bật tắt theo Phiên hiện tại bởi khởi đầu và cửa sổ cốt truyện Đấu La.\nCần kích hoạt MVU, Đấu La ZOD, tầng lầu Đấu La, thanh trạng thái Đấu La trước."
+  },
+  {
+   "name": "Bàn Tay Vàng Đấu La · Điểm Danh Ký Tên",
+   "id": "d7f901b3-8c6a-4e24-bf45-ad91207e5c04",
+   "remote": true,
+   "file": "gf-qiandaodaka.js",
+   "enabled": true,
+   "info": "Bàn Tay Vàng “Điểm Danh Ký Tên”: Lần đầu điểm danh danh địa, bản đồ đại lục, Chuỗi điểm danh hỏa liên và nhảy thời gian không tính đứt chuỗi Điểm danh.\nSáu script Bàn Tay Vàng có thể luôn bật: Chỉ những cuộc trò chuyện chọn Bàn Tay Vàng này khi khởi đầu mới hoạt động, trong các cuộc trò chuyện khác sẽ không làm gì cả.\nBiến: Đăng ký riêng một cấu trúc bên ngoài Đấu La ZOD, chỉ quản lý mảng Bàn Tay Vàng tầng đỉnh này (không cần sửa Đấu La ZOD); tương tác Bảng trực tiếp sửa stat_data.Bàn_Tay_Vàng của tầng AI mới nhất, vô hiệu hoá nút khi xem ảnh chụp lịch sử, AI đang tạo hoặc đã Kết cục.\nHiển thị: Đăng ký <系统> (và Nhãn độc quyền) cho chính văn, thêm một Tab Hệ thống và đánh dấu thanh đáy cho thanh trạng thái. Mục thế giới thư Tự động bật tắt theo Phiên hiện tại bởi khởi đầu và cửa sổ cốt truyện Đấu La.\nCần kích hoạt MVU, Đấu La ZOD, tầng lầu Đấu La, thanh trạng thái Đấu La trước."
+  },
+  {
+   "name": "Bàn Tay Vàng Đấu La · Rút Thăm",
+   "id": "a901b2c4-9d7b-4f35-8056-be02318f6d05",
+   "remote": true,
+   "file": "gf-choujiang.js",
+   "enabled": true,
+   "info": "Bàn Tay Vàng “Rút Thăm”: Đổ xí ngầu bể thưởng sáu Màu sắc, mức sàn 10/50, tỷ lệ đồ màu tăng dần từ 60 lượt rút và Từ điều Khí vận 10%.\nSáu script Bàn Tay Vàng có thể luôn bật: Chỉ những cuộc trò chuyện chọn Bàn Tay Vàng này khi khởi đầu mới hoạt động, trong các cuộc trò chuyện khác sẽ không làm gì cả.\nBiến: Đăng ký riêng một cấu trúc bên ngoài Đấu La ZOD, chỉ quản lý mảng Bàn Tay Vàng tầng đỉnh này (không cần sửa Đấu La ZOD); tương tác Bảng trực tiếp sửa stat_data.Bàn_Tay_Vàng của tầng AI mới nhất, vô hiệu hoá nút khi xem ảnh chụp lịch sử, AI đang tạo hoặc đã Kết cục.\nHiển thị: Đăng ký <系统> (và Nhãn độc quyền) cho chính văn, thêm một Tab Hệ thống và đánh dấu thanh đáy cho thanh trạng thái. Mục thế giới thư Tự động bật tắt theo Phiên hiện tại bởi khởi đầu và cửa sổ cốt truyện Đấu La.\nCần kích hoạt MVU, Đấu La ZOD, tầng lầu Đấu La, thanh trạng thái Đấu La trước."
+  },
+  {
+   "name": "Bàn Tay Vàng Đấu La · Nhóm Chat Xuyên Thời Đại",
+   "id": "f213c4d6-ae8c-4046-9167-cf1342907e06",
+   "remote": true,
+   "file": "gf-kuashidailiaotianqun.js",
+   "enabled": true,
+   "info": "Bàn Tay Vàng “Nhóm Chat Xuyên Thời Đại”: Nhóm chat dị Thời không xuyên thời đại Đấu La, năm bậc Uy vọng, Tiết lộ, Lì xì và liên kết với điện thoại.\nSáu script Bàn Tay Vàng có thể luôn bật: Chỉ những cuộc trò chuyện chọn Bàn Tay Vàng này khi khởi đầu mới hoạt động, trong các cuộc trò chuyện khác sẽ không làm gì cả.\nBiến: Đăng ký riêng một cấu trúc bên ngoài Đấu La ZOD, chỉ quản lý mảng Bàn Tay Vàng tầng đỉnh này (không cần sửa Đấu La ZOD); tương tác Bảng trực tiếp sửa stat_data.Bàn_Tay_Vàng của tầng AI mới nhất, vô hiệu hoá nút khi xem ảnh chụp lịch sử, AI đang tạo hoặc đã Kết cục.\nHiển thị: Đăng ký <系统> (và Nhãn độc quyền) cho chính văn, thêm một Tab Hệ thống và đánh dấu thanh đáy cho thanh trạng thái. Mục thế giới thư Tự động bật tắt theo Phiên hiện tại bởi khởi đầu và cửa sổ cốt truyện Đấu La.\nCần kích hoạt MVU, Đấu La ZOD, tầng lầu Đấu La, thanh trạng thái Đấu La trước."
+  },
+  {
+   "name": "Bàn Tay Vàng Đấu La · Vạn Giới Diễn Đàn",
+   "id": "7ef2f463-cc6d-574e-8765-0c8fa35bb8b3",
+   "remote": true,
+   "file": "gf-wanjieluntan.js",
+   "enabled": true,
+   "info": "Bàn Tay Vàng \"Vạn Giới Diễn Đàn\" (chỉ có ở bản Việt): diễn đàn liên thông chư thiên vạn giới, trả lời bài kiếm điểm, đăng bài, trao đổi và mua vật phẩm; xử lý theo lô bằng AI chạy nền, đồ nhận về qua kho chờ nhập."
+  },
+  {
+   "name": "Nhóm chat · Xuyên không",
+   "id": "247f8318-a269-5e45-b7d6-dcafcd791de3",
+   "remote": true,
+   "file": "gf-xuyen-khong.js",
+   "enabled": true,
+   "info": "Xuyên không cho Bàn Tay Vàng Nhóm Chat Xuyên Thời Đại (chỉ có ở bản Việt): mời thành viên giáng lâm bằng chân thân, sang dị thời không của họ trong 6 lượt, hoặc dốc toàn bộ Uy vọng mang một người về vĩnh viễn. Chỉ hoạt động khi chat dùng Nhóm chat."
+  },
+  {
+   "name": "Bản đồ Đấu La",
+   "id": "6c8393f9-2912-56ee-b2ec-fa83aa7bbcc3",
+   "remote": true,
+   "file": "mod-bando.js",
+   "enabled": true,
+   "info": "Bản đồ các đại lục cho thẻ «Vũ trụ Đấu La»: đọc thẳng biến của thẻ để đánh dấu nhân vật chính và nhân vật ở đâu, tự đổi bản đồ theo bộ (Đấu La 1-4, Thần giới); phóng to tới phố phường, cửa tiệm. Bản Việt hoá (tác giả gốc Yoren). Tích hợp sẵn trong thẻ."
+  },
+  {
+   "name": "Tông môn · Huyết mạch Đấu La",
+   "id": "8ccd199f-ccf5-470c-b19e-15d6e1d3f35b",
+   "remote": true,
+   "file": "sect-bloodline.js",
+   "enabled": true,
+   "info": "Nối giao diện cho tông môn, huyết mạch và thành tựu (cấu trúc biến và kiểm soát mỗi lượt nằm ở Đấu La ZOD).\nChính văn: <宗务> (kết toán lệnh tông môn, báo cáo tháng, hoàn công, đột phá, biến cố, thu đồ, kiến văn hạ giới) vẽ thành thẻ cuộn trục; <血脉> (thức tỉnh, phản tổ, biến dị, dung hợp, áp chế) tô màu theo phẩm giai; <编年> (sử tông môn sau khi thay đời) vẽ thành dòng thời gian.\nTrang tông môn trên thanh trạng thái: \"Ra lệnh tông môn\" ghi một việc chờ làm vào tầng AI mới nhất, lượt chính văn sau kết toán; \"Truyền thừa\" thay đời — cùng phần thì chọn truyền nhân trong môn nhân, viết ngay nhân vật chính mới và gửi tin thay đời; khác phần thì trước hết gieo bậc hưng suy (có thể tiêu một nửa nội tình để gieo lại một lần), rồi mở trình hướng dẫn khởi đầu để dựng truyền nhân (phần, hạt nhân tự sự, Bàn Tay Vàng bị khoá). Không thao tác được khi đang xem ảnh chụp lịch sử, khi AI đang sinh hoặc khi đã kết cục.\nThành tựu: 160 mục, xét sau mỗi lượt cập nhật biến; mở khoá của ván này lưu trong biến chat, đồ giám (xuyên các chat) lưu trong biến toàn cục, trình duyệt này giữ thêm một bản. Những gì đã thoả mãn ngay lúc khởi đầu hay thay đời không tính là mở khoá.\nCần bật trước MVU, Đấu La ZOD, Tầng Đấu La, Thanh trạng thái Đấu La; thay đời khác phần cần bật Mở đầu Đấu La."
+  }
+ ],
+ "avatar": null,
+ "music": null,
+ "regexes": [
+  {
+   "id": "3dcd92d1-4e97-4a3d-b0fb-d8cb79fe71af",
+   "scriptName": "Thẩm tra hạt nhân Đấu La (ẩn)",
+   "findRegex": "/<(?:核心审查|战斗审查)>[\\s\\S]*?(?:<\\/(?:核心审查|战斗审查)>|(?=^[ \\t]*<content>)|(?![\\s\\S]))/gim",
+   "replaceString": "",
+   "trimStrings": [],
+   "placement": [
+    2
+   ],
+   "disabled": false,
+   "markdownOnly": true,
+   "promptOnly": true,
+   "runOnEdit": true,
+   "substituteRegex": 0,
+   "minDepth": null,
+   "maxDepth": null
+  },
+  {
+   "id": "9d1f4c2a-6b3e-4e8f-a1c7-2f5d8b0e4a61",
+   "scriptName": "Khu chính văn Đấu La (giữ chỗ)",
+   "findRegex": "/^[ \\t]*<content>(?:(?!^[ \\t]*<content>)[\\s\\S])*?(?:<\\/content>|(?![\\s\\S]))/gim",
+   "replaceString": "<div data-dl-content=\"1\"></div>",
+   "trimStrings": [],
+   "placement": [
+    2
+   ],
+   "disabled": false,
+   "markdownOnly": true,
+   "promptOnly": false,
+   "runOnEdit": true,
+   "substituteRegex": 0,
+   "minDepth": null,
+   "maxDepth": null
+  },
+  {
+   "id": "4b7e2d91-0c5a-4f3b-9e86-7a1d3c5f2b08",
+   "scriptName": "Khu chính văn Đấu La (giữ chỗ khối cập nhật)",
+   "findRegex": "/^[ \\t]*<UpdateVariable>(?:(?!^[ \\t]*<UpdateVariable>)[\\s\\S])*?(?:<\\/UpdateVariable>|(?![\\s\\S]))/gim",
+   "replaceString": "<div data-dl-upd=\"1\"></div>",
+   "trimStrings": [],
+   "placement": [
+    2
+   ],
+   "disabled": false,
+   "markdownOnly": true,
+   "promptOnly": false,
+   "runOnEdit": true,
+   "substituteRegex": 0,
+   "minDepth": null,
+   "maxDepth": null
+  },
+  {
+   "id": "b1a0c002-0000-4000-8000-000000000001",
+   "scriptName": "Vạn giới hộp mù · đầu hộp (kèm bảng màu)",
+   "findRegex": "/<bb_box>([^｜|<\\n]*?)[｜|]([^｜|<\\n]*?)[｜|]([^｜|<\\n]*?)<\\/bb_box>/g",
+   "replaceString": "<style>.bbx-item{border-left:4px solid #6b6875}.bbx-q{border:1px solid currentColor}.bbx-item[data-q=\"Bạch\"]{border-left-color:#d9d4c7}.bbx-item[data-q=\"Bạch\"] .bbx-name,.bbx-item[data-q=\"Bạch\"] .bbx-q{color:#efebe2}.bbx-item[data-q=\"Lam\"]{border-left-color:#4a90d9}.bbx-item[data-q=\"Lam\"] .bbx-name,.bbx-item[data-q=\"Lam\"] .bbx-q{color:#8cc0f2}.bbx-item[data-q=\"Hoàng\"]{border-left-color:#e3b93b}.bbx-item[data-q=\"Hoàng\"] .bbx-name,.bbx-item[data-q=\"Hoàng\"] .bbx-q{color:#f2d46b}.bbx-item[data-q=\"Tử\"]{border-left-color:#9b6fd6}.bbx-item[data-q=\"Tử\"] .bbx-name,.bbx-item[data-q=\"Tử\"] .bbx-q{color:#c6a6f2}.bbx-item[data-q=\"Hắc\"]{border-left-color:#6b6875}.bbx-item[data-q=\"Hắc\"] .bbx-name,.bbx-item[data-q=\"Hắc\"] .bbx-q{color:#b9b5c4}.bbx-item[data-q=\"Hồng\"]{border-left-color:#c8323a;box-shadow:0 0 14px -4px #c8323a}.bbx-item[data-q=\"Hồng\"] .bbx-name,.bbx-item[data-q=\"Hồng\"] .bbx-q{color:#f07a80}.bbx-item[data-q=\"Kim\"]{border-left-color:#e8c25a;box-shadow:0 0 14px -4px #e8c25a}.bbx-item[data-q=\"Kim\"] .bbx-name,.bbx-item[data-q=\"Kim\"] .bbx-q{color:#ffe08a}</style><div style=\"margin:12px 0 4px;padding:7px 12px;border:1px solid rgba(232,194,90,.45);border-radius:6px;background:linear-gradient(90deg,rgba(232,194,90,.16),rgba(232,194,90,.02));display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font-size:.92em;line-height:1.5\"><b style=\"color:#f2d46b;letter-spacing:.04em\">🎁 $1</b><span style=\"opacity:.8\">Thế giới: $2</span><span style=\"opacity:.8;margin-left:auto\">Người mở: $3</span></div>",
+   "trimStrings": [],
+   "placement": [
+    2
+   ],
+   "disabled": false,
+   "markdownOnly": true,
+   "promptOnly": false,
+   "runOnEdit": true,
+   "substituteRegex": 0,
+   "minDepth": null,
+   "maxDepth": null
+  },
+  {
+   "id": "b1a0c002-0000-4000-8000-000000000002",
+   "scriptName": "Vạn giới hộp mù · vật phẩm",
+   "findRegex": "/<bb_item>([^｜|<\\n]*?)[｜|]\\s*(Bạch|Lam|Hoàng|Tử|Hắc|Hồng|Kim)\\s*[｜|]([^｜|<\\n]*?)[｜|]([^｜|<\\n]*?)<\\/bb_item>/g",
+   "replaceString": "<div class=\"bbx-item\" data-q=\"$2\" style=\"margin:4px 0 4px 10px;padding:8px 12px;border-top:1px solid rgba(255,255,255,.12);border-right:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12);border-radius:6px;background:rgba(0,0,0,.28);line-height:1.55\"><div style=\"display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px\"><b class=\"bbx-name\" style=\"font-size:1.04em\">$1</b><span class=\"bbx-q\" style=\"font-size:.8em;padding:0 7px;border-radius:9px\">$2</span><span style=\"font-size:.8em;opacity:.75;margin-left:auto\">$4</span></div><div style=\"font-size:.9em;opacity:.9;margin-top:3px\">$3</div></div>",
+   "trimStrings": [],
+   "placement": [
+    2
+   ],
+   "disabled": false,
+   "markdownOnly": true,
+   "promptOnly": false,
+   "runOnEdit": true,
+   "substituteRegex": 0,
+   "minDepth": null,
+   "maxDepth": null
+  },
+  {
+   "id": "b1a0c002-0000-4000-8000-000000000003",
+   "scriptName": "Vạn giới hộp mù · trạng thái (gập)",
+   "findRegex": "/<blindbox_state>\\s*([\\s\\S]*?)\\s*<\\/blindbox_state>/g",
+   "replaceString": "<details style=\"margin:8px 0;border:1px solid rgba(232,194,90,.35);border-radius:6px;background:rgba(0,0,0,.2)\"><summary style=\"cursor:pointer;padding:6px 12px;font-size:.88em;color:#f2d46b\">🎁 Vạn giới hộp mù · trạng thái</summary><div style=\"padding:4px 12px 10px;font-size:.86em;line-height:1.7;white-space:pre-wrap;opacity:.9\">$1</div></details>",
+   "trimStrings": [],
+   "placement": [
+    2
+   ],
+   "disabled": false,
+   "markdownOnly": true,
+   "promptOnly": false,
+   "runOnEdit": true,
+   "substituteRegex": 0,
+   "minDepth": null,
+   "maxDepth": null
+  },
+  {
+   "id": "b1a0c002-0000-4000-8000-000000000004",
+   "scriptName": "Vạn giới hộp mù · bỏ trạng thái cũ khỏi prompt",
+   "findRegex": "/<blindbox_state>[\\s\\S]*?<\\/blindbox_state>/g",
+   "replaceString": "",
+   "trimStrings": [],
+   "placement": [
+    2
+   ],
+   "disabled": false,
+   "markdownOnly": false,
+   "promptOnly": true,
+   "runOnEdit": true,
+   "substituteRegex": 0,
+   "minDepth": 3,
+   "maxDepth": null
+  }
+ ],
+ "book": {
+  "Phiên bản sách": "81a2f9cde247",
+  "Nhãn": "3.0.0",
+  "条数": 1563,
+  "字节": 36406515
+ }
+}
