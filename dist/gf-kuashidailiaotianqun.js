@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-kuashidailiaotianqun.js 2.1.6
+// 斗罗远程正文 gf-kuashidailiaotianqun.js 2.1.7
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -2434,12 +2434,21 @@ const GF_DEF = (() => {
     return (xk && Array.isArray(xk.Đã_mang_về) ? xk.Đã_mang_về : []).filter((n) => typeof n === 'string' && n).map((n) => ({ Họ_tên: n }));
   }
   const GC_GROUP_MAX = 8;
-  function __gcRecruit(stat, C, todayStr, pick) {
+  // Who the player can still pick (user request 2026-12-07: the button picks a person instead of drawing one): the pool
+  // minus current members and people brought home for good, same rule as pickInvite.
+  function __gcRecruitPool(stat) {
+    const C = stat && stat.Bàn_Tay_Vàng && stat.Bàn_Tay_Vàng.Nhóm_chat;
+    const have = new Set([...(C && Array.isArray(C.Thành_viên_nhóm) ? C.Thành_viên_nhóm : []), ...__gcGone(stat)].map((f) => f && __gcBase(f.Họ_tên)));
+    return friendsPool().filter((f) => f && f.Họ_tên && !have.has(f.Họ_tên));
+  }
+  function __gcRecruit(stat, C, todayStr, pick, want) {
     const uy = Number(C.Uy_vọng) || 0;
     if (uy < GC_RECRUIT_COST) return { ok: false, why: 'Cần ' + GC_RECRUIT_COST + ' Uy vọng để thêm thành viên (hiện có ' + uy + ')' };
     if (!Array.isArray(C.Thành_viên_nhóm)) C.Thành_viên_nhóm = [];
     if (C.Thành_viên_nhóm.length >= GC_GROUP_MAX) return { ok: false, why: 'Nhóm đã đủ ' + GC_GROUP_MAX + ' thành viên' };
-    const f = pick([...C.Thành_viên_nhóm, ...__gcGone(stat)], null);
+    const name = typeof want === 'string' ? want.trim() : '';
+    const f = name ? __gcRecruitPool(stat).find((x) => x.Họ_tên === name) : pick([...C.Thành_viên_nhóm, ...__gcGone(stat)], null);
+    if (!f && name) return { ok: false, why: '「' + name + '」không có trong kho hoặc đã ở trong nhóm' };
     if (!f) return { ok: false, why: 'Kho nhân vật không còn ai để kéo vào nhóm' };
     const entry = { Họ_tên: f.Họ_tên, 部: f.部, Thời_điểm: f.Thời_điểm, Hoàn_cảnh: clip(f.Hoàn_cảnh, 200), Tuyến_thế_giới: 'Đi theo nguyên tác.', Vào_nhóm: todayStr };
     C.Thành_viên_nhóm.push(entry);
@@ -2944,7 +2953,7 @@ const GF_DEF = (() => {
     }
 
     if (action === 'Thêm thành viên') {
-      return __gcRecruit(stat, C, todayStr, pickInvite);
+      return __gcRecruit(stat, C, todayStr, pickInvite, payload && payload.Thành_viên);
     }
     if (action === 'Tặng vật phẩm') {
       const g = __gcGift(payload, stat, C);
@@ -2967,7 +2976,7 @@ const GF_DEF = (() => {
       if (!(reqQty >= 1)) return { ok: false, why: 'Số lượng lì xì tối thiểu là 1' };
       if (reqQty > (sendItem.最大数量 || 1)) return { ok: false, why: `Số lượng không đủ: Hiện tại tối đa có thể phát ${sendItem.最大数量}${sendItem.单位 || ' món'}` };
       sendQty = reqQty;
-      const rawTarget = clip(payload && payload.Mục_tiêu, 16) || 'Chia ngẫu nhiên';
+      const rawTarget = clip(payload && payload.Mục_tiêu, 48) || 'Chia ngẫu nhiên';
       if (rawTarget !== 'Chia ngẫu nhiên' && !C.Thành_viên_nhóm.some((f) => f && f.Họ_tên === rawTarget)) {
         return { ok: false, why: `「${rawTarget}」Không có trong danh sách thành viên nhóm hiện tại` };
       }
@@ -3249,6 +3258,7 @@ const GF_DEF = (() => {
       chatState: () => getChat(W),
       buildInject: (stat) => buildInjectText(stat, W),
       sendableItems: (stat) => collectSendableItems(stat || (typeof latestStat === 'function' ? latestStat() : null)),
+      recruitPool: (stat) => __gcRecruitPool(stat || (typeof latestStat === 'function' ? latestStat() : null)).map((f) => ({ Họ_tên: f.Họ_tên, 部: f.部, Thời_điểm: f.Thời_điểm, Hoàn_cảnh: f.Hoàn_cảnh })),
     };
   }
 
