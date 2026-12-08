@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-xuyen-khong.js 3.1.1
+// 斗罗远程正文 gf-xuyen-khong.js 3.1.2
 // ── boot.js ──
 // Khởi động: thư viện cấu trúc biến của MVU (cùng nguồn với các Bàn Tay Vàng của thẻ).
 import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
