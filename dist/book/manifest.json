@@ -1,16 +1,16 @@
 {
  "名": "Vũ trụ Đấu La",
- "Phiên bản sách": "81a2f9cde247",
- "Nhãn": "3.0.1",
+ "Phiên bản sách": "da3f48e22df6",
+ "Nhãn": "3.1.0",
  "条数": 1563,
- "字节": 36406515,
- "传输字节": 9766968,
+ "字节": 36405927,
+ "传输字节": 9766793,
  "分片": [
   {
    "文件": "part-01.json.gz",
    "条数": 146,
-   "字节": 4998712,
-   "h53": "04e748d5eead0b"
+   "字节": 4997878,
+   "h53": "01979d20ea235b"
   },
   {
    "文件": "part-02.json.gz",
@@ -39,20 +39,20 @@
   {
    "文件": "part-06.json.gz",
    "条数": 316,
-   "字节": 4988042,
-   "h53": "1d40b37f032c5a"
+   "字节": 4988240,
+   "h53": "1236c4d867a151"
   },
   {
    "文件": "part-07.json.gz",
    "条数": 339,
-   "字节": 4992648,
-   "h53": "0a40968f6299c5"
+   "字节": 4992673,
+   "h53": "08fb6c09b05348"
   },
   {
    "文件": "part-08.json.gz",
    "条数": 336,
-   "字节": 1543566,
-   "h53": "149df5a2be42af"
+   "字节": 1543589,
+   "h53": "050e16535eb40c"
   }
  ],
  "Bản gốc đã biết": {
@@ -64,23 +64,27 @@
   "[mvu_update] Quy tắc cập nhật biến": [
    "1ea4d1dadfa71b",
    "01caecfc2706b2",
-   "0c9db8bc294ac6"
+   "0c9db8bc294ac6",
+   "1833ec0e835db3"
   ],
   "[mvu_update] Định dạng xuất biến": [
    "1d8d0c60412b08",
    "13b3421e30010e",
-   "0b40b8ce6ecc44"
+   "0b40b8ce6ecc44",
+   "073fd6671a0360"
   ],
   "Hiển thị biến": [
    "0738b54d5dde71",
    "127c3780694e52",
    "0b3a8ab76ca534",
-   "17b64714df94c3"
+   "17b64714df94c3",
+   "131d2e89dcee73"
   ],
   "Hệ thống sức mạnh Đấu La": [
    "0b3d387ef827fc",
    "0938004f511151",
-   "11719ca50c2acc"
+   "11719ca50c2acc",
+   "1244f66bc0a454"
   ],
   "Định dạng chính văn": [
    "0a39531099f5f6",
@@ -1939,7 +1943,8 @@
    "175adb22baa079"
   ],
   "Lam Hiên Vũ · Đấu La 4": [
-   "0f5f1f28087cbe"
+   "0f5f1f28087cbe",
+   "13d5f14b039e22"
   ],
   "Đấu La 1 · Tổng quan nhân vật": [
    "0149b4c5470070"
@@ -3733,7 +3738,8 @@
   "Hạt nhân tự sự·Vạn Niên Hắc Mạc·Thẩm tra": [
    "11d8a9ae983ed8",
    "16e93f907ba037",
-   "1c30f8ce682474"
+   "1c30f8ce682474",
+   "15fae0eff8969a"
   ],
   "[mvu_update]Hạt nhân tự sự·Vạn Niên Hắc Mạc·Quy tắc cập nhật biến": [
    "1f8e8d0e0f3836",
@@ -3745,7 +3751,8 @@
   ],
   "Hạt nhân tự sự·Toàn Viên Gia Hào·Thẩm tra": [
    "1f781f67ff31ce",
-   "04b81d15c8912d"
+   "04b81d15c8912d",
+   "0a2cd66dd1354c"
   ],
   "[mvu_update]Hạt nhân tự sự·Toàn Viên Gia Hào·Quy tắc cập nhật biến": [
    "0932b171d1db7f",
@@ -3793,7 +3800,8 @@
   ],
   "Hạt nhân tự sự·Chư Thiên Liệp Trường·Thẩm tra": [
    "19dfa485c153a2",
-   "0c4e2eb03995c2"
+   "0c4e2eb03995c2",
+   "11e24190a08255"
   ],
   "[mvu_update]Hạt nhân tự sự·Chư Thiên Liệp Trường·Quy tắc cập nhật biến": [
    "1483a3d247a5ae"

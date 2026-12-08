@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-xuyen-khong.js 3.0.1
+// 斗罗远程正文 gf-xuyen-khong.js 3.1.0
 // ── boot.js ──
 // Khởi động: thư viện cấu trúc biến của MVU (cùng nguồn với các Bàn Tay Vàng của thẻ).
 import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
@@ -385,8 +385,10 @@ function panelHtml(stat, ui) {
   const kept = (x.Đã_mang_về || []).length ? `<p class="xk-note">Đã ở lại vĩnh viễn: ${x.Đã_mang_về.map(esc).join(', ')}.</p>` : '';
   return head + `<p class="xk-note">Uy vọng: <b>${uy}</b> · mỗi lần mời / xuyên tới tốn ${COST}, cần từ ${MIN}. Mang về vĩnh viễn cần đủ ${KEEP_COST} và tốn hết ${KEEP_COST}.</p>${status}<ul>${rows}</ul>${kept}${u.msg ? `<p class="xk-msg">${esc(u.msg)}</p>` : ''}`;
 }
-const CSS = '#xk-root{position:fixed;inset:0;z-index:31020;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}#xk-root[hidden]{display:none}'
-  + '#xk-root .xk-p{width:min(560px,calc(100vw - 16px));max-height:calc(100dvh - 32px);overflow:auto;background:#141821;color:#e8e6e3;border:1px solid #3a4152;border-radius:12px;padding:12px 14px;font:14px/1.5 system-ui,sans-serif}'
+// Phone: the panel follows the visible area (visualViewport), never centred with flex, so an open keyboard cannot push its top
+// off screen; margin:auto centres it only when it fits.
+const CSS = '#xk-root{position:fixed;left:0;right:0;top:var(--xk-top,0px);height:var(--xk-h,100dvh);z-index:31020;background:rgba(0,0,0,.45);display:flex;overflow:auto;overscroll-behavior:contain;padding:8px;box-sizing:border-box}#xk-root[hidden]{display:none}'
+  + '#xk-root .xk-p{margin:auto;box-sizing:border-box;width:min(560px,100%);max-height:100%;overflow:auto;background:#141821;color:#e8e6e3;border:1px solid #3a4152;border-radius:12px;padding:12px 14px;font:14px/1.5 system-ui,sans-serif}'
   + '#xk-root header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}#xk-root header button{background:none;border:0;color:inherit;font-size:18px;cursor:pointer}'
   + '#xk-root ul{list-style:none;margin:8px 0;padding:0;display:grid;gap:8px}#xk-root li{border:1px solid #2c3242;border-radius:8px;padding:8px}#xk-root li p{margin:4px 0;font-size:12px;opacity:.8}'
   + '#xk-root .xk-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#xk-root button[data-a]{background:#232a39;color:inherit;border:1px solid #485066;border-radius:6px;padding:4px 8px;cursor:pointer}'
@@ -395,16 +397,29 @@ function render() {
   if (!root || root.hidden) return;
   root.querySelector('.xk-p').innerHTML = panelHtml(STAT || {}, { confirm: confirmName, msg });
 }
+/** Size the backdrop to the part of the screen the keyboard leaves visible. */
+function fit() {
+  if (!root) return;
+  const vv = W().visualViewport;
+  if (!vv) { root.style.removeProperty('--xk-top'); root.style.removeProperty('--xk-h'); return; }
+  root.style.setProperty('--xk-top', Math.max(0, vv.offsetTop) + 'px');
+  root.style.setProperty('--xk-h', vv.height + 'px');
+}
 function open() {
   const doc = W().document;
+  // the button sits next to the chat box: drop its focus so the phone keyboard closes
+  try { const a = doc.activeElement; if (a && /^(TEXTAREA|INPUT)$/.test(a.tagName)) a.blur(); } catch (_) { /* không có */ }
   if (!root) {
     root = doc.createElement('div');
     root.id = 'xk-root';
     root.innerHTML = `<style>${CSS}</style><section class="xk-p" role="dialog" aria-label="Nhóm chat · Xuyên không"></section>`;
     doc.body.appendChild(root);
     root.addEventListener('click', onClick);
-    window.addEventListener('pagehide', () => { try { root.remove(); } catch (_) { /* đã gỡ */ } root = null; });
+    const vv = W().visualViewport;
+    if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
+    window.addEventListener('pagehide', () => { try { root.remove(); } catch (_) { /* đã gỡ */ } if (vv) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); } root = null; });
   }
+  fit();
   const h = latestAiFloor();
   STAT = h ? h.stat : null;
   root.hidden = false; confirmName = ''; msg = ''; render();

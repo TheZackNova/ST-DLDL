@@ -1,4 +1,4 @@
-// 斗罗远程正文 core-thientai.js 3.0.1
+// 斗罗远程正文 core-thientai.js 3.1.0
 import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
 // Bản Việt của mod Xưởng "斗罗叙事核心-第四天灾" (tác giả Necrosa), dịch tay theo mods/thien-tai/glossary.json; công cụ
 // tools/mod_thientai_vi.py điền CSS, biểu trưng và icon từ gói gốc rồi đóng gói. Thẻ truyện giữ tên tiếng Trung

@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-shenlanjiadian.js 3.0.1
+// 斗罗远程正文 gf-shenlanjiadian.js 3.1.0
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -271,7 +271,7 @@ function pianTable(index) {
 const GOD_LEVEL = Object.freeze({ 'thần quan': 99, 'thần cấp ba': 100, 'thần cấp hai': 110, 'thần cấp một': 120, 'Chuẩn Thần Vương': 135, 'Thần Vương': 150 });
 const BEAST_POINTS = [[10, 10], [100, 24], [1e3, 44], [1e4, 70], [5e4, 86], [1e5, 95], [1e6, 109]];
 const FIERCE_POINTS = [[2e5, 98], [3e5, 100], [4e5, 101], [5e5, 103], [7e5, 105], [8e5, 108], [9e5, 108], [9.9e5, 109], [1e6, 109]];
-const NON_COMBAT_BEAST = /天梦冰蚕|非战斗魂兽|不擅战斗|无战斗力|无攻击力/u;
+const NON_COMBAT_BEAST = /天梦冰蚕|非战斗魂兽|不擅战斗|无战斗力|无攻击力|Thiên Mộng Băng Tằm|hồn thú phi chiến đấu|không giỏi chiến đấu|không có (?:sức chiến đấu|chiến lực|lực công kích)/u;
 function isNonCombatBeast(p) {
   if (!p) return false;
   const text = [p.Họ_tên, p.Chủng_tộc, p.Thân_phận, p.Ghi_chú].filter(Boolean).join(' ');
@@ -578,9 +578,9 @@ function parseWalletHint(text, part) {
   return null;
 }
 
-/* 斗罗变量 · 3.0.0 全维度综合战力与 2d10 对抗骰裁决引擎（纯函数，不碰 DOM / z / 宿主）
- * 依赖（同一作用域）：共用/规则.js；宗门血脉加载后可读 bloodTier / BLOOD_TIERS。
- * 设计依据：ADR 0016（废除等效等级，改用全维度乘算战力、2d10 对抗骰与四闸防口胡裁决）。
+/* 斗罗变量 · 3.1.0 全维度综合战力与真战斗 2d10 对抗骰引擎（纯函数，不碰 DOM / z / 宿主）
+ * 依赖（同一作用域）：共用/规则.js；宗门血脉加载后可读 bloodTier / bloodLine / BLOOD_TIERS。
+ * 设计依据：ADR 0016、ADR 0018（全维度乘算战力、五槽同源统合血脉、凡神平滑收敛与纯交战 2d10 对抗骰参考）。
  */
 
 // ───────── 1. 基准修为战力标尺与双向折算 ─────────
@@ -723,19 +723,35 @@ function beastBasePower(years, fierce) {
   return Math.round(logLogInterp(BEAST_POWER_PTS, years));
 }
 
-// ───────── 2. 三大乘区全维度战力拆解 ─────────
-// 温和递减压缩：防止单一子项叠到离谱，同时不设死板硬上限
+// ───────── 2. 三大乘区全维度战力拆解与凡神平滑收敛 ─────────
+// 温和递减压缩：防止极端叠加失控，同时保留高配神脉断层优势
 function softGain(x, knee = 0.8, tail = 0.45) {
   if (!isNum(x) || x <= 0) return x || 0;
   return x <= knee ? x : knee + (x - knee) * tail;
 }
 
+// 凡神平滑收敛：凡间中低阶（≤75级）神脉与越限魂环全额释放跨大阶潜力；高阶凡俗至百级神阶后基准已内含神躯与神环质变，超额配置增幅平滑收窄防破神王线
+function divineScale(lv) {
+  if (!isNum(lv) || lv <= 75) return 1.0;
+  if (lv <= 95) return 1.0 - 0.35 * ((lv - 75) / 20);
+  if (lv <= 100) return 0.65 - 0.41 * ((lv - 95) / 5);
+  if (lv <= 120) return 0.24 - 0.08 * ((lv - 100) / 20);
+  return 0.14;
+}
+
 const SOUL_QUALITY_GAIN = Object.freeze({
-  phế: -0.30, 'bình thường': 0, 'ưu tú': 0.12, 'đỉnh cấp': 0.28, Thần_cấp: 0.65, 'siêu thần cấp': 1.20,
+  phế: -0.30, 'bình thường': 0, 'ưu tú': 0.12, 'đỉnh cấp': 0.30, Thần_cấp: 0.80, 'siêu thần cấp': 1.65,
 });
 const BLOOD_TIER_GAIN = Object.freeze({
-  'phàm huyết': 0.04, 'linh huyết': 0.10, 'chân linh': 0.22, 'đế hoàng': 0.42, 'chí tôn': 0.72, 'thái sơ': 1.25,
+  'phàm huyết': 0.06, 'linh huyết': 0.14, 'chân linh': 0.35, 'đế hoàng': 1.05, 'chí tôn': 3.10, 'thái sơ': 5.20,
 });
+// 血脉气血魂环阶梯威能（如金龙王十八封每两封一环：前4环各+12%，5-7环各+20%，8-9环各+28%）
+function calcBloodRingGain(count) {
+  let g = 0;
+  const n = clampN(Math.round(count || 0), 0, 10);
+  for (let i = 1; i <= n; i += 1) g += i <= 4 ? 0.12 : i <= 7 ? 0.20 : 0.28;
+  return Math.min(2.0, g);
+}
 // 魂兽本体基准已含自身年限对应的常规血脉，仅超出年限预期的上位血脉计额外本源增幅
 function beastExpectedBloodGain(years, fierce) {
   if (!isNum(years) || years <= 0) return 0;
@@ -743,10 +759,10 @@ function beastExpectedBloodGain(years, fierce) {
   if (fierce || years >= 200000) return 0.35;
   if (years >= 100000) return 0.22;
   if (years >= 10000) return 0.10;
-  return 0.04;
+  return 0.05;
 }
 
-const LUCK_COMBAT_RE = /战力|交战|对敌|杀伐|破防|攻伐|强攻|暴击|锋芒|霸体|不败|越阶|越级|死战|血战|神威|剑意|枪意|拳意|锤意|无敌|护体|减伤|压制对手/u;
+const LUCK_COMBAT_RE = /战力|交战|对敌|杀伐|破防|攻伐|强攻|暴击|锋芒|霸体|不败|越阶|越级|死战|血战|神威|剑意|枪意|拳意|锤意|无敌|护体|减伤|压制对手|chiến lực|giao chiến|đối địch|sát phạt|phá phòng|công phạt|cường công|bạo kích|phong mang|bá thể|bất bại|vượt giai|vượt cấp|tử chiến|huyết chiến|thần uy|kiếm ý|thương ý|quyền ý|chùy ý|chuỳ ý|vô địch|hộ thể|giảm thương|áp chế đối thủ/u;
 const LUCK_COMBAT_TIER = Object.freeze({ Bạch: 0.03, Hoàng: 0.06, Tử: 0.10, Hồng: 0.16, Kim: 0.25, Thải: 0.38, Ách: -0.08, Tuyệt: -0.12 });
 
 // 标准最佳配环各环参考年限（两黄两紫五黑）
@@ -766,13 +782,13 @@ const ARMOR_MUL_PTS = Object.freeze({
 });
 
 const MECH_POWER_FLOOR = Object.freeze({ Bạch: 300, Hoàng: 3500, Tử: 25000, Hắc: 250000, Hồng: 2500000 });
-const ARTIFACT_SUPER_RE = /海神三叉戟|三叉戟|修罗剑|修罗魔剑|修罗血剑|黄金龙枪|白银龙枪|银龙枪|天圣裂渊戟|龙神核心|龙神之心|永恒之眼|三界审判之剑|混沌之剑|恨地无环|审判天平|超神器/u;
-const ARTIFACT_HALF_RE = /半神器|伪神器|神器雏形|残片|仿品/u;
+const ARTIFACT_SUPER_RE = /龙神枪|龙神战甲|升龙柱|海神三叉戟|三叉戟|修罗剑|修罗魔剑|修罗血剑|黄金龙枪|白银龙枪|银龙枪|天圣裂渊戟|龙神核心|龙神之心|永恒之眼|三界审判之剑|混沌之剑|恨地无环|审判天平|超神器|Long Thần Thương|Long Thần Chiến Giáp|Thăng Long Trụ|Tam Xoa Kích|Tu La (?:Ma |Huyết )?Kiếm|Hoàng Kim Long Thương|Bạch Ngân Long Thương|Ngân Long Thương|Thiên Thánh Liệt Uyên Kích|Long Thần Hạch Tâm|hạch tâm Long Thần|Long Thần Chi Tâm|Vĩnh Hằng Chi Nhãn|Tam Giới Thẩm Phán Chi Kiếm|Hỗn Độn Chi Kiếm|Hận Địa Vô Hoàn|Thẩm Phán Thiên Bình|[Ss]iêu thần khí/u;
+const ARTIFACT_HALF_RE = /半神器|伪神器|神器雏形|残片|仿品|[Bb]án thần khí|[Nn]gụy thần khí|phôi thai thần khí|mảnh vụn|tàn phiến|phỏng phẩm|hàng nhái|bản phỏng chế/u;
 const ARTIFACT_GAIN = Object.freeze({ 'bán thần khí': 0.25, Thần_khí: 0.75, 'Siêu thần khí': 1.85 });
 
-const FUSION_SUPER_RE = /龙神变|九彩神龙|双神龙变|神王融合/u;
-const FUSION_GOD_RE = /双神共存|复活之光|璀璨中的凋零|黄金之路|极冻中的炽烈|天帝之锤|紫金蝶龙变|冰霜中的独舞|女神蝶/u;
-const FUSION_TOP_RE = /幽冥白虎|妖魅|冰雪飘零|黄金圣龙|天罗地网/u;
+const FUSION_SUPER_RE = /龙神变|九彩神龙|双神龙变|神王融合|Long Thần Biến|Cửu Thải Thần Long|Thần Long chín màu|Song Thần Long Biến|[Dd]ung hợp Thần Vương|Thần Vương dung hợp/u;
+const FUSION_GOD_RE = /双神共存|复活之光|璀璨中的凋零|黄金之路|极冻中的炽烈|天帝之锤|紫金蝶龙变|冰霜中的独舞|女神蝶|Song Thần Cộng Tồn|Phục Hoạt Chi Quang|Điêu (?:Linh|Tàn) Trong Rực Rỡ|Thôi Xán Trung Đích Điêu Linh|Hoàng Kim Chi Lộ|Cực Đống Trung Đích Sí Liệt|Thiên Đế Chi Chu[ỳy]|Tử Kim Điệp Long Biến|Băng Sương Trung Đích Độc Vũ|Nữ Thần Điệp/u;
+const FUSION_TOP_RE = /幽冥白虎|妖魅|冰雪飘零|黄金圣龙|天罗地网|U Minh Bạch Hổ|Yêu Mị|Băng Tuyết Phiêu Linh|Hoàng Kim Thánh Long|Thiên La Địa Võng/u;
 const FUSION_TIER_MUL = Object.freeze({ 'bình thường': 1.8, 'đỉnh cấp': 2.8, Thần_cấp: 4.5, 'siêu thần cấp': 8.0 });
 
 // 一次性杀器：定装魂导炮弹（1–12级）单发威能峰值 & 绝世唐门暗器表
@@ -781,14 +797,14 @@ const SHELL_PEAK_POWER = Object.freeze({
   7: 800000, 8: 6000000, 9: 180000000, 10: 700000000, 11: 2500000000, 12: 8500000000,
 });
 const HIDDEN_WEAPONS = Object.freeze([
-  { 名: 'Quan Âm Hữu Lệ', Khớp: /观音有泪/u, Đỉnh_điểm: 450000000, Pháp_tắc_phá_phòng: true, Cạn_hồn_lực: true, Cần_tứ_tuyệt: true, Ghi_chú: 'Bỏ qua phòng ngự xuyên thấu một điểm, đánh trúng có thể vượt giai trọng thương chân thần (chịu ràng buộc bởi tính bất tử của thần khu không thể hạ gục tức khắc chân thần đầy máu), dùng xong hồn lực về không' },
-  { 名: 'Phật Nộ Đường Liên', Khớp: /佛怒唐莲/u, Đỉnh_điểm: 35000000, Pháp_tắc_phá_phòng: false, Cạn_hồn_lực: false, Cần_tứ_tuyệt: false, Ghi_chú: 'Cơ quan tuyệt đỉnh Đường Môn oanh tạc diện rộng, đủ để trọng thương hoặc oanh sát Phong Hào Đấu La tầm thường' },
-  { 名: 'Bồ Đề Huyết', Khớp: /菩提血/u, Đỉnh_điểm: 22000000, Pháp_tắc_phá_phòng: true, Cạn_hồn_lực: false, Cần_tứ_tuyệt: true, Ghi_chú: 'Ngưng huyết hoá tinh phá phòng tập kích bất ngờ' },
-  { 名: 'Diêm Vương Thiếp', Khớp: /阎王帖/u, Đỉnh_điểm: 12000000, Pháp_tắc_phá_phòng: false, Cạn_hồn_lực: false, Cần_tứ_tuyệt: false, Ghi_chú: 'Châm bám xương kịch độc Cực trí, người không có thần quang hộ thể hoặc thanh tẩy Cực trí trúng đòn ắt trọng thương' },
-  { 名: 'Bạo Vũ Lê Hoa Châm', Khớp: /暴雨梨花针/u, Đỉnh_điểm: 9000000, Pháp_tắc_phá_phòng: false, Cạn_hồn_lực: false, Cần_tứ_tuyệt: false, Ghi_chú: 'Hai mươi bảy phát liên châu bắn dồn phá cương khí hộ thể' },
-  { 名: 'Khổng Tước Linh', Khớp: /孔雀翎/u, Đỉnh_điểm: 1800000, Pháp_tắc_phá_phòng: false, Cạn_hồn_lực: false, Cần_tứ_tuyệt: false, Ghi_chú: 'Ba trăm sáu mươi lăm ám khí hình nan quạt bao phủ cường giả trung hạ giai' },
-  { 名: 'Tử Mẫu Truy Hồn Đoạt Mệnh Đảm', Khớp: /追魂夺命胆/u, Đỉnh_điểm: 450000, Pháp_tắc_phá_phòng: false, Cạn_hồn_lực: false, Cần_tứ_tuyệt: false, Ghi_chú: 'Tập kích bất ngờ song cầu sương độc' },
-  { 名: 'Gia Cát Thần Nỏ', Khớp: /诸葛神弩/u, Đỉnh_điểm: 35000, Pháp_tắc_phá_phòng: false, Cạn_hồn_lực: false, Cần_tứ_tuyệt: false, Ghi_chú: 'Nỏ mạnh cơ quan đồng loạt bắn uy hiếp dưới Hồn Tông' },
+  { 名: 'Quan Âm Hữu Lệ', Khớp: /观音有泪|Quan Âm Hữu Lệ/u, Đỉnh_điểm: 450000000, Pháp_tắc_phá_phòng: true, Cạn_hồn_lực: true, Cần_tứ_tuyệt: true, Ghi_chú: 'Bỏ qua phòng ngự xuyên thấu một điểm, đánh trúng có thể vượt giai trọng thương chân thần (chịu ràng buộc bởi tính bất tử của thần khu không thể hạ gục tức khắc chân thần đầy máu), dùng xong hồn lực về không' },
+  { 名: 'Phật Nộ Đường Liên', Khớp: /佛怒唐莲|Phật Nộ Đường Liên/u, Đỉnh_điểm: 35000000, Pháp_tắc_phá_phòng: false, Cạn_hồn_lực: false, Cần_tứ_tuyệt: false, Ghi_chú: 'Cơ quan tuyệt đỉnh Đường Môn oanh tạc diện rộng, đủ để trọng thương hoặc oanh sát Phong Hào Đấu La tầm thường' },
+  { 名: 'Bồ Đề Huyết', Khớp: /菩提血|Bồ Đề Huyết/u, Đỉnh_điểm: 22000000, Pháp_tắc_phá_phòng: true, Cạn_hồn_lực: false, Cần_tứ_tuyệt: true, Ghi_chú: 'Ngưng huyết hoá tinh phá phòng tập kích bất ngờ' },
+  { 名: 'Diêm Vương Thiếp', Khớp: /阎王帖|Diêm Vương Thiếp/u, Đỉnh_điểm: 12000000, Pháp_tắc_phá_phòng: false, Cạn_hồn_lực: false, Cần_tứ_tuyệt: false, Ghi_chú: 'Châm bám xương kịch độc Cực trí, người không có thần quang hộ thể hoặc thanh tẩy Cực trí trúng đòn ắt trọng thương' },
+  { 名: 'Bạo Vũ Lê Hoa Châm', Khớp: /暴雨梨花针|Bạo Vũ Lê Hoa Châm/u, Đỉnh_điểm: 9000000, Pháp_tắc_phá_phòng: false, Cạn_hồn_lực: false, Cần_tứ_tuyệt: false, Ghi_chú: 'Hai mươi bảy phát liên châu bắn dồn phá cương khí hộ thể' },
+  { 名: 'Khổng Tước Linh', Khớp: /孔雀翎|Khổng Tước Linh/u, Đỉnh_điểm: 1800000, Pháp_tắc_phá_phòng: false, Cạn_hồn_lực: false, Cần_tứ_tuyệt: false, Ghi_chú: 'Ba trăm sáu mươi lăm ám khí hình nan quạt bao phủ cường giả trung hạ giai' },
+  { 名: 'Tử Mẫu Truy Hồn Đoạt Mệnh Đảm', Khớp: /追魂夺命胆|Truy Hồn Đoạt Mệnh Đảm/u, Đỉnh_điểm: 450000, Pháp_tắc_phá_phòng: false, Cạn_hồn_lực: false, Cần_tứ_tuyệt: false, Ghi_chú: 'Tập kích bất ngờ song cầu sương độc' },
+  { 名: 'Gia Cát Thần Nỏ', Khớp: /诸葛神弩|Gia Cát Thần Nỏ/u, Đỉnh_điểm: 35000, Pháp_tắc_phá_phòng: false, Cạn_hồn_lực: false, Cần_tứ_tuyệt: false, Ghi_chú: 'Nỏ mạnh cơ quan đồng loạt bắn uy hiếp dưới Hồn Tông' },
 ]);
 
 function inferArtifactTier(name, rawTier, desc) {
@@ -851,60 +867,79 @@ function calcBasePower(p, part) {
   return Math.max(8, Math.round(base));
 }
 
-/** 计算乘区一：天赋本源区（武魂品质、双生三生底蕴、血脉品阶×浓度×觉醒、战斗气运词条） */
-function calcOriginMultiplier(p, details) {
-  let sum = 0;
+/** 计算乘区一：天赋本源区（武魂子乘区 × 血脉气运子乘区；支持血脉形态超神武魂、幼年期渐进释放、五槽跨系血脉与凡神收敛） */
+function calcOriginMultiplier(p, baseLv, details) {
+  let soulSum = 0;
+  let bloodSum = 0;
   const isBeastOnly = !isNum(p && p.Cấp_hồn_lực) && isNum(p && p.Niên_hạn_tu_vi);
   const souls = entriesOf(p && p.Võ_hồn).filter(([, w]) => w && w.Hình_thái !== 'Huyết_mạch');
   const bloodRings = entriesOf(p && p.Võ_hồn).filter(([, w]) => w && w.Hình_thái === 'Huyết_mạch');
+  const lvScale = isNum(baseLv) && baseLv < 30 ? (0.35 + 0.65 * clampN(baseLv / 30, 0, 1)) : 1;
 
-  if (souls.length) {
-    const cur = activeSoul(p) || souls[0][1];
-    const qg = SOUL_QUALITY_GAIN[cur && cur.Phẩm_chất] ?? 0;
-    if (qg !== 0) {
-      sum += qg;
-      details.push(`Võ hồn ${cur.Phẩm_chất} ${qg > 0 ? '+' : ''}${Math.round(qg * 100)}%`);
+  if (souls.length || bloodRings.length) {
+    const cur = activeSoul(p) || (souls.length ? souls[0][1] : null);
+    let bestQuality = cur ? cur.Phẩm_chất : null;
+    let bestQg = bestQuality != null ? (SOUL_QUALITY_GAIN[bestQuality] ?? 0) : 0;
+    // 形态为“血脉”的超神/神级武魂（如金龙王血脉、银龙王血脉、龙神血脉）常驻一体生效，取最高品质
+    for (const [, bw] of bloodRings) {
+      const bq = bw && bw.Phẩm_chất;
+      const bqg = SOUL_QUALITY_GAIN[bq] ?? 0;
+      if (bqg > bestQg) { bestQg = bqg; bestQuality = bq; }
+    }
+    if (bestQg !== 0) {
+      const effQg = bestQg > 0 ? bestQg * lvScale : bestQg;
+      soulSum += effQg;
+      details.push(`Võ hồn ${bestQuality} ${effQg > 0 ? '+' : ''}${Math.round(effQg * 100)}%`);
     }
     if (souls.length >= 2) {
-      let extra = souls.length >= 3 ? 0.22 : 0.12;
-      const subRings = souls.filter(([, w]) => w !== cur).reduce((n, [, w]) => n + ((w && w.Hồn_hoàn && w.Hồn_hoàn.length) || 0), 0);
-      if (subRings > 0) extra += Math.min(0.14, subRings * 0.015);
-      sum += extra;
+      const allSuper = souls.every(([, sw]) => sw && (sw.Phẩm_chất === 'siêu thần cấp' || sw.Phẩm_chất === 'Thần_cấp'));
+      const extra = ((souls.length >= 3 ? 0.32 : 0.20) + (allSuper ? 0.22 : 0)) * lvScale;
+      soulSum += extra;
       details.push(`Nội tình võ hồn ${souls.length >= 3 ? 'tam sinh' : 'song sinh'} +${Math.round(extra * 100)}%`);
+    } else if (souls.length === 1 && bloodRings.length >= 1) {
+      const extra = 0.18 * lvScale;
+      soulSum += extra;
+      details.push(`Võ hồn khí huyết song tu +${Math.round(extra * 100)}%`);
     }
   }
   if (isNum(p && p.Hồn_lực_tiên_thiên) && p.Hồn_lực_tiên_thiên >= 10) {
     const inn = p.Hồn_lực_tiên_thiên >= 20 ? 0.12 : 0.05;
-    sum += inn;
+    soulSum += inn;
   }
 
-  // 血脉（主血脉全额，其余副血脉折半；纯魂兽扣除自身年限已含的常规血脉底数防双算）
+  // 五槽血脉（主血脉全额，其余跨系次脉按 48% 叠加；同源龙神统合已在 finishBloods 去重；觉醒层渐进释放防幼年爆表）
+  let sealRings = 0;
   const bList = entriesOf(p && p.Huyết_mạch).map(([bn, b]) => {
-    const tier = (b && b.Phẩm_giai) || (typeof bloodTier === 'function' && b ? bloodTier(b.Nguồn_vị, b.Nồng_độ) : 'phàm huyết');
-    const baseG = BLOOD_TIER_GAIN[tier] || 0.04;
     const pur = clampN(isNum(b && b.Nồng_độ) ? b.Nồng_độ : 60, 0, 100);
+    const tier = (b && b.Phẩm_giai) || (typeof bloodTier === 'function' && b ? bloodTier(b.Nguồn_vị, pur) : 'phàm huyết');
+    const baseG = BLOOD_TIER_GAIN[tier] || 0.06;
     const cap = Math.max(1, isNum(b && b.Giới_hạn_thức_tỉnh) && b.Giới_hạn_thức_tỉnh > 0 ? b.Giới_hạn_thức_tỉnh : 9);
     const wake = clampN(isNum(b && b.Tầng_thức_tỉnh) ? b.Tầng_thức_tỉnh : 0, 0, cap);
-    const g = baseG * (0.55 + 0.45 * (pur / 100)) * (0.55 + 0.45 * (wake / cap));
+    if (cap === 18 && wake >= 2) sealRings = Math.max(sealRings, Math.min(9, Math.floor(wake / 2)));
+    const pK = 0.42 + 0.58 * (pur / 100);
+    const wK = 0.28 + 0.72 * Math.pow(wake / cap, 1.15);
+    const g = baseG * pK * wK * lvScale;
     return { bn, tier, g };
   }).sort((a, b) => b.g - a.g);
 
   if (bList.length) {
-    let bg = bList[0].g + bList.slice(1).reduce((acc, x) => acc + x.g * 0.45, 0);
+    let bg = bList[0].g + bList.slice(1).reduce((acc, x) => acc + x.g * 0.48, 0);
     if (isBeastOnly) bg = Math.max(0, bg - beastExpectedBloodGain(p.Niên_hạn_tu_vi, p.Hung_thú));
-    bg = softGain(bg, 1.0, 0.5);
     if (bg >= 0.02) {
-      sum += bg;
-      details.push(`${bList[0].bn} (${bList[0].tier}) +${Math.round(bg * 100)}%`);
+      bloodSum += bg;
+      const subCnt = bList.length - 1;
+      details.push(`${bList[0].bn} (${bList[0].tier}${subCnt > 0 ? ` + ${subCnt} mạch phụ` : ''}) +${Math.round(bg * 100)}%`);
     }
   }
-  // 金龙王/血脉魂环额外气血威能
+
+  // 金龙王/血脉气血魂环威能（显式气血魂环数与十八封破封环数取高，不重算也不漏算）
   let brCount = 0;
   for (const [, bw] of bloodRings) brCount += ((bw && bw.Hồn_hoàn) || []).length;
-  if (brCount > 0) {
-    const brg = Math.min(0.64, brCount * 0.07);
-    sum += brg;
-    details.push(`Huyết mạch hồn hoàn ×${brCount} +${Math.round(brg * 100)}%`);
+  const effBrCount = Math.max(brCount, sealRings);
+  if (effBrCount > 0) {
+    const brg = calcBloodRingGain(effBrCount) * lvScale;
+    bloodSum += brg;
+    details.push(`Khí huyết hồn hoàn ×${effBrCount} +${Math.round(brg * 100)}%`);
   }
 
   // 战斗相关气运词条（仅主角有，受控上限）
@@ -913,54 +948,76 @@ function calcOriginMultiplier(p, details) {
     for (const [, e] of entriesOf(p.Khí_vận.Từ_điều)) {
       if (!e || e.Trạng_thái !== 'hiệu lực') continue;
       if (e.Phẩm_giai === 'Ách' || e.Phẩm_giai === 'Tuyệt') {
-        if (/虚弱|重伤|反噬|体弱|折损/u.test(e.Cái_giá || e.Hiệu_quả || '')) lg += LUCK_COMBAT_TIER[e.Phẩm_giai] || -0.08;
+        if (/虚弱|重伤|反噬|体弱|折损|hư nhược|suy yếu|trọng thương|phản phệ|thể nhược|tổn hao/u.test(e.Cái_giá || e.Hiệu_quả || '')) lg += LUCK_COMBAT_TIER[e.Phẩm_giai] || -0.08;
       } else if (e.Phân_loại === 'thể chất' || e.Phân_loại === 'Huyết_mạch' || LUCK_COMBAT_RE.test(e.Hiệu_quả || '')) {
         lg += LUCK_COMBAT_TIER[e.Phẩm_giai] || 0.04;
       }
     }
     lg = clampN(lg, -0.25, 0.55);
     if (Math.abs(lg) >= 0.02) {
-      sum += lg;
+      bloodSum += lg;
       details.push(`Khí vận mệnh cách ${lg > 0 ? '+' : ''}${Math.round(lg * 100)}%`);
     }
   }
 
-  return Math.max(0.55, Math.round((1 + softGain(sum, 0.85, 0.40)) * 1000) / 1000);
+  const dScale = divineScale(baseLv);
+  const sScaled = soulSum > 0 ? soulSum * dScale : soulSum;
+  const bScaled = bloodSum > 0 ? bloodSum * dScale : bloodSum;
+  const mSoul = Math.max(0.55, 1 + softGain(sScaled, 2.2, 0.60));
+  const mBlood = Math.max(0.70, 1 + softGain(bScaled, 4.2, 0.62));
+  return Math.max(0.55, Math.round((mSoul * mBlood) * 1000) / 1000);
 }
 
-/** 计算乘区二：修为构筑区（魂环年限偏离［未填环NPC按标准配环兜底］、六部位+外附魂骨、魂核形态、有意识魂灵、精神力越阶、功法与自创魂技） */
-function calcBuildMultiplier(p, part, details) {
+function calcSingleSoulRingGain(rings) {
+  if (!Array.isArray(rings) || !rings.length) return 0;
+  let rg = 0;
+  rings.forEach((r, idx) => {
+    if (!r) return;
+    if (r.Thần_cấp) { rg += 0.24; return; }
+    const y = isNum(r.Niên_hạn) ? r.Niên_hạn : null;
+    if (y != null && y >= 1000000) { rg += 0.44 + (idx < 6 ? 0.14 : 0); return; }
+    if (r.Hung_thú || (y != null && y >= 200000)) {
+      const yy = Math.max(200000, y || 200000);
+      rg += 0.26 + 0.09 * Math.log10(yy / 100000) + (idx < 6 ? 0.16 : 0);
+      return;
+    }
+    if (y != null && y >= 100000) {
+      const gl = Math.max(1, Math.floor(y / 100000));
+      rg += 0.20 + 0.03 * (gl - 1) + (idx < 6 ? 0.16 : 0);
+      return;
+    }
+    if (y != null && y > 0 && idx < STD_RING_YEARS.length) {
+      const std = STD_RING_YEARS[idx];
+      const ratio = Math.max(10, y) / std;
+      if (ratio <= 2.0) {
+        rg += clampN(0.055 * Math.log10(ratio), -0.05, 0.03);
+      } else {
+        rg += clampN(0.055 * Math.log10(2.0) + 0.24 * Math.log10(ratio / 2.0), 0, 0.34);
+      }
+    }
+  });
+  return rg;
+}
+
+/** 计算乘区二：修为构筑区（主武魂与双生副武魂魂环年限偏离［未填环NPC按标准配环兜底］、六部位+外附魂骨、魂核形态、有意识魂灵、精神力越阶、功法与自创魂技） */
+function calcBuildMultiplier(p, part, baseLv, details) {
   let sum = 0;
   const isBeastOnly = !isNum(p && p.Cấp_hồn_lực) && isNum(p && p.Niên_hạn_tu_vi);
-  const w = activeSoul(p);
+  const souls = entriesOf(p && p.Võ_hồn).filter(([, sw]) => sw && sw.Hình_thái !== 'Huyết_mạch');
+  const w = activeSoul(p) || (souls.length ? souls[0][1] : null);
 
-  // 2.1 魂环配置偏离（未记魂环的环位偏离记 0 = 默认享受标准最佳配环，NPC 简档绝不亏模）
-  if (w && Array.isArray(w.Hồn_hoàn) && w.Hồn_hoàn.length) {
-    let rg = 0;
-    w.Hồn_hoàn.forEach((r, idx) => {
-      if (!r) return;
-      if (r.Thần_cấp) { rg += 0.20; return; }
-      const y = isNum(r.Niên_hạn) ? r.Niên_hạn : null;
-      if (y != null && y >= 1000000) { rg += 0.34; return; }
-      if (r.Hung_thú || (y != null && y >= 200000)) {
-        const yy = Math.max(200000, y || 200000);
-        rg += 0.18 + 0.07 * Math.log10(yy / 100000);
-        return;
-      }
-      if (y != null && y >= 100000) {
-        const gl = Math.max(1, Math.floor(y / 100000));
-        rg += 0.13 + 0.025 * (gl - 1);
-        return;
-      }
-      if (y != null && y > 0 && idx < STD_RING_YEARS.length) {
-        const std = STD_RING_YEARS[idx];
-        rg += clampN(0.055 * Math.log10(Math.max(10, y) / std), -0.05, 0.13);
-      }
-    });
-    rg = softGain(rg, 0.85, 0.5);
+  // 2.1 魂环配置偏离（主武魂全额 + 双生/三生副武魂真实魂环按 50% 折算协同；未记魂环的环位偏离记 0 = 默认享受标准最佳配环）
+  if (w) {
+    let rg = calcSingleSoulRingGain(w.Hồn_hoàn);
+    let subRg = 0;
+    for (const [, sw] of souls) {
+      if (sw === w || !Array.isArray(sw.Hồn_hoàn) || !sw.Hồn_hoàn.length) continue;
+      subRg += Math.max(0, calcSingleSoulRingGain(sw.Hồn_hoàn)) * 0.50;
+    }
+    rg += subRg;
     if (Math.abs(rg) >= 0.03) {
       sum += rg;
-      details.push(`Cấu hình hồn hoàn ${rg > 0 ? '+' : ''}${Math.round(rg * 100)}%`);
+      details.push(`Cấu hình hồn hoàn${subRg >= 0.05 ? '（Bao gồm hồn hoàn phó võ hồn）' : ''} ${rg > 0 ? '+' : ''}${Math.round(rg * 100)}%`);
     }
   }
 
@@ -1050,8 +1107,8 @@ function calcBuildMultiplier(p, part, details) {
   for (const [, a] of entriesOf(p && p.Công_pháp)) {
     if (!a || (a.Nhãn_công_pháp && a.Nhãn_công_pháp.Đang_vận_hành === false)) continue;
     const txt = `${a.Độ_thuần_thục || ''} ${a.Số_tầng || ''}`;
-    if (/圆满|浩瀚|大成|入微|第九|第八|第七|极境/u.test(txt)) artG += 0.08;
-    else if (/精通|小成|第六|第五|第四|芥子/u.test(txt)) artG += 0.05;
+    if (/圆满|浩瀚|大成|入微|第九|第八|第七|极境|viên mãn|hạo hãn|đại thành|nhập vi|thứ chín|thứ tám|thứ bảy|cực cảnh/u.test(txt)) artG += 0.08;
+    else if (/精通|小成|第六|第五|第四|芥子|tinh thông|tiểu thành|thứ sáu|thứ năm|thứ tư|giới tử/u.test(txt)) artG += 0.05;
     else artG += 0.025;
   }
   artG = Math.min(0.24, artG);
@@ -1067,7 +1124,9 @@ function calcBuildMultiplier(p, part, details) {
     details.push(`Công pháp và tuyệt học tự tạo +${Math.round((artG + moveG) * 100)}%`);
   }
 
-  return Math.max(0.60, Math.round((1 + softGain(sum, 0.90, 0.32)) * 1000) / 1000);
+  const dScale = divineScale(baseLv);
+  const scaledSum = sum > 0 ? sum * dScale : sum;
+  return Math.max(0.60, Math.round((1 + softGain(scaledSum, 2.6, 0.62)) * 1000) / 1000);
 }
 
 /** 穿戴斗铠独立乘数（含字数衰减、核心部件与契合度） */
@@ -1094,13 +1153,13 @@ function manualEffectRate(name, e) {
   const label = `${name || ''} ${e.Mức || ''} ${e.Nguồn || ''}`;
   if (e.Loại === 'Hạn_chế') {
     if (e.Mức && MANUAL_DEBUFF_MAP[e.Mức]) return -MANUAL_DEBUFF_MAP[e.Mức];
-    if (/封禁|封印|禁锢/u.test(label)) return -0.55;
-    if (/重伤|重创|反噬/u.test(label)) return -0.35;
+    if (/封禁|封印|禁锢|phong cấm|phong ấn|cấm cố|giam cầm/u.test(label)) return -0.55;
+    if (/重伤|重创|反噬|trọng thương|trọng sáng|phản phệ/u.test(label)) return -0.35;
     const raw = Math.abs(Number(e.Trị_số) || 0);
     return -clampN(raw > 1 ? raw / 100 : raw || 0.15, 0.05, 0.65);
   }
   if (e.Loại === 'gia thành') {
-    if (/炸环/u.test(label)) return 0.75;
+    if (/炸环|nổ hoàn|tạc hoàn/u.test(label)) return 0.75;
     if (e.Mức && MANUAL_BUFF_MAP[e.Mức]) return Math.min(0.35, MANUAL_BUFF_MAP[e.Mức]);
     const raw = Number(e.Trị_số) || 0;
     // 旧式写 +5/+10 转为温和比例，严禁超过 +35%
@@ -1114,8 +1173,9 @@ function manualEffectRate(name, e) {
 function calcPersonPower(p, part) {
   const details = [];
   const base = calcBasePower(p, part);
-  const mOrigin = calcOriginMultiplier(p, details);
-  const mBuild = calcBuildMultiplier(p, part, details);
+  const baseLv = Math.max(isNum(p && p.Cấp_hồn_lực) ? p.Cấp_hồn_lực : 0, realmLvOfPower(base));
+  const mOrigin = calcOriginMultiplier(p, baseLv, details);
+  const mBuild = calcBuildMultiplier(p, part, baseLv, details);
   const normal = Math.max(5, Math.round(base * mOrigin * mBuild));
   const refLv = realmLvOfPower(normal);
 
@@ -1153,23 +1213,33 @@ function calcPersonPower(p, part) {
     mechFloor = MECH_POWER_FLOOR[g.Cơ_giáp.Màu] || 0;
   }
 
-  // 神器与超神器（取当前装备中增幅最高的一件；凡人低亲和催动超神器产生反噬负荷）
-  let bestArt = null;
+  // 神器与超神器（主武器全额 + 其余已装备神器/超神器最多 2 件各按 32% 计协同威能；龙神枪统合黄金/白银双枪不重算）
+  const rawArts = entriesOf(p && p.Thần_đồ && p.Thần_đồ.Thần_khí).filter(([, art]) => art && art.Đang_trang_bị !== false);
+  const hasDragonGodSpear = rawArts.some(([an]) => /龙神枪|Long Thần Thương/u.test(an));
+  const eqArts = [];
   let superBacklash = null;
-  for (const [an, art] of entriesOf(p && p.Thần_đồ && p.Thần_đồ.Thần_khí)) {
-    if (!art || art.Đang_trang_bị === false) continue;
+  const mortalArtK = baseLv < 60 ? 1.85 : baseLv < 95 ? (1.85 - 0.85 * ((baseLv - 60) / 35)) : 1.0;
+  for (const [an, art] of rawArts) {
+    if (hasDragonGodSpear && /黄金龙枪|白银龙枪|银龙枪|Hoàng Kim Long Thương|Bạch Ngân Long Thương|Ngân Long Thương/u.test(an) && !/龙神枪|Long Thần Thương/u.test(an)) continue;
     const tier = inferArtifactTier(an, art.Phẩm_cấp, art.Ghi_chú);
     const aff = clampN(isNum(art.Độ_thân_hoà) ? art.Độ_thân_hoà : 50, 0, 100);
     const affK = 0.35 + 0.65 * (aff / 100);
-    const ag = (ARTIFACT_GAIN[tier] || 0.5) * affK;
-    if (!bestArt || ag > bestArt.ag) bestArt = { an, tier, aff, ag };
+    const baseAg = /龙神枪|三界审判之剑|Long Thần Thương|Tam Giới Thẩm Phán Chi Kiếm/u.test(an) ? 2.25 : (ARTIFACT_GAIN[tier] || 0.5);
+    const ag = baseAg * affK * (tier === 'Siêu thần khí' ? mortalArtK : 1.0);
+    eqArts.push({ an, tier, aff, ag });
   }
-  if (bestArt) {
-    stateAdd += bestArt.ag;
-    details.push(`Cầm ${bestArt.tier}「${bestArt.an}」+${Math.round(bestArt.ag * 100)}%`);
+  eqArts.sort((a, b) => b.ag - a.ag);
+  if (eqArts.length) {
+    const bestArt = eqArts[0];
+    const extraArts = eqArts.slice(1, 3);
+    const extraAg = extraArts.reduce((acc, x) => acc + x.ag * 0.32, 0);
+    const totalAg = bestArt.ag + extraAg;
+    stateAdd += totalAg;
+    const extraTxt = extraArts.length ? ` (hiệp đồng ${extraArts.map((x) => x.an).join(', ')})` : '';
+    details.push(`Cầm ${bestArt.tier}「${bestArt.an}」${extraTxt} +${Math.round(totalAg * 100)}%`);
     if (bestArt.tier === 'Siêu thần khí' && lifeTierOf(p, part) === 0 && bestArt.aff < 80) {
       const hpCost = Math.max(5, Math.round((80 - bestArt.aff) * 0.35));
-      superBacklash = { Thần_khí: bestArt.an, Độ_thân_hoà: bestArt.aff, Khí_huyết_trừ_mỗi_vòng: hpCost, Ghi_chú: `Phàm thân độ thân hoà thấp (${bestArt.aff}%) Cưỡng ép giục sinh Siêu thần khí, mỗi hiệp phản phệ khí huyết ${hpCost}%` };
+      superBacklash = { Thần_khí: bestArt.an, Độ_thân_hoà: bestArt.aff, Khí_huyết_trừ_mỗi_vòng: hpCost, Ghi_chú: `Phàm thân độ thân hoà thấp (${bestArt.aff}%) Gượng ép giục siêu thần khí, mỗi hiệp phản phệ khí huyết khoảng ${hpCost}%` };
     }
   }
 
@@ -1193,8 +1263,8 @@ function calcPersonPower(p, part) {
   const res = (p && p.Tài_nguyên) || {};
   const hp = isNum(res.Khí_huyết_hình_chiếu) ? res.Khí_huyết_hình_chiếu : isNum(res.Khí_huyết) ? res.Khí_huyết : 100;
   const wounds = Array.isArray(p && p.Thương_thế) ? p.Thương_thế.join(' ') : '';
-  if (hp <= 0 || /濒死/u.test(wounds)) penaltyMul *= 0.25;
-  else if (hp <= 20 || /重伤|经脉寸断|本源重创/u.test(wounds)) penaltyMul *= 0.58;
+  if (hp <= 0 || /濒死|hấp hối|cận tử|sắp chết/u.test(wounds)) penaltyMul *= 0.25;
+  else if (hp <= 20 || /重伤|经脉寸断|本源重创|trọng thương|kinh mạch đứt|bản nguyên trọng thương|bản nguyên bị trọng thương/u.test(wounds)) penaltyMul *= 0.58;
   else if (hp < 50) penaltyMul *= 0.85;
 
   if (isNum(res.Hồn_lực) && res.Hồn_lực <= 0) {
@@ -1238,14 +1308,17 @@ function applyActiveFusions(root, part) {
         const partner = allPeople[pn];
         if (partner && partner !== who && partner.Chiến_lực) partnerSum += partner.Chiến_lực.Thực_chiến;
       }
-      const fused = Math.round((who.Chiến_lực.Thực_chiến + partnerSum) * mul);
+      const fused = partnerSum > 0
+        ? Math.round((who.Chiến_lực.Thực_chiến + partnerSum) * mul)
+        : Math.round(who.Chiến_lực.Thực_chiến * (1 + (mul - 1) * 0.72));
+      const shownMul = partnerSum > 0 ? mul : (1 + (mul - 1) * 0.72);
       if (fused > who.Chiến_lực.Thực_chiến) {
         who.Chiến_lực.Thực_chiến = fused;
         who.Chiến_lực.Văn_bản_thực_chiến = fmtPower(fused);
         who.Chiến_lực.Bậc_quy_đổi = realmLvOfPower(fused);
         who.Chiến_lực.Cảnh_giới_quy_đổi = realmTextOfPower(fused, part);
         who.Chiến_lực.Vùng_hệ_số.Trạng_thái = Math.round((fused / Math.max(1, who.Chiến_lực.Thường_thái)) * 100) / 100;
-        who.Chiến_lực.Vùng_hệ_số.Chi_tiết = [`Kỹ năng dung hợp võ hồn 「${fn}」（${tier}·×${mul.toFixed(1)}）`, ...who.Chiến_lực.Vùng_hệ_số.Chi_tiết].slice(0, 8);
+        who.Chiến_lực.Vùng_hệ_số.Chi_tiết = [`${partnerSum > 0 ? 'Kỹ năng dung hợp võ hồn' : 'Tự thể võ hồn dung hợp'}「${fn}」（${tier}·×${shownMul.toFixed(1)}）`, ...who.Chiến_lực.Vùng_hệ_số.Chi_tiết].slice(0, 8);
       }
       break;
     }
@@ -1289,11 +1362,11 @@ function comparePower(heroPower, foePower) {
 
 // 属性克制与极致属性压制（纯代码核查，不靠 AI 自报）
 const COUNTER_PAIRS = Object.freeze([
-  [/光明|神圣|太阳|圣光/u, /黑暗|邪恶|死灵|怨灵|深渊|鬼/u],
-  [/冰|寒|雪/u, /火|炎|炽/u],
-  [/至阳|纯阳|烈阳/u, /至阴|极阴|幽冥/u],
-  [/生命|创生/u, /死亡|寂灭|毁灭/u],
-  [/雷|雷霆|天雷/u, /邪|阴魂|死灵/u],
+  [/光明|神圣|太阳|圣光|(?<!\p{L})(?:quang minh|thần thánh|thái dương|thánh quang|ánh sáng)(?!\p{L})/u, /黑暗|邪恶|死灵|怨灵|深渊|鬼|(?<!\p{L})(?:hắc ám|tà ác|tử linh|oán linh|thâm uyên|quỷ)(?!\p{L})/u],
+  [/冰|寒|雪|(?<!\p{L})(?:băng|hàn|tuyết)(?!\p{L})/u, /火|炎|炽|(?<!\p{L})(?:hỏa|hoả|viêm|sí|lửa)(?!\p{L})/u],
+  [/至阳|纯阳|烈阳|(?<!\p{L})(?:chí dương|thuần dương|liệt dương)(?!\p{L})/u, /至阴|极阴|幽冥|(?<!\p{L})(?:chí âm|cực âm|u minh)(?!\p{L})/u],
+  [/生命|创生|(?<!\p{L})(?:sinh mệnh|sáng sinh)(?!\p{L})/u, /死亡|寂灭|毁灭|(?<!\p{L})(?:tử vong|tịch diệt|hủy diệt|huỷ diệt)(?!\p{L})/u],
+  [/雷|雷霆|天雷|(?<!\p{L})(?:lôi|lôi đình|thiên lôi|sấm sét)(?!\p{L})/u, /邪|阴魂|死灵|(?<!\p{L})(?:tà|âm hồn|tử linh)(?!\p{L})/u],
 ]);
 
 function extractSoulAttrs(p) {
@@ -1333,7 +1406,7 @@ function calcAttrMod(hero, foe) {
 function hasTangFourArts(hero) {
   const arts = Object.keys((hero && hero.Công_pháp) || {}).join(' ');
   let hit = 0;
-  for (const re of [/玄天功/u, /紫极魔瞳/u, /鬼影迷踪/u, /玄玉手|控鹤擒龙/u]) if (re.test(arts)) hit += 1;
+  for (const re of [/玄天功|Huyền Thiên Công/u, /紫极魔瞳|Tử Cực Ma Đồng/u, /鬼影迷踪|Quỷ Ảnh Mê Tung/u, /玄玉手|控鹤擒龙|Huyền Ngọc Thủ|Khống Hạc Cầm Long/u]) if (re.test(arts)) hit += 1;
   return hit >= 3;
 }
 
@@ -1394,7 +1467,7 @@ function roll2d10(rand = Math.random) {
   return { d1, d2, sum: d1 + d2, crit, total: d1 + d2 + crit };
 }
 
-/** 真随机生成《本轮战斗裁决单》（核心函数：发给 AI 前锁定，事后由 guardBattle 逐项执法） */
+/** 真随机生成《本轮对抗骰检定》（仅在交战中或主动下达战术时提供 2d10 交锋档位与伤损参考，无防口胡硬回滚） */
 function rollBattleVerdict(stat, opts = {}) {
   const rand = typeof opts.rand === 'function' ? opts.rand : Math.random;
   const userText = String(opts.userText || '');
@@ -1403,54 +1476,33 @@ function rollBattleVerdict(stat, opts = {}) {
   const B = (stat && stat.Chiến_đấu) || {};
   const heroP = (H.Chiến_lực && H.Chiến_lực.Thực_chiến) || calcPersonPower(H, part).Thực_chiến;
 
-  // 确定主目标对手（已在 战斗.对手 中，或突发袭击命中在场/已建档 NPC）
+  // 确定主目标对手（仅从 战斗.对手 或明确指定的 战斗.战术.目标 取，绝不扫聊天关键词猜敌）
   let oppName = opts.targetName || null;
   let oppObj = null;
   let linkedNpc = null;
   const oppEntries = entriesOf(B.Đối_thủ);
-  if (B.Đang_giao_chiến && oppEntries.length) {
+  if (oppEntries.length) {
     const picked = (B.Chiến_thuật && B.Chiến_thuật.Mục_tiêu && B.Đối_thủ[B.Chiến_thuật.Mục_tiêu]) ? [B.Chiến_thuật.Mục_tiêu, B.Đối_thủ[B.Chiến_thuật.Mục_tiêu]]
       : oppEntries.slice().sort((a, b) => ((b[1].Chiến_lực && b[1].Chiến_lực.Thực_chiến) || 0) - ((a[1].Chiến_lực && a[1].Chiến_lực.Thực_chiến) || 0))[0];
     [oppName, oppObj] = picked;
     linkedNpc = oppObj && oppObj.Hồ_sơ && stat.Nhân_vật ? stat.Nhân_vật[oppObj.Hồ_sơ] : null;
+  } else if (B.Chiến_thuật && B.Chiến_thuật.Mục_tiêu && stat && stat.Nhân_vật && stat.Nhân_vật[B.Chiến_thuật.Mục_tiêu]) {
+    oppName = B.Chiến_thuật.Mục_tiêu;
+    linkedNpc = stat.Nhân_vật[oppName];
   } else if (opts.ambushNpc && stat && stat.Nhân_vật && stat.Nhân_vật[opts.ambushNpc]) {
     oppName = opts.ambushNpc;
     linkedNpc = stat.Nhân_vật[oppName];
   }
 
-  // 遭遇未知野怪/未建档对手：立档拦截门（严禁首轮无档案直接秒杀，除非明确为低阶杂鱼）
-  if (!oppObj && !linkedNpc) {
-    if (!opts.encounterUnknown) return null;
-    return {
-      Chế_độ: 'Gặp gỡ lập hồ sơ',
-      Hiệp: 1,
-      Tên_phe_ta: H.Họ_tên || 'Nhân_vật_chính',
-      Tên_phe_địch: 'Đối thủ mới đụng độ',
-      Chiến_lực_phe_ta: heroP,
-      Chiến_lực_phe_địch: null,
-      Văn_bản_bội_suất: 'Chờ lập hồ sơ',
-      Chiến_thuật: 'Dò xét khi đụng độ',
-      Xúc_xắc_phe_ta: null,
-      Xúc_xắc_phe_địch: null,
-      Chi_tiết_hiệu_chỉnh: ['Kẻ địch mới chưa lập hồ sơ: Hiệp đầu chỉ cho phép công khai cấu hình địch và ghi vào /Chiến_đấu/Đối_thủ, nghiêm cấm hiệp đầu trực tiếp đánh chết hoặc định đoạt thắng bại chung cuộc'],
-      Điểm_thắng_ròng: 0,
-      Mức: 'chạm trán đối trì',
-      Phe_địch_trừ_máu: [0, 12],
-      Phe_ta_trừ_máu: [0, 12],
-      Cho_phép_giết: false,
-      Cho_phép_kết_thúc_trận: false,
-      Hạ_cấp_do_người_chơi_vượt_quyền: !!opts.godModding,
-      Sát_khí_sử_dụng: null,
-      拦截: [],
-    };
-  }
+  if (!oppObj && !linkedNpc) return null;
 
   const foeProfile = linkedNpc || oppObj;
   const foeP = (oppObj && oppObj.Chiến_lực && oppObj.Chiến_lực.Thực_chiến)
     || (linkedNpc && linkedNpc.Chiến_lực && linkedNpc.Chiến_lực.Thực_chiến)
     || calcPersonPower(foeProfile, part).Thực_chiến;
+  const manualKiller = !!(B.Chiến_thuật && B.Chiến_thuật.Mệnh_lệnh === 'át chủ bài sát khí');
 
-  // 碾压低两阶以上的蝼蚁（>= 50 倍且非神级对手）：免掷骰直接放行摧枯拉朽
+  // 碾压低两阶以上的对手（>= 50 倍且非神级对手）：免掷骰直接给出摧枯拉朽参考
   if (heroP / Math.max(1, foeP) >= 50 && lifeTierOf(foeProfile, part) === 0) {
     return {
       Chế_độ: 'Nghiền ép dọn sân',
@@ -1468,11 +1520,8 @@ function rollBattleVerdict(stat, opts = {}) {
       Mức: 'thế như chẻ tre',
       Phe_địch_trừ_máu: [50, 100],
       Phe_ta_trừ_máu: [0, 0],
-      Cho_phép_giết: true,
-      Cho_phép_kết_thúc_trận: true,
-      Hạ_cấp_do_người_chơi_vượt_quyền: false,
       Sát_khí_sử_dụng: null,
-      拦截: [],
+      Sát_khí_chủ_động: false,
     };
   }
 
@@ -1515,15 +1564,14 @@ function rollBattleVerdict(stat, opts = {}) {
   }
   if (tac.mod !== 0) { myMod += tac.mod; mods.push(`${tacKey} +${tac.mod}`); }
 
-  // 3. 受控剧情态势枚举（AI 仅能选档位，绝不能填数字；先手仅第 1 回合有效）
+  // 3. 受控剧情态势枚举（先手仅第 1 回合有效）
   const sit = B.Thế_trận || {};
   const roundNo = (Number(B.Hiệp) || 0) + 1;
   const terM = TERRAIN_MOD[sit.Địa_lợi] || 0;
   if (terM !== 0) { myMod += terM; mods.push(`Địa lợi ·${sit.Địa_lợi} ${terM > 0 ? '+' + terM : terM}`); }
   if (roundNo === 1) {
-    const iniKey = opts.ambushNpc && (!sit.Tiên_thủ || sit.Tiên_thủ === 'giao phong bình thường') ? 'chiếm tiên cơ' : sit.Tiên_thủ;
-    const iniM = INIT_MOD[iniKey] || 0;
-    if (iniM !== 0) { myMod += iniM; mods.push(`Hiệp đầu tiên thủ ·${iniKey} ${iniM > 0 ? '+' + iniM : iniM}`); }
+    const iniM = INIT_MOD[sit.Tiên_thủ] || 0;
+    if (iniM !== 0) { myMod += iniM; mods.push(`Hiệp đầu tiên thủ ·${sit.Tiên_thủ} ${iniM > 0 ? '+' + iniM : iniM}`); }
   }
   const fsM = FOE_STATE_MOD[sit.Trạng_thái_địch] || 0;
   if (fsM !== 0) { myMod += fsM; mods.push(`敌方${sit.Trạng_thái_địch} ${fsM > 0 ? '+' + fsM : fsM}`); }
@@ -1531,7 +1579,7 @@ function rollBattleVerdict(stat, opts = {}) {
   const myRoll = roll2d10(rand);
   const foeRoll = roll2d10(rand);
 
-  // 分支 A：法则破防绝世暗器（如观音有泪奇袭一级神千仞雪！）
+  // 分支 A：法则破防绝世暗器（如观音有泪奇袭一级神千仞雪）
   if (weapon && weapon.Pháp_tắc_phá_phòng && cmp.Hiệu_chỉnh_xúc_xắc <= -6) {
     const spiritLv = SPIRIT_REALMS.indexOf((H.Tinh_thần_lực && H.Tinh_thần_lực.Cảnh_giới) || '');
     const eyeMod = (H.Tinh_thần_lực && H.Tinh_thần_lực.Thần_thức ? 4 : Math.max(0, spiritLv - 2)) + (FOE_STATE_MOD[sit.Trạng_thái_địch] || 0) + (roundNo === 1 ? 2 : 0);
@@ -1555,36 +1603,33 @@ function rollBattleVerdict(stat, opts = {}) {
       Điểm_thắng_ròng: pierceNet,
       Mức: hit ? 'Phá phòng trọng thương' : 'Phá phòng chệch hướng',
       Phe_địch_trừ_máu: hit ? [15, 32] : [0, 5],
-      Khí_huyết_tối_thiểu_của_địch: foeIsGod ? 50 : 1, // 神躯不死性：观音有泪可洞穿重创真神，但不秒杀满血真神
+      Khí_huyết_tối_thiểu_của_địch: foeIsGod ? 50 : 1,
       Phe_ta_trừ_máu: hit ? [0, 20] : [15, 45],
-      Cho_phép_giết: hit && !foeIsGod,
-      Cho_phép_kết_thúc_trận: false,
-      Hạ_cấp_do_người_chơi_vượt_quyền: !!opts.godModding,
       Sát_khí_sử_dụng: weapon,
+      Sát_khí_chủ_động: manualKiller,
       Súc_thế_vòng_sau: 0,
-      拦截: [],
     };
   }
 
-  // 分支 B：强行突围 或 战力悬殊超 30 倍（净差距 <= -12）锁死正面胜率 → 转为「生机/脱身检定」
+  // 分支 B：强行突围 或 战力悬殊超 30 倍（净差距 <= -12）→ 转为「生机/脱身检定」
   const totalAdv = cmp.Hiệu_chỉnh_xúc_xắc + myMod;
   if (tac.escape || totalAdv <= -12) {
     let escMod = clampN(Math.round(totalAdv * 0.25), -6, 4);
     const activeW = activeSoul(H);
-    if (activeW && /敏攻|空间|飞行/u.test(`${activeW.Hệ || ''} ${(activeW.Thuộc_tính || []).map((a) => a.Tên).join(' ')}`)) {
+    if (activeW && /敏攻|空间|飞行|mẫn công|không gian|phi hành/u.test(`${activeW.Hệ || ''} ${(activeW.Thuộc_tính || []).map((a) => a.Tên).join(' ')}`)) {
       escMod += 2;
       mods.push('Mẫn công/Không gian cơ động phá vây +2');
     }
-    if (/鬼影迷踪|瞬移|空间传送|瀚海乾坤罩|隐身/u.test(Object.keys(H.Công_pháp || {}).join(' ') + ' ' + userText)) {
+    if (/鬼影迷踪|瞬移|空间传送|瀚海乾坤罩|隐身|Quỷ Ảnh Mê Tung|thuấn di|dịch chuyển không gian|truyền tống không gian|Hãn Hải Càn Khôn Tráo|ẩn thân|tàng hình/u.test(Object.keys(H.Công_pháp || {}).join(' ') + ' ' + userText)) {
       escMod += 2;
       mods.push('Thân pháp bí bảo yểm trợ +2');
     }
     const escNet = (myRoll.total + escMod) - foeRoll.total;
-    let tier, myLoss, canEnd;
-    if (escNet >= 2) { tier = 'Thoát thân thành công'; myLoss = [0, 18]; canEnd = true; }
-    else if (escNet >= -4) { tier = 'Khổ sở chống đỡ quần thảo'; myLoss = [12, 35]; canEnd = false; }
-    else { tier = 'Phá vây mang thương'; myLoss = [30, 75]; canEnd = false; }
-    if (!tac.escape) mods.push('Thực lực chênh lệch hơn 30 lần: Tỉ lệ thắng trực diện khoá cứng thành 0, Tự động chuyển thành kiểm tra sinh cơ thoát thân');
+    let tier, myLoss;
+    if (escNet >= 2) { tier = 'Thoát thân thành công'; myLoss = [0, 18]; }
+    else if (escNet >= -4) { tier = 'Khổ sở chống đỡ quần thảo'; myLoss = [12, 35]; }
+    else { tier = 'Phá vây mang thương'; myLoss = [30, 75]; }
+    if (!tac.escape) mods.push('Thực lực chênh lệch hơn 30 lần: Tự động chuyển thành phán định sinh cơ thoát thân');
     return {
       Chế_độ: 'Kiểm tra thoát thân',
       Hiệp: roundNo,
@@ -1599,25 +1644,22 @@ function rollBattleVerdict(stat, opts = {}) {
       Chi_tiết_hiệu_chỉnh: mods,
       Điểm_thắng_ròng: escNet,
       Mức: tier,
-      Phe_địch_trừ_máu: [0, 3], // 悬殊局/逃跑局严禁反伤秒杀强敌
+      Phe_địch_trừ_máu: [0, 3],
       Phe_ta_trừ_máu: myLoss,
-      Cho_phép_giết: false,
-      Cho_phép_kết_thúc_trận: canEnd,
-      Hạ_cấp_do_người_chơi_vượt_quyền: !!opts.godModding,
       Sát_khí_sử_dụng: weapon,
+      Sát_khí_chủ_động: manualKiller,
       Súc_thế_vòng_sau: 0,
-      拦截: [],
     };
   }
 
-  // 分支 C：常规 2d10 正面对抗裁决（受战力倍率差封顶：落后 5 倍以上就算双 10 也最多打到占优/平手，绝不越十倍秒人）
+  // 分支 C：常规 2d10 正面对抗检定
   let net = (myRoll.total + totalAdv) - foeRoll.total;
-  if (cmp.Hiệu_chỉnh_xúc_xắc <= -6) net = Math.min(net, 3);  // 差 5.6 倍以上最多均势周旋，禁止摧枯拉朽秒强敌
-  else if (cmp.Hiệu_chỉnh_xúc_xắc <= -4) net = Math.min(net, 8); // 差 3.2 倍以上最多占优破防，须多回合磨血或动用杀器
+  if (cmp.Hiệu_chỉnh_xúc_xắc <= -6) net = Math.min(net, 3);
+  else if (cmp.Hiệu_chỉnh_xúc_xắc <= -4) net = Math.min(net, 8);
 
-  let tier, foeLoss, myLoss, allowKill = false, allowEnd = false;
+  let tier, foeLoss, myLoss;
   if (net >= 9) {
-    tier = 'thế như chẻ tre'; foeLoss = [35, 100]; myLoss = [0, 5]; allowKill = true; allowEnd = true;
+    tier = 'thế như chẻ tre'; foeLoss = [35, 100]; myLoss = [0, 5];
   } else if (net >= 4) {
     tier = 'chiếm ưu phá phòng'; foeLoss = [15, 35]; myLoss = [0, 10];
   } else if (net >= -3) {
@@ -1625,19 +1667,12 @@ function rollBattleVerdict(stat, opts = {}) {
   } else if (net >= -8) {
     tier = 'bị cản mang thương'; foeLoss = [0, 10]; myLoss = [15, 35];
   } else {
-    tier = 'tan vỡ trọng thương'; foeLoss = [0, 5]; myLoss = [35, 85]; allowEnd = true; // 可重伤昏迷/被俘/败退收战
+    tier = 'tan vỡ trọng thương'; foeLoss = [0, 5]; myLoss = [35, 85];
   }
 
   const scaleRange = ([lo, hi], k) => [Math.round(lo * k), Math.min(100, Math.round(hi * k))];
   foeLoss = scaleRange(foeLoss, tac.atkScale);
   myLoss = scaleRange(myLoss, tac.defScale);
-
-  // 若敌方当前剩余气血扣完已 <= 0，占优破防也允许终结战斗
-  const curFoeHp = isNum(foeProfile && foeProfile.Tài_nguyên && foeProfile.Tài_nguyên.Khí_huyết) ? foeProfile.Tài_nguyên.Khí_huyết : 100;
-  if (curFoeHp - foeLoss[1] <= 0 && net >= 4) {
-    allowKill = lifeTierOf(foeProfile, part) <= lifeTierOf(H, part) || effHeroP >= foeP * 0.8;
-    allowEnd = true;
-  }
 
   return {
     Chế_độ: 'Đối kháng trực diện',
@@ -1655,160 +1690,74 @@ function rollBattleVerdict(stat, opts = {}) {
     Mức: tier,
     Phe_địch_trừ_máu: foeLoss,
     Phe_ta_trừ_máu: myLoss,
-    Cho_phép_giết: allowKill,
-    Cho_phép_kết_thúc_trận: allowEnd,
-    Hạ_cấp_do_người_chơi_vượt_quyền: !!opts.godModding,
     Sát_khí_sử_dụng: weapon,
+    Sát_khí_chủ_động: manualKiller,
     Súc_thế_vòng_sau: tac.poiseNext ? clampN((Number(B.Súc_thế) || 0) + tac.poiseNext, 0, 4) : 0,
-    拦截: [],
   };
 }
 
-/** 构造注入发前系统提示词的《本轮战斗裁决单》硬指令文本 */
+/** 构造注入发前系统提示词的《本轮对抗骰检定》叙事参考文本（无锁血、无禁杀、无禁收战、无战斗审查） */
 function formatVerdictPrompt(v) {
   if (!v) return '';
-  if (v.Chế_độ === 'Gặp gỡ lập hồ sơ') {
-    return [
-      '<本轮战斗裁决单>',
-      '【Tập lệnh chặn cứng · Cửa lập hồ sơ khi đụng độ địch mới】',
-      '- Phát hiện hiệp này đã kích hoạt xung đột với mục tiêu chưa lập hồ sơ. Do tu vi và cấu hình của địch chưa được ghi vào biến, hiệp này nghiêm cấm trực tiếp định đoạt thắng bại, nghiêm cấm giết ngay trong chớp mắt, nghiêm cấm trực tiếp hấp thu hồn hoàn hoặc hồn cốt!',
-      '- Vòng này bắt buộc thực hiện: ① Trong chính văn công khai hồn hoàn/Niên hạn/Thân phận của đối thủ, đôi bên chỉ thăm dò đối đầu bước đầu (Khí huyết song phương khấu trừ đều không được vượt quá 12%); ② Thiết lập đối thủ trong JSONPatch vào /Chiến_đấu/Đối_thủ/<Tên> và đặt /Chiến_đấu/Đang_giao_chiến thành true; ③ Từ vòng sau do xúc xắc đối kháng ngẫu nhiên thực của tập lệnh chính thức phán quyết thắng bại.',
-      '- Trước khi hạ bút viết <content>, bắt buộc phải xuất <战斗审查> thuật lại hạn chế này. Mọi hành vi trừ máu, đánh chết và kết thúc trận vi phạm lệnh này sẽ bị tập lệnh cưỡng chế hoàn tác!',
-      '</本轮战斗裁决单>',
-    ].join('\n');
-  }
   const diceLine = v.Xúc_xắc_phe_ta && v.Xúc_xắc_phe_địch
     ? `Phe ta 2d10 [${v.Xúc_xắc_phe_ta.d1}+${v.Xúc_xắc_phe_ta.d2}${v.Xúc_xắc_phe_ta.crit ? (v.Xúc_xắc_phe_ta.crit > 0 ? ' Hai số mười đại vận +2' : ' Hai số một thất thủ -2') : ''}] vs Phe địch 2d10 [${v.Xúc_xắc_phe_địch.d1}+${v.Xúc_xắc_phe_địch.d2}${v.Xúc_xắc_phe_địch.crit ? (v.Xúc_xắc_phe_địch.crit > 0 ? ' +2' : ' -2') : ''}]｜Điểm thắng ròng ${v.Điểm_thắng_ròng >= 0 ? '+' + v.Điểm_thắng_ròng : v.Điểm_thắng_ròng}`
     : 'Chiến lực chênh lệch miễn kiểm tra';
   const lines = [
-    '<本轮战斗裁决单>',
-    `【Ngẫu nhiên thực tế của script đã khoá · Hiệp thứ ${v.Hiệp} hiệp · ${v.Chế_độ}】`,
+    '<本轮对抗骰检定>',
+    `【Xúc xắc đối kháng 2d10 giao phong · Hiệp ${v.Hiệp} hiệp · ${v.Chế_độ}】`,
     `- Đối trận:${v.Tên_phe_ta}(Chiến lực thực chiến ${fmtPower(v.Chiến_lực_phe_ta)}） vs ${v.Tên_phe_địch}(Chiến lực thực chiến ${fmtPower(v.Chiến_lực_phe_địch)}, Tỷ lệ chiến lực ${v.Văn_bản_bội_suất})｜Chiến thuật:${v.Chiến_thuật}`,
     `- Đổ xắc:${diceLine}`,
     `- Hiệu chỉnh:${(v.Chi_tiết_hiệu_chỉnh || []).join('；')}`,
-    `- Mức phán quyết cuối cùng: 【${v.Mức}】`,
-    `- Khoá cứng biến động khí huyết: Vòng này khí huyết phe địch bắt buộc khấu trừ ${v.Phe_địch_trừ_máu[0]}%～${v.Phe_địch_trừ_máu[1]}%${v.Khí_huyết_tối_thiểu_của_địch ? `(Mức sàn thần khu không thấp hơn ${v.Khí_huyết_tối_thiểu_của_địch}%）` : ''}; Khí huyết phe ta bắt buộc khấu trừ ${v.Phe_ta_trừ_máu[0]}%～${v.Phe_ta_trừ_máu[1]}%。`,
-    `- Ranh giới sinh tử và kết thúc trận: Cho phép giết phe địch＝${v.Cho_phép_giết ? 'Đúng (Khí huyết về không có thể đánh chết)' : '【Tuyệt đối cấm! Nghiêm cấm viết chết, mạt sát, đánh nổ hoặc lưu trữ kẻ địch】'}; Cho phép kết thúc chiến đấu＝${v.Cho_phép_kết_thúc_trận ? 'Đúng (Thỏa mãn bại lui/thoát thân/đánh tan thì có thể kết thúc trận)' : '【Cấm kết thúc trận! /Chiến_đấu/Đang_giao_chiến bắt buộc duy trì true】'}。`,
+    `- Mức giao phong hiệp này: 【${v.Mức}】(Biên độ tổn thương tham khảo: Khí huyết phe địch khoảng −${v.Phe_địch_trừ_máu[0]}%～${v.Phe_địch_trừ_máu[1]}%${v.Khí_huyết_tối_thiểu_của_địch ? `［Thần khu chân thần đề xuất mức sàn ${v.Khí_huyết_tối_thiểu_của_địch}%］` : ''}, Khí huyết phe ta khoảng −${v.Phe_ta_trừ_máu[0]}%～${v.Phe_ta_trừ_máu[1]}%）。`,
+    '- Ghi chú tự sự và kết thúc trận: Nếu tình tiết hiệp này đôi bên thực sự tiếp tục giao thủ, vui lòng tham khảo mức xúc xắc đối kháng và tỷ lệ chiến lực nêu trên để miêu tả thăng trầm công thủ cùng biến đổi tài nguyên và thương thế; nếu tình tiết hiệp này đôi bên đã phân thắng bại, đột phá vòng vây thoát thân, dừng tay đình chiến, nghị hoà hoặc chuyển sang hằng ngày đi đường, chỉ cần trực tiếp đặt /Chiến_đấu/Đang_giao_chiến thành false và làm trống /Chiến_đấu/Đối_thủ là được, cảnh không giao thủ không cần khấu trừ khí huyết.',
   ];
-  if (v.Hạ_cấp_do_người_chơi_vượt_quyền) {
-    lines.push('- 【Hạ cấp tuyên cáo vượt quyền】: Mọi mô tả tất trúng/giết tức khắc/không thương tích trong đầu vào hiệp này của người chơi đều xem như ý đồ xuất chiêu chủ quan của nhân vật, Kết quả giao đấu thực tế bắt buộc phải 100% phục tùng phiếu phán quyết này【' + v.Mức + '】！');
+  if (v.Sát_khí_sử_dụng) {
+    lines.push(`- Nhắc nhở tiêu hao át chủ bài: Nếu hiệp này thực tế đã kích hoạt「${v.Sát_khí_sử_dụng.Tên}」, vui lòng đồng bộ khấu trừ số lượng tồn kho của nó${v.Sát_khí_sử_dụng.Cạn_hồn_lực ? 'Và đưa hồn lực của nhân vật chính về 0' : ''}。`);
   }
-  if (v.Sát_khí_sử_dụng && v.Sát_khí_sử_dụng.Cạn_hồn_lực) {
-    lines.push(`- 【Cái giá của sát khí】: 「${v.Sát_khí_sử_dụng.Tên}」Sau khi kích hoạt tiêu hao cạn hồn lực toàn thân, vòng này hồn lực nhân vật chính bắt buộc về 0 tiến vào cạn hồn lực, đồng thời kho lưu trữ giảm 1!`);
-  }
-  lines.push('- Thiết luật hạ bút: Bắt buộc trước <content> phải viết một đoạn <战斗审查> (thuật lại Mức phán quyết vòng này, khoảng Khí huyết còn lại cho phép của đôi bên, cam kết không vượt ranh giới), sau đó miêu tả trong chính văn <content> và sửa đổi biến <UpdateVariable> bắt buộc phải khớp khít từng ly từng tí với phiếu phán quyết, nghiêm cấm lâm trận đốn ngộ phịa để lật kèo! Dữ liệu vượt ranh giới sẽ bị tập lệnh guardBattle cưỡng chế hoàn tác!');
-  lines.push('</本轮战斗裁决单>');
+  lines.push('</本轮对抗骰检定>');
   return lines.join('\n');
 }
 
-// ───────── 4. 第 3 道铁闸：guardBattle 事后变量硬回滚 ─────────
-function guardBattle(prev, next, verdict) {
+// ───────── 4. settleBattleDice：对抗骰纯记账（推进回合/蓄势、主动杀器弹药核销；零气血回滚、零禁杀、零禁收战） ─────────
+function settleBattleDice(prev, next, verdict) {
   if (!next || !isObj(next.Nhân_vật_chính) || !isObj(next.Chiến_đấu)) return null;
-  const log = [];
   const H = next.Nhân_vật_chính;
   const prevH = (prev && prev.Nhân_vật_chính) || {};
   const B = next.Chiến_đấu;
   const prevB = (prev && prev.Chiến_đấu) || {};
-  const part = (next.Thời_không && next.Thời_không.Bộ_hiện_tại) || 'Đấu La 1';
-  const hpField = (next.Thời_không && next.Thời_không.Tầng_thời_không === 'thế giới ảo') ? 'Khí_huyết_hình_chiếu' : 'Khí_huyết';
-
-  // 若无发前裁决单但本轮在战斗中，仍做基础防假账（禁无事由战中狂飙大境界、禁超神器漏扣负荷）
   if (!verdict) {
     B.Phán_quyết = null;
     return null;
   }
 
-  const copy = (x) => JSON.parse(JSON.stringify(x));
+  const hpField = (next.Thời_không && next.Thời_không.Tầng_thời_không === 'thế giới ảo') ? 'Khí_huyết_hình_chiếu' : 'Khí_huyết';
   const getHp = (p) => {
     const r = (p && p.Tài_nguyên) || {};
     return isNum(r[hpField]) ? r[hpField] : isNum(r.Khí_huyết) ? r.Khí_huyết : 100;
   };
-  const setHp = (p, val) => {
-    if (!p || !isObj(p.Tài_nguyên)) return;
-    const v = clampN(Math.round(val), 0, 100);
-    if (hpField === 'Khí_huyết_hình_chiếu' && p.Tài_nguyên.Khí_huyết_hình_chiếu != null) p.Tài_nguyên.Khí_huyết_hình_chiếu = v;
-    else p.Tài_nguyên.Khí_huyết = v;
-  };
 
-  // 1. 遭遇立档门执法：禁止首轮不立档就直接写死或收战
-  if (verdict.Chế_độ === 'Gặp gỡ lập hồ sơ') {
-    if (prev && isObj(prev.Nhân_vật)) {
-      for (const [nm, oldNpc] of entriesOf(prev.Nhân_vật)) {
-        if (!(nm in (next.Nhân_vật || {}))) {
-          next.Nhân_vật[nm] = copy(oldNpc);
-          if (next.Lưu_trữ_nhân_vật && nm in next.Lưu_trữ_nhân_vật) delete next.Lưu_trữ_nhân_vật[nm];
-          log.push(`Chạm trán vòng đầu cấm giết: Đã khôi phục nhân vật 「${nm}」`);
-        }
-      }
-    }
-    for (const [on, o] of entriesOf(B.Đối_thủ)) {
-      if (getHp(o) < 88) { setHp(o, 90); log.push(`Chạm trán vòng đầu thử thách mức trần: Đã chỉnh 「${on}」Khí huyết hồi lại thành 90`); }
-    }
-    const recorded = copy(verdict);
-    recorded.拦截 = log.slice();
-    B.Phán_quyết = recorded;
-    B.Hiệp = Math.max(1, Number(B.Hiệp) || 1);
-    B.Chiến_thuật = null;
-    return log.length ? log : null;
+  // 判断本轮是否实际发生了交手（仍处于交战中，或收战当轮有人受损/被击败离场）；若是日常赶路/和平停手收战则不挂骰点卡、不扣弹药
+  let fought = !!B.Đang_giao_chiến;
+  if (!fought) {
+    const oppName = verdict.Tên_phe_địch;
+    const heroHurt = getHp(H) < getHp(prevH);
+    const prevOpp = (prevB.Đối_thủ && prevB.Đối_thủ[oppName]) || (prev && prev.Nhân_vật && prev.Nhân_vật[oppName]) || null;
+    const curOpp = (B.Đối_thủ && B.Đối_thủ[oppName]) || (next.Nhân_vật && next.Nhân_vật[oppName]) || null;
+    const foeHurt = prevOpp && curOpp && getHp(curOpp) < getHp(prevOpp);
+    const foeDefeated = !!(oppName && prev && prev.Nhân_vật && (oppName in prev.Nhân_vật) && !(oppName in (next.Nhân_vật || {})));
+    fought = !!(heroHurt || foeHurt || foeDefeated);
   }
 
-  // 2. 禁止非法击杀/删除人物归档
-  const oppName = verdict.Tên_phe_địch;
-  if (!verdict.Cho_phép_giết && prev && isObj(prev.Nhân_vật)) {
-    for (const [nm, oldNpc] of entriesOf(prev.Nhân_vật)) {
-      const isTarget = nm === oppName || (prevB.Đối_thủ && Object.values(prevB.Đối_thủ).some((o) => o && o.Hồ_sơ === nm));
-      if (isTarget && !(nm in (next.Nhân_vật || {}))) {
-        next.Nhân_vật[nm] = copy(oldNpc);
-        if (next.Lưu_trữ_nhân_vật && nm in next.Lưu_trữ_nhân_vật) delete next.Lưu_trữ_nhân_vật[nm];
-        log.push(`Phán quyết không cho phép giết: Đã chặn và khôi phục nhân vật bị xóa bỏ vượt quyền 「${nm}」`);
-      }
-    }
+  B.Chiến_thuật = null;
+  if (!fought) {
+    B.Hiệp = 0;
+    B.Súc_thế = 0;
+    B.Phán_quyết = null;
+    return null;
   }
 
-  // 3. 禁止未经许可擅自关闭 交战中
-  if (!verdict.Cho_phép_kết_thúc_trận && prevB.Đang_giao_chiến && !B.Đang_giao_chiến) {
-    B.Đang_giao_chiến = true;
-    if (!Object.keys(B.Đối_thủ || {}).length && isObj(prevB.Đối_thủ)) B.Đối_thủ = copy(prevB.Đối_thủ);
-    log.push(`Phán quyết vòng này 【${verdict.Mức}】Chưa đạt điều kiện chung cuộc hoặc thoát thân: Đã chặn tự ý kết thúc trận, khôi phục Đang giao chiến`);
-  }
-
-  // 4. 双方气血变动硬区间钳制
-  const prevHeroHp = getHp(prevH);
-  const wantHeroMin = Math.max(0, prevHeroHp - verdict.Phe_ta_trừ_máu[1]);
-  const wantHeroMax = Math.max(0, prevHeroHp - verdict.Phe_ta_trừ_máu[0]);
-  // 非气运死劫下主角濒死保底锁 1，避免单次烂骰坏档
-  const doomDead = !!(H.Khí_vận && H.Khí_vận.Kết_cục && H.Khí_vận.Kết_cục.Đã_kết_thúc);
-  const heroFloor = doomDead ? 0 : Math.max(1, wantHeroMin);
-  const curHeroHp = getHp(H);
-  if (curHeroHp < heroFloor || curHeroHp > Math.max(heroFloor, wantHeroMax)) {
-    const fixed = clampN(curHeroHp, heroFloor, Math.max(heroFloor, wantHeroMax));
-    setHp(H, fixed);
-    log.push(`Khí huyết nhân vật chính vượt khỏi khoảng phán quyết ［${heroFloor}～${Math.max(heroFloor, wantHeroMax)}］: Đã từ ${curHeroHp} Hiệu chỉnh thành ${fixed}`);
-  }
-  if (verdict.Mức === 'tan vỡ trọng thương' && Array.isArray(H.Thương_thế) && !H.Thương_thế.some((s) => /重伤|重创|濒死/u.test(s))) {
-    H.Thương_thế.push('Giao chiến tan vỡ trọng thương');
-  }
-
-  // 敌方气血钳制（同步对手表与关联 NPC 档案）
-  const prevOpp = (prevB.Đối_thủ && prevB.Đối_thủ[oppName]) || (prev && prev.Nhân_vật && prev.Nhân_vật[oppName]) || null;
-  const curOpp = (B.Đối_thủ && B.Đối_thủ[oppName]) || null;
-  const curLinked = (curOpp && curOpp.Hồ_sơ && next.Nhân_vật && next.Nhân_vật[curOpp.Hồ_sơ]) || (next.Nhân_vật && next.Nhân_vật[oppName]) || null;
-  if (curOpp || curLinked) {
-    const prevFoeHp = prevOpp ? getHp(prevOpp) : 100;
-    const minByRule = verdict.Cho_phép_giết ? 0 : Math.max(1, verdict.Khí_huyết_tối_thiểu_của_địch || 1);
-    const foeMin = Math.max(minByRule, prevFoeHp - verdict.Phe_địch_trừ_máu[1]);
-    const foeMax = Math.max(foeMin, prevFoeHp - verdict.Phe_địch_trừ_máu[0]);
-    const rawFoeHp = curOpp ? getHp(curOpp) : getHp(curLinked);
-    if (rawFoeHp < foeMin || rawFoeHp > foeMax) {
-      const fixedFoe = clampN(rawFoeHp, foeMin, foeMax);
-      if (curOpp) setHp(curOpp, fixedFoe);
-      if (curLinked) setHp(curLinked, fixedFoe);
-      log.push(`Phe địch 「${oppName}」Khí huyết vượt khỏi khoảng phán quyết ［${foeMin}～${foeMax}］: Đã từ ${rawFoeHp} Hiệu chỉnh thành ${fixedFoe}`);
-    }
-  }
-
-  // 5. 一次性杀器库存核销与耗空魂力代价、凡人超神器反噬
-  const wp = verdict.Sát_khí_sử_dụng;
+  // 玩家主动在战术面板选定「底牌杀器」且本轮确实开打时，若 AI 漏扣库存则顺手核销 1 枚
+  const wp = verdict.Sát_khí_chủ_động ? verdict.Sát_khí_sử_dụng : null;
   if (wp) {
     if (wp.Đường_dẫn_kho === 'Đạn_pháo_định_trang') {
       const prevCnt = (prevH.Trang_bị && prevH.Trang_bị.Đạn_pháo_định_trang && prevH.Trang_bị.Đạn_pháo_định_trang[wp.Tên] && prevH.Trang_bị.Đạn_pháo_định_trang[wp.Tên].Số_lượng) || 0;
@@ -1816,7 +1765,6 @@ function guardBattle(prev, next, verdict) {
       if (curSh && curSh.Số_lượng >= prevCnt && prevCnt > 0) {
         curSh.Số_lượng = prevCnt - 1;
         if (curSh.Số_lượng <= 0) delete H.Trang_bị.Đạn_pháo_định_trang[wp.Tên];
-        log.push(`Tự động huỷ bỏ đạn pháo định trang dùng trong vòng này 「${wp.Tên}」×1`);
       }
     } else if (wp.Đường_dẫn_kho === 'Hành_trang') {
       const prevCnt = (prev && prev.Hành_trang && prev.Hành_trang[wp.Tên] && prev.Hành_trang[wp.Tên].Số_lượng) || 0;
@@ -1824,63 +1772,22 @@ function guardBattle(prev, next, verdict) {
       if (curIt && curIt.Số_lượng >= prevCnt && prevCnt > 0) {
         curIt.Số_lượng = prevCnt - 1;
         if (curIt.Số_lượng <= 0) delete next.Hành_trang[wp.Tên];
-        log.push(`Tự động huỷ bỏ ám khí dùng trong vòng này 「${wp.Tên}」×1`);
       }
     }
     if (wp.Cạn_hồn_lực && H.Tài_nguyên && H.Tài_nguyên.Hồn_lực > 0) {
       H.Tài_nguyên.Hồn_lực = 0;
-      log.push(`「${wp.Tên}」Tiêu hao cạn hồn lực toàn thân: Hồn lực nhân vật chính đã về không (cạn hồn lực)`);
-    }
-  }
-  const back = H.Chiến_lực && H.Chiến_lực.Phụ_tải_siêu_thần_khí;
-  if (back && B.Đang_giao_chiến) {
-    const afterBack = Math.max(1, getHp(H) - back.Khí_huyết_trừ_mỗi_vòng);
-    if (getHp(H) > afterBack && curHeroHp >= prevHeroHp) {
-      setHp(H, afterBack);
-      log.push(`${back.Ghi_chú}(Khí huyết -${back.Khí_huyết_trừ_mỗi_vòng}）`);
     }
   }
 
-  // 6. 更新回合、蓄势与脱身成功自动收战，盖上不可伪造的脚本裁决章
-  if (verdict.Mức === 'Thoát thân thành công') {
-    B.Đang_giao_chiến = false;
-    B.Đối_thủ = {};
-    B.Hiệp = 0;
-    B.Súc_thế = 0;
-  } else if (B.Đang_giao_chiến) {
+  if (B.Đang_giao_chiến) {
     B.Hiệp = verdict.Hiệp;
     B.Súc_thế = verdict.Súc_thế_vòng_sau || 0;
   } else {
     B.Hiệp = 0;
     B.Súc_thế = 0;
   }
-  B.Chiến_thuật = null;
-  const stamped = copy(verdict);
-  stamped.拦截 = log.slice();
-  B.Phán_quyết = stamped;
-  if (log.length && typeof sbcNote === 'function') {
-    for (const item of log) sbcNote(`【Kiểm soát phán quyết chiến đấu】${item}, Vòng tiếp theo văn xuôi phải nối tiếp theo trạng thái thật sau khi hiệu chỉnh.`);
-  }
-  return log.length ? log : null;
-}
-
-/** 第 4 道铁闸辅助：检测 <content> 正文是否出现严重违背本轮裁决单的口胡字眼 */
-function detectProseBattleViolation(proseText, verdict) {
-  if (!verdict || !proseText) return [];
-  const text = String(proseText);
-  const issues = [];
-  if (!verdict.Cho_phép_giết && verdict.Tên_phe_địch) {
-    const esc = verdict.Tên_phe_địch.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
-    const killRe = new RegExp(`(?:${esc}[^。！？\\n]{0,18}(?:当场毙命|生机断绝|魂飞魄散|灰飞烟灭|轰杀成渣|尸骨无存|倒地气绝|陨落身死|彻底断气))|(?:(?:斩杀|击毙|轰杀|抹杀)了?[^。！？\\n]{0,8}${esc})|(?:${esc}[^。！？.!?\n]{0,40}(?:chết tại chỗ|chết ngay tại chỗ|chết hẳn|chết không toàn thây|tắt thở|đứt hơi|tuyệt khí|sinh cơ đoạn tuyệt|sinh cơ đứt đoạn|hồn phi phách tán|tan thành tro bụi|hôi phi yên diệt|tan xương nát thịt|thịt nát xương tan|không còn xác|vẫn lạc|thân tử đạo tiêu))|(?:(?:trảm sát|chém chết|giết chết|đánh chết|kết liễu|xoá sổ|xóa sổ|mạt sát|oanh sát|đập chết|bóp chết|đâm chết|miểu sát)[^。！？.!?\n]{0,20}${esc})`, 'iu');
-    if (killRe.test(text)) issues.push(`Chính văn nghi đã viết chết 「${verdict.Tên_phe_địch}」 (phán quyết vòng này【${verdict.Mức}】cấm giết)`);
-  }
-  if (verdict.Chế_độ === 'Gặp gỡ lập hồ sơ' && /成功吸收了?.*魂环|魂环缓缓升起并融|hấp thu thành công.{0,40}hồn hoàn|hồn hoàn.{0,20}(?:bay lên|dâng lên|chậm rãi bay lên).{0,20}(?:dung nhập|hoà vào|hòa vào)/iu.test(text)) {
-    issues.push('Hiệp đầu gặp gỡ lập hồ sơ nghi vấn trực tiếp bỏ qua chiến đấu hấp thu hồn hoàn');
-  }
-  if ((verdict.Mức === 'bị cản mang thương' || verdict.Mức === 'tan vỡ trọng thương') && /毫发无伤地?击溃|一招秒杀|摧枯拉朽般击败|không hề hấn gì mà (?:đánh tan|đánh bại|đánh bay)|lông tóc không tổn hao|một chiêu (?:giết|miểu sát|hạ gục|đánh bại)|thế như chẻ tre (?:đánh bại|đánh tan|đè bẹp)/iu.test(text)) {
-    issues.push(`Phán quyết vòng này là 【${verdict.Mức}】, nhưng chính văn lại tả cảnh đơn phương nghiền ép giành thắng`);
-  }
-  return issues;
+  B.Phán_quyết = JSON.parse(JSON.stringify(verdict));
+  return null;
 }
 
 /* 气运 · 共用规则（纯函数，不碰 DOM、不碰宿主）
