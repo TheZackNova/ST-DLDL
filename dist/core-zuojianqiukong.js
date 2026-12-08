@@ -1,4 +1,4 @@
-// 斗罗远程正文 core-zuojianqiukong.js 3.1.2
+// 斗罗远程正文 core-zuojianqiukong.js 3.2.0
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -420,8 +420,14 @@ const coreSchema = CORE_DEF.schema(z);
 let liveVars = null; // mvu_zod 处理这一批命令时的“当前变量”（见 结构.js）
 const rootSchema = coreRootSchema(z, CORE, coreSchema, () => (liveVars && liveVars.stat_data) || null);
 function registerSchema() {
-  // 变量管理器里的结构展示留给斗罗ZOD：本 iframe 里的 registerVariableSchema 关掉（只影响本脚本，mvu_zod 每处理一次都会调它）
-  try { window.registerVariableSchema = undefined; } catch (_) { /* 改不了就算了，只影响变量管理器的显示 */ }
+  // 变量管理器与故事神谕的统一校验结构留给斗罗ZOD（ADR 0019）：本 iframe 彻底屏蔽 registerVariableSchema，并把子结构登记到主窗口供斗罗ZOD合并
+  try {
+    const reg = W.__DL_EXT_SCHEMAS__ || (W.__DL_EXT_SCHEMAS__ = { core: {}, gf: {} });
+    if (reg && reg.core) reg.core[CORE] = coreSchema;
+  } catch (_) { /* ignore */ }
+  try { window.registerVariableSchema = undefined; } catch (_) {
+    try { Object.defineProperty(window, 'registerVariableSchema', { value: undefined, configurable: true, writable: true }); } catch (__) { /* 改不了就算了 */ }
+  }
   if (typeof registerVariableSchema === 'function') console.info(`[${NAME}] Không tắt được registerVariableSchema, trình quản lý biến có thể sẽ hiển thị cấu trúc của hạt nhân này`);
   // 紧挨着 mvu_zod 的处理器前后登记：同一事件按登记顺序调用，前一个记下当前变量，后一个清掉。
   // 这四个监听器不进 stops：它们必须和 mvu_zod 的处理器同生共死（都随本 iframe 由酒馆助手收走），不能先被撤掉
@@ -535,6 +541,7 @@ function destroy() {
   for (const s of stops.splice(0)) { try { s(); } catch (_) { /* 已注销 */ } }
   try { lock.detach(); } catch (_) { /* 主页面已关 */ }
   unmount();
+  try { if (W.__DL_EXT_SCHEMAS__ && W.__DL_EXT_SCHEMAS__.core && W.__DL_EXT_SCHEMAS__.core[CORE] === coreSchema) delete W.__DL_EXT_SCHEMAS__.core[CORE]; } catch (_) { /* ignore */ }
   try { if (W[GLOBAL] && W[GLOBAL].destroy === destroy) delete W[GLOBAL]; } catch (_) { /* 主页面已关 */ }
 }
 function start() {

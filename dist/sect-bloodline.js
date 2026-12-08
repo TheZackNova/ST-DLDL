@@ -1,4 +1,4 @@
-// 斗罗远程正文 sect-bloodline.js 3.1.2
+// 斗罗远程正文 sect-bloodline.js 3.2.0
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -199,7 +199,7 @@ function prehistoryLoc(book, key) {
  * @param prev   { 幕: 上一次的指导名, 事件: {id: {状态}} }，用于同一天开始的几幕依次推进
  * @param hint   可选：当前部名或 { 当前部, 幕, 时层 }，用于识别与斗3同期的《唐门英雄传》支线
  */
-function locateAct(index, key, prev, hint) {
+function locateAct(index, key, prev, hint, opts) {
   if (!index || !isNum(key)) return { ...EMPTY_LOC };
   const explicitHero = explicitHeroTrack(index, hint) || explicitHeroTrack(index, prev);
   const useHero = explicitHero || wantsHeroTrack(index, hint) || wantsHeroTrack(index, prev);
@@ -220,19 +220,23 @@ function locateAct(index, key, prev, hint) {
   // 幕的时间跨度彼此重叠（长事件把“本幕时间”拉长）。推进规则：
   // 从上一轮所在的幕出发（没有就从“开始日 ≤ 外界日期的最后一幕”所在的同日组第一幕出发），
   // 这一幕已经整段过去，或它到期的事件都有了结果，才推进到下一幕；最远推进到开始日 ≤ 外界日期的最后一幕。
+  // 批处理中（opts.lockAct）：整轮 <JSONPatch> 尚未执行完毕前锁在当前幕，防止第 1 条补丁提前跳幕导致后续同编号事件串台写入下一幕。
   let g0 = last;
   while (g0 > 0 && acts[g0 - 1][1] === acts[last][1]) g0 -= 1;
   const pi = prev && prev.Màn ? acts.findIndex((a) => a[0] === prev.Màn) : -1;
-  let cur = pi >= 0 && pi <= last ? pi : g0;
-  while (cur < last) {
-    const [, , end, evs] = acts[cur];
-    if (key > end) { cur += 1; continue; }
-    const st = cur === pi ? (prev && prev.Sự_kiện) || {} : {};
-    const due = evs.filter((e) => e[1] <= key);
-    if (due.every(([no]) => st['Sự kiện ' + no] && st['Sự kiện ' + no].Trạng_thái && st['Sự kiện ' + no].Trạng_thái !== 'chưa xảy ra')) cur += 1;
-    else break;
+  const lockAct = !!(opts && opts.lockAct && pi >= 0);
+  let cur = lockAct ? pi : (pi >= 0 && pi <= last ? pi : g0);
+  if (!lockAct) {
+    while (cur < last) {
+      const [, , end, evs] = acts[cur];
+      if (key > end) { cur += 1; continue; }
+      const st = cur === pi ? (prev && prev.Sự_kiện) || {} : {};
+      const due = evs.filter((e) => e[1] <= key);
+      if (due.every(([no]) => st['Sự kiện ' + no] && st['Sự kiện ' + no].Trạng_thái && st['Sự kiện ' + no].Trạng_thái !== 'chưa xảy ra')) cur += 1;
+      else break;
+    }
   }
-  if (cur === last) {
+  if (!lockAct && cur === last) {
     const lastEnd = Math.max(...acts.map((a) => a[2]));
     if (last === acts.length - 1 && key > lastEnd) {
       // 两部之间：用下一部的前史篇
@@ -739,6 +743,48 @@ function divineScale(lv) {
 const SOUL_QUALITY_GAIN = Object.freeze({
   phế: -0.30, 'bình thường': 0, 'ưu tú': 0.12, 'đỉnh cấp': 0.30, Thần_cấp: 0.80, 'siêu thần cấp': 1.65,
 });
+// 双生/三生次强非血脉武魂品质阶梯（ADR 0020）：消除“顶级+超神”与“废+超神”同分断层
+const SUB_SOUL_QUALITY_BONUS = Object.freeze({
+  phế: 0, 'bình thường': 0, 'ưu tú': 0.04, 'đỉnh cấp': 0.08, Thần_cấp: 0.15, 'siêu thần cấp': 0.22,
+});
+// 极致属性本源乘区（ADR 0020）：非战斗生活类折半、多极致强递减封顶、按最高武魂品质本源重叠折算
+const NON_COMBAT_ULT_ATTR_RE = /^(?:食|食物|炼丹|炼器|知识|厨艺|烹饪|锻造|医药|医术|农耕|种植|书画|经商|理财|鉴定|制符|生活|杂艺|工艺|织造|垂钓)$/u;
+const ULT_QUALITY_FACTOR = Object.freeze({
+  phế: 1.0, 'bình thường': 1.0, 'ưu tú': 1.0, 'đỉnh cấp': 1.0, Thần_cấp: 0.60, 'siêu thần cấp': 0.40,
+});
+const ULT_ATTR_BASE_GAIN = 0.20;
+const ULT_ATTR_CAP_MULT = 1.65;
+
+function normalizeAttrName(raw) {
+  return String(raw || '').trim().replace(/^极致(?:之)?/u, '').trim();
+}
+
+function collectUltimateAttrs(p) {
+  const seen = new Map();
+  for (const [, w] of entriesOf(p && p.Võ_hồn)) {
+    for (const a of (w && w.Thuộc_tính) || []) {
+      if (!a || !a.Cực_trí || !a.Tên) continue;
+      const name = normalizeAttrName(a.Tên);
+      if (!name || seen.has(name)) continue;
+      const weight = NON_COMBAT_ULT_ATTR_RE.test(name) ? 0.5 : 1.0;
+      seen.set(name, { name, weight });
+    }
+  }
+  return [...seen.values()].sort((a, b) => b.weight - a.weight);
+}
+
+function calcUltimateAttrGain(p, bestQuality, lvScale) {
+  const list = collectUltimateAttrs(p);
+  if (!list.length) return { gain: 0, names: [] };
+  let weighted = 0;
+  for (let i = 0; i < list.length; i += 1) {
+    const decay = i === 0 ? 1.0 : i === 1 ? 0.45 : 0.15;
+    weighted += list[i].weight * decay;
+  }
+  const qFactor = ULT_QUALITY_FACTOR[bestQuality] ?? 1.0;
+  const gain = Math.min(ULT_ATTR_CAP_MULT, weighted) * ULT_ATTR_BASE_GAIN * qFactor * lvScale;
+  return { gain, names: list.map((x) => x.name) };
+}
 const BLOOD_TIER_GAIN = Object.freeze({
   'phàm huyết': 0.06, 'linh huyết': 0.14, 'chân linh': 0.35, 'đế hoàng': 1.05, 'chí tôn': 3.10, 'thái sơ': 5.20,
 });
@@ -873,30 +919,39 @@ function calcOriginMultiplier(p, baseLv, details) {
   const bloodRings = entriesOf(p && p.Võ_hồn).filter(([, w]) => w && w.Hình_thái === 'Huyết_mạch');
   const lvScale = isNum(baseLv) && baseLv < 30 ? (0.35 + 0.65 * clampN(baseLv / 30, 0, 1)) : 1;
 
+  let bestQuality = null;
   if (souls.length || bloodRings.length) {
-    const cur = activeSoul(p) || (souls.length ? souls[0][1] : null);
-    let bestQuality = cur ? cur.Phẩm_chất : null;
-    let bestQg = bestQuality != null ? (SOUL_QUALITY_GAIN[bestQuality] ?? 0) : 0;
-    // 形态为“血脉”的超神/神级武魂（如金龙王血脉、银龙王血脉、龙神血脉）常驻一体生效，取最高品质
-    for (const [, bw] of bloodRings) {
-      const bq = bw && bw.Phẩm_chất;
-      const bqg = SOUL_QUALITY_GAIN[bq] ?? 0;
-      if (bqg > bestQg) { bestQg = bqg; bestQuality = bq; }
+    // 遍历全部武魂（含非血脉多武魂与血脉形态武魂），恒取最高品质（ADR 0020）
+    let bestQg = -Infinity;
+    for (const [, sw] of [...souls, ...bloodRings]) {
+      const q = sw && sw.Phẩm_chất;
+      if (q == null || !(q in SOUL_QUALITY_GAIN)) continue;
+      const qg = SOUL_QUALITY_GAIN[q];
+      if (qg > bestQg) { bestQg = qg; bestQuality = q; }
     }
+    if (!Number.isFinite(bestQg)) bestQg = 0;
     if (bestQg !== 0) {
       const effQg = bestQg > 0 ? bestQg * lvScale : bestQg;
       soulSum += effQg;
       details.push(`Võ hồn ${bestQuality} ${effQg > 0 ? '+' : ''}${Math.round(effQg * 100)}%`);
     }
     if (souls.length >= 2) {
-      const allSuper = souls.every(([, sw]) => sw && (sw.Phẩm_chất === 'siêu thần cấp' || sw.Phẩm_chất === 'Thần_cấp'));
-      const extra = ((souls.length >= 3 ? 0.32 : 0.20) + (allSuper ? 0.22 : 0)) * lvScale;
+      const ranked = [...souls].sort((a, b) => (SOUL_QUALITY_GAIN[b[1] && b[1].Phẩm_chất] ?? 0) - (SOUL_QUALITY_GAIN[a[1] && a[1].Phẩm_chất] ?? 0));
+      const subQuality = ranked[1] && ranked[1][1] ? ranked[1][1].Phẩm_chất : null;
+      const subBonus = SUB_SOUL_QUALITY_BONUS[subQuality] ?? 0;
+      const extra = ((souls.length >= 3 ? 0.32 : 0.20) + subBonus) * lvScale;
       soulSum += extra;
       details.push(`Nội tình võ hồn ${souls.length >= 3 ? 'tam sinh' : 'song sinh'} +${Math.round(extra * 100)}%`);
     } else if (souls.length === 1 && bloodRings.length >= 1) {
       const extra = 0.18 * lvScale;
       soulSum += extra;
       details.push(`Võ hồn khí huyết song tu +${Math.round(extra * 100)}%`);
+    }
+    const ult = calcUltimateAttrGain(p, bestQuality, lvScale);
+    if (ult.gain >= 0.01) {
+      soulSum += ult.gain;
+      const label = ult.names.slice(0, 3).join('、') + (ult.names.length > 3 ? `等${ult.names.length}项` : '');
+      details.push(`Thuộc tính Cực trí (${label}） +${Math.round(ult.gain * 100)}%`);
     }
   }
   if (isNum(p && p.Hồn_lực_tiên_thiên) && p.Hồn_lực_tiên_thiên >= 10) {
@@ -1001,15 +1056,17 @@ function calcBuildMultiplier(p, part, baseLv, details) {
   let sum = 0;
   const isBeastOnly = !isNum(p && p.Cấp_hồn_lực) && isNum(p && p.Niên_hạn_tu_vi);
   const souls = entriesOf(p && p.Võ_hồn).filter(([, sw]) => sw && sw.Hình_thái !== 'Huyết_mạch');
-  const w = activeSoul(p) || (souls.length ? souls[0][1] : null);
 
-  // 2.1 魂环配置偏离（主武魂全额 + 双生/三生副武魂真实魂环按 50% 折算协同；未记魂环的环位偏离记 0 = 默认享受标准最佳配环）
-  if (w) {
-    let rg = calcSingleSoulRingGain(w.Hồn_hoàn);
+  // 2.1 魂环配置偏离（常态战力脱离“使用中”切换：取有环武魂中配置分最高者全额 + 其余副武魂正向魂环按 50% 协同；ADR 0020）
+  const ringedSouls = souls
+    .filter(([, sw]) => Array.isArray(sw.Hồn_hoàn) && sw.Hồn_hoàn.length > 0)
+    .map(([, sw]) => ({ sw, g: calcSingleSoulRingGain(sw.Hồn_hoàn), q: SOUL_QUALITY_GAIN[sw.Phẩm_chất] ?? 0 }))
+    .sort((a, b) => (b.g - a.g) || (b.sw.Hồn_hoàn.length - a.sw.Hồn_hoàn.length) || (b.q - a.q));
+  if (ringedSouls.length) {
+    let rg = ringedSouls[0].g;
     let subRg = 0;
-    for (const [, sw] of souls) {
-      if (sw === w || !Array.isArray(sw.Hồn_hoàn) || !sw.Hồn_hoàn.length) continue;
-      subRg += Math.max(0, calcSingleSoulRingGain(sw.Hồn_hoàn)) * 0.50;
+    for (let i = 1; i < ringedSouls.length; i += 1) {
+      subRg += Math.max(0, ringedSouls[i].g) * 0.50;
     }
     rg += subRg;
     if (Math.abs(rg) >= 0.03) {
@@ -1371,8 +1428,10 @@ function extractSoulAttrs(p) {
   for (const [, w] of entriesOf(p && p.Võ_hồn)) {
     for (const a of (w && w.Thuộc_tính) || []) {
       if (!a || !a.Tên) continue;
-      normal.push(a.Tên);
-      if (a.Cực_trí) ultimate.push(a.Tên);
+      const name = normalizeAttrName(a.Tên);
+      if (!name) continue;
+      if (!normal.includes(name)) normal.push(name);
+      if (a.Cực_trí && !ultimate.includes(name)) ultimate.push(name);
     }
   }
   return { normal, ultimate };
@@ -1395,6 +1454,18 @@ function calcAttrMod(hero, foe) {
     const hUltB = ha.ultimate.some((x) => rB.test(x)), fHasA = fa.normal.some((x) => rA.test(x)), fUltA = fa.ultimate.some((x) => rA.test(x));
     if ((hUltA && fHasB && !fUltB) || (hUltB && fHasA && !fUltA)) { mod += 2; notes.push('Khắc chế Thuộc tính Cực trí +2'); break; }
     if ((fUltA && ha.normal.some((x) => rB.test(x)) && !hUltB) || (fUltB && ha.normal.some((x) => rA.test(x)) && !hUltA)) { mod -= 2; notes.push('Bị Thuộc tính Cực trí của địch khắc chế -2'); break; }
+  }
+  // 基础极致压制（ADR 0020）：未命中同名/克制对时，战斗/元素/法则类极致面对无任何极致对手获 +1 / -1
+  if (mod === 0) {
+    const haCombat = ha.ultimate.filter((u) => !NON_COMBAT_ULT_ATTR_RE.test(u));
+    const faCombat = fa.ultimate.filter((u) => !NON_COMBAT_ULT_ATTR_RE.test(u));
+    if (haCombat.length && !fa.ultimate.length) {
+      mod += 1;
+      notes.push(`Cực trí chi${haCombat[0]}Áp chế đối thủ thông thường +1`);
+    } else if (faCombat.length && !ha.ultimate.length) {
+      mod -= 1;
+      notes.push(`Bị Cực trí chi của địch${faCombat[0]}Áp chế -1`);
+    }
   }
   return { mod: clampN(mod, -3, 3), notes };
 }
@@ -2590,6 +2661,8 @@ function guardBloods(prevMap, nextMap, who, skip, log) {
 function guardSect(prev, next, rand = Math.random, opts = {}) {
   if (!isObj(next)) return null;
   const heir = !!(opts && opts.heir);
+  const externalRepair = !!(opts && opts.externalRepair);
+  const relax = heir || externalRepair;
   const log = [], tips = [];
   const today = sbcFull(next.Thời_không && next.Thời_không.Ngày_thế_giới);
   const before = sbcFull(prev && prev.Thời_không && prev.Thời_không.Ngày_thế_giới);
@@ -2600,7 +2673,7 @@ function guardSect(prev, next, rand = Math.random, opts = {}) {
   const S = isObj(next.Tông_môn) && next.Tông_môn.Tên ? next.Tông_môn : null;
   if (S) {
     const cp = sectCoinPart(S, today);
-    if (P && !heir) {
+    if (P && !relax) {
       for (const k of ['Hình_thức_tổ_chức', 'Nguồn', 'Tông_môn_nguyên_tác', 'Ngày_lập_tông']) if (P[k] != null && S[k] !== P[k]) { S[k] = P[k]; log.push(`Tông_môn.${k} Sau khi thành lập Khoá, khôi phục nguyên trạng`); }
       if (S.Hưng_suy !== P.Hưng_suy && S.Hưng_suy !== 'diệt vong' && !(PHASE_STEP[P.Hưng_suy] || []).includes(S.Hưng_suy)) {
         log.push(`Hưng suy chỉ có thể theo bảng đi một ô: ${P.Hưng_suy} → ${S.Hưng_suy} Không thành lập, khôi phục nguyên trạng`); S.Hưng_suy = P.Hưng_suy;
@@ -2691,10 +2764,12 @@ function guardSect(prev, next, rand = Math.random, opts = {}) {
     }
   }
   // 血脉
-  if (next.Nhân_vật_chính && !heir) guardBloods(prev && prev.Nhân_vật_chính && prev.Nhân_vật_chính.Huyết_mạch, next.Nhân_vật_chính.Huyết_mạch, next.Nhân_vật_chính.Họ_tên || 'Nhân_vật_chính', skip, log);
-  for (const [n, p] of entriesOf(next.Nhân_vật)) {
-    const o = prev && prev.Nhân_vật && prev.Nhân_vật[n];
-    if (o) guardBloods(o.Huyết_mạch, p.Huyết_mạch, n, skip, log);
+  if (next.Nhân_vật_chính && !relax) guardBloods(prev && prev.Nhân_vật_chính && prev.Nhân_vật_chính.Huyết_mạch, next.Nhân_vật_chính.Huyết_mạch, next.Nhân_vật_chính.Họ_tên || 'Nhân_vật_chính', skip, log);
+  if (!externalRepair) {
+    for (const [n, p] of entriesOf(next.Nhân_vật)) {
+      const o = prev && prev.Nhân_vật && prev.Nhân_vật[n];
+      if (o) guardBloods(o.Huyết_mạch, p.Huyết_mạch, n, skip, log);
+    }
   }
   if (next.Nhân_vật_chính) next.Nhân_vật_chính.Huyết_mạch = finishBloods(next.Nhân_vật_chính.Huyết_mạch, next.Nhân_vật_chính.Họ_tên);
   for (const [n, p] of entriesOf(next.Nhân_vật)) p.Huyết_mạch = finishBloods(p.Huyết_mạch, n);
@@ -2852,7 +2927,7 @@ function achEndings(cur, prev) {
 }
 
 /** 判定一条：cur 是这一层，prev 是上一层（没有时为 null） */
-function achEval(j, cur, prev) {
+function achEval(j, cur, prev, settledGuide) {
   if (!j || typeof j !== 'object' || !cur) return false;
   try {
     switch (j.Loại) {
@@ -2884,11 +2959,13 @@ function achEval(j, cur, prev) {
         return true;
       }
       case '原作事件': {
-        const g = cur.Hướng_dẫn_nguyên_tác;
-        if (!g || g.Màn !== j.Màn || !g.Sự_kiện) return false;
-        const e = g.Sự_kiện['Sự kiện ' + j.Sự_kiện] || g.Sự_kiện[String(j.Sự_kiện)];
         const want = Array.isArray(j.Trạng_thái) ? j.Trạng_thái : [j.Trạng_thái];
-        return !!(e && want.includes(e.Trạng_thái));
+        const hit = (g) => {
+          if (!g || g.Màn !== j.Màn || !g.Sự_kiện) return false;
+          const e = g.Sự_kiện['Sự kiện ' + j.Sự_kiện] || g.Sự_kiện[String(j.Sự_kiện)];
+          return !!(e && want.includes(e.Trạng_thái));
+        };
+        return hit(cur.Hướng_dẫn_nguyên_tác) || hit(settledGuide);
       }
       case 'xuyên bộ': {
         const a = prev && prev.Thời_không && prev.Thời_không.Bộ_hiện_tại, b = cur.Thời_không && cur.Thời_không.Bộ_hiện_tại;
@@ -2901,11 +2978,11 @@ function achEval(j, cur, prev) {
       case 'Kết_cục':
         return achEndings(cur, prev).some((e) => (!j.Nguồn || j.Nguồn === 'tuỳ ý' || j.Nguồn === e.Nguồn) && (j.包含 == null || e.Văn_bản.includes(String(j.包含))));
       case 'Tất cả':
-        return Array.isArray(j.Điều_kiện) && j.Điều_kiện.length > 0 && j.Điều_kiện.every((c) => achEval(c, cur, prev));
+        return Array.isArray(j.Điều_kiện) && j.Điều_kiện.length > 0 && j.Điều_kiện.every((c) => achEval(c, cur, prev, settledGuide));
       case 'bất kỳ một':
-        return Array.isArray(j.Điều_kiện) && j.Điều_kiện.some((c) => achEval(c, cur, prev));
+        return Array.isArray(j.Điều_kiện) && j.Điều_kiện.some((c) => achEval(c, cur, prev, settledGuide));
       case '非':
-        return !achEval(j.Điều_kiện, cur, prev);
+        return !achEval(j.Điều_kiện, cur, prev, settledGuide);
       default:
         return false;
     }
@@ -2915,9 +2992,9 @@ function achEval(j, cur, prev) {
 }
 
 /** 这一轮新满足的成就名（不含已解锁、基线里的） */
-function achScan(list, cur, prev, unlocked, baseline) {
+function achScan(list, cur, prev, unlocked, baseline, settledGuide) {
   const got = unlocked || {}, base = new Set(baseline || []);
-  return (list || []).filter((a) => a && a.Tên && !got[a.Tên] && !base.has(a.Tên) && achEval(a.Phán_định, cur, prev)).map((a) => a.Tên);
+  return (list || []).filter((a) => a && a.Tên && !got[a.Tên] && !base.has(a.Tên) && achEval(a.Phán_định, cur, prev, settledGuide)).map((a) => a.Tên);
 }
 
 /** 此刻已满足的全部成就名（开局、换代落笔时记作基线；判定只看这一层，变化、跨部、结局类不会为真） */
@@ -3444,7 +3521,14 @@ async function judge(vars, before) {
   // 第一次见到这个聊天（含开局落笔那一下）、或重新开过局：此刻已满足的都算基线
   if (!rec || !rec.解锁 || (stamp && rec.局 && rec.局 !== stamp)) { loadAch(); await achRebase(cur, true); return; }
   if (rec !== null) ACH['Ván này'] = { 解锁: rec.解锁, 基线: Array.isArray(rec.基线) ? rec.基线 : [], 局: rec.局 || stamp };
-  const got = achScan(SBC_ACH['Thành tựu'], cur, prev, ACH['Ván này'].解锁, ACH['Ván này'].基线);
+  const sg = (() => {
+    try {
+      const s = W.__DL_SETTLED_GUIDE__;
+      if (s && s.guide && typeof s.at === 'number' && Date.now() - s.at < 20000) return s.guide;
+    } catch (_) { /* ignore */ }
+    return null;
+  })();
+  const got = achScan(SBC_ACH['Thành tựu'], cur, prev, ACH['Ván này'].解锁, ACH['Ván này'].基线, sg);
   if (!got.length) return;
   const floor = Math.max(0, chat().length - 1);
   const date = (cur.Thời_không && cur.Thời_không.Ngày_thế_giới) || '';

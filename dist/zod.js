@@ -1,4 +1,4 @@
-// 斗罗远程正文 zod.js 3.1.2
+// 斗罗远程正文 zod.js 3.2.0
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -201,7 +201,7 @@ function prehistoryLoc(book, key) {
  * @param prev   { 幕: 上一次的指导名, 事件: {id: {状态}} }，用于同一天开始的几幕依次推进
  * @param hint   可选：当前部名或 { 当前部, 幕, 时层 }，用于识别与斗3同期的《唐门英雄传》支线
  */
-function locateAct(index, key, prev, hint) {
+function locateAct(index, key, prev, hint, opts) {
   if (!index || !isNum(key)) return { ...EMPTY_LOC };
   const explicitHero = explicitHeroTrack(index, hint) || explicitHeroTrack(index, prev);
   const useHero = explicitHero || wantsHeroTrack(index, hint) || wantsHeroTrack(index, prev);
@@ -222,19 +222,23 @@ function locateAct(index, key, prev, hint) {
   // 幕的时间跨度彼此重叠（长事件把“本幕时间”拉长）。推进规则：
   // 从上一轮所在的幕出发（没有就从“开始日 ≤ 外界日期的最后一幕”所在的同日组第一幕出发），
   // 这一幕已经整段过去，或它到期的事件都有了结果，才推进到下一幕；最远推进到开始日 ≤ 外界日期的最后一幕。
+  // 批处理中（opts.lockAct）：整轮 <JSONPatch> 尚未执行完毕前锁在当前幕，防止第 1 条补丁提前跳幕导致后续同编号事件串台写入下一幕。
   let g0 = last;
   while (g0 > 0 && acts[g0 - 1][1] === acts[last][1]) g0 -= 1;
   const pi = prev && prev.Màn ? acts.findIndex((a) => a[0] === prev.Màn) : -1;
-  let cur = pi >= 0 && pi <= last ? pi : g0;
-  while (cur < last) {
-    const [, , end, evs] = acts[cur];
-    if (key > end) { cur += 1; continue; }
-    const st = cur === pi ? (prev && prev.Sự_kiện) || {} : {};
-    const due = evs.filter((e) => e[1] <= key);
-    if (due.every(([no]) => st['Sự kiện ' + no] && st['Sự kiện ' + no].Trạng_thái && st['Sự kiện ' + no].Trạng_thái !== 'chưa xảy ra')) cur += 1;
-    else break;
+  const lockAct = !!(opts && opts.lockAct && pi >= 0);
+  let cur = lockAct ? pi : (pi >= 0 && pi <= last ? pi : g0);
+  if (!lockAct) {
+    while (cur < last) {
+      const [, , end, evs] = acts[cur];
+      if (key > end) { cur += 1; continue; }
+      const st = cur === pi ? (prev && prev.Sự_kiện) || {} : {};
+      const due = evs.filter((e) => e[1] <= key);
+      if (due.every(([no]) => st['Sự kiện ' + no] && st['Sự kiện ' + no].Trạng_thái && st['Sự kiện ' + no].Trạng_thái !== 'chưa xảy ra')) cur += 1;
+      else break;
+    }
   }
-  if (cur === last) {
+  if (!lockAct && cur === last) {
     const lastEnd = Math.max(...acts.map((a) => a[2]));
     if (last === acts.length - 1 && key > lastEnd) {
       // 两部之间：用下一部的前史篇
@@ -741,6 +745,48 @@ function divineScale(lv) {
 const SOUL_QUALITY_GAIN = Object.freeze({
   phế: -0.30, 'bình thường': 0, 'ưu tú': 0.12, 'đỉnh cấp': 0.30, Thần_cấp: 0.80, 'siêu thần cấp': 1.65,
 });
+// 双生/三生次强非血脉武魂品质阶梯（ADR 0020）：消除“顶级+超神”与“废+超神”同分断层
+const SUB_SOUL_QUALITY_BONUS = Object.freeze({
+  phế: 0, 'bình thường': 0, 'ưu tú': 0.04, 'đỉnh cấp': 0.08, Thần_cấp: 0.15, 'siêu thần cấp': 0.22,
+});
+// 极致属性本源乘区（ADR 0020）：非战斗生活类折半、多极致强递减封顶、按最高武魂品质本源重叠折算
+const NON_COMBAT_ULT_ATTR_RE = /^(?:食|食物|炼丹|炼器|知识|厨艺|烹饪|锻造|医药|医术|农耕|种植|书画|经商|理财|鉴定|制符|生活|杂艺|工艺|织造|垂钓)$/u;
+const ULT_QUALITY_FACTOR = Object.freeze({
+  phế: 1.0, 'bình thường': 1.0, 'ưu tú': 1.0, 'đỉnh cấp': 1.0, Thần_cấp: 0.60, 'siêu thần cấp': 0.40,
+});
+const ULT_ATTR_BASE_GAIN = 0.20;
+const ULT_ATTR_CAP_MULT = 1.65;
+
+function normalizeAttrName(raw) {
+  return String(raw || '').trim().replace(/^极致(?:之)?/u, '').trim();
+}
+
+function collectUltimateAttrs(p) {
+  const seen = new Map();
+  for (const [, w] of entriesOf(p && p.Võ_hồn)) {
+    for (const a of (w && w.Thuộc_tính) || []) {
+      if (!a || !a.Cực_trí || !a.Tên) continue;
+      const name = normalizeAttrName(a.Tên);
+      if (!name || seen.has(name)) continue;
+      const weight = NON_COMBAT_ULT_ATTR_RE.test(name) ? 0.5 : 1.0;
+      seen.set(name, { name, weight });
+    }
+  }
+  return [...seen.values()].sort((a, b) => b.weight - a.weight);
+}
+
+function calcUltimateAttrGain(p, bestQuality, lvScale) {
+  const list = collectUltimateAttrs(p);
+  if (!list.length) return { gain: 0, names: [] };
+  let weighted = 0;
+  for (let i = 0; i < list.length; i += 1) {
+    const decay = i === 0 ? 1.0 : i === 1 ? 0.45 : 0.15;
+    weighted += list[i].weight * decay;
+  }
+  const qFactor = ULT_QUALITY_FACTOR[bestQuality] ?? 1.0;
+  const gain = Math.min(ULT_ATTR_CAP_MULT, weighted) * ULT_ATTR_BASE_GAIN * qFactor * lvScale;
+  return { gain, names: list.map((x) => x.name) };
+}
 const BLOOD_TIER_GAIN = Object.freeze({
   'phàm huyết': 0.06, 'linh huyết': 0.14, 'chân linh': 0.35, 'đế hoàng': 1.05, 'chí tôn': 3.10, 'thái sơ': 5.20,
 });
@@ -875,30 +921,39 @@ function calcOriginMultiplier(p, baseLv, details) {
   const bloodRings = entriesOf(p && p.Võ_hồn).filter(([, w]) => w && w.Hình_thái === 'Huyết_mạch');
   const lvScale = isNum(baseLv) && baseLv < 30 ? (0.35 + 0.65 * clampN(baseLv / 30, 0, 1)) : 1;
 
+  let bestQuality = null;
   if (souls.length || bloodRings.length) {
-    const cur = activeSoul(p) || (souls.length ? souls[0][1] : null);
-    let bestQuality = cur ? cur.Phẩm_chất : null;
-    let bestQg = bestQuality != null ? (SOUL_QUALITY_GAIN[bestQuality] ?? 0) : 0;
-    // 形态为“血脉”的超神/神级武魂（如金龙王血脉、银龙王血脉、龙神血脉）常驻一体生效，取最高品质
-    for (const [, bw] of bloodRings) {
-      const bq = bw && bw.Phẩm_chất;
-      const bqg = SOUL_QUALITY_GAIN[bq] ?? 0;
-      if (bqg > bestQg) { bestQg = bqg; bestQuality = bq; }
+    // 遍历全部武魂（含非血脉多武魂与血脉形态武魂），恒取最高品质（ADR 0020）
+    let bestQg = -Infinity;
+    for (const [, sw] of [...souls, ...bloodRings]) {
+      const q = sw && sw.Phẩm_chất;
+      if (q == null || !(q in SOUL_QUALITY_GAIN)) continue;
+      const qg = SOUL_QUALITY_GAIN[q];
+      if (qg > bestQg) { bestQg = qg; bestQuality = q; }
     }
+    if (!Number.isFinite(bestQg)) bestQg = 0;
     if (bestQg !== 0) {
       const effQg = bestQg > 0 ? bestQg * lvScale : bestQg;
       soulSum += effQg;
       details.push(`Võ hồn ${bestQuality} ${effQg > 0 ? '+' : ''}${Math.round(effQg * 100)}%`);
     }
     if (souls.length >= 2) {
-      const allSuper = souls.every(([, sw]) => sw && (sw.Phẩm_chất === 'siêu thần cấp' || sw.Phẩm_chất === 'Thần_cấp'));
-      const extra = ((souls.length >= 3 ? 0.32 : 0.20) + (allSuper ? 0.22 : 0)) * lvScale;
+      const ranked = [...souls].sort((a, b) => (SOUL_QUALITY_GAIN[b[1] && b[1].Phẩm_chất] ?? 0) - (SOUL_QUALITY_GAIN[a[1] && a[1].Phẩm_chất] ?? 0));
+      const subQuality = ranked[1] && ranked[1][1] ? ranked[1][1].Phẩm_chất : null;
+      const subBonus = SUB_SOUL_QUALITY_BONUS[subQuality] ?? 0;
+      const extra = ((souls.length >= 3 ? 0.32 : 0.20) + subBonus) * lvScale;
       soulSum += extra;
       details.push(`Nội tình võ hồn ${souls.length >= 3 ? 'tam sinh' : 'song sinh'} +${Math.round(extra * 100)}%`);
     } else if (souls.length === 1 && bloodRings.length >= 1) {
       const extra = 0.18 * lvScale;
       soulSum += extra;
       details.push(`Võ hồn khí huyết song tu +${Math.round(extra * 100)}%`);
+    }
+    const ult = calcUltimateAttrGain(p, bestQuality, lvScale);
+    if (ult.gain >= 0.01) {
+      soulSum += ult.gain;
+      const label = ult.names.slice(0, 3).join('、') + (ult.names.length > 3 ? `等${ult.names.length}项` : '');
+      details.push(`Thuộc tính Cực trí (${label}） +${Math.round(ult.gain * 100)}%`);
     }
   }
   if (isNum(p && p.Hồn_lực_tiên_thiên) && p.Hồn_lực_tiên_thiên >= 10) {
@@ -1003,15 +1058,17 @@ function calcBuildMultiplier(p, part, baseLv, details) {
   let sum = 0;
   const isBeastOnly = !isNum(p && p.Cấp_hồn_lực) && isNum(p && p.Niên_hạn_tu_vi);
   const souls = entriesOf(p && p.Võ_hồn).filter(([, sw]) => sw && sw.Hình_thái !== 'Huyết_mạch');
-  const w = activeSoul(p) || (souls.length ? souls[0][1] : null);
 
-  // 2.1 魂环配置偏离（主武魂全额 + 双生/三生副武魂真实魂环按 50% 折算协同；未记魂环的环位偏离记 0 = 默认享受标准最佳配环）
-  if (w) {
-    let rg = calcSingleSoulRingGain(w.Hồn_hoàn);
+  // 2.1 魂环配置偏离（常态战力脱离“使用中”切换：取有环武魂中配置分最高者全额 + 其余副武魂正向魂环按 50% 协同；ADR 0020）
+  const ringedSouls = souls
+    .filter(([, sw]) => Array.isArray(sw.Hồn_hoàn) && sw.Hồn_hoàn.length > 0)
+    .map(([, sw]) => ({ sw, g: calcSingleSoulRingGain(sw.Hồn_hoàn), q: SOUL_QUALITY_GAIN[sw.Phẩm_chất] ?? 0 }))
+    .sort((a, b) => (b.g - a.g) || (b.sw.Hồn_hoàn.length - a.sw.Hồn_hoàn.length) || (b.q - a.q));
+  if (ringedSouls.length) {
+    let rg = ringedSouls[0].g;
     let subRg = 0;
-    for (const [, sw] of souls) {
-      if (sw === w || !Array.isArray(sw.Hồn_hoàn) || !sw.Hồn_hoàn.length) continue;
-      subRg += Math.max(0, calcSingleSoulRingGain(sw.Hồn_hoàn)) * 0.50;
+    for (let i = 1; i < ringedSouls.length; i += 1) {
+      subRg += Math.max(0, ringedSouls[i].g) * 0.50;
     }
     rg += subRg;
     if (Math.abs(rg) >= 0.03) {
@@ -1373,8 +1430,10 @@ function extractSoulAttrs(p) {
   for (const [, w] of entriesOf(p && p.Võ_hồn)) {
     for (const a of (w && w.Thuộc_tính) || []) {
       if (!a || !a.Tên) continue;
-      normal.push(a.Tên);
-      if (a.Cực_trí) ultimate.push(a.Tên);
+      const name = normalizeAttrName(a.Tên);
+      if (!name) continue;
+      if (!normal.includes(name)) normal.push(name);
+      if (a.Cực_trí && !ultimate.includes(name)) ultimate.push(name);
     }
   }
   return { normal, ultimate };
@@ -1397,6 +1456,18 @@ function calcAttrMod(hero, foe) {
     const hUltB = ha.ultimate.some((x) => rB.test(x)), fHasA = fa.normal.some((x) => rA.test(x)), fUltA = fa.ultimate.some((x) => rA.test(x));
     if ((hUltA && fHasB && !fUltB) || (hUltB && fHasA && !fUltA)) { mod += 2; notes.push('Khắc chế Thuộc tính Cực trí +2'); break; }
     if ((fUltA && ha.normal.some((x) => rB.test(x)) && !hUltB) || (fUltB && ha.normal.some((x) => rA.test(x)) && !hUltA)) { mod -= 2; notes.push('Bị Thuộc tính Cực trí của địch khắc chế -2'); break; }
+  }
+  // 基础极致压制（ADR 0020）：未命中同名/克制对时，战斗/元素/法则类极致面对无任何极致对手获 +1 / -1
+  if (mod === 0) {
+    const haCombat = ha.ultimate.filter((u) => !NON_COMBAT_ULT_ATTR_RE.test(u));
+    const faCombat = fa.ultimate.filter((u) => !NON_COMBAT_ULT_ATTR_RE.test(u));
+    if (haCombat.length && !fa.ultimate.length) {
+      mod += 1;
+      notes.push(`Cực trí chi${haCombat[0]}Áp chế đối thủ thông thường +1`);
+    } else if (faCombat.length && !ha.ultimate.length) {
+      mod -= 1;
+      notes.push(`Bị Cực trí chi của địch${faCombat[0]}Áp chế -1`);
+    }
   }
   return { mod: clampN(mod, -3, 3), notes };
 }
@@ -2784,6 +2855,8 @@ function guardBloods(prevMap, nextMap, who, skip, log) {
 function guardSect(prev, next, rand = Math.random, opts = {}) {
   if (!isObj(next)) return null;
   const heir = !!(opts && opts.heir);
+  const externalRepair = !!(opts && opts.externalRepair);
+  const relax = heir || externalRepair;
   const log = [], tips = [];
   const today = sbcFull(next.Thời_không && next.Thời_không.Ngày_thế_giới);
   const before = sbcFull(prev && prev.Thời_không && prev.Thời_không.Ngày_thế_giới);
@@ -2794,7 +2867,7 @@ function guardSect(prev, next, rand = Math.random, opts = {}) {
   const S = isObj(next.Tông_môn) && next.Tông_môn.Tên ? next.Tông_môn : null;
   if (S) {
     const cp = sectCoinPart(S, today);
-    if (P && !heir) {
+    if (P && !relax) {
       for (const k of ['Hình_thức_tổ_chức', 'Nguồn', 'Tông_môn_nguyên_tác', 'Ngày_lập_tông']) if (P[k] != null && S[k] !== P[k]) { S[k] = P[k]; log.push(`Tông_môn.${k} Sau khi thành lập Khoá, khôi phục nguyên trạng`); }
       if (S.Hưng_suy !== P.Hưng_suy && S.Hưng_suy !== 'diệt vong' && !(PHASE_STEP[P.Hưng_suy] || []).includes(S.Hưng_suy)) {
         log.push(`Hưng suy chỉ có thể theo bảng đi một ô: ${P.Hưng_suy} → ${S.Hưng_suy} Không thành lập, khôi phục nguyên trạng`); S.Hưng_suy = P.Hưng_suy;
@@ -2885,10 +2958,12 @@ function guardSect(prev, next, rand = Math.random, opts = {}) {
     }
   }
   // 血脉
-  if (next.Nhân_vật_chính && !heir) guardBloods(prev && prev.Nhân_vật_chính && prev.Nhân_vật_chính.Huyết_mạch, next.Nhân_vật_chính.Huyết_mạch, next.Nhân_vật_chính.Họ_tên || 'Nhân_vật_chính', skip, log);
-  for (const [n, p] of entriesOf(next.Nhân_vật)) {
-    const o = prev && prev.Nhân_vật && prev.Nhân_vật[n];
-    if (o) guardBloods(o.Huyết_mạch, p.Huyết_mạch, n, skip, log);
+  if (next.Nhân_vật_chính && !relax) guardBloods(prev && prev.Nhân_vật_chính && prev.Nhân_vật_chính.Huyết_mạch, next.Nhân_vật_chính.Huyết_mạch, next.Nhân_vật_chính.Họ_tên || 'Nhân_vật_chính', skip, log);
+  if (!externalRepair) {
+    for (const [n, p] of entriesOf(next.Nhân_vật)) {
+      const o = prev && prev.Nhân_vật && prev.Nhân_vật[n];
+      if (o) guardBloods(o.Huyết_mạch, p.Huyết_mạch, n, skip, log);
+    }
   }
   if (next.Nhân_vật_chính) next.Nhân_vật_chính.Huyết_mạch = finishBloods(next.Nhân_vật_chính.Huyết_mạch, next.Nhân_vật_chính.Họ_tên);
   for (const [n, p] of entriesOf(next.Nhân_vật)) p.Huyết_mạch = finishBloods(p.Huyết_mạch, n);
@@ -3370,9 +3445,10 @@ function xlWho(next, who) {
 
 // ───────── 结算（MVU 更新结束事件） ─────────
 // 直接改 next；返回 { log, refresh }。refresh 为真时入口要整份重算派生字段（等级、魂力变了，称号、等效等级、档差、自动状态都跟着变）
-function settleTraining(prev, next) {
+function settleTraining(prev, next, opts = {}) {
   const log = [], notes = [];
   let refresh = false;
+  const externalRepair = !!(opts && opts.externalRepair);
   if (!isObj(next) || !isObj(next.Nhân_vật_chính)) return { log, refresh };
   const rows = xlTicketRows(next);
   next.Phiếu_tu_luyện = [];
@@ -3432,12 +3508,12 @@ function settleTraining(prev, next) {
     const ringsUp = !!o && xlRingTotal(p) > xlRingTotal(o);
     // 1 事件改等级
     if (L0 != null && La !== L0) {
-      if (La > L0 && guard && !reason && !ringsUp) {
+      if (La > L0 && guard && !externalRepair && !reason && !ringsUp) {
         level = L0;
         resetFrom = La;
         log.push(`${who} Thăng cấp không có lý do ${L0}→${La}, đổi về`);
       } else if (touched || reason) {
-        xlLog(book, { Ngày: today, Loại: 'Sự_kiện', Số_giờ: null, Điểm_số: null, Ghi_chú: `${L0}→${La} 级：${reason || (ringsUp ? 'Hấp thu hồn hoàn' : La < L0 ? 'Cấp bậc giảm xuống' : 'Chiếu theo chính văn')}` });
+        xlLog(book, { Ngày: today, Loại: 'Sự_kiện', Số_giờ: null, Điểm_số: null, Ghi_chú: `${L0}→${La} 级：${reason || (externalRepair ? 'Sửa bản lưu ngoài' : ringsUp ? 'Hấp thu hồn hoàn' : La < L0 ? 'Cấp bậc giảm xuống' : 'Chiếu theo chính văn')}` });
         touched = true;
       }
     } else if (L0 != null && ringsUp && La === L0 && L0 === xlCeiling(o) && capNow > L0) {
@@ -3761,6 +3837,9 @@ function arrToRecord(v, keyNames) {
 }
 
 /* eslint-disable no-shadow */
+// 运行期解析上下文（入口在批处理与同楼外部修档时临时切换，始终经 try/finally 复位；ADR 0019）
+const DL_PARSE_CTX = { lockAct: false, skipGodGuard: false };
+
 function buildSchema(z) {
   const pre = (fn, s) => z.preprocess(fn, s);
 
@@ -3771,6 +3850,13 @@ function buildSchema(z) {
     if (typeof v === 'string' && NULL_WORD.test(v.trim())) return null;
     return v;
   }, z.string().nullable()).catch(null);
+  const Cut = (n) => S().transform((x) => x.slice(0, n * 5));
+  const CutN = (n) => SN().transform((x) => (x == null ? null : x.slice(0, n * 5)));
+  const CutOpt = (n) => pre((v) => {
+    if (v == null) return undefined;
+    const s = typeof v === 'string' ? v.trim() : (typeof v === 'number' || typeof v === 'boolean') ? String(v).trim() : '';
+    return !s || NULL_WORD.test(s) ? undefined : s.slice(0, n);
+  }, z.string().optional()).catch(undefined);
   const N = (def, lo = -Infinity, hi = Infinity, round = false) => pre((v) => (v == null || v === '' ? def : parseAmount(v)), z.number())
     .transform((n) => clampN(round ? Math.round(n) : n, lo, hi)).catch(def);
   const NN = (lo = -Infinity, hi = Infinity, round = false) => pre((v) => {
@@ -3864,6 +3950,7 @@ function buildSchema(z) {
     Phẩm_chất: E(['phế', 'bình thường', 'ưu tú', 'đỉnh cấp', 'Thần_cấp', 'siêu thần cấp'], 'bình thường', ALIAS.Phẩm_chất),
     Thức_tỉnh: O({ Cách_thức: S('thức tỉnh tiên thiên'), Ngày: SN() }),
     Hệ: S(),
+    简介: CutOpt(500),
     Võ_hồn_chân_thân: E(['chưa có', 'khả dụng', 'đang triển khai'], 'chưa có', ALIAS.真身),
     Đang_dùng: B(),
     Tiến_hoá: ON({ Từ: S() }, (v) => ({ Từ: String(v) })),
@@ -3988,8 +4075,6 @@ function buildSchema(z) {
   const Path = O({ Thần_vị: Seat, Dã_thần: B(), Thần_khảo: Trial, Thần_khí: R(Artifact) });
 
   // ── 气运（只有主角有；设计决定 §24.3、气运金手指/变量契约.md §1）：字数上限是硬的，超出截掉 ──
-  const Cut = (n) => S().transform((x) => x.slice(0, n * 5));
-  const CutN = (n) => SN().transform((x) => (x == null ? null : x.slice(0, n * 5)));
   const LuckEntry = O({
     Phẩm_giai: E(['Thải', 'Kim', 'Hồng', 'Tử', 'Hoàng', 'Bạch', 'Ách', 'Tuyệt'], 'Bạch', ALIAS.Phẩm_giai_khí_vận),
     Phân_loại: E(['mệnh cách', 'thể chất', 'Huyết_mạch', 'cơ duyên', 'tâm tính'], 'mệnh cách', ALIAS.Loại_từ_điều),
@@ -4134,8 +4219,12 @@ function buildSchema(z) {
     Liên_lạc: B(false),
     Căn_cứ_thiết_lập: E(['nguyên văn', 'suy đoán', 'luật của thẻ'], 'suy đoán', ALIAS.Căn_cứ_thiết_lập),
   };
-  // 主角多一个来历：原住民不知道原作走向，穿越者知道（只有主角有，放在原作身份后面）
-  const heroShape = Object.fromEntries(Object.entries(base).flatMap(([k, v]) => (k === 'Thân_phận_nguyên_tác' ? [[k, v], ['Lai_lịch', E(['người bản địa', 'người xuyên không'], 'người bản địa', ALIAS.Lai_lịch)]] : [[k, v]])));
+  // 主角多一个来历（原住民/穿越者），以及可选的细化人设精炼短字段（性格、家世、初始人际，空值省略不占 token）
+  const heroShape = Object.fromEntries(Object.entries(base).flatMap(([k, v]) => {
+    if (k === 'Thân_phận_nguyên_tác') return [[k, v], ['Lai_lịch', E(['người bản địa', 'người xuyên không'], 'người bản địa', ALIAS.Lai_lịch)]];
+    if (k === 'Ngoại_hình') return [[k, v], ['Tính_cách', CutOpt(120)], ['Gia_thế', CutOpt(160)], ['Quan_hệ_ban_đầu', CutOpt(240)]];
+    return [[k, v]];
+  }));
   const Hero = O({ ...heroShape, Sổ_tu_hành: Book, Khí_vận: Luck, Sáng_chiêu: Craft }, PERSON_KEYS); // 修行簿留在原来的键位上（对象展开后同名键不挪位置） // 旧档没有气运：结构给空词条、结局 null，不动别的字段
   const Npc = O({ ...npcExtra, ...base }, PERSON_KEYS);
 
@@ -4222,17 +4311,20 @@ function fullDateKey(s) {
 const eventDate = (a, b) => fmtRange(a, b);
 
 // ───────── 原作指导 ─────────
-function rebuildGuide(g, loc) {
+function rebuildGuide(g, loc, opts) {
   const sameAct = g.Màn === loc.指导名 && loc.指导名 != null;
+  const keepUnstarted = !!(opts && opts.keepUnstarted);
   const old = g.Sự_kiện || {};
   const events = {};
   for (const [id, a, b, title] of loc.Sự_kiện) {
     const o = sameAct || loc.Nguồn === 'tiền sử' ? old[id] : null;
+    const status = o ? o.Trạng_thái : 'chưa xảy ra';
+    const clearOrphan = !keepUnstarted && status === 'chưa xảy ra';
     events[id] = {
       Ngày: eventDate(a, b), Tiêu_đề: title,
-      Trạng_thái: o ? o.Trạng_thái : 'chưa xảy ra',
-      Nguyên_nhân: o ? o.Nguyên_nhân : '',
-      Hiệu_ứng_cánh_bướm_liên_quan: o ? o.Hiệu_ứng_cánh_bướm_liên_quan : [],
+      Trạng_thái: status,
+      Nguyên_nhân: o && !clearOrphan ? o.Nguyên_nhân : '',
+      Hiệu_ứng_cánh_bướm_liên_quan: o && !clearOrphan ? o.Hiệu_ứng_cánh_bướm_liên_quan : [],
     };
   }
   g.Màn = loc.指导名;
@@ -4382,12 +4474,20 @@ function finishSelfSkills(p, isHero) {
   }
   p.Hồn_kỹ_tự_sáng = out;
 }
-function finishPerson(p, part, isHero) {
-  guardGodSoul(p, p.Họ_tên || (isHero ? 'Nhân_vật_chính' : 'Nhân_vật'));
+function finishPerson(p, part, isHero, nameKey, today) {
+  if (!DL_PARSE_CTX.skipGodGuard) guardGodSoul(p, p.Họ_tên || (isHero ? 'Nhân_vật_chính' : 'Nhân_vật'));
+  for (const [, w] of entriesOf(p.Võ_hồn)) {
+    if (!w) continue;
+    if (!w.简介 || !String(w.简介).trim()) delete w.简介;
+  }
+  if (isHero) {
+    for (const k of ['Tính_cách', 'Gia_thế', 'Quan_hệ_ban_đầu']) if (!p[k] || !String(p[k]).trim()) delete p[k];
+  }
   enforceRings(p);
   enforceLevel(p, part);
   finishSpirits(p);
   finishSelfSkills(p, isHero);
+  fillCanonMoves(p, nameKey || p.Họ_tên, part, today, isHero, isHero ? SELF_CAP.Nhân_vật_chính : SELF_CAP.NPC, selfTaken(p));
   // 极限阶位只给 99 级、未成神（没有神位、神阶）的人
   if (p.Cấp_hồn_lực !== 99 || isTrueGod(p) || (p.Thần_giai && GOD_LEVEL[p.Thần_giai])) p.Bậc_cực_hạn = null;
   const a = p.Trang_bị.Đấu_khải;
@@ -4480,12 +4580,12 @@ function finishRoot(r) {
   const key = fullDateKey(t.Ngày_thế_giới);
   const hint = { Bộ_hiện_tại: t.Bộ_hiện_tại, Màn: g.Màn, Tầng_thời_không: t.Tầng_thời_không };
   const part = key != null ? contentPart(ACT_INDEX, key, hint) : t.Bộ_hiện_tại;
-  const loc = locateAct(ACT_INDEX, key, { Màn: g.Màn, Sự_kiện: g.Sự_kiện }, hint);
+  const loc = locateAct(ACT_INDEX, key, { Màn: g.Màn, Sự_kiện: g.Sự_kiện }, hint, { lockAct: DL_PARSE_CTX.lockAct });
   t.Bộ_hiện_tại = part || null;
   t.Thiên_hiện_tại = loc.篇;
   t.Màn_hiện_tại = loc.Màn;
   t.Màn_kế_tiếp = loc.Màn_kế_tiếp;
-  rebuildGuide(g, loc);
+  rebuildGuide(g, loc, { keepUnstarted: DL_PARSE_CTX.lockAct });
   if (key == null) g.Nguồn = 'không';
 
   const P = part || 'Đấu La 1';
@@ -4493,9 +4593,7 @@ function finishRoot(r) {
   // 先整理血脉、气运、原作魂核魂灵与自创魂技，使 calcPersonPower 一次吃全所有加成
   hero.Huyết_mạch = finishBloods(hero.Huyết_mạch, hero.Họ_tên || 'Nhân_vật_chính');
   finishLuck(hero.Khí_vận, key);
-  finishPerson(hero, P, true);
-  fillCanonMoves(hero, hero.Họ_tên, P, key, true, SELF_CAP.Nhân_vật_chính, selfTaken(hero));
-  hero.Chiến_lực = calcPersonPower(hero, P);
+  finishPerson(hero, P, true, hero.Họ_tên, key);
   xlFinish(hero, true);
   if (hero.Họ_tên && r.Nhân_vật[hero.Họ_tên]) delete r.Nhân_vật[hero.Họ_tên]; // 扮演原作角色时本人不进 NPC 档案
 
@@ -4504,9 +4602,7 @@ function finishRoot(r) {
     if (!Object.keys(p.Huyết_mạch).length) p.Huyết_mạch = canonBloods(n, P, key) || (p.Xuất_thân === 'hồn thú' ? speciesBloods(p.Chủng_tộc) : null) || {};
     p.Huyết_mạch = finishBloods(p.Huyết_mạch, n);
     fillCanonCoreSpirit(p, n, P, key);
-    finishPerson(p, P, false);
-    fillCanonMoves(p, n, P, key, false, SELF_CAP.NPC, selfTaken(p));
-    p.Chiến_lực = calcPersonPower(p, P);
+    finishPerson(p, P, false, n, key);
     xlFinish(p, false);
     p.Giai_đoạn_hảo_cảm = affectionStage(p.Độ_hảo_cảm);
   }
@@ -4632,6 +4728,67 @@ function crossPart(prev, next) {
   next.Cải_biến_vĩnh_viễn = Object.fromEntries(Object.values(next.Cải_biến_vĩnh_viễn).map((m, i) => ['P' + (i + 1), m]));
   if (next.Chiến_đấu) next.Chiến_đấu = { ...next.Chiến_đấu, Đang_giao_chiến: false, Hiệp: 0, Đối_thủ: {}, Phe_ta: [], Súc_thế: 0, Chiến_thuật: null, Phán_quyết: null, Cục_diện: null, Địa_điểm: null, Cách_tính_sát_thương: null };
   return log;
+}
+
+/** 外部工具（故事神谕 / 变量管理器）统一兼容校验结构（ADR 0019）：
+ *  仅通过 registerVariableSchema 暴露给外部预检与内省；不改变斗罗ZOD 在 mag_command_parsed_for_zod 的内部命令认领隔离。 */
+function buildExternalSchema(z, mainSchema, opts) {
+  const getExt = opts && typeof opts.getExtSchemas === 'function' ? opts.getExtSchemas : () => null;
+  const isExtRepair = opts && typeof opts.isExternalRepair === 'function' ? opts.isExternalRepair : () => false;
+  const forwardIssues = (ctx, err, prefix) => {
+    const list = err && Array.isArray(err.issues) ? err.issues : [];
+    for (const iss of list) {
+      ctx.addIssue({
+        code: 'custom',
+        message: iss.message || 'Trường không hợp lệ',
+        path: prefix.concat(Array.isArray(iss.path) ? iss.path : []),
+      });
+    }
+  };
+  return z.any().transform((input, ctx) => {
+    const raw = isObj(input) ? input : {};
+    const prevSkip = DL_PARSE_CTX.skipGodGuard;
+    const prevLock = DL_PARSE_CTX.lockAct;
+    let mainRes = null;
+    try {
+      DL_PARSE_CTX.skipGodGuard = !!isExtRepair();
+      DL_PARSE_CTX.lockAct = false;
+      mainRes = mainSchema.safeParse(raw);
+    } finally {
+      DL_PARSE_CTX.skipGodGuard = prevSkip;
+      DL_PARSE_CTX.lockAct = prevLock;
+    }
+    if (!mainRes || !mainRes.success) {
+      forwardIssues(ctx, mainRes && mainRes.error, []);
+      return z.NEVER;
+    }
+    const out = { ...raw, ...(isObj(mainRes.data) ? mainRes.data : {}) };
+    const reg = (() => { try { return getExt(); } catch (_) { return null; } })();
+    let extFailed = false;
+    if (isObj(raw.Hạt_nhân_tự_sự)) {
+      const cName = raw.Hạt_nhân_tự_sự.Hạt_nhân;
+      const cSc = reg && isObj(reg.core) && cName ? reg.core[cName] : null;
+      if (cSc && typeof cSc.safeParse === 'function') {
+        const cr = cSc.safeParse(raw.Hạt_nhân_tự_sự);
+        if (cr.success) out.Hạt_nhân_tự_sự = cr.data;
+        else { forwardIssues(ctx, cr.error, ['Hạt_nhân_tự_sự']); extFailed = true; }
+      } else {
+        out.Hạt_nhân_tự_sự = raw.Hạt_nhân_tự_sự;
+      }
+    }
+    if (isObj(raw.Bàn_Tay_Vàng)) {
+      const gName = raw.Bàn_Tay_Vàng.Loại;
+      const gSc = reg && isObj(reg.gf) && gName ? reg.gf[gName] : null;
+      if (gSc && typeof gSc.safeParse === 'function') {
+        const gr = gSc.safeParse(raw.Bàn_Tay_Vàng);
+        if (gr.success) out.Bàn_Tay_Vàng = gr.data;
+        else { forwardIssues(ctx, gr.error, ['Bàn_Tay_Vàng']); extFailed = true; }
+      } else {
+        out.Bàn_Tay_Vàng = raw.Bàn_Tay_Vàng;
+      }
+    }
+    return extFailed ? z.NEVER : out;
+  });
 }
 
 const installDLExt = (() => {
@@ -14397,18 +14554,36 @@ function gfPickLuckReward(luckLib, stat, tier, source, today, rand = Math.random
   };
 }
 
-/** 推断奖品大类（供十连/连抽分散类别，避免一发十连全是丹药或全是兵器） */
+/** 推断奖品大类（供十连/连抽分散类别，避免一发十连全是丹药或全是兵器；凡落点为“功法”一律归入功法大类打散） */
 function gfPrizeCategory(x) {
   if (!x) return 'khác';
+  if (x.Điểm_rơi === 'Công_pháp') return 'Công_pháp';
   if (x.Phân_loại) return x.Phân_loại;
   const n = String(x.Tên || '') + ' ' + String(x.Ghi_chú || '');
   if (/记忆|心得|手札|体悟|战忆|感悟|[Kk]ý ức|[Tt]âm đắc|[Tt]hủ trát|[Tt]hể ngộ|[Cc]hiến ức|[Cc]ảm ngộ/u.test(n)) return 'Ký ức tu hành';
   if (/丹|汤|丸|散|液|露|酒|面|果|草|芝|莲|参|花|[Đđ]an dược|[Đđ]an\b|[Ll]inh đan|[Tt]hang\b|[Hh]oàn\b|[Tt]ửu|[Tt]iên thảo|[Ll]inh thảo|[Ll]inh quả|[Tt]iên quả|[Ll]inh chi|[Ll]iên hoa|[Nn]hân sâm|[Dd]ược/u.test(n)) return 'Đan dược linh thực';
-  if (/功|诀|经|法|术|剑意|呼吸|步|瞳|[Cc]ông pháp|[Tt]âm pháp|[Qq]uyết|[Cc]hân kinh|[Bb]í thuật|[Kk]iếm ý|[Hh]ô hấp|[Bb]ộ pháp|[Tt]hân pháp|[Đđ]ồng thuật/u.test(n) || x.Điểm_rơi === 'Công_pháp') return 'Công_pháp';
+  if (/功|诀|经|法|术|剑意|呼吸|步|瞳|[Cc]ông pháp|[Tt]âm pháp|[Qq]uyết|[Cc]hân kinh|[Bb]í thuật|[Kk]iếm ý|[Hh]ô hấp|[Bb]ộ pháp|[Tt]hân pháp|[Đđ]ồng thuật/u.test(n)) return 'Công_pháp';
   if (/精血|血脉|骨|髓|魂环|兽魂|[Tt]inh huyết|[Hh]uyết mạch|[Hh]ồn cốt|[Cc]ốt tuỷ|[Cc]ốt tủy|[Hh]ồn hoàn|[Tt]hú hồn/u.test(n) || x.Điểm_rơi === 'Hồn_cốt' || x.Điểm_rơi === 'Hồn_hoàn') return 'Huyết mạch cốt hoàn';
   if (/图|方|卷|谱|阵|[Bb]ản đồ|[Đđ]an phương|[Bb]í quyển|[Qq]uyển trục|[Tt]àn quyển|[Đđ]ồ phổ|[Kk]iếm phổ|[Tt]rận đồ|[Tt]rận pháp|[Bb]ản vẽ/u.test(n)) return 'Bí quyển bản vẽ';
   if (/剑|刀|枪|锤|盾|甲|针|炮|镜|塔|鼎|钟|印|尺|刃|[Kk]iếm|[Đđ]ao|[Tt]rường thương|[Cc]huỳ|[Cc]hùy|[Tt]huẫn|[Kk]hiên|[Cc]hiến giáp|[Hh]ộ giáp|[Pp]háo|[Bb]ảo kính|[Bb]ảo tháp|[Đđ]ỉnh\b|[Cc]hung\b|[Bb]ảo ấn|[Tt]hước|[Ll]ưỡi/u.test(n)) return 'Pháp bảo khí vật';
   return x.Điểm_rơi || 'Kỳ vật';
+}
+
+// 功法类落点基础降权（使单抽期望落点为功法的概率落在 ~4%–5%，避免十连/五十连功法堆爆）
+const GF_ART_BASE_WEIGHT = 0.40;
+
+/** 收集主角已学功法与当前待入账中的功法名（抽到重名功法时自动改抽同品阶非功法奖品） */
+function gfOwnedArtNames(stat) {
+  const out = new Set();
+  const arts = stat && stat.Nhân_vật_chính && stat.Nhân_vật_chính.Công_pháp;
+  if (arts && typeof arts === 'object' && !Array.isArray(arts)) {
+    for (const k of Object.keys(arts)) if (k && k.trim()) out.add(k.trim());
+  }
+  const pend = (stat && stat.Bàn_Tay_Vàng && Array.isArray(stat.Bàn_Tay_Vàng.Chờ_nhập)) ? stat.Bàn_Tay_Vàng.Chờ_nhập : [];
+  for (const r of pend) {
+    if (r && r.Trạng_thái === 'Chờ_nhập' && r.Điểm_rơi === 'Công_pháp' && r.Tên) out.add(String(r.Tên).trim());
+  }
+  return out;
 }
 
 /** 从通用奖池抽一件指定品阶奖品：
@@ -14437,18 +14612,35 @@ function gfRollPoolReward({ pool, luckLib, stat, gfType, tier, source, rand = Ma
     }
   }
 
+  // 过滤主角已学会或已在待入账中的重名功法（自动改抽同品阶非功法/未学奖品）
+  const ownedArts = gfOwnedArtNames(stat);
+  if (ownedArts.size && cand.length > 1) {
+    const filtered = cand.filter((x) => !(x.Điểm_rơi === 'Công_pháp' && ownedArts.has(String(x.Tên || '').trim())));
+    if (filtered.length) cand = filtered;
+  }
+
   let picked = null;
   if (cand.length === 1) {
     picked = cand[0];
   } else if (cand.length > 1) {
+    if (batch && !batch.drops) batch.drops = new Map();
     const seenSet = seen && typeof seen.has === 'function' ? seen : null;
-    const hasCustomWeight = !!(seenSet && seenSet.size) || !!batch;
+    const hasArt = cand.some((x) => x.Điểm_rơi === 'Công_pháp');
+    const hasCustomWeight = hasArt || !!(seenSet && seenSet.size) || !!batch;
     if (!hasCustomWeight) {
       picked = cand[Math.floor(rand() * cand.length)];
     } else {
       let totalW = 0;
       const weights = cand.map((x) => {
         let w = 1;
+        if (x.Điểm_rơi === 'Công_pháp') {
+          w *= GF_ART_BASE_WEIGHT;
+          if (batch && batch.drops) {
+            const artCnt = batch.drops.get('Công_pháp') || 0;
+            if (artCnt >= 2) w *= 0.06;
+            else if (artCnt >= 1) w *= 0.22;
+          }
+        }
         if (batch && batch.names && batch.names.has(x.Tên)) w *= 0.001;
         else if (seenSet && seenSet.has(x.Tên)) w *= 0.05;
         if (batch && batch.sources) {
@@ -14474,6 +14666,11 @@ function gfRollPoolReward({ pool, luckLib, stat, gfType, tier, source, rand = Ma
           if (roll < 0) { picked = cand[i]; break; }
         }
       }
+    }
+    // 兜底：若抽中主角已学重名功法且同阶存在非功法奖品，自动改抽同品阶非功法奖品
+    if (picked && picked.Điểm_rơi === 'Công_pháp' && ownedArts.has(String(picked.Tên || '').trim())) {
+      const nonArts = cand.filter((x) => x.Điểm_rơi !== 'Công_pháp');
+      if (nonArts.length) picked = nonArts[Math.floor(rand() * nonArts.length)];
     }
   }
 
@@ -14504,9 +14701,11 @@ function gfRollPoolReward({ pool, luckLib, stat, gfType, tier, source, rand = Ma
   if (batch) {
     const src = picked.Xuất_xứ || '斗罗';
     const cat = gfPrizeCategory(picked);
+    const drop = picked.Điểm_rơi || 'Hành_trang';
     if (batch.names) batch.names.add(picked.Tên);
     if (batch.sources) batch.sources.set(src, (batch.sources.get(src) || 0) + 1);
     if (batch.cats) batch.cats.set(cat, (batch.cats.get(cat) || 0) + 1);
+    if (batch.drops) batch.drops.set(drop, (batch.drops.get(drop) || 0) + 1);
   }
   const out = {
     Tên: picked.Tên,
@@ -14533,6 +14732,27 @@ function gfApplyTone(G, gfType, payload, win) {
   const Mô_tả = clip(payload.Mô_tả, 360);
   G.Khẩu_khí = { Tên_gọi, Cách_gọi, Thiết_lập_sẵn, Mô_tả };
   return { ok: true, Khẩu_khí: G.Khẩu_khí };
+}
+
+/** 从待入账中直接舍弃一项未落地的奖励（不返券、不折钱；防无用功法/物品塞爆上下文） */
+function gfDiscardPending(G, payload = {}) {
+  if (!G || !Array.isArray(G.Chờ_nhập)) return { ok: false, why: 'Không tìm thấy danh sách Chờ nhập' };
+  const idx = Number.isInteger(payload.idx) ? payload.idx : -1;
+  const wantName = typeof payload.Tên === 'string' ? payload.Tên.trim() : '';
+  let hit = -1;
+  if (idx >= 0 && idx < G.Chờ_nhập.length) {
+    const item = G.Chờ_nhập[idx];
+    if (item && item.Trạng_thái === 'Chờ_nhập' && (!wantName || item.Tên === wantName)) hit = idx;
+  }
+  if (hit < 0 && wantName) {
+    for (let i = G.Chờ_nhập.length - 1; i >= 0; i -= 1) {
+      const item = G.Chờ_nhập[i];
+      if (item && item.Trạng_thái === 'Chờ_nhập' && item.Tên === wantName) { hit = i; break; }
+    }
+  }
+  if (hit < 0) return { ok: false, why: 'Mục Chờ nhập này không còn trong danh sách' };
+  const [removed] = G.Chờ_nhập.splice(hit, 1);
+  return { ok: true, Tên: removed.Tên, Điểm_rơi: removed.Điểm_rơi || 'khác' };
 }
 
 /** 清理正文消息里的变量更新/思维链/HTML标签，给后台生成做上下文尾巴 */
@@ -14831,6 +15051,27 @@ function DLGF_SHARED(GF, INFO, BRIDGE) {
       open = !open;
       renderBox();
     });
+    // 全金手指通用：待入账卡片的“舍弃/不学”委托监听（不返券不折钱，直接移出待入账）
+    if (!root.__dlLedgerBound) {
+      root.__dlLedgerBound = true;
+      root.addEventListener('click', async (e) => {
+        const dropBtn = e.target && e.target.closest ? e.target.closest('[data-drop-pending]') : null;
+        if (!dropBtn || dropBtn.disabled) return;
+        const lock = disabled(kit);
+        if (lock) { toast(root, lock); return; }
+        const rawIdx = Number(dropBtn.dataset.dropIdx);
+        const name = dropBtn.dataset.dropName || '';
+        dropBtn.disabled = true;
+        const r = await act('Bỏ Chờ nhập', { idx: Number.isInteger(rawIdx) ? rawIdx : -1, Tên: name });
+        if (!r.ok) {
+          dropBtn.disabled = false;
+          toast(root, r.why || 'Bỏ thất bại');
+          return;
+        }
+        toast(root, `Đã bỏ "${r.Tên || name}」`);
+        if (r.stat && r.stat.Bàn_Tay_Vàng) swap(root, 'ledger', ledger(r.stat.Bàn_Tay_Vàng, 0));
+      });
+    }
   }
 
   // ── 任务 ──
@@ -14857,24 +15098,30 @@ function DLGF_SHARED(GF, INFO, BRIDGE) {
   }
 
   // ── 待入账 ──
-  function rewardCard(r, cls = '') {
+  function rewardCard(r, cls = '', opts = null) {
     const cross = r.Xuất_xứ && r.Xuất_xứ !== '斗罗';
     const qty = Number(r.Số_lượng) > 1 ? ` ×${Math.round(Number(r.Số_lượng))}` : '';
+    const canDrop = !!(opts && opts.canDrop && r.Trạng_thái === 'Chờ_nhập');
+    const dropLabel = r.Điểm_rơi === 'Công_pháp' ? 'Không học/Bỏ' : '舍弃';
     return `<article class="jp-rw ${cls}"${r.Phẩm_giai ? ` data-tier="${esc(r.Phẩm_giai)}"` : ''}>
       <div class="jp-rw-h">${r.Phẩm_giai ? `<span class="jp-rw-t">${esc(r.Phẩm_giai)}</span>` : ''}<b>${esc(r.Tên)}${esc(qty)}</b>${cross ? `<span class="jp-rw-x">${r['Trứng phục sinh'] ? 'Trứng phục sinh · ' : 'Xuyên giới · '}${esc(r.Xuất_xứ)}</span>` : ''}</div>
       ${r.Ghi_chú ? `<p>${esc(r.Ghi_chú)}</p>` : ''}
-      <div class="jp-rw-f"><span class="to">${esc(String(r.Điểm_rơi || 'khác').replace(/_/gu, ' '))}</span><span>${esc(String(r.Nguồn || '').replace(/_/gu, ' '))} · ${short(r.Ngày)}</span>${r.Trạng_thái === 'Chờ_nhập' ? '<span class="wait">Chờ chính văn ghi nhận</span>' : ''}</div>
+      <div class="jp-rw-f"><span class="to">${esc(String(r.Điểm_rơi || 'khác').replace(/_/gu, ' '))}</span><span>${esc(String(r.Nguồn || '').replace(/_/gu, ' '))} · ${short(r.Ngày)}</span>${r.Trạng_thái === 'Chờ_nhập' ? '<span class="wait">Chờ chính văn ghi nhận</span>' : ''}${canDrop ? `<button type="button" class="jp-rw-drop" data-drop-pending="1" data-drop-idx="${opts.rawIdx}" data-drop-name="${esc(r.Tên)}" title="Trực tiếp xoá khỏi Chờ nhập (không hoàn vé không quy đổi tiền)">${dropLabel}</button>` : ''}</div>
     </article>`;
   }
 
   function ledger(G, freshCount = 0) {
-    // 待入账按时间追加在末尾，显示时最新排最前
-    const list = (Array.isArray(G.Chờ_nhập) ? G.Chờ_nhập : []).filter((r) => r.Trạng_thái === 'Chờ_nhập').slice().reverse();
+    // 待入账按时间追加在末尾，显示时最新排最前；保留原数组下标供精准舍弃
+    const raw = Array.isArray(G.Chờ_nhập) ? G.Chờ_nhập : [];
+    const list = [];
+    for (let i = raw.length - 1; i >= 0; i -= 1) {
+      if (raw[i] && raw[i].Trạng_thái === 'Chờ_nhập') list.push({ r: raw[i], rawIdx: i });
+    }
     const log = Array.isArray(G.Sổ_đã_nhập) ? G.Sổ_đã_nhập : [];
     const autoList = Array.isArray(G.Tóm_tắt_nhập_thẳng) ? G.Tóm_tắt_nhập_thẳng : [];
     return `<section class="jp-sec" data-part="ledger"><h5 class="jp-st">Chờ nhập<em>${list.length} Món chờ hạ cánh${autoList.length ? ` · Tầng này đã vào thẳng ${autoList.length} sự kiện` : ''}</em></h5>
       ${autoList.length ? `<p class="jp-none" style="margin-bottom:8px;color:var(--ok)">Đã tự động vào túi (đã có hiệu lực trong ba lô/ví tiền/khí vận, chính văn lượt kế sẽ khái quát tiện thể):${esc(autoList.slice(-12).join('、'))}${autoList.length > 12 ? ` 等 ${autoList.length} sự kiện` : ''}</p>` : ''}
-      ${list.length ? `<div class="jp-lg">${list.map((r, i) => rewardCard(r, i < freshCount ? 'new' : '')).join('')}</div>` : '<p class="jp-none">Không có thứ gì đang chờ ghi nhận.</p>'}
+      ${list.length ? `<div class="jp-lg">${list.map((it, i) => rewardCard(it.r, i < freshCount ? 'new' : '', { canDrop: true, rawIdx: it.rawIdx })).join('')}</div>` : '<p class="jp-none">Không có thứ gì đang chờ ghi nhận.</p>'}
       ${log.length ? `<ol class="jp-log">${log.slice(0, 8).map((x) => `<li><b>${esc(x.Tên)}</b><span>→ ${esc(String(x.Điểm_rơi || '').replace(/_/gu, ' '))}</span><time>${short(x.Ngày)}</time></li>`).join('')}</ol>` : ''}
     </section>`;
   }
@@ -15070,6 +15317,9 @@ ${INFO && INFO.key && !SYS_KEY[GF] && Array.isArray(INFO.Màu_sắc) ? `:is(.jp,
 #dl-root .jp-rw-f .to{color:var(--tx)}#dl-root .jp-rw-f .to::before{content:"→ ";color:var(--c1,#888)}
 #dl-root .jp-rw-f .wait{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:var(--warn)}
 #dl-root .jp-rw-f .wait::before{content:"";width:5px;height:5px;background:var(--warn);animation:jpPulse 1.4s ease-in-out infinite}
+#dl-root .jp-rw-drop{margin-left:4px;padding:2px 8px;border:1px solid rgba(255,110,120,.42);border-radius:999px;background:rgba(255,90,95,.1);color:#ff9aa2;font:600 10.5px/1.35 var(--mono);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+#dl-root .jp-rw-drop:hover:not([disabled]){background:rgba(255,90,95,.24);border-color:rgba(255,110,120,.78);color:#ffd6da}
+#dl-root .jp-rw-drop[disabled]{opacity:.45;cursor:not-allowed}
 #dl-root .jp-rw.new{animation:jpDrop .7s var(--snap) both}
 #dl-root .jp-log{display:grid;gap:2px;margin-top:10px;padding:0;margin-bottom:0;font-size:12px;color:var(--tx3)}
 #dl-root .jp-log li{display:flex;gap:10px;list-style:none}
@@ -15375,7 +15625,9 @@ function createDLExtHost(hostDeps) {
     const rootSchema = buildRoot(() => (liveVars && liveVars.stat_data) || null);
 
     if (useExtBus) {
-      try { sw.registerVariableSchema = undefined; } catch (_) { /* ignore */ }
+      try { sw.registerVariableSchema = undefined; } catch (_) {
+        try { Object.defineProperty(sw, 'registerVariableSchema', { value: undefined, configurable: true, writable: true }); } catch (__) { /* ignore */ }
+      }
       evOn('mag_variable_initialized', (vars) => { liveVars = vars; });
       evOn('mag_command_parsed_for_zod', (vars) => { liveVars = vars; });
       regFn(rootSchema);
@@ -16234,7 +16486,63 @@ return () => createDLExtHost({ hostZ: z, hostEventOn: typeof eventOn === "functi
 /* 斗罗变量 · ZOD 脚本入口（build.py 把 import 行、共用/规则.js、幕索引、zod/结构.js 拼在本段之前）
  * 运行环境：酒馆助手脚本（模块方式加载）。z 用酒馆助手自带的全局 zod 4，不另外引 zod。
  */
+const W = (() => { try { if (window.parent && window.parent !== window && window.parent.document) return window.parent; } catch (_) { /* 跨域退回本窗口 */ } return window; })();
+const EXT_REPAIR_KEY = 'dl-ext-repair';
 const Schema = buildSchema(z);
+
+function extRepairEnabled() {
+  try {
+    if (W && W.localStorage && W.localStorage.getItem(EXT_REPAIR_KEY) === '0') return false;
+  } catch (_) { /* ignore */ }
+  return true;
+}
+
+// 当前最新 AI 楼层指纹（用于区分“AI 本轮首次结算”与“同楼二次外部修档”，ADR 0019）
+function currentFloorSig() {
+  try {
+    const c = W.SillyTavern && typeof W.SillyTavern.getContext === 'function' ? W.SillyTavern.getContext() : null;
+    const chat = c && Array.isArray(c.chat) ? c.chat : null;
+    if (!chat || !chat.length) return null;
+    const cid = String(c.chatId || c.chat_id || '');
+    for (let i = chat.length - 1; i >= 0; i -= 1) {
+      const m = chat[i];
+      if (!m || m.is_user || m.is_system) continue;
+      const sw = m.swipe_id != null ? m.swipe_id : 0;
+      return `${cid}#${i}#${sw}`;
+    }
+  } catch (_) { /* ignore */ }
+  return null;
+}
+
+function latestFloorHasStat() {
+  try {
+    const c = W.SillyTavern && typeof W.SillyTavern.getContext === 'function' ? W.SillyTavern.getContext() : null;
+    const chat = c && Array.isArray(c.chat) ? c.chat : null;
+    if (!chat || !chat.length) return false;
+    for (let i = chat.length - 1; i >= 0; i -= 1) {
+      const m = chat[i];
+      if (!m || m.is_user || m.is_system) continue;
+      const v = typeof getVariables === 'function' ? getVariables({ type: 'message', message_id: i }) : null;
+      return !!(v && v.stat_data && typeof v.stat_data === 'object' && Object.keys(v.stat_data).length);
+    }
+  } catch (_) { /* ignore */ }
+  return false;
+}
+
+let settledFloorKey = null;
+let pendingAiTurn = false;
+let batchExtRepair = false;
+
+function syncInitialSettledFloor() {
+  pendingAiTurn = false;
+  settledFloorKey = latestFloorHasStat() ? currentFloorSig() : null;
+}
+
+function isSameFloorExternalRepair() {
+  if (!extRepairEnabled() || pendingAiTurn || !settledFloorKey) return false;
+  const sig = currentFloorSig();
+  return !!sig && sig === settledFloorKey;
+}
 
 // 换代页写入（斗罗宗门血脉脚本）：那边在 Mvu.parseMessage 之前往主页面挂一张一次性的通行票，写完就收回；
 // 这一轮宗门把关不按“AI 一轮能改多少”去比。票只能由脚本挂，AI 的回复文字碰不到它。
@@ -16262,10 +16570,20 @@ function takeBattleVerdict() {
 
 // 更新结束事件里改了等级、气血或魂力以后，主结构的派生字段（称号、战力、对比、魂力上限、自动状态……）整份重算：
 // 和 MVU 每条命令后过的是同一遍结构，结果一致。保留脚本盖章的 战斗.裁决（DV 默认置空）与叙事核心、金手指扩展键。
-function refreshDerived(stat) {
+function refreshDerived(stat, opts) {
   const keep = SBC_NOTES.slice();
   const stampedVerdict = stat && stat.Chiến_đấu && stat.Chiến_đấu.Phán_quyết ? JSON.parse(JSON.stringify(stat.Chiến_đấu.Phán_quyết)) : null;
-  const fresh = Schema.parse(JSON.parse(JSON.stringify(stat)));
+  const prevLock = DL_PARSE_CTX.lockAct;
+  const prevSkip = DL_PARSE_CTX.skipGodGuard;
+  let fresh;
+  try {
+    DL_PARSE_CTX.lockAct = !!(opts && opts.lockAct);
+    DL_PARSE_CTX.skipGodGuard = !!(opts && opts.skipGodGuard);
+    fresh = Schema.parse(JSON.parse(JSON.stringify(stat)));
+  } finally {
+    DL_PARSE_CTX.lockAct = prevLock;
+    DL_PARSE_CTX.skipGodGuard = prevSkip;
+  }
   if (stampedVerdict && fresh.Chiến_đấu) fresh.Chiến_đấu.Phán_quyết = stampedVerdict;
   Object.assign(stat, fresh);
   SBC_NOTES.length = 0;
@@ -16275,7 +16593,15 @@ function refreshDerived(stat) {
 // 跨部转场、气运把关都要对比更新前后两份数据，所以放在 MVU 更新结束事件里做
 async function watchCrossPart() {
   await waitGlobalInitialized('Mvu');
+  const tev = (window.tavern_events || W.tavern_events || {});
+  eventOn(tev.MESSAGE_RECEIVED || 'message_received', () => { pendingAiTurn = true; });
+  eventOn(tev.MESSAGE_SWIPED || 'message_swiped', () => { pendingAiTurn = true; });
+  eventOn(tev.CHAT_CHANGED || 'chat_id_changed', () => { W.setTimeout(syncInitialSettledFloor, 0); });
+  syncInitialSettledFloor();
+
   eventOn(Mvu.events.VARIABLE_UPDATE_ENDED, (variables, before) => {
+    const extRepair = batchExtRepair || isSameFloorExternalRepair();
+    batchExtRepair = false;
     try {
       const log = crossPart(before && before.stat_data, variables && variables.stat_data);
       if (log) console.info('[Đấu La ZOD] Chuyển cảnh xuyên bộ', log);
@@ -16288,10 +16614,10 @@ async function watchCrossPart() {
     } catch (e) {
       console.error('[Đấu La ZOD] Trấn giữ khí vận thất bại, khí vận giữ nguyên dạng AI viết', e);
     }
-    // 修行簿（§27.3）：按课单结算修炼进度、蓄积、自动运转和回气；主角无事由的升级改回。要在宗门把关之前跑，提醒由宗门把关一起写进 脚本提醒
+    // 修行簿（§27.3）：按课单结算修炼进度、蓄积、自动运转和回气；主角无事由的升级改回（同楼外部修档开启时放行，ADR 0019）
     try {
-      const r = settleTraining(before && before.stat_data, variables && variables.stat_data);
-      if (r.refresh) refreshDerived(variables.stat_data);
+      const r = settleTraining(before && before.stat_data, variables && variables.stat_data, { externalRepair: extRepair });
+      if (r.refresh) refreshDerived(variables.stat_data, { skipGodGuard: extRepair });
       if (r.log.length) console.info('[Đấu La ZOD] Kết toán tu hành bạ', r.log);
     } catch (e) {
       console.error('[Đấu La ZOD] Kết toán tu hành bạ thất bại, cấp bậc giữ nguyên như AI đã viết', e);
@@ -16301,18 +16627,23 @@ async function watchCrossPart() {
       const verdict = takeBattleVerdict();
       if (verdict && variables && variables.stat_data) {
         settleBattleDice(before && before.stat_data, variables.stat_data, verdict);
-        refreshDerived(variables.stat_data);
+        refreshDerived(variables.stat_data, { skipGodGuard: extRepair });
       }
     } catch (e) {
       console.error('[Đấu La ZOD] Ghi nhận xúc xắc đối kháng chiến đấu thất bại, duy trì biến hiện tại', e);
     }
-    // 宗门与血脉：兴衰一格、单轮幅度、月结、完工、陨落、遗传建议；最后整份重写 脚本提醒
+    // 宗门与血脉：兴衰一格、单轮幅度、月结、完工、陨落、遗传建议；最后整份重写 脚本提醒（同楼外部修档开启时放行限幅）
     try {
-      const log = guardSect(before && before.stat_data, variables && variables.stat_data, Math.random, { heir: takeHeirPass() });
+      const log = guardSect(before && before.stat_data, variables && variables.stat_data, Math.random, { heir: takeHeirPass(), externalRepair: extRepair });
       if (log && log.log.length) console.info('[Đấu La ZOD] Tông môn huyết mạch kiểm duyệt', log.log);
+      if (extRepair && variables && variables.stat_data) refreshDerived(variables.stat_data, { skipGodGuard: true });
     } catch (e) {
       console.error('[Đấu La ZOD] Kiểm duyệt tông môn huyết mạch thất bại, tông môn và huyết mạch giữ nguyên trạng thái do AI viết', e);
     }
+    // 记录本楼已完成首次结算，供后续同楼外部修档识别
+    pendingAiTurn = false;
+    const sig = currentFloorSig();
+    if (sig) settledFloorKey = sig;
   });
 }
 
@@ -16320,7 +16651,55 @@ $(() => {
   if (typeof installDLExt === 'function') {
     try { installDLExt(); } catch (e) { console.error('[Đấu La ZOD] Gắn host mở rộng thất bại', e); }
   }
+  try {
+    W.__DL_REFRESH_DERIVED__ = (stat) => { if (stat && typeof stat === 'object') refreshDerived(stat, { skipGodGuard: extRepairEnabled() }); };
+  } catch (_) { /* ignore */ }
+  // 故事神谕 / 变量管理器统一兼容 Schema 暴露（ADR 0019）：拦截本 iframe 内 mvu_zod 对 registerVariableSchema 的调用，
+  // 改传合并 叙事核心 / 金手指 的 ExternalSchema，同时保持 mvu_zod 内部命令认领仍走纯 Schema（不破 ADR 0008）
+  const rawRegVarSchema = typeof window !== 'undefined' && typeof window.registerVariableSchema === 'function'
+    ? window.registerVariableSchema
+    : (typeof registerVariableSchema === 'function' ? registerVariableSchema : null);
+  const ExternalSchema = buildExternalSchema(z, Schema, {
+    getExtSchemas: () => (W && W.__DL_EXT_SCHEMAS__) || null,
+    isExternalRepair: () => extRepairEnabled(),
+  });
+  let extSchemaReg = false;
+  if (rawRegVarSchema) {
+    const wrappedReg = (_sc, opts) => {
+      extSchemaReg = true;
+      return rawRegVarSchema(z.object({ stat_data: ExternalSchema }), opts || { type: 'message' });
+    };
+    try { window.registerVariableSchema = wrappedReg; } catch (_) {
+      try { Object.defineProperty(window, 'registerVariableSchema', { value: wrappedReg, configurable: true, writable: true }); } catch (__) { /* ignore */ }
+    }
+  }
+  // 跳幕延迟推进 + 同楼外部修档上下文（批内锁在起始幕防同编号事件串台，整批命令结束后再推进并暂存本幕结案快照供成就判定）
+  eventOn('mag_command_parsed_for_zod', () => {
+    DL_PARSE_CTX.lockAct = true;
+    batchExtRepair = isSameFloorExternalRepair();
+    DL_PARSE_CTX.skipGodGuard = batchExtRepair;
+  });
   registerMvuSchema(Schema);
+  eventOn('mag_command_parsed_for_zod', () => {
+    DL_PARSE_CTX.lockAct = false;
+    DL_PARSE_CTX.skipGodGuard = false;
+  });
+  eventOn('mag_command_parsed_ended_for_zod', (variables) => {
+    DL_PARSE_CTX.lockAct = false;
+    const ext = batchExtRepair;
+    DL_PARSE_CTX.skipGodGuard = false;
+    const stat = variables && variables.stat_data;
+    if (!stat || typeof stat !== 'object' || !stat.Thời_không || !stat.Nhân_vật_chính) return;
+    try {
+      if (stat.Hướng_dẫn_nguyên_tác && typeof stat.Hướng_dẫn_nguyên_tác === 'object') {
+        W.__DL_SETTLED_GUIDE__ = { guide: JSON.parse(JSON.stringify(stat.Hướng_dẫn_nguyên_tác)), at: Date.now() };
+      }
+    } catch (_) { /* ignore */ }
+    try { refreshDerived(stat, { lockAct: false, skipGodGuard: ext }); } catch (e) { console.warn('[Đấu La ZOD] Quyết toán tiến trình màn cuối đợt thất bại', e); }
+  });
+  if (rawRegVarSchema && !extSchemaReg) {
+    try { rawRegVarSchema(z.object({ stat_data: ExternalSchema }), { type: 'message' }); } catch (_) { /* ignore */ }
+  }
   watchCrossPart();
 });
 // 斗罗远程正文结束
