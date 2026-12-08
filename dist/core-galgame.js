@@ -1,4 +1,4 @@
-// 斗罗远程正文 core-galgame.js 3.1.0
+// 斗罗远程正文 core-galgame.js 3.1.1
 import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
 
 const W = (() => { try { return window.parent && window.parent !== window && window.parent.document ? window.parent : window; } catch { return window; } })();
@@ -37,8 +37,9 @@ const valOf = v => { const t = String(v ?? '').trim(); return Object.prototype.h
 function fillChoice(W, inner, letter, answer) {
   const chat = W.SillyTavern?.getContext?.()?.chat;
   const last = Array.isArray(chat) ? chat.filter(m => !m?.is_system).at(-1) : null;
-  const blocks = [...String(last?.mes ?? '').matchAll(/<心动选项>([\s\S]*?)<\/心动选项>/gu)];
-  if (!last || last.is_user || blocks.at(-1)?.[1].trim() !== String(inner).trim()) {
+  const blocks = [...String(last?.mes ?? '').matchAll(/<心动选项>((?:(?!<心动选项>)[\s\S])*?)<\/心动选项>/gu)];
+  const want = String(inner).trim();
+  if (!last || last.is_user || !blocks.some(b => b[1].trim() === want)) {
     W.toastr?.warning?.('Lựa chọn này không còn thuộc lượt hội thoại hiện tại.');
     return;
   }
