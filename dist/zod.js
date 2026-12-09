@@ -1,4 +1,4 @@
-// 斗罗远程正文 zod.js 3.2.1
+// 斗罗远程正文 zod.js 3.2.2
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -3855,7 +3855,7 @@ function buildSchema(z) {
   const CutOpt = (n) => pre((v) => {
     if (v == null) return undefined;
     const s = typeof v === 'string' ? v.trim() : (typeof v === 'number' || typeof v === 'boolean') ? String(v).trim() : '';
-    return !s || NULL_WORD.test(s) ? undefined : s.slice(0, n);
+    return !s || NULL_WORD.test(s) ? undefined : s.slice(0, n * 5);
   }, z.string().optional()).catch(undefined);
   const N = (def, lo = -Infinity, hi = Infinity, round = false) => pre((v) => (v == null || v === '' ? def : parseAmount(v)), z.number())
     .transform((n) => clampN(round ? Math.round(n) : n, lo, hi)).catch(def);
