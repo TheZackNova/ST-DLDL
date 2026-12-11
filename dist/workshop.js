@@ -1,4 +1,4 @@
-// 斗罗远程正文 workshop.js 3.2.2
+// 斗罗远程正文 workshop.js 3.4.0
 // 斗罗创意工坊卡内入口：由 创意工坊/site/entry/build.mjs 生成，源码在 entry/src、shared 和 变量系统/源码/开局/存档.js，别手改。连接 https://douluo.730107129.xyz
 (() => {
 'use strict';
@@ -13,7 +13,7 @@ const ENTRY_SCRIPT = 'Xưởng sáng tạo Đấu La';
 /** 动了这些核心底座脚本，卡的变量、开局、楼层、状态栏、小手机或剧情窗口可能整个坏掉：导入确认里醒目提示 */
 const CORE_SCRIPTS = ['mvu', 'Đấu La ZOD', 'Mở đầu Đấu La', 'Cửa sổ cốt truyện Đấu La', 'Tầng Đấu La', 'Thanh trạng thái Đấu La', 'Điện thoại Đấu La'];
 
-/** 原版内置的 7 个叙事核心与保留名 */
+/** 原版内置的 8 个叙事核心与保留名 */
 const BUILTIN_CORES = [
   'Vạn Niên Hắc Mạc',
   'Toàn Viên Gia Hào',
@@ -22,6 +22,7 @@ const BUILTIN_CORES = [
   'Chư Thần Vây Xem',
   'Y Quan Tu La',
   'Chư Thiên Liệp Trường',
+  'Tiền Trần Hồi Hưởng',
 ];
 const NO_CORE = 'Không hạt nhân';
 const RESERVED_CORE_NAMES = new Set([NO_CORE, ...BUILTIN_CORES]);
@@ -85,6 +86,16 @@ const LUCK_BAD_TIERS = new Set(['Ách', 'Tuyệt']);
 const LUCK_CATEGORIES = ['mệnh cách', 'thể chất', 'Huyết_mạch', 'cơ duyên', 'tâm tính'];
 const LUCK_TARGETS = ['thông dụng', 'Hồn Sư nhân loại', 'hồn thú', 'Thần_linh'];
 const LUCK_DEADLINE_TYPES = ['Tuổi', 'Sau khi khởi đầu'];
+
+/** 工坊武魂包常量与枚举（对齐 变量系统/源码/开局/武魂图鉴.js 与 ADR 0024） */
+const SOUL_FORMAT = 'douluo-soul-pack/v1';
+const SOUL_FORMAT_CN = '斗罗武魂包';
+const SOUL_FORMS = ['khí võ hồn', 'thú võ hồn', 'thực vật võ hồn', 'nguyên tố võ hồn', 'bản thể võ hồn', 'thần ban võ hồn'];
+const SOUL_QUALITIES = ['phế', 'bình thường', 'ưu tú', 'đỉnh cấp', 'Thần_cấp', 'siêu thần cấp'];
+const SOUL_SCHOOLS = ['cường công', 'mẫn công', 'phòng ngự', 'khống chế', 'phụ trợ', 'trị liệu', 'thực phẩm', 'Tinh_thần'];
+const SOUL_THEMES = ['Đấu La nguyên tác', 'Thần thoại tiên hiệp phương Đông', 'Thần thoại kỳ ảo phương Tây', 'Anime game', 'Chư thiên văn mạng', 'Vạn vật thường nhật'];
+const SOUL_PRESET_ATTRS = ['Kim', 'Mộc', 'Thuỷ', 'Hỏa', 'Thổ', 'Băng', 'Phong', 'Lôi điện', 'Quang minh', 'Hắc ám', 'Thần thánh', 'Tà ác', 'Huỷ diệt', 'Sinh mệnh', 'Tử vong', 'Không gian', 'Thời gian', 'Tinh_thần', 'Sức mạnh', 'Độc'];
+const SOUL_PRESET_TAGS = ['biến dị', 'Tà', 'Thuộc tính tinh thần', 'Thức tỉnh lần hai'];
 
 const PERSON = /\s*·\s*(斗[1-4]|神界|英雄|Đấu La [1-4]|Thần giới|Anh hùng truyện)$/u;
 const PERSON_INDEX = /^(斗[1-4]|神界|英雄|Đấu La [1-4]|Thần giới|Anh hùng truyện)(?:人物总览| · Tổng quan nhân vật)$/u;
@@ -216,7 +227,34 @@ function luckSummary(data) {
     })),
   };
 }
-return { ENTRY_SCRIPT, CORE_SCRIPTS, BUILTIN_CORES, NO_CORE, RESERVED_CORE_NAMES, BUILTIN_GFS, NO_GF, RESERVED_GF_NAMES, BUILTIN_GF_KEYS, BUILTIN_LUCK_LIST, BUILTIN_LUCK_NAMES, LUCK_FORMAT, LUCK_TIERS, LUCK_BAD_TIERS, LUCK_CATEGORIES, LUCK_TARGETS, LUCK_DEADLINE_TYPES, EXT_ID_RE, parseCoreEntryName, parseGfEntryName, isManagedExtEntry, CATEGORIES, categorize, replaceOnly, isCoreScript, isEntryScript, BOOK_STAMP, isBookStamp, avatarKey, SAVE_FORMAT, SAVE_DRAFT_MAX, checkDraft, PART_TITLE, saveSummary, luckSummary };
+
+/** 工坊武魂包摘要（列表与详情页预览用） */
+function soulSummary(data) {
+  const d = data && typeof data === 'object' ? data : {};
+  const list = Array.isArray(d.Võ_hồn) ? d.Võ_hồn : [];
+  const qualities = {};
+  for (const q of SOUL_QUALITIES) qualities[q] = 0;
+  for (const it of list) {
+    if (it && qualities[it.Phẩm_chất] !== undefined) qualities[it.Phẩm_chất]++;
+  }
+  return {
+    Tên_gói: String(d.Tên_gói ?? '').slice(0, 24) || '未命名武魂包',
+    count: list.length,
+    qualities,
+    preview: list.slice(0, 8).map(it => ({
+      Tên: String(it?.Tên ?? ''),
+      Hình_thái: String(it?.Hình_thái ?? 'khí võ hồn'),
+      Phẩm_chất: String(it?.Phẩm_chất ?? 'bình thường'),
+      Hệ: String(it?.Hệ ?? 'cường công'),
+      题材: String(it?.题材 ?? 'Vạn vật thường nhật'),
+      Thuộc_tính: Array.isArray(it?.Thuộc_tính)
+        ? it.Thuộc_tính.slice(0, 4).map(a => ({ Tên: String(a?.Tên ?? ''), Cực_trí: Boolean(a?.Cực_trí) })).filter(a => a.Tên)
+        : [],
+      简介: String(it?.简介 ?? '').slice(0, 90),
+    })),
+  };
+}
+return { ENTRY_SCRIPT, CORE_SCRIPTS, BUILTIN_CORES, NO_CORE, RESERVED_CORE_NAMES, BUILTIN_GFS, NO_GF, RESERVED_GF_NAMES, BUILTIN_GF_KEYS, BUILTIN_LUCK_LIST, BUILTIN_LUCK_NAMES, LUCK_FORMAT, LUCK_TIERS, LUCK_BAD_TIERS, LUCK_CATEGORIES, LUCK_TARGETS, LUCK_DEADLINE_TYPES, SOUL_FORMAT, SOUL_FORMAT_CN, SOUL_FORMS, SOUL_QUALITIES, SOUL_SCHOOLS, SOUL_THEMES, SOUL_PRESET_ATTRS, SOUL_PRESET_TAGS, EXT_ID_RE, parseCoreEntryName, parseGfEntryName, isManagedExtEntry, CATEGORIES, categorize, replaceOnly, isCoreScript, isEntryScript, BOOK_STAMP, isBookStamp, avatarKey, SAVE_FORMAT, SAVE_DRAFT_MAX, checkDraft, PART_TITLE, saveSummary, luckSummary, soulSummary };
 })();
 
 // shared/parts.js
@@ -225,7 +263,18 @@ const m_shared_parts = (() => {
 // 脚本用 Script；头像是 { 全名, 变体, 图 }（图 = WebP 文件的 sha256，图片另存），
 // 存档是 { 名, 草稿 }；气运词条包是 { 包名, 词条: [LuckItem, ...] }。
 // 服务器、网页和卡内入口共用这一份代码，保证三边对同一个部件算出同样的哈希。
-const { BUILTIN_LUCK_NAMES, LUCK_BAD_TIERS, LUCK_CATEGORIES, LUCK_DEADLINE_TYPES, LUCK_TARGETS, LUCK_TIERS, checkDraft } = m_shared_douluo;
+const {
+  BUILTIN_LUCK_NAMES,
+  LUCK_BAD_TIERS,
+  LUCK_CATEGORIES,
+  LUCK_DEADLINE_TYPES,
+  LUCK_TARGETS,
+  LUCK_TIERS,
+  SOUL_FORMS,
+  SOUL_QUALITIES,
+  SOUL_SCHOOLS,
+  checkDraft,
+} = m_shared_douluo;
 const LOGIC = ['and_any', 'not_all', 'not_any', 'and_all'];
 const POSITION = [
   'before_character_definition',
@@ -238,10 +287,10 @@ const POSITION = [
   'outlet',
 ];
 const ROLE = ['system', 'user', 'assistant'];
-const KINDS = ['entry', 'regex', 'script', 'avatar', 'save', 'luck'];
+const KINDS = ['entry', 'regex', 'script', 'avatar', 'save', 'luck', 'soul'];
 const OPS = ['add', 'replace', 'disable'];
-/** 每类部件允许的装法：头像只有新添、替换（由全名和变体自动定）；存档和气运词条包只有新添 */
-const KIND_OPS = { entry: OPS, regex: OPS, script: OPS, avatar: ['add', 'replace'], save: ['add'], luck: ['add'] };
+/** 每类部件允许的装法：头像只有新添、替换（由全名和变体自动定）；存档、气运词条包和工坊武魂包只有新添 */
+const KIND_OPS = { entry: OPS, regex: OPS, script: OPS, avatar: ['add', 'replace'], save: ['add'], luck: ['add'], soul: ['add'] };
 
 const LIMITS = {
   name: 200,
@@ -253,6 +302,8 @@ const LIMITS = {
   scriptData: 10_000_000,
   greeting: 1_000_000,
   luckItems: 100,
+  soulItems: 500,
+  soulIntro: 500_000,
 };
 
 class PartError extends Error {}
@@ -643,6 +694,115 @@ function normalizeLuck(raw) {
   return { Tên_gói, Từ_điều };
 }
 
+const SOUL_FORM_ALIAS = { 器: 'khí võ hồn', 兽: 'thú võ hồn', 植物: 'thực vật võ hồn', 草木: 'thực vật võ hồn', 'nguyên tố': 'nguyên tố võ hồn', 'Bản thể': 'bản thể võ hồn', 'thần ban': 'thần ban võ hồn' };
+const SOUL_QUAL_ALIAS = { 'Phế võ hồn': 'phế', 'bình thường': 'bình thường', 良好: 'ưu tú', 顶尖: 'đỉnh cấp', 顶级武魂: 'đỉnh cấp', thần: 'Thần_cấp', 神品: 'Thần_cấp', 'siêu thần': 'siêu thần cấp', 超神品: 'siêu thần cấp' };
+
+function normalizeSoulItem(raw, idx = 0) {
+  const where = `第 ${idx + 1} Võ hồn`;
+  if (!isObj(raw)) throw new PartError(`${where}格式不对`);
+  const Tên = cleanBoundedLine(raw.Tên, 1, 24, `${where}的名称`);
+  if (Tên.includes('/')) throw new PartError(`武魂「${Tên}」的名称不能包含斜杠“/”`);
+  const label = `武魂「${Tên}」`;
+
+  const fRaw = String(raw.Hình_thái ?? '').trim();
+  const Hình_thái = SOUL_FORMS.includes(fRaw) ? fRaw : SOUL_FORM_ALIAS[fRaw];
+  if (!Hình_thái) {
+    throw new PartError(`${label}的形态「${fRaw || '空'}」不对，只能是：${SOUL_FORMS.join('、')}`);
+  }
+
+  const qRaw = String(raw.Phẩm_chất ?? '').trim();
+  const Phẩm_chất = SOUL_QUALITIES.includes(qRaw) ? qRaw : SOUL_QUAL_ALIAS[qRaw];
+  if (!Phẩm_chất) {
+    throw new PartError(`${label}的品质「${qRaw || '空'}」不对，只能是：${SOUL_QUALITIES.join('、')}`);
+  }
+
+  const sRaw = String(raw.Hệ ?? '').trim().replace(/系$/u, '');
+  if (!SOUL_SCHOOLS.includes(sRaw)) {
+    throw new PartError(`${label}的系别「${raw.Hệ || '空'}」不对，只能是：${SOUL_SCHOOLS.join('、')}`);
+  }
+  const Hệ = sRaw;
+
+  const 题材 =
+    raw.题材 == null || String(raw.题材).trim() === ''
+      ? 'Vạn vật thường nhật'
+      : cleanBoundedLine(raw.题材, 1, 16, `${label}的题材`);
+
+  let rawAttrs = [];
+  if (Array.isArray(raw.Thuộc_tính)) rawAttrs = raw.Thuộc_tính;
+  else if (typeof raw.Thuộc_tính === 'string' && raw.Thuộc_tính.trim()) rawAttrs = raw.Thuộc_tính.split(/[,，、]/u);
+  else if (raw.Thuộc_tính != null && raw.Thuộc_tính !== '') throw new PartError(`${label}的「属性」必须是数组或逗号分隔文字`);
+  if (rawAttrs.length > 12) throw new PartError(`${label}的属性最多填 12 项`);
+  const Thuộc_tính = [];
+  const seenAttr = new Set();
+  for (const a of rawAttrs) {
+    let aName = '';
+    let ext = false;
+    if (typeof a === 'string') {
+      const t = a.trim();
+      if (!t) continue;
+      ext = t.endsWith('*');
+      aName = cleanBoundedLine(ext ? t.slice(0, -1) : t, 1, 12, `${label}的属性名`);
+    } else if (isObj(a)) {
+      let t = String(a.Tên ?? a.name ?? '').trim();
+      ext = Boolean(a.Cực_trí ?? a.extreme);
+      if (t.endsWith('*')) {
+        ext = true;
+        t = t.slice(0, -1).trim();
+      }
+      aName = cleanBoundedLine(t, 1, 12, `${label}的属性名`);
+    } else {
+      throw new PartError(`${label}的属性项格式不对`);
+    }
+    if (!seenAttr.has(aName)) {
+      seenAttr.add(aName);
+      Thuộc_tính.push({ Tên: aName, Cực_trí: ext });
+    }
+  }
+
+  let rawTags = [];
+  if (Array.isArray(raw.Nhãn)) rawTags = raw.Nhãn;
+  else if (typeof raw.Nhãn === 'string' && raw.Nhãn.trim()) rawTags = raw.Nhãn.split(/[,，、]/u);
+  else if (raw.Nhãn != null && raw.Nhãn !== '') throw new PartError(`${label}的「标签」必须是字符串数组`);
+  if (rawTags.length > 12) throw new PartError(`${label}的标签最多填 12 项`);
+  const Nhãn = [];
+  for (const tg of rawTags) {
+    const s = String(tg ?? '').trim();
+    if (!s) continue;
+    const cleanTg = cleanBoundedLine(s, 1, 12, `${label}的标签`);
+    if (!Nhãn.includes(cleanTg)) Nhãn.push(cleanTg);
+  }
+
+  // ADR 0024（Q5/Q9）：武魂简介不设 500 字截断上限，保留完整多段设定文本（仅去危险控制符并校验非空）
+  const rawIntro = text(raw.简介, LIMITS.soulIntro, `${label}的简介`)
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+    .trim();
+  if (!rawIntro) throw new PartError(`${label}的简介不能为空`);
+
+  return { Tên, Hình_thái, Phẩm_chất, Hệ, 题材, Thuộc_tính, Nhãn, 简介: rawIntro };
+}
+
+function normalizeSoul(raw) {
+  if (!isObj(raw)) throw new PartError('武魂包格式不对');
+  const Tên_gói = cleanBoundedLine(raw.Tên_gói ?? raw.名 ?? raw.name, 1, 24, '武魂包的「包名」');
+  const list = Array.isArray(raw.Võ_hồn) ? raw.Võ_hồn : Array.isArray(raw.entries) ? raw.entries : Array.isArray(raw.items) ? raw.items : null;
+  if (!list || !list.length) {
+    throw new PartError(`武魂包「${Tên_gói}」里至少要有 1 个武魂`);
+  }
+  if (list.length > LIMITS.soulItems) {
+    throw new PartError(`武魂包「${Tên_gói}」最多放 ${LIMITS.soulItems} 个武魂（当前 ${list.length} 个）`);
+  }
+  const seen = new Set();
+  const Võ_hồn = list.map((item, i) => {
+    const norm = normalizeSoulItem(item, i);
+    if (seen.has(norm.Tên)) {
+      throw new PartError(`武魂包「${Tên_gói}」里「${norm.Tên}」重复出现了两次`);
+    }
+    seen.add(norm.Tên);
+    return norm;
+  });
+  return { Tên_gói, Võ_hồn };
+}
+
 function normalizePart(kind, data) {
   switch (kind) {
     case 'entry':
@@ -657,6 +817,8 @@ function normalizePart(kind, data) {
       return normalizeSave(data);
     case 'luck':
       return normalizeLuck(data);
+    case 'soul':
+      return normalizeSoul(data);
     default:
       throw new PartError(`Loại thành phần không nhận ra: ${kind}`);
   }
@@ -670,6 +832,7 @@ function partName(kind, data, key) {
   if (kind === 'avatar') return data['Biến thể'] ? `${data.全名}·${data['Biến thể']}` : data.全名;
   if (kind === 'save') return data.名;
   if (kind === 'luck') return data.Tên_gói;
+  if (kind === 'soul') return data.Tên_gói;
   return greetingLabel(key);
 }
 
@@ -710,7 +873,7 @@ function stableStringify(value) {
 function hashInput(kind, data) {
   return `${kind}:${stableStringify(contentOf(kind, data))}`;
 }
-return { LOGIC, POSITION, ROLE, KINDS, OPS, KIND_OPS, LIMITS, PartError, oneLine, ENTRY_EXTRA_DEFAULTS, advancedSettingsUsed, normalizeEntry, normalizeRegex, normalizeScript, normalizeGreeting, normalizeAvatar, normalizeSave, normalizeLuckItem, normalizeLuck, normalizePart, partName, greetingLabel, contentOf, stableStringify, hashInput };
+return { LOGIC, POSITION, ROLE, KINDS, OPS, KIND_OPS, LIMITS, PartError, oneLine, ENTRY_EXTRA_DEFAULTS, advancedSettingsUsed, normalizeEntry, normalizeRegex, normalizeScript, normalizeGreeting, normalizeAvatar, normalizeSave, normalizeLuckItem, normalizeLuck, normalizeSoulItem, normalizeSoul, normalizePart, partName, greetingLabel, contentOf, stableStringify, hashInput };
 })();
 
 // shared/codeflags.js
@@ -787,11 +950,11 @@ const m_shared_extensions = (() => {
 // 扩展包（叙事核心 / 金手指 / 气运）结构体检与专属玩法分区归类规则。
 // 服务器、网页编辑页、详情页与卡内入口共用，保证上传前、提交时、导入前口径完全一致。
 const { BUILTIN_CORES, BUILTIN_GFS, BUILTIN_GF_KEYS, BUILTIN_LUCK_NAMES, EXT_ID_RE, RESERVED_CORE_NAMES, RESERVED_GF_NAMES, isManagedExtEntry, parseCoreEntryName, parseGfEntryName } = m_shared_douluo;
-const { PartError, normalizeLuck } = m_shared_parts;
-const EXT_SECTIONS = ['core', 'luck', 'gf'];
-const ALL_SECTIONS = ['core', 'luck', 'gf', 'worldbook', 'regex', 'script', 'avatar', 'save'];
-const EXT_SECTION_LABEL = { core: 'Hạt_nhân_tự_sự', luck: 'Khí_vận', gf: 'Bàn_Tay_Vàng' };
-const KIND_BASE_SECTION = { entry: 'worldbook', regex: 'regex', script: 'script', avatar: 'avatar', save: 'save', luck: 'luck' };
+const { PartError, normalizeLuck, normalizeSoul } = m_shared_parts;
+const EXT_SECTIONS = ['core', 'luck', 'soul', 'gf'];
+const ALL_SECTIONS = ['core', 'luck', 'soul', 'gf', 'worldbook', 'regex', 'script', 'avatar', 'save'];
+const EXT_SECTION_LABEL = { core: 'Hạt_nhân_tự_sự', luck: 'Khí_vận', soul: 'Võ_hồn', gf: 'Bàn_Tay_Vàng' };
+const KIND_BASE_SECTION = { entry: 'worldbook', regex: 'regex', script: 'script', avatar: 'avatar', save: 'save', luck: 'luck', soul: 'soul' };
 
 const CORE_SCRIPT_RE = /^斗罗核心·(.+)$/u;
 const GF_SCRIPT_RE = /^斗罗金手指·(.+)$/u;
@@ -808,6 +971,7 @@ function getPartName(p) {
     if (p.kind === 'script') return String(p.data.name ?? p.name ?? '');
     if (p.kind === 'regex') return String(p.data.script_name ?? p.name ?? '');
     if (p.kind === 'luck') return String(p.data.Tên_gói ?? p.name ?? '');
+    if (p.kind === 'soul') return String(p.data.Tên_gói ?? p.name ?? '');
     if (p.kind === 'save') return String(p.data.名 ?? p.name ?? '');
   }
   return String(p.name ?? '');
@@ -1323,6 +1487,7 @@ function inspectExtensionPack(parts, requestedSections = []) {
   const coreGroups = new Map();
   const gfGroups = new Map();
   const luckIndices = [];
+  const soulIndices = [];
   let forceMergeWb = false;
 
   const ensureGroup = (map, id) => {
@@ -1443,6 +1608,9 @@ function inspectExtensionPack(parts, requestedSections = []) {
     if (p.kind === 'luck') {
       luckIndices.push(idx);
     }
+    if (p.kind === 'soul') {
+      soulIndices.push(idx);
+    }
   });
 
   const packs = [];
@@ -1502,6 +1670,54 @@ function inspectExtensionPack(parts, requestedSections = []) {
     });
   }
 
+  // 工坊武魂包逐包体检（ADR 0024：允许与原版 3,064 条武魂同名并存，简介不限字数）
+  const seenSoulPackNames = new Set();
+  for (const idx of soulIndices) {
+    const p = list[idx];
+    const packTitle = getPartName(p) || `武魂包 #${idx + 1}`;
+    const checks = [];
+    if (p.data) {
+      try {
+        const norm = normalizeSoul(p.data);
+        if (seenSoulPackNames.has(norm.Tên_gói)) {
+          checks.push({ key: 'dup-pack', label: `武魂包名「${norm.Tên_gói}」唯一`, ok: false, detail: '同一作品里有两个同名的武魂包' });
+        } else {
+          seenSoulPackNames.add(norm.Tên_gói);
+          checks.push({
+            key: 'schema',
+            label: `工坊武魂包「${norm.Tên_gói}」（共 ${norm.Võ_hồn.length} 个武魂）字段校验`,
+            ok: true,
+            detail: '全部武魂符合开局武魂图鉴与觉醒池规范（导入后带「工坊」标记置顶，简介零截断）',
+          });
+        }
+      } catch (err) {
+        checks.push({
+          key: 'schema',
+          label: `工坊武魂包「${packTitle}」格式体检`,
+          ok: false,
+          detail: err instanceof PartError ? err.message : String(err?.message ?? err),
+        });
+      }
+    } else {
+      const cnt = p.brief?.count ?? 0;
+      checks.push({
+        key: 'schema',
+        label: `工坊武魂包「${packTitle}」${cnt ? `（共 ${cnt} 个武魂）` : ''}`,
+        ok: true,
+        detail: '已通过武魂图鉴规范校验',
+      });
+    }
+    packs.push({
+      type: 'soul',
+      label: 'Võ hồn',
+      id: packTitle,
+      ok: checks.every(c => c.ok),
+      checks,
+      partIndices: [idx],
+      partIds: p.id != null ? [p.id] : [],
+    });
+  }
+
   const errors = [...orphanErrors];
   for (const pk of packs) {
     for (const c of pk.checks) {
@@ -1517,6 +1733,9 @@ function inspectExtensionPack(parts, requestedSections = []) {
   }
   if (req.has('luck') && !packs.some(p => p.type === 'luck')) {
     errors.push('选了「气运」分区，但作品里还没有气运词条包部件（请上传气运词条库 JSON 文件，或在「新写一项 → 气运词条包」里粘贴 JSON）');
+  }
+  if (req.has('soul') && !packs.some(p => p.type === 'soul')) {
+    errors.push('选了「武魂」分区，但作品里还没有工坊武魂包部件（请上传武魂包 JSON 文件，或点「新写一项 → 工坊武魂包」在线可视化编辑）');
   }
 
   const detectedSections = EXT_SECTIONS.filter(s => packs.some(p => p.type === s && p.ok) || req.has(s));
@@ -2016,6 +2235,72 @@ function luckClashWithInstalled(rows, packName, items, skip) {
 return { LUCK_KEY, LUCK_BACKUP, readLuckRows, writeLuckRows, luckClashWithInstalled };
 })();
 
+// entry/src/soul.js
+const m_entry_src_soul = (() => {
+// 创意工坊武魂包：纯数据零代码，登记在酒馆全局变量「斗罗工坊武魂」（数组）里，
+// 并同步备份到 localStorage['dl-workshop-soul:v1']，由主卡开局页「武魂图鉴」与「武魂觉醒殿」动态读取并置顶展示。
+// 允许与原版 3,064 条内置武魂同名并存（带「工坊」标识），武魂简介全链路零截断；卸载作品时移除对应 (workId, charId) 的记录行。
+
+const SOUL_KEY = 'Võ hồn Đấu La Công Xưởng';
+const SOUL_BACKUP = 'dl-workshop-soul:v1';
+
+const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isValidRow = r => isObj(r) && typeof r.Tên_gói === 'string' && Array.isArray(r.Võ_hồn);
+
+function readSoulRows(tv) {
+  let raw = null;
+  try {
+    raw = tv.getGlobal()?.[SOUL_KEY] ?? null;
+  } catch {
+    // 全局变量暂不可读时退回本地存储
+  }
+  if (!Array.isArray(raw) || !raw.length) {
+    try {
+      const ls = tv.win?.localStorage?.getItem(SOUL_BACKUP);
+      const parsed = ls ? JSON.parse(ls) : null;
+      if (Array.isArray(parsed)) raw = parsed;
+    } catch {
+      // 存储被禁用时忽略
+    }
+  }
+  if (!Array.isArray(raw)) return [];
+  return JSON.parse(JSON.stringify(raw.filter(isValidRow)));
+}
+
+/** fn(旧数组) → 新数组；同步写回全局变量与 localStorage 备份 */
+async function writeSoulRows(tv, fn) {
+  let out = [];
+  await tv.updateGlobal(vars => {
+    const cur = Array.isArray(vars?.[SOUL_KEY]) ? vars[SOUL_KEY].filter(isValidRow) : [];
+    out = fn(JSON.parse(JSON.stringify(cur)));
+    return { ...vars, [SOUL_KEY]: out };
+  });
+  await tv.saveSettings();
+  try {
+    tv.win?.localStorage?.setItem(SOUL_BACKUP, JSON.stringify(out));
+  } catch {
+    // localStorage 不可写时仅保留全局变量
+  }
+  return out;
+}
+
+/** 检查当前角色已装的其他工坊作品里是否有同名武魂包（允许跨包或与原版武魂同名并存） */
+function soulClashWithInstalled(rows, packName, skip) {
+  let samePackOwner = null;
+  for (const r of rows) {
+    if (!isValidRow(r)) continue;
+    if (r.角色 && skip?.charId && r.角色 !== skip.charId) continue;
+    if (skip?.workId && r.作品 === skip.workId) continue;
+    if (!samePackOwner && packName && r.Tên_gói === packName) {
+      samePackOwner = r;
+      break;
+    }
+  }
+  return { samePackOwner };
+}
+return { SOUL_KEY, SOUL_BACKUP, readSoulRows, writeSoulRows, soulClashWithInstalled };
+})();
+
 // entry/src/saves.js（内嵌 ../../变量系统/源码/开局/存档.js）
 const m_entry_src_saves = (() => {
 /* 斗罗开局 · 存档（酒馆全局变量为主，本浏览器留一份备份）
@@ -2337,10 +2622,11 @@ const { KINDS, KIND_OPS, LIMITS, PartError, hashInput, normalizePart, oneLine } 
 const { AVATAR_DIR, avatarOwner, bytesOf, readAvatarRows, writeAvatarRows } = m_entry_src_avatars;
 const { EntryError } = m_entry_src_host;
 const { luckClashWithInstalled, readLuckRows, writeLuckRows } = m_entry_src_luck;
+const { readSoulRows, soulClashWithInstalled, writeSoulRows } = m_entry_src_soul;
 const { sha256Bytes, sha256Hex } = m_entry_src_sha256;
 const { BACKUP_BOOK, KEEP_PREFIX, deleteBackups, readBackups, readState, writeBackups, writeState } = m_entry_src_store;
-const ENTRY_VERSION = '1.1.1';
-const KIND_LABEL = { entry: '条目', regex: '正则', script: '脚本', luck: 'Từ điều khí vận', avatar: '头像', save: '存档' };
+const ENTRY_VERSION = '1.1.2';
+const KIND_LABEL = { entry: '条目', regex: '正则', script: '脚本', luck: 'Từ điều khí vận', soul: '武魂包', avatar: '头像', save: '存档' };
 const OP_LABEL = { add: 'thêm mới', replace: 'thay thế', disable: 'vô hiệu hoá' };
 
 const HASH = /^[0-9a-f]{64}$/;
@@ -2460,6 +2746,10 @@ class Local {
 
   luckRows() {
     return (this._lucks ??= readLuckRows(this.tv));
+  }
+
+  soulRows() {
+    return (this._souls ??= readSoulRows(this.tv));
   }
 
   async hash(kind, obj) {
@@ -2615,10 +2905,23 @@ function luckState(local, work, p) {
   return { state: 'ready', note: '会并入开局页「天书命盘」词条池（纯数据无代码）' };
 }
 
+/** 工坊武魂包：纯数据登记进全局变量「斗罗工坊武魂」，允许与原版或跨包武魂同名并存（带「工坊」标识置顶） */
+function soulState(local, work, p) {
+  const { samePackOwner } = soulClashWithInstalled(local.soulRows(), p.name, { workId: work.id, charId: local.charId });
+  if (samePackOwner) {
+    return {
+      state: 'taken',
+      note: `《${samePackOwner.作品名 || samePackOwner.作品}》也装了同名武魂包，两个包均会带来源标记并存展示`,
+    };
+  }
+  return { state: 'ready', note: '会置顶并入开局页「武魂图鉴」与「武魂觉醒殿」候选池（纯数据无代码）' };
+}
+
 /** 每一项导入前的状态：ready / same / modified / taken / missing（网页和确认框都按它显示） */
 async function partState(local, state, work, mineKeys, ownScriptId, p) {
   if (p.kind === 'avatar') return avatarState(local, work, p);
   if (p.kind === 'luck') return luckState(local, work, p);
+  if (p.kind === 'soul') return soulState(local, work, p);
   if (p.op === 'add') {
     if (p.kind === 'entry') {
       if (work.wbMode === 'separate') return { state: 'ready' };
@@ -2764,6 +3067,14 @@ async function removeLucks(tv, rec) {
   if (!rec.items.some(it => it.kind === 'luck')) return [];
   const mine = r => r.作品 === rec.workId && r.角色 === rec.charId;
   await writeLuckRows(tv, rows => rows.filter(r => !mine(r)));
+  return [];
+}
+
+/** 卸载这条记录装的工坊武魂包 */
+async function removeSouls(tv, rec) {
+  if (!rec.items.some(it => it.kind === 'soul')) return [];
+  const mine = r => r.作品 === rec.workId && r.角色 === rec.charId;
+  await writeSoulRows(tv, rows => rows.filter(r => !mine(r)));
   return [];
 }
 
@@ -2917,11 +3228,12 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
     return { items, character: local ? { name: local.charName, isTarget: await isTarget(local) } : null };
   }
 
-  /** 装它的角色已经被删了的记录：只撤全局里的头像、气运、存档登记和备份，不碰任何角色（调用方负责排队和确认） */
+  /** 装它的角色已经被删了的记录：只撤全局里的头像、气运、武魂、存档登记和备份，不碰任何角色（调用方负责排队和确认） */
   async function forgetOrphan(rec, state) {
     const problems = [];
     problems.push(...(await removeAvatars(tv, rec)));
     problems.push(...(await removeLucks(tv, rec)));
+    problems.push(...(await removeSouls(tv, rec)));
     // 存档只按作品记：同一个作品别的角色上还装着，就别删
     const shared = state.records.some(r => r !== rec && r.workId === rec.workId);
     if (rec.items.some(it => it.kind === 'save') && saves && !shared) {
@@ -2992,9 +3304,10 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
     }
     const backups = await readBackups(tv, new Set(own.map(it => it.backup).filter(Boolean)));
 
-    // 头像、气运、存档：不动原版，删掉这条记录装的就行
+    // 头像、气运、武魂、存档：不动原版，删掉这条记录装的就行
     problems.push(...(await removeAvatars(tv, rec)));
     problems.push(...(await removeLucks(tv, rec)));
+    problems.push(...(await removeSouls(tv, rec)));
     if (rec.items.some(it => it.kind === 'save')) {
       if (!saves) problems.push('Không tìm thấy chức năng bản lưu mở đầu, bản lưu do tác phẩm này cài chưa được xoá');
       else {
@@ -3404,6 +3717,31 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
       );
     }
 
+    // 工坊武魂包：写入全局变量「斗罗工坊武魂」与 localStorage 备份
+    const soulSteps = steps.filter(s => s.p.kind === 'soul');
+    if (soulSteps.length) {
+      await guard(soulSteps, () =>
+        writeSoulRows(tv, rows => {
+          const keep = rows.filter(r => !(r.作品 === work.id && r.角色 === local.charId));
+          const add = soulSteps.map((s, ord) => {
+            const key = `${work.id}:soul:${ord}`;
+            s.it.loc = { key };
+            s.ok = true;
+            return {
+              key,
+              Tên_gói: s.p.data.Tên_gói,
+              Võ_hồn: s.p.data.Võ_hồn,
+              作品: work.id,
+              作品名: work.title,
+              版本: work.version,
+              角色: local.charId,
+            };
+          });
+          return keep.concat(add);
+        }),
+      );
+    }
+
     // 存档：整批放进开局页的存档列表（放不下就一条都不放）
     const saveSteps = steps.filter(s => s.p.kind === 'save');
     if (saveSteps.length) {
@@ -3454,13 +3792,15 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
     const savedIds = saveSteps.length && saves ? new Set(saves.list().filter(x => x.Nguồn?.作品 === work.id).map(x => x.id)) : new Set();
     for (const s of steps) {
       if (!s.ok || s.it.fail) continue;
-      if (s.p.kind === 'avatar' || s.p.kind === 'save' || s.p.kind === 'luck') {
+      if (s.p.kind === 'avatar' || s.p.kind === 'save' || s.p.kind === 'luck' || s.p.kind === 'soul') {
         const there =
           s.p.kind === 'avatar'
             ? after.avatarRows().some(r => r.key === s.p.key && r.作品 === work.id && r.角色 === local.charId)
             : s.p.kind === 'luck'
               ? after.luckRows().some(r => r.key === s.it.loc.key && r.作品 === work.id && r.角色 === local.charId)
-              : savedIds.has(s.it.loc.id);
+              : s.p.kind === 'soul'
+                ? after.soulRows().some(r => r.key === s.it.loc.key && r.作品 === work.id && r.角色 === local.charId)
+                : savedIds.has(s.it.loc.id);
         if (there) s.it.done = true;
         else s.it.fail = 'Sau khi ghi không tìm thấy, có thể ghi chưa thành công';
         continue;
@@ -3484,9 +3824,10 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
     } else {
       state.records = state.records.filter(r => r !== record);
       if (record.createdBook) await dropEmptyBook(tv, record.book);
-      // 一项都没成：已经登记的头像、气运、放进去的存档也撤掉，不留没有记录管的东西
+      // 一项都没成：已经登记的头像、气运、武魂、放进去的存档也撤掉，不留没有记录管的东西
       if (avatarSteps.some(s => s.ok)) problems.push(...(await removeAvatars(tv, { workId: work.id, charId: local.charId, items: [{ kind: 'avatar' }] })));
       if (luckSteps.some(s => s.ok)) await removeLucks(tv, { workId: work.id, charId: local.charId, items: [{ kind: 'luck' }] });
+      if (soulSteps.some(s => s.ok)) await removeSouls(tv, { workId: work.id, charId: local.charId, items: [{ kind: 'soul' }] });
       if (saveSteps.some(s => s.ok)) await saves.removeByWork(work.id);
     }
     await writeState(tv, state);
@@ -3577,7 +3918,7 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
       const allKinds = new Set();
       for (const it of rec.items) {
         allKinds.add(it.kind);
-        if (it.kind === 'avatar' || it.kind === 'save' || it.kind === 'luck') kinds[it.kind] = (kinds[it.kind] ?? 0) + 1;
+        if (it.kind === 'avatar' || it.kind === 'save' || it.kind === 'luck' || it.kind === 'soul') kinds[it.kind] = (kinds[it.kind] ?? 0) + 1;
         else counts[it.op] = (counts[it.op] ?? 0) + 1;
       }
       const ok = await confirm({
@@ -3799,6 +4140,7 @@ function importBody(spec) {
   const core = items.filter(i => i.core && live(i));
   const avatars = items.filter(i => i.kind === 'avatar' && live(i)).length;
   const lucks = items.filter(i => i.kind === 'luck' && live(i)).length;
+  const souls = items.filter(i => i.kind === 'soul' && live(i)).length;
   const saves = items.filter(i => i.kind === 'save' && live(i)).length;
   const entries = items.some(i => i.kind === 'entry');
   const book = spec.book.mode === 'separate' ? `Tạo worldbook độc lập mới «${esc(spec.book.name)}» và gắn vào nhân vật` : `Gộp vào worldbook chính «${esc(spec.book.name ?? '(Nhân vật chưa gắn worldbook chính)')}」`;
@@ -3813,6 +4155,7 @@ function importBody(spec) {
       ${hidden.length ? `<div class="note danger"><b>${hidden.length} mục có ký tự điều khiển hướng chữ ẩn</b>: nội dung hiển thị có thể khác với thực tế, hãy hết sức cẩn thận.</div>` : ''}
       ${avatars ? `<div class="note">${avatars} avatar sẽ được lưu vào thư mục ảnh của SillyTavern, do script “Avatar Đấu La” hiển thị (không bật script đó thì sẽ không thấy). Avatar tích hợp gốc không bị đổi, sau khi gỡ tự động về nguyên trạng.</div>` : ''}
       ${lucks ? `<div class="note">${lucks} 个气运词条包（纯数据无代码）会并入开局页“天书命盘”词条池；卸载作品时一起移除。</div>` : ''}
+      ${souls ? `<div class="note">${souls} 个工坊武魂包（纯数据无代码）会置顶并入开局页“武魂图鉴”与“武魂觉醒殿”候选池（标记“工坊”）；卸载作品时一起移除。</div>` : ''}
       ${saves ? `<div class="note">${saves} bản lưu sẽ xuất hiện trong “Tải bản lưu” ở trang mở đầu, ghi là đến từ tác phẩm này; khi gỡ tác phẩm sẽ xoá cùng.</div>` : ''}
       <div class="items">${rows}</div>
       <p class="note">Những gì nhập vào sẽ được ghi trong «Bản ghi nhập»; khi gỡ, phần mới thêm sẽ bị gỡ, phần bản gốc đã bị thay thế hoặc vô hiệu hoá sẽ được khôi phục từ bản sao lưu (worldbook «Xưởng sáng tạo Đấu La · Sao lưu (đừng xoá)»).</p>
@@ -3831,6 +4174,7 @@ function uninstallBody(spec) {
     c.disable ? `mở lại ${c.disable} mục bản gốc bị vô hiệu hoá` : '',
     k.avatar ? `Gỡ ${k.avatar} avatar (về lại cái tích hợp sẵn)` : '',
     k.luck ? `移除 ${k.luck} 个来自这个作品的气运词条包` : '',
+    k.soul ? `移除 ${k.soul} 个来自这个作品的工坊武魂包` : '',
     k.save ? `Xoá ${k.save} bản lưu đến từ tác phẩm này` : '',
   ].filter(Boolean);
   return `<header><span class="tag">Gỡ · Xác nhận</span>
@@ -4558,7 +4902,20 @@ function createEntry(scriptWindow) {
         console.warn('[斗罗创意工坊] 气运池没能重建', err);
       }
     }
-    if (kinds.has('save') || kinds.has('luck') || kinds.has('entry') || kinds.has('script')) {
+    if (kinds.has('soul')) {
+      try {
+        tv.win.DLSoulRebuild?.();
+      } catch (err) {
+        console.warn('[斗罗创意工坊] 武魂池没能重建', err);
+      }
+      try {
+        const Ev = tv.win.CustomEvent || CustomEvent;
+        tv.win.dispatchEvent(new Ev('dl-soul-changed'));
+      } catch (err) {
+        console.warn('[斗罗创意工坊] 武魂变更事件广播失败', err);
+      }
+    }
+    if (kinds.has('save') || kinds.has('luck') || kinds.has('soul') || kinds.has('entry') || kinds.has('script')) {
       try {
         tv.win.DLOpening?.refresh?.();
       } catch (err) {

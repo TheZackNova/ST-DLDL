@@ -1,4 +1,4 @@
-// 斗罗远程正文 story-window.js 3.2.2
+// 斗罗远程正文 story-window.js 3.4.0
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -63,7 +63,7 @@ function parseCnInt(s) {
 function parseAmount(v) {
   if (isNum(v)) return v;
   if (typeof v !== 'string') return null;
-  const s = v.replace(/[\s,，]/g, '').replace(/^(-?\d{1,3})((?:\.\d{3})+)(?=\D|$)/u, (a, b, c) => b + c.replace(/\./g, '')).replace(/(年|级|点|%|％|năm|cấp|điểm)$/u, '').replace(/^(?:约|khoảng|cấp)/u, '');
+  const s = v.replace(/[\s,，]/g, '').replace(/^(-?\d{1,3})((?:\.\d{3})+)(?=\D|$)/u, (a, b, c) => b + c.replace(/\./g, '')).replace(/(?:字斗铠|年|级|点|字|%|％|chữđấukhải|năm|cấp|điểm|chữ)$/u, '').replace(/^(?:约|khoảng|cấp)/u, '');
   if (!s) return null;
   let m = s.match(/^(-?\d+(?:\.\d+)?)(万|亿)?$/u);
   if (m) return Number(m[1]) * (m[2] === '万' ? 1e4 : m[2] === '亿' ? 1e8 : 1);
@@ -950,7 +950,7 @@ function calcOriginMultiplier(p, baseLv, details) {
     const ult = calcUltimateAttrGain(p, bestQuality, lvScale);
     if (ult.gain >= 0.01) {
       soulSum += ult.gain;
-      const label = ult.names.slice(0, 3).join('、') + (ult.names.length > 3 ? `等${ult.names.length}项` : '');
+      const label = ult.names.slice(0, 3).join('、') + (ult.names.length > 3 ? ` (tổng ${ult.names.length} mục)` : '');
       details.push(`Thuộc tính Cực trí (${label}） +${Math.round(ult.gain * 100)}%`);
     }
   }
@@ -1604,7 +1604,7 @@ function rollBattleVerdict(stat, opts = {}) {
 
   // 1. 战力对数修正 ΔP
   mods.push(`Tỷ lệ chiến lực ${cmp.Văn_bản_bội_suất}（ΔP ${cmp.Hiệu_chỉnh_xúc_xắc >= 0 ? '+' + cmp.Hiệu_chỉnh_xúc_xắc : cmp.Hiệu_chỉnh_xúc_xắc}）`);
-  if (weapon) mods.push(`动用${weapon.Phân_loại}「${weapon.Tên}」（Đỉnh điểm ${fmtPower(weapon.Đỉnh_điểm)}）`);
+  if (weapon) mods.push(`Dùng ${weapon.Phân_loại} 「${weapon.Tên}」 (đỉnh điểm ${fmtPower(weapon.Đỉnh_điểm)})`);
 
   // 2. 脚本确定性态势：血脉压制/威压、属性/极致克制、参战人数围攻、做减求空空度、游斗蓄势、战术修正
   const press = oppObj && oppObj.Áp_chế_huyết_mạch;
@@ -1618,8 +1618,8 @@ function rollBattleVerdict(stat, opts = {}) {
 
   const allyCnt = 1 + (Array.isArray(B.Phe_ta) ? B.Phe_ta.filter((n) => n && n !== H.Họ_tên).length : 0);
   const foeCnt = Math.max(1, oppEntries.length);
-  if (allyCnt > foeCnt) { const m = Math.min(3, allyCnt - foeCnt); myMod += m; mods.push(`我方${allyCnt}打${foeCnt}Hợp kích +${m}`); }
-  else if (foeCnt > allyCnt) { const m = Math.min(3, foeCnt - allyCnt); myMod -= m; mods.push(`以${allyCnt}敌${foeCnt}Bị bao vây -${m}`); }
+  if (allyCnt > foeCnt) { const m = Math.min(3, allyCnt - foeCnt); myMod += m; mods.push(`Phe ta ${allyCnt} đánh ${foeCnt}, hợp kích +${m}`); }
+  else if (foeCnt > allyCnt) { const m = Math.min(3, foeCnt - allyCnt); myMod -= m; mods.push(`${allyCnt} chọi ${foeCnt}, bị vây -${m}`); }
 
   if (stat && stat.Hạt_nhân_tự_sự && stat.Hạt_nhân_tự_sự.Hạt_nhân === 'Tố Giảm Cầu Không' && isNum(stat.Hạt_nhân_tự_sự.Độ_không) && stat.Hạt_nhân_tự_sự.Độ_không >= 25) {
     const km = Math.min(3, Math.floor(stat.Hạt_nhân_tự_sự.Độ_không / 30));
@@ -1642,7 +1642,7 @@ function rollBattleVerdict(stat, opts = {}) {
     if (iniM !== 0) { myMod += iniM; mods.push(`Hiệp đầu tiên thủ ·${sit.Tiên_thủ} ${iniM > 0 ? '+' + iniM : iniM}`); }
   }
   const fsM = FOE_STATE_MOD[sit.Trạng_thái_địch] || 0;
-  if (fsM !== 0) { myMod += fsM; mods.push(`敌方${sit.Trạng_thái_địch} ${fsM > 0 ? '+' + fsM : fsM}`); }
+  if (fsM !== 0) { myMod += fsM; mods.push(`Địch ${sit.Trạng_thái_địch} ${fsM > 0 ? '+' + fsM : fsM}`); }
 
   const myRoll = roll2d10(rand);
   const foeRoll = roll2d10(rand);
@@ -1868,7 +1868,7 @@ const ACT_INDEX = {"部":[{"名":"Đấu La 1","tiền sử":"Tiền sử Đấu
  *   [mvu_update]叙事核心·万年黑幕·变量更新规则   排在原有更新规则之后
  * 当前聊天选了哪个核心，就只开它的那几条，别的核心的条目全关。
  */
-const CORES = Object.freeze(['Vạn Niên Hắc Mạc', 'Toàn Viên Gia Hào', 'Thần Giới Ô Nhiễm', 'Tố Giảm Cầu Không', 'Chư Thần Vây Xem', 'Y Quan Tu La', 'Chư Thiên Liệp Trường']);
+const CORES = Object.freeze(['Vạn Niên Hắc Mạc', 'Toàn Viên Gia Hào', 'Thần Giới Ô Nhiễm', 'Tố Giảm Cầu Không', 'Chư Thần Vây Xem', 'Y Quan Tu La', 'Chư Thiên Liệp Trường', 'Tiền Trần Hồi Hưởng']);
 const NO_CORE = 'Không hạt nhân';
 const CORE_ID_RE = /^(?!\s)[^·/\r\n]{1,40}(?<!\s)$/u;
 const CORE_INFO = Object.freeze({
@@ -1879,6 +1879,7 @@ const CORE_INFO = Object.freeze({
   'Chư Thần Vây Xem': Object.freeze({ 全名: 'Chư Thần Vây Xem · Thần toạ ban thưởng', 题: 'Thần toạ ban thưởng', 引: 'Nơi tầng mây ngồi đầy những thần linh buồn chán, niềm vui nỗi buồn của bạn là trò tiêu khiển của họ.' }),
   'Y Quan Tu La': Object.freeze({ 全名: 'Y Quan Tu La · Đều vì lợi mà tới', 题: 'Đều vì lợi mà tới', 引: 'Tình nghĩa là thể diện khi Lợi thế không đủ, người thân thích là hồn hoàn nuôi mãi chưa chín.' }),
   'Chư Thiên Liệp Trường': Object.freeze({ 全名: 'Chư Thiên Liệp Trường · Mê cục đoạt xá', 题: 'Mê cục đoạt xá', 引: 'Dưới lớp vỏ bọc quen thuộc đã bị tráo lõi, mỗi người đều đang đem thế giới này đổi lấy tiền thưởng.' }),
+  'Tiền Trần Hồi Hưởng': Object.freeze({ 全名: 'Tiền Trần Hồi Hưởng · Duy Quân Vong Xuyên', 题: 'Duy Quân Vong Xuyên', 引: 'Cố nhân mang theo yêu hận kiếp trước trở về, duy chỉ có bạn uống cạn Vong Xuyên, chẳng còn nhận ra ánh trăng năm cũ.' }),
 });
 const CORE_ENTRY = /^(?:\[mvu_update\]\s*)?(?:叙事核心|Hạt nhân tự sự)·([^·/\r\n]{1,40}?)·\s*\S[^\r\n]*$/u;
 
@@ -1966,6 +1967,86 @@ function corePlan(entries, core) {
   return { 改动, 开着 };
 }
 
+// ── 前尘回响 · 原著名册与前世契约纯函数（开局与核心脚本共用） ──
+const PAST_ECHO_SCALES = Object.freeze(['chỉ định người', 'quần tượng trọng yếu', 'toàn bộ có tên']);
+const PAST_ECHO_TAGS = Object.freeze(['bạch nguyệt quang tuẫn đạo', 'ơn cứu mạng', 'chí ái phản bội', 'túc địch huyết trái', 'sư đồ phản mục', 'nợ một chiều', 'kề vai tử chiến', 'khúc mắc kiếp cũ']);
+const PAST_ECHO_KARMA_MAX = 64;
+const PAST_ECHO_ROSTER_MAX = 120;
+
+const cleanCanonName = (s) => String(s == null ? '' : s).replace(/[（(][^）)]*[）)]/gu, '').replace(/\s+/gu, '').trim();
+
+/** 取某一部的原著人物分档名册 [{ 名, 档, 族, 别 }]；未注入名册时返回空数组 */
+function pastEchoRosterFor(part) {
+  const R = typeof CANON_ROSTER !== 'undefined' && CANON_ROSTER && CANON_ROSTER.部;
+  return (R && part && Array.isArray(R[part])) ? R[part] : [];
+}
+
+/** 判断两个角色名是否指向同一位原著人物（兼容雪清河/千仞雪、王冬/王冬儿/唐舞桐、冻千秋/白秀秀等别名） */
+function isSameCanonPerson(a, b, part) {
+  const ca = cleanCanonName(a), cb = cleanCanonName(b);
+  if (!ca || !cb) return false;
+  if (ca === cb) return true;
+  const R = typeof CANON_ROSTER !== 'undefined' && CANON_ROSTER && CANON_ROSTER.部;
+  if (!R) return false;
+  const pools = part && Array.isArray(R[part]) ? [R[part]] : Object.values(R);
+  for (const list of pools) {
+    for (const item of list || []) {
+      if (!item || !item.名) continue;
+      const names = [cleanCanonName(item.名)].concat(Array.isArray(item.别) ? item.别.map(cleanCanonName) : []);
+      if (names.includes(ca) && names.includes(cb)) return true;
+    }
+  }
+  return false;
+}
+
+/** 规范化前尘回响的开局契约配置；前世总纲与每条纠葛均不截断字数 */
+function normalizePastEcho(raw, opts) {
+  const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const part = o.part || null;
+  const heroName = o.excludeHero ? String(o.heroName || '').trim() : '';
+  const isHero = (n) => !!(heroName && isSameCanonPerson(n, heroName, part));
+
+  const scale = PAST_ECHO_SCALES.includes(src.Quy_mô_trùng_sinh) ? src.Quy_mô_trùng_sinh : 'chỉ định người';
+  const summary = typeof src.Tổng_cương_tiền_kiếp === 'string' ? src.Tổng_cương_tiền_kiếp.trim() : '';
+  const blind = src.Ẩn_tình_chưa_biết === true || src.Ẩn_tình_chưa_biết === 'true';
+
+  const roster = [];
+  const addRoster = (v) => {
+    const nm = typeof v === 'string' ? v.trim().slice(0, 30) : '';
+    if (!nm || isHero(nm)) return;
+    if (!roster.some((x) => isSameCanonPerson(x, nm, part))) roster.push(nm);
+  };
+  if (Array.isArray(src.Danh_sách_trùng_sinh)) src.Danh_sách_trùng_sinh.forEach(addRoster);
+
+  const karmas = [];
+  const rawKarmas = Array.isArray(src.Nhân_quả_tiền_kiếp) ? src.Nhân_quả_tiền_kiếp : [];
+  for (const item of rawKarmas) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const who = typeof item.Nhân_vật === 'string' ? item.Nhân_vật.trim().slice(0, 30) : '';
+    const tagRaw = typeof item.Tính_chất === 'string' ? item.Tính_chất.trim().slice(0, 20) : '';
+    const tag = tagRaw || 'khúc mắc kiếp cũ';
+    const text = typeof item.Khúc_mắc === 'string' ? item.Khúc_mắc.trim() : '';
+    if (o.keepDraftRows) {
+      if (!who && !text && !tagRaw) continue;
+      karmas.push({ Nhân_vật: who, Tính_chất: tag, Khúc_mắc: text });
+    } else {
+      if (!who || !text || isHero(who)) continue;
+      karmas.push({ Nhân_vật: who, Tính_chất: tag, Khúc_mắc: text });
+      if (scale === 'chỉ định người') addRoster(who);
+    }
+    if (karmas.length >= PAST_ECHO_KARMA_MAX) break;
+  }
+
+  return {
+    Quy_mô_trùng_sinh: scale,
+    Danh_sách_trùng_sinh: roster.slice(0, PAST_ECHO_ROSTER_MAX),
+    Tổng_cương_tiền_kiếp: summary,
+    Ẩn_tình_chưa_biết: blind,
+    Nhân_quả_tiền_kiếp: karmas,
+  };
+}
+
 /* 斗罗 · 金手指的共用规则（纯函数，不碰宿主、不碰 DOM）
  * 开局、剧情窗口、六个金手指脚本都拼进这一段，规则只有一份。术语见 CONTEXT.md“金手指”一节，决定见 设计决定.md §24，契约见 气运金手指/变量契约.md §2。
  *
@@ -2019,7 +2100,7 @@ const GF_DROP_TARGETS = Object.freeze([
   'Hành_trang', 'Ví_tiền', 'Võ_hồn', 'Hồn_hoàn', 'Hồn_cốt', 'Lĩnh_vực', 'Công_pháp', 'Năng_lực_thiên_phú',
   'Hiệu_ứng_đang_có', 'Tinh_thần_lực', 'Cấp_hồn_lực', 'Nghề_phụ', 'Khí_vận', 'Bảng', 'khác',
 ]);
-const GF_REWARD_SOURCES = Object.freeze(['Điểm_danh', 'Rút Thăm', 'Cộng_điểm', 'Nhiệm_vụ', 'Lì_xì', 'Đánh_thuê', 'Suy_diễn', 'Diễn_đàn']);
+const GF_REWARD_SOURCES = Object.freeze(['Điểm_danh', 'Rút Thăm', 'Cộng_điểm', 'Nhiệm_vụ', 'Lì_xì', 'Đánh_thuê', 'Suy_diễn', '商店', 'Diễn_đàn']);
 const GF_REWARD_TIERS = Object.freeze(['Thải', 'Kim', 'Hồng', 'Tử', 'Hoàng', 'Bạch']);
 const GF_TIER_UP = Object.freeze(['Bạch', 'Hoàng', 'Tử', 'Hồng', 'Kim', 'Thải']);
 const GF_TASK_CATS = Object.freeze(['tuyến chính', 'hằng ngày', 'đột phát']);
@@ -2519,7 +2600,7 @@ function parseActText(text) { const __ACTLBL = { 'Bối cảnh': 'Cảnh', 'Cả
   return out;
 }
 
-const DL_BOOK = {"repo": "TheZackNova/ST-DLDL", "major": 3, "min": "3.2.2", "cdns": ["https://testingcf.jsdelivr.net/gh/", "https://cdn.jsdelivr.net/gh/", "https://fastly.jsdelivr.net/gh/"], "channels": ["https://testingcf.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://cdn.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://fastly.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://raw.githubusercontent.com/TheZackNova/ST-DLDL/main/channels.json"], "wait": 4000};
+const DL_BOOK = {"repo": "TheZackNova/ST-DLDL", "major": 3, "min": "3.4.0", "cdns": ["https://testingcf.jsdelivr.net/gh/", "https://cdn.jsdelivr.net/gh/", "https://fastly.jsdelivr.net/gh/"], "channels": ["https://testingcf.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://cdn.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://fastly.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://raw.githubusercontent.com/TheZackNova/ST-DLDL/main/channels.json"], "wait": 4000};
 /* 斗罗世界书：远程安装与更新（设计见 变量系统/远程世界书/设计.md）
  * 卡里可以不带世界书（轻量版），开局页或剧情窗口面板从 jsDelivr 下载整本，按酒馆自己“导入卡内世界书”的三步写进去：
  *   convertCharacterBook → saveWorldInfo(名, 数据, true) → updateWorldInfoList（都在 SillyTavern.getContext() 里）。

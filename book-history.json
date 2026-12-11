@@ -10,7 +10,8 @@
   "0c9db8bc294ac6",
   "1833ec0e835db3",
   "184495e71030d6",
-  "11179a619345a1"
+  "11179a619345a1",
+  "06a72e5a273608"
  ],
  "[mvu_update] Định dạng xuất biến": [
   "1d8d0c60412b08",
@@ -23,14 +24,16 @@
   "127c3780694e52",
   "0b3a8ab76ca534",
   "17b64714df94c3",
-  "131d2e89dcee73"
+  "131d2e89dcee73",
+  "1a79ab8dd10296"
  ],
  "Hệ thống sức mạnh Đấu La": [
   "0b3d387ef827fc",
   "0938004f511151",
   "11719ca50c2acc",
   "1244f66bc0a454",
-  "088427d9e14cd7"
+  "088427d9e14cd7",
+  "0e63d9d4f9378b"
  ],
  "Định dạng chính văn": [
   "0a39531099f5f6",
@@ -3785,7 +3788,8 @@
  ],
  "Bàn Tay Vàng·Rút Thăm·Thiết lập": [
   "0d3915493e6737",
-  "063d77a1c84560"
+  "063d77a1c84560",
+  "1e3b11cc736444"
  ],
  "[mvu_update]Bàn Tay Vàng·Rút Thăm·Quy tắc cập nhật biến": [
   "08ce49e6b20a53",
@@ -4745,5 +4749,14 @@
  ],
  "Bản đồ Đấu La: Đảo Tử Trân Châu": [
   "0055aa249633fa"
+ ],
+ "[mvu_update]Hạt nhân tự sự·Tiền Trần Hồi Hưởng·Quy tắc cập nhật biến": [
+  "1148c34c799feb"
+ ],
+ "Hạt nhân tự sự·Tiền Trần Hồi Hưởng·Thẩm tra": [
+  "079bd556e65bc2"
+ ],
+ "Hạt nhân tự sự·Tiền Trần Hồi Hưởng·Thiết lập": [
+  "1877e8bb08d610"
  ]
 }
