@@ -1,10 +1,10 @@
 {
  "名": "Vũ trụ Đấu La",
- "Phiên bản sách": "a89abb6e767d",
- "Nhãn": "3.4.2",
+ "Phiên bản sách": "542af74277b5",
+ "Nhãn": "3.4.3",
  "条数": 1566,
- "字节": 36462873,
- "传输字节": 9782609,
+ "字节": 36463659,
+ "传输字节": 9782653,
  "分片": [
   {
    "文件": "part-01.json.gz",
@@ -51,8 +51,8 @@
   {
    "文件": "part-08.json.gz",
    "条数": 339,
-   "字节": 1595967,
-   "h53": "1e0a4dff86b34e"
+   "字节": 1596753,
+   "h53": "046edaef2e660b"
   }
  ],
  "Bản gốc đã biết": {
@@ -4317,18 +4317,22 @@
    "0b89ccfa421cad",
    "1a72a5868af33e",
    "1d9f2d89867f62",
-   "0399c30681299e"
+   "0399c30681299e",
+   "123d7173e53b9b"
   ],
   "[mvu_update]Bàn Tay Vàng·Vạn Giới Diễn Đàn·Quy tắc cập nhật biến": [
    "0b3d8e97615e7e",
    "1fd0d1956c8de9",
-   "0647e455fac3f3"
+   "0647e455fac3f3",
+   "1edee7b45c1c02"
   ],
   "Tiện ích·Vạn Giới Diễn Đàn·Thiết lập": [
-   "0e670acd713abb"
+   "0e670acd713abb",
+   "0a73e43b419035"
   ],
   "[mvu_update]Tiện ích·Vạn Giới Diễn Đàn·Quy tắc cập nhật biến": [
-   "1db4342eea2c43"
+   "1db4342eea2c43",
+   "07ac5532d93302"
   ],
   "Bổ sung định dạng·Biểu cảm": [
    "08e59195cc1b1b"

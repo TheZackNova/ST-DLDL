@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-wanjieluntan.js 3.4.2
+// 斗罗远程正文 gf-wanjieluntan.js 3.4.3
 // ── boot.js ──
 // Đoạn khởi động chính thức của cổng mở rộng Bàn Tay Vàng (chép nguyên văn từ hướng dẫn tạo mod).
 import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
@@ -175,6 +175,96 @@ function cancel(F, mã) {
 return { GF_ID, START, LIMITS, TIERS, PRICE, COST_POST, GOOD, BAD, SHOP_EVERY, COST_SHOP, QUEUE_MAX, TRADE_MAX, econ, reserved, committed, enqueue, cancel };
 })();
 
+// ── items.js ──
+const { KINDS, YEAR_KINDS, TEMPERS, normKind, kindFields, bagNote, bagItem, ITEM_JSON, ITEM_RULE } = (() => {
+// Vật phẩm diễn đàn theo đúng cấu trúc Hành_trang của thẻ (code 0002: Hành_trang = { Phân_loại, Số_lượng, Ghi_chú,
+// Niên_hạn?, Tầng_bậc?, Phẩm_cấp?, Độ_thân_hoà? }; quy tắc cập nhật biến: tiên thảo / hồn cốt / hồn linh thêm Niên hạn,
+// kim loại thêm Tầng bậc và Phẩm cấp, thần khí thêm Độ thân hoà). Hàm thuần.
+
+/** Loại vật phẩm diễn đàn được dùng (Phân_loại của Hành_trang). */
+const KINDS = ['đan dược', 'tiên thảo', 'hồn cốt', 'hồn linh', 'kim loại', 'thần khí', 'hồn đạo khí', 'ám khí', 'binh khí',
+  'phòng cụ', 'điển tịch', 'phù lục', 'vật liệu', 'thực phẩm', 'tạp vật'];
+const YEAR_KINDS = ['tiên thảo', 'hồn cốt', 'hồn linh'];
+/** Tầng bậc kim loại, thấp tới cao (đúng chữ trong quy tắc của thẻ). */
+const TEMPERS = ['Bách rèn', 'Thiên rèn', 'Linh rèn', 'Hồn rèn', 'Thần rèn'];
+
+const TIER_YEARS = { Bạch: 100, Hoàng: 1000, Tử: 5000, Hồng: 10000, Kim: 100000, Thải: 300000 };
+const TIER_TEMPER = { Bạch: 'Bách rèn', Hoàng: 'Thiên rèn', Tử: 'Linh rèn', Hồng: 'Hồn rèn', Kim: 'Hồn rèn', Thải: 'Thần rèn' };
+
+const GUESS = [
+  ['hồn đạo khí', /hồn đạo|pháo|hồn đạo khí|cơ quan/iu],
+  ['thần khí', /thần khí/iu],
+  ['hồn linh', /hồn linh/iu],
+  ['hồn cốt', /hồn cốt|xương|cốt\b/iu],
+  ['đan dược', /đan\b|đan dược|linh đan|dược hoàn|\bhoàn\b|thuốc|dịch\b|tửu\b|rượu/iu],
+  ['tiên thảo', /tiên thảo|linh thảo|thảo\b|hoa\b|quả\b|liên\b|chi\b|sâm\b|cỏ\b/iu],
+  ['kim loại', /kim loại|tinh kim|thiết\b|quặng|khoáng|sắt|đồng\b|bạc\b/iu],
+  ['ám khí', /ám khí|phi tiêu|phi đao|châm\b|kim châm/iu],
+  ['binh khí', /kiếm|đao|thương\b|chuỳ|chùy|búa|cung\b|kích\b|giáo/iu],
+  ['phòng cụ', /giáp|khiên|thuẫn|hộ thân|áo choàng|nhẫn/iu],
+  ['điển tịch', /sách|điển|bí tịch|bí kíp|công pháp|quyển|cuốn|kinh\b|phổ\b/iu],
+  ['phù lục', /phù\b|bùa|phù lục/iu],
+  ['thực phẩm', /thịt|món|bánh|cơm|thức ăn|đồ ăn/iu],
+];
+
+const str = (v) => (v == null ? '' : String(v).trim());
+
+/** Phân_loại hợp lệ: đúng danh sách thì giữ, không thì đoán từ tên / mô tả, cuối cùng là tạp vật. */
+function normKind(kind, text) {
+  const k = str(kind).toLowerCase();
+  if (KINDS.includes(k) && k !== 'tạp vật') return k; // 'tạp vật' = mặc định của schema (hàng cũ), vẫn đoán lại
+  const t = `${str(kind)} ${str(text)}`;
+  for (const [name, re] of GUESS) if (re.test(t)) return name;
+  return 'tạp vật';
+}
+
+/** Trường riêng theo loại, có giá trị mặc định theo phẩm giai. it có Phân_loại, Phẩm_giai và các trường thô. */
+function kindFields(kind, tier, raw) {
+  const r = raw || {};
+  const out = {};
+  if (YEAR_KINDS.includes(kind)) {
+    const n = Math.round(Number(r.Niên_hạn));
+    out.Niên_hạn = Number.isFinite(n) && n > 0 ? Math.min(1e8, n) : (TIER_YEARS[tier] || 100);
+  }
+  if (kind === 'kim loại') {
+    const t = TEMPERS.find((x) => x.toLowerCase() === str(r.Tầng_bậc).toLowerCase());
+    out.Tầng_bậc = t || TIER_TEMPER[tier] || 'Bách rèn';
+    out.Phẩm_cấp = str(r.Phẩm_cấp).slice(0, 30) || `${tier || 'Bạch'} giai`;
+  }
+  if (kind === 'thần khí') {
+    const n = Number(r.Độ_thân_hoà);
+    out.Độ_thân_hoà = Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 0;
+  }
+  return out;
+}
+
+/** Ghi chú trong Hành_trang: hiệu quả, giới hạn, xuất xứ. */
+function bagNote(it) {
+  return [str(it.Hiệu_quả), str(it.Giới_hạn) ? 'Giới hạn: ' + str(it.Giới_hạn) : '',
+    `(Vạn Giới Diễn Đàn · ${str(it.Xuất_xứ) || 'dị giới'} · ${str(it.Phẩm_giai) || 'Bạch'} giai, đã bản địa hoá theo Đấu La)`].filter(Boolean).join(' ');
+}
+
+/** Object Hành_trang đúng cấu trúc thẻ cho một vật phẩm diễn đàn (it: món đã qua capItem hoặc mục kho Hàng_về). */
+function bagItem(it) {
+  const kind = normKind(it.Phân_loại, `${str(it.Tên)} ${str(it.Hiệu_quả)} ${str(it.Ghi_chú)}`);
+  const n = Math.round(Number(it.Số_lượng));
+  return {
+    Phân_loại: kind,
+    Số_lượng: Number.isFinite(n) && n > 0 ? n : 1,
+    Ghi_chú: str(it.Ghi_chú) || bagNote(it),
+    ...kindFields(kind, str(it.Phẩm_giai), it),
+  };
+}
+
+/** Mẫu JSON cho AI khi tạo một món (cửa hàng, quà, lời chào đổi). */
+const ITEM_JSON = '{"tên":"…","xuất_xứ":"…","phẩm_giai":"Bạch|Hoàng|Tử|Hồng|Kim|Thải","phân_loại":"' + KINDS.join('|')
+  + '","niên_hạn":0,"tầng_bậc":"","phẩm_cấp":"","độ_thân_hoà":0,"hiệu_quả":"…","giới_hạn":"…"}';
+/** Lời dặn kèm mẫu: trường nào dùng cho loại nào. */
+const ITEM_RULE = `Mỗi món ghi phân_loại đúng một trong: ${KINDS.join(', ')}. niên_hạn (số năm) chỉ cho ${YEAR_KINDS.join(' / ')}; `
+  + `tầng_bậc (${TEMPERS.join(' / ')}) và phẩm_cấp chỉ cho kim loại; độ_thân_hoà (0–100) chỉ cho thần khí; loại khác để 0 hoặc "".`;
+return { KINDS, YEAR_KINDS, TEMPERS, normKind, kindFields, bagNote, bagItem, ITEM_JSON, ITEM_RULE };
+})();
+
 // ── slot.js ──
 const { ROOT, slotOf, pendingOf } = (() => {
 // Diễn đàn sống ở một trong hai chỗ của stat_data:
@@ -202,7 +292,7 @@ return { ROOT, slotOf, pendingOf };
 })();
 
 // ── process.js ──
-const { LEVEL_CAP, TEXT, RESULT_KEYS, capItem, salvageJson, parseResult, buildShopPrompt, restock, buildPrompt, dealNow, claimGift, deliverPending, settle } = (() => {
+const { LEVEL_CAP, TEXT, RESULT_KEYS, capItem, salvageJson, parseResult, buildShopPrompt, restock, buildPrompt, dealNow, claimGift, deliverPending, bagFor, settle } = (() => {
 // Xử lý theo lô của Vạn Giới Diễn Đàn: dựng prompt, đọc JSON AI trả về, kết toán (hàm thuần).
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -223,12 +313,22 @@ function capItem(it) {
   const name = str(g('tên', 'Tên'), TEXT.đồ);
   if (!name) return null;
   const effect = str(g('hiệu_quả', 'Hiệu_quả'), TEXT.hiệu_quả);
-  const tier = str(g('phẩm_giai', 'Phẩm_giai'), 8);
+  const tier0 = str(g('phẩm_giai', 'Phẩm_giai'), 8);
+  const tier = TIERS.includes(tier0) ? tier0 : 'Bạch';
+  const kind = normKind(g('phân_loại', 'Phân_loại'), `${name} ${effect}`);
+  const extra = kindFields(kind, tier, { Niên_hạn: g('niên_hạn', 'Niên_hạn'), Tầng_bậc: g('tầng_bậc', 'Tầng_bậc'), Phẩm_cấp: g('phẩm_cấp', 'Phẩm_cấp'), Độ_thân_hoà: g('độ_thân_hoà', 'Độ_thân_hoà') });
   return {
-    Tên: name, Phẩm_giai: TIERS.includes(tier) ? tier : 'Bạch', Xuất_xứ: str(g('xuất_xứ', 'Xuất_xứ'), TEXT.xuất_xứ),
+    Tên: name, Phẩm_giai: tier, Xuất_xứ: str(g('xuất_xứ', 'Xuất_xứ'), TEXT.xuất_xứ),
     Hiệu_quả: effect, Giới_hạn: str(g('giới_hạn', 'Giới_hạn'), TEXT.giới_hạn), Số_lượng: Math.max(1, Math.round(Number(g('số_lượng', 'Số_lượng')) || 1)),
+    Phân_loại: kind, ...extra,
   };
 }
+/** Trường theo loại của một món đã chuẩn hoá (để chép sang kệ hàng / kho chờ). */
+const kindOf = (it) => {
+  const o = { Phân_loại: it.Phân_loại };
+  for (const k of ['Niên_hạn', 'Tầng_bậc', 'Phẩm_cấp', 'Độ_thân_hoà']) if (it[k] != null) o[k] = it[k];
+  return o;
+};
 
 /**
  * Cứu JSON bị cắt giữa chừng (hết max_tokens): giữ tới phần tử mảng cuối cùng còn nguyên rồi đóng các ngoặc đang mở.
@@ -282,11 +382,11 @@ const answeredNow = (F) => new Set((F.Chờ_xử_lý || []).filter((j) => j.Lo�
 /** Bài còn lại sau một lần xử lý: đang theo dõi, hoặc vừa được người chơi trả lời ở lượt này. */
 const survives = (p, answered) => !!p.Theo_dõi || answered.has(p.Mã);
 const wareList = (list, cfg) => list.map(capItem).filter(Boolean).slice(0, LIMITS.Cửa_hàng)
-  .map((it) => ({ Mã: code('w'), Tên: it.Tên, Xuất_xứ: it.Xuất_xứ, Phẩm_giai: it.Phẩm_giai, Giá: econ(cfg).PRICE[it.Phẩm_giai] || econ(cfg).PRICE.Bạch, Hiệu_quả: it.Hiệu_quả, Giới_hạn: it.Giới_hạn, Còn: 1 }));
+  .map((it) => ({ Mã: code('w'), Tên: it.Tên, Xuất_xứ: it.Xuất_xứ, Phẩm_giai: it.Phẩm_giai, Giá: econ(cfg).PRICE[it.Phẩm_giai] || econ(cfg).PRICE.Bạch, Hiệu_quả: it.Hiệu_quả, Giới_hạn: it.Giới_hạn, Còn: 1, ...kindOf(it) }));
 /** Phẩm giai từ thấp đến cao (TIERS xếp từ cao xuống). */
 const SHELF = [...TIERS].reverse();
-const WARE_JSON = '{"tên":"…","xuất_xứ":"…","phẩm_giai":"Bạch|Hoàng|Tử|Hồng|Kim|Thải","hiệu_quả":"…","giới_hạn":"…"}';
-const localRule = () => `Mọi vật phẩm đưa cho người chơi khi về tay được bản địa hoá theo hệ Đấu La (hồn cốt, đan dược, tiên thảo, hồn đạo khí…), ghi hiệu quả và giới hạn rõ ràng; mức trần tuyệt đối ${LEVEL_CAP}; không ban thần vị. Đồ càng mạnh càng hiếm.`;
+const WARE_JSON = ITEM_JSON;
+const localRule = () => `Mọi vật phẩm đưa cho người chơi khi về tay được bản địa hoá theo hệ Đấu La (hồn cốt, đan dược, tiên thảo, hồn đạo khí…), ghi hiệu quả và giới hạn rõ ràng; mức trần tuyệt đối ${LEVEL_CAP}; không ban thần vị. Đồ càng mạnh càng hiếm.\n${ITEM_RULE}`;
 
 /** Prompt riêng cho ô "Yêu cầu nhập hàng": chỉ xin cửa hàng. */
 function buildShopPrompt(F, stat, request) {
@@ -343,10 +443,10 @@ function buildPrompt(F, stat, tone, cfg) {
     'Đánh giá câu trả lời của người chơi công bằng theo độ hữu ích với người hỏi: "tốt" hoặc "xấu", kèm một câu phản hồi của chủ bài.',
     'Chỉ trả về MỘT khối JSON, không giải thích, theo mẫu:',
     '{"đánh_giá":[{"mã_hàng_đợi":"…","kết_quả":"tốt|xấu","lời":"…"}],'
-      + '"trả_lời_mới":[{"mã_bài":"…","tác_giả":"…","xuất_xứ":"…","nội_dung":"…","kèm":null|{"tên":"…","phẩm_giai":"Bạch|Hoàng|Tử|Hồng|Kim|Thải","hiệu_quả":"…","giới_hạn":"…"}}],'
-      + '"lời_chào_đổi":[{"mã_treo":"…","tác_giả":"…","xuất_xứ":"…","đưa_ra":{"tên":"…","phẩm_giai":"…","hiệu_quả":"…","giới_hạn":"…"},"lời":"…"}],'
+      + '"trả_lời_mới":[{"mã_bài":"…","tác_giả":"…","xuất_xứ":"…","nội_dung":"…","kèm":null|' + ITEM_JSON + '}],'
+      + '"lời_chào_đổi":[{"mã_treo":"…","tác_giả":"…","xuất_xứ":"…","đưa_ra":' + ITEM_JSON + ',"lời":"…"}],'
       + '"bài_mới":[{"tác_giả":"…","xuất_xứ":"…","tiêu_đề":"…","nội_dung":"…","cần":"…","thưởng":0}],'
-      + '"cửa_hàng":null|[{"tên":"…","xuất_xứ":"…","phẩm_giai":"…","hiệu_quả":"…","giới_hạn":"…"}],'
+      + '"cửa_hàng":null|[' + ITEM_JSON + '],'
       + '"tóm_tắt":"≤ 3 câu, những gì người chơi vừa trải qua trên diễn đàn"}',
   ].join('\n');
   const user = [
@@ -359,11 +459,22 @@ function buildPrompt(F, stat, tone, cfg) {
   return [{ role: 'system', content: sys }, { role: 'user', content: user }];
 }
 
-const reward = (it) => ({
-  Tên: it.Tên, Phẩm_giai: it.Phẩm_giai, Nguồn: 'Diễn_đàn', Xuất_xứ: it.Xuất_xứ || 'Vạn Giới Diễn Đàn',
-  Ghi_chú: [it.Hiệu_quả, it.Giới_hạn ? 'Giới hạn: ' + it.Giới_hạn : '', '(đã bản địa hoá theo Đấu La)'].filter(Boolean).join(' '),
-  Điểm_rơi: 'Hành_trang',
-});
+const reward = (it) => {
+  const r = {
+    Tên: it.Tên, Phẩm_giai: it.Phẩm_giai, Nguồn: 'Diễn_đàn', Xuất_xứ: it.Xuất_xứ || 'Vạn Giới Diễn Đàn',
+    Ghi_chú: [it.Hiệu_quả, it.Giới_hạn ? 'Giới hạn: ' + it.Giới_hạn : '', '(đã bản địa hoá theo Đấu La)'].filter(Boolean).join(' '),
+    Điểm_rơi: 'Hành_trang', Phân_loại: normKind(it.Phân_loại, `${it.Tên} ${it.Hiệu_quả || ''}`),
+    ...(it.Số_lượng > 1 ? { Số_lượng: it.Số_lượng } : {}),
+  };
+  // object Hành_trang đúng cấu trúc thẻ; stash() chuyển nó vào Diễn_đàn.Hàng_về rồi bỏ khỏi phần thưởng
+  Object.defineProperty(r, 'bag', { value: { Tên: it.Tên, ...bagItem({ ...it, Ghi_chú: r.Ghi_chú }) }, enumerable: false });
+  return r;
+};
+/** Cất object Hành_trang của các phần thưởng vào F2.Hàng_về (kho chờ của khối Chờ_nhập trong thẻ chỉ giữ tên, loại, ghi chú). */
+function stash(F2, rewards) {
+  if (!rewards.length) return;
+  F2.Hàng_về = [...(F2.Hàng_về || []), ...rewards.map((r) => r.bag).filter(Boolean)].slice(-20);
+}
 const bagCount = (bag, name) => { const it = bag && bag[name]; if (!it) return 0; const n = Number(it.Số_lượng); return Number.isFinite(n) ? n : 1; };
 const tail = (a, n) => a.slice(-n);
 
@@ -406,6 +517,7 @@ function dealNow(F, stat, loại, dữ_liệu, cfg) {
   };
   takeDeal(F2, job, { give, rewards, notes });
   if (!rewards.length) return { ok: false, why: notes[0] || 'Không thực hiện được.' };
+  stash(F2, rewards);
   F2.Tóm_tắt_gần = [`${loại === 'mua' ? 'Đã mua' : 'Đã đổi được'} "${rewards[0].Tên}" trên diễn đàn.`, ...(F2.Tóm_tắt_gần || [])].slice(0, LIMITS.Tóm_tắt_gần);
   return { ok: true, F2, rewards, removeFromBag };
 }
@@ -421,7 +533,9 @@ function claimGift(F, postId, replyId) {
   if (!it) return { ok: false, why: `"${r.Kèm.Tên}" không hợp lệ, không nhận được.` };
   r.Đã_nhận = true;
   F2.Tóm_tắt_gần = [`Đã nhận "${it.Tên}" do ${r.Tác_giả} gửi.`, ...(F2.Tóm_tắt_gần || [])].slice(0, LIMITS.Tóm_tắt_gần);
-  return { ok: true, F2, rewards: [reward(it)], removeFromBag: [] };
+  const rw = [reward(it)];
+  stash(F2, rw);
+  return { ok: true, F2, rewards: rw, removeFromBag: [] };
 }
 
 /**
@@ -433,7 +547,11 @@ function deliverPending(after, before) {
   if (!s) return [];
   const waiting = pendingOf(s.G).map(({ x }) => x);
   const G = (after || {})[s.key];
-  if (!waiting.length || !isObj(G)) return [];
+  if (!isObj(G)) return [];
+  const F = isObj(G.Diễn_đàn) ? G.Diễn_đàn : null;
+  const stashList = F && Array.isArray(F.Hàng_về) ? F.Hàng_về.slice() : [];
+  const takeStash = (name) => { const i = stashList.findIndex((h) => h && h.Tên === name); return i >= 0 ? stashList.splice(i, 1)[0] : null; };
+  if (!waiting.length) { pruneStash(G); return []; }
   const oldBag = before.Hành_trang || {};
   const bag = after.Hành_trang || (after.Hành_trang = {});
   const gained = Object.fromEntries(Object.keys(bag).map((n) => [n, bagCount(bag, n) - bagCount(oldBag, n)]).filter(([, v]) => v > 0));
@@ -444,15 +562,36 @@ function deliverPending(after, before) {
     const idx = list.findIndex((x, i) => !used.has(i) && x && x.Tên === w.Tên && x.Ghi_chú === w.Ghi_chú && x.Nguồn === 'Diễn_đàn');
     if (idx >= 0) used.add(idx);
     const still = idx >= 0 && list[idx].Trạng_thái === 'Chờ_nhập';
+    const h = takeStash(w.Tên);
     if (gained[w.Tên] > 0) gained[w.Tên] -= 1; // chính văn đã ghi
     else if (still || !anyGain) {
+      // đúng object Hành_trang cất lúc mua; mục cũ chưa có thì dựng từ tên / loại / ghi chú trong kho chờ
+      const item = bagItem(h || { Tên: w.Tên, Phân_loại: w.Phân_loại, Phẩm_giai: w.Phẩm_giai, Ghi_chú: w.Ghi_chú, Số_lượng: w.Số_lượng });
       const cur = bag[w.Tên];
-      bag[w.Tên] = cur ? { ...cur, Số_lượng: bagCount(bag, w.Tên) + 1 } : { Phân_loại: 'vật phẩm diễn đàn', Số_lượng: 1, Ghi_chú: w.Ghi_chú || '' };
+      bag[w.Tên] = cur ? { ...cur, Số_lượng: bagCount(bag, w.Tên) + item.Số_lượng } : item;
       out.push(w.Tên);
     }
     if (still) list[idx].Trạng_thái = 'đã nhập';
   }
+  if (F) F.Hàng_về = stashList;
+  pruneStash(G);
   return out;
+}
+
+/** Bỏ khỏi Hàng_về những món không còn mục chờ nhập tương ứng (đã nhập, bị xoá). */
+function pruneStash(G) {
+  const F = isObj(G && G.Diễn_đàn) ? G.Diễn_đàn : null;
+  if (!F || !Array.isArray(F.Hàng_về) || !F.Hàng_về.length) return;
+  const left = {};
+  for (const { x } of pendingOf(G)) left[x.Tên] = (left[x.Tên] || 0) + 1;
+  F.Hàng_về = F.Hàng_về.filter((h) => h && left[h.Tên] > 0 && (left[h.Tên] -= 1) >= 0);
+}
+
+/** Object Hành_trang của một mục chờ nhập: lấy từ Hàng_về nếu có, không thì dựng từ mục chờ. */
+function bagFor(G, x) {
+  const F = isObj(G && G.Diễn_đàn) ? G.Diễn_đàn : {};
+  const h = (Array.isArray(F.Hàng_về) ? F.Hàng_về : []).find((y) => y && y.Tên === x.Tên);
+  return bagItem(h || { Tên: x.Tên, Phân_loại: x.Phân_loại, Phẩm_giai: x.Phẩm_giai, Ghi_chú: x.Ghi_chú, Số_lượng: x.Số_lượng });
 }
 
 /** Kết toán một lần xử lý. Không sửa đầu vào. */
@@ -532,12 +671,13 @@ function settle(F, stat, data, now, cfg) {
     F2.Cửa_hàng = wareList(data.cửa_hàng, cfg);
   }
   F2.Chờ_xử_lý = kept;
+  stash(F2, rewards);
   F2.Số_lần_xử_lý = (F2.Số_lần_xử_lý || 0) + 1;
   const summary = [...(data.tóm_tắt ? [data.tóm_tắt] : []), ...notes];
   F2.Tóm_tắt_gần = [...summary, ...(F2.Tóm_tắt_gần || [])].slice(0, LIMITS.Tóm_tắt_gần);
   return { F2, removeFromBag, rewards, summary, kept };
 }
-return { LEVEL_CAP, TEXT, RESULT_KEYS, capItem, salvageJson, parseResult, buildShopPrompt, restock, buildPrompt, dealNow, claimGift, deliverPending, settle };
+return { LEVEL_CAP, TEXT, RESULT_KEYS, capItem, salvageJson, parseResult, buildShopPrompt, restock, buildPrompt, dealNow, claimGift, deliverPending, bagFor, settle };
 })();
 
 // ── host.js ──
@@ -760,37 +900,24 @@ function onRound(stat) {
 }
 
 let injected = false;
-/** Chèn tóm tắt diễn đàn + đồ chờ nhập từ diễn đàn vào prompt chính văn; gỡ khi chat không có diễn đàn. */
+const dropInject = () => { if (injected) { try { ENV.uninject([INJECT_ID]); } catch (_) { /* chưa chèn */ } injected = false; } };
+/**
+ * Chỉ chèn prompt khi có vật phẩm diễn đàn chờ nhập (mua, đổi, quà, phần thưởng) — người dùng 2026-12-12.
+ * Mỗi món kèm đúng object Hành_trang (Phân_loại + trường theo loại của thẻ) để chính văn không nhắc vẫn nhập đúng loại.
+ */
 function syncInject(stat) {
   const s = slotOf(stat);
-  if (!s) {
-    if (injected) { try { ENV.uninject([INJECT_ID]); } catch (_) { /* chưa chèn */ } injected = false; }
-    return;
-  }
+  const pend = s ? pendingOf(s.G) : [];
+  if (!pend.length) { dropInject(); return; }
   const G = s.G;
   const F = G.Diễn_đàn || {};
-  const pend = pendingOf(G);
-  const lines = [`【${F.Tên_diễn_đàn || GF_ID}】 Nhân vật chính (ID "${F.ID || ''}") vừa trải qua trên diễn đàn:`,
-    ...(F.Tóm_tắt_gần || []).slice(0, 3).map((s) => '- ' + s)];
-  if (pend.length) {
-    lines.push('【Vật phẩm diễn đàn vừa xuyên giới tới · BẮT BUỘC xử lý ngay trong lượt trả lời này】');
-    for (const { x, i } of pend) lines.push(`- ${x.Tên}${x.Phẩm_giai ? `（${x.Phẩm_giai}）` : ''}: ${x.Ghi_chú || ''}\n  JSONPatch: thêm /Hành_trang/${x.Tên} {"Phân_loại":"…","Số_lượng":1,"Ghi_chú":"…"} (đã có thì cộng Số_lượng); replace /${s.key}/Chờ_nhập/${i}/Trạng_thái thành "đã nhập".`);
-    lines.push('Viết cảnh vật phẩm hiển hoá trước mặt nhân vật chính và, bên trong <content>, trên các dòng riêng, không bọc khối mã, xuất khung thông báo:\n<系统>\nPhân loại｜Nhập phần thưởng\nTiêu đề｜Vật phẩm diễn đàn tới tay\nLời trợ lý diễn đàn đúng giọng điệu, nêu tên vật phẩm.\n</系统>');
+  const t = G.Khẩu_khí || F.Khẩu_khí || {};
+  const lines = [`【${F.Tên_diễn_đàn || GF_ID} · vật phẩm vừa xuyên giới tới · BẮT BUỘC xử lý ngay trong lượt trả lời này】`];
+  for (const { x, i } of pend) {
+    const { Tên: _n, ...bag } = { Tên: x.Tên, ...bagFor(G, x) };
+    lines.push(`- ${x.Tên}${x.Phẩm_giai ? `（${x.Phẩm_giai}）` : ''}\n  JSONPatch: thêm /Hành_trang/${x.Tên} = ${JSON.stringify(bag)} (đã có thì chỉ cộng Số_lượng; giữ nguyên Phân_loại và các trường khác); replace /${s.key}/Chờ_nhập/${i}/Trạng_thái thành "đã nhập".`);
   }
-  else if (s.mode === 'addon' && (G.Tin_mới || []).length) {
-    // chế độ bật kèm: Bàn Tay Vàng kia đã có khung riêng mỗi lượt, diễn đàn chỉ lên tiếng khi có tin (người dùng chọn 2026-11-30)
-    const t = G.Khẩu_khí || {};
-    lines.push('【Tin diễn đàn chưa báo】', ...G.Tin_mới.map((x) => '- ' + x));
-    lines.push(`Lượt này, bên trong <content>, trên các dòng riêng, không bọc khối mã, xuất một khung ngắn báo tin trên bằng lời "${t.Tên_gọi || 'Quản Lý Vạn Giới'}" (gọi nhân vật chính là "${t.Cách_gọi || 'Đạo hữu'}"):
-<系统>
-Phân loại｜Gợi ý
-Tiêu đề｜Tin Vạn Giới Diễn Đàn
-1–2 câu.
-</系统>`);
-  } else if (s.mode === 'addon') {
-    lines.push('Lượt này diễn đàn không có tin mới: không xuất khung <系统> của diễn đàn.');
-  }
-  if (lines.length < 2) { if (injected) { ENV.uninject([INJECT_ID]); injected = false; } return; }
+  lines.push(`Viết cảnh vật phẩm hiển hoá trước mặt nhân vật chính và, bên trong <content>, trên các dòng riêng, không bọc khối mã, xuất khung thông báo:\n<系统>\nPhân loại｜Nhập phần thưởng\nTiêu đề｜Vật phẩm diễn đàn tới tay\nLời "${t.Tên_gọi || 'trợ lý diễn đàn'}" đúng giọng điệu, nêu tên vật phẩm.\n</系统>`);
   try {
     if (injected) ENV.uninject([INJECT_ID]);
     ENV.inject([{ id: INJECT_ID, position: 'in_chat', depth: 2, role: 'system', content: lines.join('\n'), should_scan: false }]);
@@ -1242,9 +1369,11 @@ const { forumSchema, def } = (() => {
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
 function forumSchema(z, K) {
+  // trường theo loại vật phẩm (items.js): 0 / "" khi loại không dùng tới
+  const kindShape = () => ({ Phân_loại: K.pick(KINDS, 'tạp vật'), Niên_hạn: K.int(0, 0, 100000000), Tầng_bậc: K.str('', 20), Phẩm_cấp: K.str('', 30), Độ_thân_hoà: K.int(0, 0, 100) });
   const item = K.pre((v) => (isObj(v) ? v : null), z.object({
     Tên: K.str('', 60), Số_lượng: K.int(1, 1, 9999), Phẩm_giai: K.pick(TIERS, 'Bạch'), Xuất_xứ: K.str('', 60),
-    Hiệu_quả: K.str('', 300), Giới_hạn: K.str('', 160),
+    Hiệu_quả: K.str('', 300), Giới_hạn: K.str('', 160), ...kindShape(),
   }).nullable()).catch(null);
   const reply = z.object({
     Mã: K.str('', 16), Tác_giả: K.str('', 40), Xuất_xứ: K.str('', 60), Nội_dung: K.str('', 400), Kèm: item,
@@ -1264,8 +1393,10 @@ function forumSchema(z, K) {
   });
   const ware = z.object({
     Mã: K.str('', 16), Tên: K.str('', 60), Xuất_xứ: K.str('', 60), Phẩm_giai: K.pick(TIERS, 'Bạch'), Giá: K.int(0, 0, 99999),
-    Hiệu_quả: K.str('', 300), Giới_hạn: K.str('', 160), Còn: K.int(1, 0, 99),
+    Hiệu_quả: K.str('', 300), Giới_hạn: K.str('', 160), Còn: K.int(1, 0, 99), ...kindShape(),
   });
+  // vật phẩm đã mua / nhận đang chờ nhập: đúng object Hành_trang sẽ ghi (khối Chờ_nhập của thẻ không giữ trường theo loại)
+  const stash = z.object({ Tên: K.str('', 60), Số_lượng: K.int(1, 1, 9999), Ghi_chú: K.str('', 480), ...kindShape() });
   const job = z.object({
     Mã: K.str('', 16), Loại: K.pick(['trả lời', 'đăng bài', 'treo đồ', 'mua', 'nhận đổi', 'gỡ đồ', 'yêu cầu hàng'], 'trả lời'),
     Dữ_liệu: K.pre((v) => (isObj(v) ? v : {}), z.record(z.string(), z.any())), Lúc: K.str('', 40),
@@ -1275,7 +1406,7 @@ function forumSchema(z, K) {
     Điểm: K.int(START, 0, 999999), Tốt: K.int(0, 0, 99999), Xấu: K.int(0, 0, 99999),
     Bài_đăng: K.list(post, LIMITS.Bài_đăng), Trao_đổi: K.list(trade, LIMITS.Trao_đổi), Cửa_hàng: K.list(ware, LIMITS.Cửa_hàng),
     Chờ_xử_lý: K.list(job, LIMITS.Chờ_xử_lý), Số_lần_xử_lý: K.int(0, 0, 999999), Tầng_xử_lý: K.int(-1, -1, 9999999),
-    Tóm_tắt_gần: K.strList(LIMITS.Tóm_tắt_gần, 200),
+    Tóm_tắt_gần: K.strList(LIMITS.Tóm_tắt_gần, 200), Hàng_về: K.list(stash, 20),
   }));
 }
 
@@ -1314,23 +1445,18 @@ const def = {
       Diễn_đàn: {
         Tên_diễn_đàn: pick(own.Tên_diễn_đàn, 60) || GF_ID, ID: pick(own.ID, 40) || heroName(draft),
         Điểm: START, Tốt: 0, Xấu: 0, Bài_đăng: posts, Trao_đổi: [], Cửa_hàng: [], Chờ_xử_lý: [],
-        Số_lần_xử_lý: 0, Tầng_xử_lý: -1, Tóm_tắt_gần: [],
+        Số_lần_xử_lý: 0, Tầng_xử_lý: -1, Tóm_tắt_gần: [], Hàng_về: [],
       },
     };
   },
   schema(z, K) {
     return z.object({ Diễn_đàn: forumSchema(z, K) });
   },
-  // card đưa câu này vào <金手指提醒> ở MỖI lượt (Bàn_Tay_Vàng.Nhắc_nhở), nên nó nói luôn khung nào phải xuất
+  // card đưa câu này vào <金手指提醒> ở mỗi lượt (Bàn_Tay_Vàng.Nhắc_nhở); chỉ lên tiếng khi có vật phẩm chờ nhập (người dùng 2026-12-12)
   remind(G) {
-    const F = (G && G.Diễn_đàn) || {};
-    const n = (F.Chờ_xử_lý || []).length;
     const k = ((G && G.Chờ_nhập) || []).filter((x) => x && x.Nguồn === 'Diễn_đàn' && x.Trạng_thái === 'Chờ_nhập').length;
-    const head = `Diễn đàn: ${F.Điểm != null ? F.Điểm : START} điểm, ${n} việc chờ.`;
-    const s = k
-      ? `${head} ${k} vật phẩm chờ nhập: lượt này BẮT BUỘC xuất <系统> (Nhập phần thưởng), ghi Hành_trang, đổi đã nhập.`
-      : `${head} Lượt này xuất đúng một khung <系统> (Gợi ý) ngắn của trợ lý diễn đàn, theo khẩu khí.`;
-    return [...s].slice(0, 160).join('');
+    if (!k) return '';
+    return [...`Diễn đàn: ${k} vật phẩm chờ nhập. Lượt này BẮT BUỘC xuất <系统> (Nhập phần thưởng), ghi Hành_trang đúng object trong lời nhắc, đổi đã nhập.`].slice(0, 160).join('');
   },
   onUpdated(_G, after, before) {
     // chỉ sau câu trả lời của AI: nếu không, đồ bị nhét vào túi trước khi chính văn kịp viết
@@ -1452,7 +1578,7 @@ function addonSchema(z, K) {
   const obj = (v) => (isObj(v) ? v : {});
   const t0 = TONES[0];
   const pend = z.object({
-    Tên: K.str('', 60), Phẩm_giai: K.str('', 12), Nguồn: K.str('Diễn_đàn', 20), Xuất_xứ: K.str('', 60), Ghi_chú: K.str('', 480),
+    Tên: K.str('', 60), Phẩm_giai: K.str('', 12), Phân_loại: K.str('tạp vật', 12), Số_lượng: K.int(1, 1, 9999), Nguồn: K.str('Diễn_đàn', 20), Xuất_xứ: K.str('', 60), Ghi_chú: K.str('', 480),
     Điểm_rơi: K.str('Hành_trang', 20), Ngày: K.str('', 40), Trạng_thái: K.pick(['Chờ_nhập', 'đã nhập'], 'Chờ_nhập'),
   });
   return K.pre(obj, z.object({
