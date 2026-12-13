@@ -1,4 +1,4 @@
-// 斗罗远程正文 zod.js 3.5.1
+// 斗罗远程正文 zod.js 3.5.2
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -3337,11 +3337,11 @@ function xlRingEnergyGain(r, idx) {
   if (!isObj(r) || r.Thần_cấp) return 0;
   const y = isNum(r.Niên_hạn) ? r.Niên_hạn : null;
   const src = String(r.Nguồn || '').trim();
-  if (r.Hung_thú === true || (y != null && y >= 200000) || (/献祭/u.test(src) && y != null && y >= 10000)) return 3;
+  if (r.Hung_thú === true || (y != null && y >= 200000) || (/献祭|[Hh]iến tế/u.test(src) && y != null && y >= 10000)) return 3;
   const std = XL_RING_CAP[Math.min(Math.max(0, idx | 0), XL_RING_CAP.length - 1)];
   if ((y != null && (y >= 100000 || y >= 1.5 * std))
-    || /超限|神赐|献祭/u.test(src)
-    || (/考核/u.test(src) && y != null && y > std)) return 2;
+    || /超限|神赐|献祭|[Ss]iêu hạn|[Vv]ượt giới hạn|[Tt]hần ban|[Hh]iến tế/u.test(src)
+    || (/考核|[Kk]hảo hạch/u.test(src) && y != null && y > std)) return 2;
   return 1;
 }
 // 提取本轮各非血脉武魂新吸收的非神级魂环列表（最小化 before 桩未带 武魂 对象时返回 [] 保持向后兼容）
@@ -3361,10 +3361,10 @@ function xlAddedRings(o, p) {
 function xlHasExtraMiracle(reason) {
   if (!reason) return false;
   const stripped = String(reason)
-    .replace(/(?:越限|超限)?(?:吸收|融合|猎杀|获取|凝聚|突破|晋升|获得|契约|赋予|赐予)[^，,；;。＋+和与并及]*(?:魂环|魂灵|瓶颈|魂师|大魂师|魂尊|魂宗|魂王|魂帝|魂圣|魂斗罗|封号斗罗)/gu, '')
-    .replace(/(?:神赐|献祭|凶兽|十万年|百万年|万年|千年|百年|十年|第[一二三四五六七八九1-9])(?:魂环|魂灵)/gu, '')
-    .replace(/(?:蓄积|厚积薄发|积蓄|瓶颈|突破|兑现|连升|魂力激荡)/gu, '');
-  return /仙草|仙品|奇珍|灵药|神丹|仙丹|丹药|魂骨|魂核|神考|海神.*考|考核奖励(?:魂力|修为|等级)|奖励.*(?:魂力|等级)|灌顶|传承|顿悟|赐福|生命之水|黄金古树|龙神|神核|奇茸|玄冰草|杏娇疏|郁金香|断肠红|秋水露|玉肌骨/u.test(stripped);
+    .replace(/(?:越限|超限)?(?:吸收|融合|猎杀|获取|凝聚|突破|晋升|获得|契约|赋予|赐予)[^，,；;。＋+和与并及]*(?:魂环|魂灵|瓶颈|魂师|大魂师|魂尊|魂宗|魂王|魂帝|魂圣|魂斗罗|封号斗罗)|(?:[Vv]ượt giới hạn |[Ss]iêu hạn )?(?:[Hh]ấp thu|[Hh]ấp thụ|[Dd]ung hợp|[Ss]ăn giết|[Đđ]oạt được|[Nn]gưng tụ|[Đđ]ột phá|[Tt]ấn thăng|[Tt]hăng lên|[Tt]hăng cấp|[Nn]hận được|[Kk]hế ước|[Bb]an cho|[Bb]an tặng)(?:(?! và | cùng )[^，,；;。＋+])*?(?:[Hh]ồn hoàn|[Hh]ồn linh|[Bb]ình cảnh|[Đđ]ại [Hh]ồn [Ss]ư|[Hh]ồn [Ss]ư|[Hh]ồn [Tt]ôn|[Hh]ồn [Tt]ông|[Hh]ồn [Vv]ương|[Hh]ồn [Đđ]ế|[Hh]ồn [Tt]hánh|[Pp]hong [Hh]ào [Đđ]ấu [Ll]a|[Hh]ồn [Đđ]ấu [Ll]a)/gu, '')
+    .replace(/(?:神赐|献祭|凶兽|十万年|百万年|万年|千年|百年|十年|第[一二三四五六七八九1-9])(?:魂环|魂灵)|(?:[Hh]ồn hoàn|[Hh]ồn linh) (?:thần ban|hiến tế|hung thú|mười vạn năm|trăm vạn năm|vạn năm|nghìn năm|ngàn năm|trăm năm|mười năm|[0-9][0-9.]* (?:vạn )?năm|thứ [0-9])/gu, '')
+    .replace(/(?:蓄积|厚积薄发|积蓄|瓶颈|突破|兑现|连升|魂力激荡|[Tt]ích l(?:ũy|uỹ)|[Hh]ậu tích bạc phát|[Bb]ình cảnh|[Đđ]ột phá|[Tt]hăng liền|[Ll]iên thăng|[Ll]iên tiếp thăng|[Hh]ồn lực (?:kích đãng|dâng trào|cuộn trào))/gu, '');
+  return /仙草|仙品|奇珍|灵药|神丹|仙丹|丹药|魂骨|魂核|神考|海神.*考|考核奖励(?:魂力|修为|等级)|奖励.*(?:魂力|等级)|灌顶|传承|顿悟|赐福|生命之水|黄金古树|龙神|神核|奇茸|玄冰草|杏娇疏|郁金香|断肠红|秋水露|玉肌骨|[Tt]iên thảo|[Tt]iên phẩm|[Kk]ỳ trân|[Ll]inh dược|[Tt]hần đan|[Tt]iên đan|[Đđ]an dược|[Hh]ồn cốt|[Hh]ồn hạch|[Tt]hần khảo|[Kk]hảo hạch [Hh]ải [Tt]hần|[Hh]ải [Tt]hần.*khảo|[Pp]hần thưởng khảo hạch (?:là )?(?:hồn lực|tu vi|cấp)|[Pp]hần thưởng.*(?:hồn lực|cấp)|[Qq]uán đỉnh|[Tt]ruyền thừa|[Đđ]ốn ngộ|[Cc]húc phúc|[Bb]an phúc|Sinh Mệnh Chi Thu[ỷy]|[Nn]ước [Ss]inh [Mm]ệnh|Hoàng Kim Cổ Thụ|Cổ Thụ Hoàng Kim|Long Thần|[Tt]hần hạch|Kỳ Nhung|Huyền Băng Thảo|Hạnh Kiều Sơ|Uất Kim Hương|Đoạn Trường Hồng|Thu Thu[ỷy] Lộ|Ngọc Cơ Cốt/u.test(stripped);
 }
 function xlTalent(p) {
   const x = p.Hồn_lực_tiên_thiên;
