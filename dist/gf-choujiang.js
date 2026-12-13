@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-choujiang.js 3.4.4
+// 斗罗远程正文 gf-choujiang.js 3.4.5
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -1922,7 +1922,7 @@ function validateLuckItem(raw, builtinNames) {
     if (!fits.includes(s)) fits.push(s);
   }
 
-  const brief = typeof raw.简介 === 'string' ? raw.简介.trim() : '';
+  const brief = typeof raw.Giới_thiệu === 'string' ? raw.Giới_thiệu.trim() : '';
   if (!brief || luckCharLen(brief) > 28) return { ok: false, why: `「${name}」giới thiệu phải từ 1~28 chữ` };
 
   const eff = typeof raw.Hiệu_quả === 'string' ? raw.Hiệu_quả.trim() : '';
@@ -2009,7 +2009,7 @@ function validateLuckItem(raw, builtinNames) {
   }
 
   const item = {
-    Tên: name, Phẩm_giai: tier, Phân_loại: cat, Áp_dụng: fits, 简介: brief, Hiệu_quả: eff, Cái_giá: cost,
+    Tên: name, Phẩm_giai: tier, Phân_loại: cat, Áp_dụng: fits, Giới_thiệu: brief, Hiệu_quả: eff, Cái_giá: cost,
     Tấn_giai: promo, Hoá_giải: resolve, Tử_kiếp: doom, Loại_trừ: clash,
   };
   if (flavor) item.Phong_vị = flavor;
@@ -2120,7 +2120,7 @@ function mergeWorkshopLuck(baseLib, rawRows, baseNotes) {
   const notes = Object.assign({}, baseNotes || {});
   for (const e of baseItems) {
     if (!notes[e.Tên]) {
-      notes[e.Tên] = e.Tử_kiếp ? { 简介: e.简介, Cảnh_báo: e.Tử_kiếp.Cảnh_báo } : { 简介: e.简介 };
+      notes[e.Tên] = e.Tử_kiếp ? { Giới_thiệu: e.Giới_thiệu, Cảnh_báo: e.Tử_kiếp.Cảnh_báo } : { Giới_thiệu: e.Giới_thiệu };
     }
   }
   const rows = Array.isArray(rawRows) ? rawRows : [];
@@ -2154,7 +2154,7 @@ function mergeWorkshopLuck(baseLib, rawRows, baseNotes) {
       Object.defineProperty(copy, '_pack', { value: pName, enumerable: false });
       merged.push(copy);
       packOf.set(it.Tên, pName);
-      notes[it.Tên] = it.Tử_kiếp ? { 简介: it.简介, Cảnh_báo: it.Tử_kiếp.Cảnh_báo, Tên_gói: pName } : { 简介: it.简介, Tên_gói: pName };
+      notes[it.Tên] = it.Tử_kiếp ? { Giới_thiệu: it.Giới_thiệu, Cảnh_báo: it.Tử_kiếp.Cảnh_báo, Tên_gói: pName } : { Giới_thiệu: it.Giới_thiệu, Tên_gói: pName };
       added += 1;
     }
     if (added > 0) {
@@ -2665,7 +2665,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Thiên địa rủ lòng thương, hiểm cục tự có khí số vị diện âm thầm bảo hộ",
+   "Giới_thiệu": "Thiên địa rủ lòng thương, hiểm cục tự có khí số vị diện âm thầm bảo hộ",
    "Hiệu_quả": "Mỗi bộ khi gặp tuyệt cảnh hoặc dị tượng có thể kích hoạt một lần vị diện chở che, thiên địa nguyên tố thiên vị tương trợ Nhân vật chính đỡ lấy một kích tuyệt sát cùng đại tầng thứ; bế quan phá cảnh hấp nạp nhân đôi, dễ dẫn động manh mối thần khảo (không trực tiếp nhận thần vị).",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -2686,7 +2686,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Điềm lành hội tụ thân mình, tẩm bổ bách thú và dẫn động khí số tiếp dẫn",
+   "Giới_thiệu": "Điềm lành hội tụ thân mình, tẩm bổ bách thú và dẫn động khí số tiếp dẫn",
    "Hiệu_quả": "Tường thụy quanh thân nuôi dưỡng đồng tộc, hồn thú thân cận tu vi tăng vọt và tự nguyện hộ đạo; bản thân khi độ thiên kiếp lôi uy giảm mạnh, sau khi tạo lập nhân quả sâu sắc với cường giả có thể kích hoạt tiếp dẫn thuộc tính, khiến nội hàm đôi bên cùng tăng.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -2706,7 +2706,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Hàng ức triệu hương hỏa niệm lực hồi lưu, củng cố căn cơ thần vị",
+   "Giới_thiệu": "Hàng ức triệu hương hỏa niệm lực hồi lưu, củng cố căn cơ thần vị",
    "Hiệu_quả": "Sự tôn kính cõi phàm có thể vượt giới ngưng tụ thành niệm lực chảy về, trong kịch chiến thần lực và thần thức hồi phục tăng vọt; thúc giục quyền bính thần vị tiêu hao giảm nửa, có thể mượn nguyện cầu của tín chúng cách giới hiển thánh bảo hộ một người, không vượt quá đại tầng thứ Thần giai hiện tại.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -2727,7 +2727,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Gân cốt trăm phen tôi luyện không sụp đổ, chịu đựng phản phệ cực hạn mà không huỷ hoại",
+   "Giới_thiệu": "Gân cốt trăm phen tôi luyện không sụp đổ, chịu đựng phản phệ cực hạn mà không huỷ hoại",
    "Hiệu_quả": "Khi vượt hạn hút hoàn, dung hợp nhiều cốt, ngưng tụ song hồn hạch hoặc độ thiên kiếp, rủi ro nổ thể tẩu hỏa giảm xuống cực thấp; mỗi lần trọng thương khỏi hẳn thì thể phách và nội hàm hồn lực tinh tiến vĩnh viễn, đồng thời cực khó bị kịch độc băng hỏa phi thần cấp ăn mòn.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -2749,7 +2749,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Hiểm địa ắt gặp kỳ ngộ, đi trước một bước đoạt được bí tàng",
+   "Giới_thiệu": "Hiểm địa ắt gặp kỳ ngộ, đi trước một bước đoạt được bí tàng",
    "Hiệu_quả": "Mỗi khi thăm dò bí cảnh, hiểm địa hoặc tiết điểm đại thế, ắt phát hiện thêm một cơ duyên ẩn giấu (tiên thảo, cổ tịch, manh mối hồn cốt hoặc kỳ tài), đi trước một bước nhìn thấu sơ hở bí bảo của kẻ khác; ngoại vật thu được đều khế hợp và tuân thủ mức trần.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -2768,7 +2768,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Chiến ý áp phục tuyệt cảnh, vượt cấp tử đấu mỗi lần đều có thể phá vỡ giới hạn",
+   "Giới_thiệu": "Chiến ý áp phục tuyệt cảnh, vượt cấp tử đấu mỗi lần đều có thể phá vỡ giới hạn",
    "Hiệu_quả": "Đối mặt cường địch cao giai cùng đại tầng thứ thì chiến ý trong trẻo, miễn dịch sợ hãi và quấy nhiễu tinh thần thông thường, điều kiện vượt cấp được phóng đại toàn diện; mỗi trận huyết chiến sinh tử có thể lâm trận ngộ ra phôi thai hồn kỹ tự sáng tạo hoặc làm lung lay một bình cảnh tu vi.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -2786,7 +2786,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Tuyệt lộ thường hoá kỳ ngộ, chọn bảo thám bí luôn chiếm tiên cơ",
+   "Giới_thiệu": "Tuyệt lộ thường hoá kỳ ngộ, chọn bảo thám bí luôn chiếm tiên cơ",
    "Hiệu_quả": "Khi đặt chân vào hiểm địa hoặc rơi vào tuyệt cảnh, cực dễ bất ngờ phát hiện manh mối động phủ cổ nhân, tàn tích bí cảnh hoặc khoáng mạch tiên thảo; khi đấu giá, rút thăm hoặc chọn bảo vật luôn có thể dựa vào trực giác chọn trúng thứ có giá trị cao nhất và khế hợp nhất với bản thân.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -2808,7 +2808,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Tử cục tất lưu sinh môn, mỗi khi lâm vào cảnh nguy nan đều thoát chết trong gang tấc",
+   "Giới_thiệu": "Tử cục tất lưu sinh môn, mỗi khi lâm vào cảnh nguy nan đều thoát chết trong gang tấc",
    "Hiệu_quả": "Khi gặp phải phục kích, vây sát hoặc hiểm tình mất khống chế chí mạng, mỗi bộ tối đa hai lần ắt nảy sinh biến cố bất ngờ (sụt lún đất, viện quân tình cờ tới hoặc chiêu của địch hơi lệch hướng), giúp Nhân vật chính giữ mạng thoát thân, nhưng khó ngăn được nghiền ép chính diện vượt đại tầng thứ.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -2831,7 +2831,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Từ thân mang khí tượng lãnh tụ, dễ thu phục hào kiệt và thế lực đương thế ủng hộ",
+   "Giới_thiệu": "Từ thân mang khí tượng lãnh tụ, dễ thu phục hào kiệt và thế lực đương thế ủng hộ",
    "Hiệu_quả": "Khi lập tông, lĩnh quân hoặc chiêu lãm kỳ tài, lòng cảnh giác ban đầu của đối phương giảm mạnh và dễ bị quy phục; thuộc hạ và đồng bạn đồng hành khi nhận hiệu lệnh của Nhân vật chính thì sĩ khí lẫn phối hợp đều tăng, tốc độ khuếch trương và lực ngưng tụ của thế lực xây dựng vượt xa người thường.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -2855,7 +2855,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Võ hồn ẩn sâu tiềm năng lột xác, dễ dẫn động thức tỉnh lần hai cùng cộng hưởng",
+   "Giới_thiệu": "Võ hồn ẩn sâu tiềm năng lột xác, dễ dẫn động thức tỉnh lần hai cùng cộng hưởng",
    "Hiệu_quả": "Khi tu luyện đến tiết điểm then chốt hoặc luyện hoá tiên thảo cao giai, hồn linh khế hợp, tăng mạnh cơ hội biến dị lành tính hoặc thức tỉnh lần hai của võ hồn; có cộng hưởng tự nhiên với võ hồn bổ khuyết lẫn nhau, giảm rõ rệt ngưỡng mài giũa kỹ năng dung hợp võ hồn.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -2878,7 +2878,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Hồn lực tự thành khí xoáy, ngưng tụ song hồn hạch phản phệ giảm mạnh",
+   "Giới_thiệu": "Hồn lực tự thành khí xoáy, ngưng tụ song hồn hạch phản phệ giảm mạnh",
    "Hiệu_quả": "Vận chuyển hồn lực tự mang thế hút xoáy lốc, tu luyện giai đoạn trung thấp và hồi khí tăng tốc rõ rệt; khi xung kích Phong Hào và Cực Hạn Đấu La ngưng tụ đơn hồn hạch cùng song hồn hạch (âm dương bổ khuyết hoặc đồng vị cộng chấn), rủi ro nổ thể giảm mạnh.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -2900,7 +2900,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Thân chứa bá huyết hung thú viễn cổ, độ kiếp cùng hoá hình đều mang kỳ uy",
+   "Giới_thiệu": "Thân chứa bá huyết hung thú viễn cổ, độ kiếp cùng hoá hình đều mang kỳ uy",
    "Hiệu_quả": "Dưới cùng niên hạn tu vi thì khí huyết, lân giáp và uy thế hồn thú kỹ vượt xa đồng tộc, đối mặt trực diện uy áp Phong Hào của nhân loại không hề khiếp sợ; khi độ thiên kiếp độ dẻo dai của thân thể thú tăng mạnh, sau khi hoá hình trùng tu vẫn lưu lại một luồng thú uy thái cổ và nội hàm thể phách.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -2923,7 +2923,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Thấu hiểu sâu sắc trật tự hạ giới, hành tẩu phàm trần ít chịu bài xích từ vị diện",
+   "Giới_thiệu": "Thấu hiểu sâu sắc trật tự hạ giới, hành tẩu phàm trần ít chịu bài xích từ vị diện",
    "Hiệu_quả": "Khi chân thân hạ giới hoặc chiếu ảnh cách giới, áp chế trật tự vị diện và truy cứu quy củ của Thần giới giảm đi rất nhiều, có thể ung dung thu liễm thần lực để can thiệp cục diện cõi phàm hơn; tổn hao của phân thân chiếu ảnh giảm mạnh, không dễ tan biến sớm.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -2947,7 +2947,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Khí tức phù hợp tàn ý cổ thần, cực kỳ dễ dẫn động thần khảo giai đoạn cao",
+   "Giới_thiệu": "Khí tức phù hợp tàn ý cổ thần, cực kỳ dễ dẫn động thần khảo giai đoạn cao",
    "Hiệu_quả": "Khi bước vào nơi lưu dấu như di tích cổ thần, đảo bí mật hoặc triển lộ ý chí cực trí, cực dễ thu hút sự ưu ái của thần linh tiền bối và mở ra thần khảo cao giai; lĩnh ngộ chân ý đề khảo hạch nhanh hơn, tôi luyện khi vượt khảo hạch dày dặn hơn (không trực tiếp ban thần vị).",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -2971,7 +2971,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Càng đánh càng hăng, trong trận huyết chiến kỳ phùng đối thủ nhanh chóng phá cảnh",
+   "Giới_thiệu": "Càng đánh càng hăng, trong trận huyết chiến kỳ phùng đối thủ nhanh chóng phá cảnh",
    "Hiệu_quả": "Mỗi khi trải qua một trận thực chiến ngang tài ngang sức hoặc hơi ở thế hạ phong, độ ngưng thực của hồn lực và khả năng chưởng khống chiêu thức sau trận đấu tinh tiến vượt bậc, dễ làm lung lay bình cảnh trong lúc khổ chiến; chém giết cường độ cao liên tiếp không hề suy yếu, càng về sau mũi nhọn càng sắc bén.",
    "Cái_giá": "Khi an nhàn quá lâu và nhiều tháng liền không có thực chiến luận bàn, tiến cảnh tĩnh toạ bế quan sẽ chậm lại, tâm trạng dễ sinh nóng nảy bực dọc.",
    "Tấn_giai": {
@@ -2993,7 +2993,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Rèn đúc ám khí cùng hồn đạo khí điểm nhẹ liền thông, đúc thành khí dễ sinh linh tính",
+   "Giới_thiệu": "Rèn đúc ám khí cùng hồn đạo khí điểm nhẹ liền thông, đúc thành khí dễ sinh linh tính",
    "Hiệu_quả": "Nghiên tập rèn đúc, ám khí, hồn đạo khí hoặc pháp trận đấu khải thu được hiệu quả gấp bội, sắc thái thành khí và độ dung hợp vượt xa người thường; khí vật bản mệnh do chính tay đúc thành hoặc ôn dưỡng cực dễ thông linh, khi xung kích rèn đúc cao giai không dễ nổ lò huỷ tài liệu.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3015,7 +3015,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Thức hải trong trẻo như gương, muôn vàn ảo mị khó xâm nhập và nhìn thấu hư vọng",
+   "Giới_thiệu": "Thức hải trong trẻo như gương, muôn vàn ảo mị khó xâm nhập và nhìn thấu hư vọng",
    "Hiệu_quả": "Biển tinh thần vững vàng không tì vết, xung kích tinh thần, ảo cảnh, mị hoặc cùng tà hồn ăn mòn cùng đại tầng thứ cực khó lay chuyển tâm thần; khi chu toàn với người khác sẽ đặc biệt nhạy bén với sự nguỵ trang, tốc độ giải mã cổ trận và ngưng tụ lĩnh vực tinh thần tăng gấp bội.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3039,7 +3039,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Bách thảo thân cận, uống nuốt thiên tài địa bảo dược lực đều hoá thành nội hàm",
+   "Giới_thiệu": "Bách thảo thân cận, uống nuốt thiên tài địa bảo dược lực đều hoá thành nội hàm",
    "Hiệu_quả": "Khi nuốt tiên thảo, đan dược kỳ trân hoặc hấp nạp năng lượng thực vật quý hiếm không lo bài xích cuồng bạo, chuyển hoá dược lực gần như viên mãn lại còn củng cố căn cơ bồi bổ nguyên khí; khi tu luyện tại linh địa bí cảnh thì linh khí thiên địa hội tụ nhân đôi.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3062,7 +3062,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Kinh mạch kiên nhận phi thường, mức trần niên hạn hấp thu hồn hoàn tăng mạnh",
+   "Giới_thiệu": "Kinh mạch kiên nhận phi thường, mức trần niên hạn hấp thu hồn hoàn tăng mạnh",
    "Hiệu_quả": "Khi hấp thu hồn hoàn thông thường, niên hạn chịu đựng an toàn cao hơn khoảng năm phần so với người thường cùng giai (như hoàn thứ nhất có thể đạt hơn sáu trăm năm, tăng dần theo hoàn), rủi ro xung kích vượt hạn bị nổ thể giảm mạnh, hồn kỹ hình thành càng ngưng thực.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3085,7 +3085,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Săn hồn thám bí dễ gặp kỳ cốt, dung hợp suôn sẻ trưởng thành nhanh hơn",
+   "Giới_thiệu": "Săn hồn thám bí dễ gặp kỳ cốt, dung hợp suôn sẻ trưởng thành nhanh hơn",
    "Hiệu_quả": "Khi đánh bại hồn thú bậc cao hoặc thám hiểm di tích cường giả cổ xưa, tỷ lệ rơi ra hồn cốt và ngoại phụ hồn cốt vượt xa người thường, lại càng dễ tương thích thuộc tính võ hồn bản thân; bài xích khi dung hợp cốt cực yếu, trưởng thành nhanh hơn (vẫn giữ quy tắc duy nhất cho bảy bộ vị).",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3108,7 +3108,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Thấu suốt vận luật lĩnh vực, sớm có thể chạm tới ngưỡng cửa lĩnh vực",
+   "Giới_thiệu": "Thấu suốt vận luật lĩnh vực, sớm có thể chạm tới ngưỡng cửa lĩnh vực",
    "Hiệu_quả": "Khi rơi vào lĩnh vực của phe địch, biên độ bị áp chế giảm nửa, có thể nhanh chóng nắm rõ sơ hở vận hành lĩnh vực của đối phương; bản thân trong cơ duyên, hồn hoàn bậc cao hoặc thử luyện cực dễ ngộ ra lĩnh vực thiên phú hoặc sớm thúc đẩy hình thành phôi thai lĩnh vực.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3131,7 +3131,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Thân chứa uy áp huyết mạch thượng vị, trấn nhiếp thú võ hồn và hồn thú cùng nguồn",
+   "Giới_thiệu": "Thân chứa uy áp huyết mạch thượng vị, trấn nhiếp thú võ hồn và hồn thú cùng nguồn",
    "Hiệu_quả": "Khi đối địch với thú võ hồn hạ vị cùng nguồn hoặc hồn thú bậc thấp, có thể phóng thích uy áp huyết mạch vô hình khiến hồn lực đối phương vận chuyển trì trệ, uy năng chiêu thức giảm sút một hai phần; khi đối mặt với phản áp huyết mạch bậc cao cũng có thể giữ vững khí huyết không tan vỡ.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3153,7 +3153,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Nửa chặng đầu tích luỹ dày dặn bộc phát dồn dập, bước vào cấp cao phá cảnh tựa triều dâng",
+   "Giới_thiệu": "Nửa chặng đầu tích luỹ dày dặn bộc phát dồn dập, bước vào cấp cao phá cảnh tựa triều dâng",
    "Hiệu_quả": "Trước cấp 50 (hoặc tu vi vạn năm) tu luyện không quá kinh diễm nhưng nền tảng kỳ lạ vững chắc; sau khi vượt qua ranh giới trung giai, lúc xung kích chân thân cấp 70, Phong Hào cấp 90 và ranh giới cấp 95 thì ngộ tính tăng vọt, hiếm khi bị kẹt chết bình cảnh.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3175,7 +3175,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Sát khí ngưng tụ không tan, máu lửa trăm trận tôi luyện sát ý băng lãnh",
+   "Giới_thiệu": "Sát khí ngưng tụ không tan, máu lửa trăm trận tôi luyện sát ý băng lãnh",
    "Hiệu_quả": "Sau khi trảm sát cường địch hoặc trải qua chém giết thảm liệt, sát khí không làm xói mòn lý trí mà ngược lại ngưng tụ thành mũi nhọn thực chất; chiến đấu giải phóng sát ý có thể chấn nhiếp địch yếu, làm suy yếu phản ứng của chúng, lại cực dễ nhờ thử luyện sát phạt tu thành lĩnh vực sát khí hoặc tuyệt kỹ.",
    "Cái_giá": "Hằng ngày nơi chân mày tự mang hàn ý lẫm liệt, bách tính và phái chính nghĩa ôn hoà khi mới gặp dễ sinh lòng sợ hãi phòng bị.",
    "Tấn_giai": {
@@ -3199,7 +3199,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Phong nghi xuất chúng trần duyên sâu nặng, dễ kết túc duyên cùng tuấn kiệt đương thế",
+   "Giới_thiệu": "Phong nghi xuất chúng trần duyên sâu nặng, dễ kết túc duyên cùng tuấn kiệt đương thế",
    "Hiệu_quả": "Khi kết giao sâu sắc với nhân vật xuất chúng về dung mạo, tài tình hoặc địa vị, đối phương tự nhiên dễ sinh thiện cảm và tò mò, lực cản tăng trưởng tình ý giảm mạnh; lúc nguy nan thường có người ái mộ Nhân vật chính ngầm báo tin, tặng bảo vật hoặc ra mặt dàn xếp.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3222,7 +3222,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Bẩm sinh mang uy nghi vương giả chốn sơn lâm, bách thú nghe lệnh không xâm phạm lãnh địa",
+   "Giới_thiệu": "Bẩm sinh mang uy nghi vương giả chốn sơn lâm, bách thú nghe lệnh không xâm phạm lãnh địa",
    "Hiệu_quả": "Khi ở nơi hồn thú tụ cư, ngoại trừ túc địch, hồn thú thông thường dưới vạn năm tuyệt đối không chủ động quấy nhiễu, lại có thể sai khiến hồn thú bậc trung và thấp cảnh giới, dò đường hoặc cản bước truy binh; lúc nguy cấp có thể triệu hoán tộc quần xung quanh trợ chiến trong thời gian ngắn.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3244,7 +3244,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Dẫn lôi đình thiên kiếp tẩy luyện gân cốt, hoá tử kiếp thành đại tạo hoá",
+   "Giới_thiệu": "Dẫn lôi đình thiên kiếp tẩy luyện gân cốt, hoá tử kiếp thành đại tạo hoá",
    "Hiệu_quả": "Khi đối mặt công thế thuộc tính lôi hoặc vượt thiên kiếp tu vi, năng lực chống chịu sát thương vượt xa đồng tộc, càng có thể nuốt dẫn lôi đình tàn dư để tôi luyện gân cốt; mỗi lần gắng gượng đỡ đòn sét đánh hoặc sau khi độ kiếp, niên hạn tu vi tăng vọt thêm và thể xác càng mạnh.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3267,7 +3267,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Quyền bính thần vị lưu vết miên man, ban phước cùng phong ấn lập ra khó tiêu tán",
+   "Giới_thiệu": "Quyền bính thần vị lưu vết miên man, ban phước cùng phong ấn lập ra khó tiêu tán",
    "Hiệu_quả": "Sau khi vận dụng quyền bính thần vị để giáng xuống ban phước, phong ấn hoặc cải tạo một vùng địa giới, thời hạn hiệu lực và phạm vi nhân đôi; thần khế và ấn ký đã lập cực khó bị ngoại lực cấp phi Thần Vương xoá bỏ, lại có thể tuỳ thời mượn ấn ký cách không cảm ứng dị động.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3290,7 +3290,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Thần trang thần khí cùng thần thức tương dung, chịu tổn hại tự lành và dần sinh diệu dụng",
+   "Giới_thiệu": "Thần trang thần khí cùng thần thức tương dung, chịu tổn hại tự lành và dần sinh diệu dụng",
    "Hiệu_quả": "Sau khi thần khí mang theo, thần trang hoặc đấu khải chữ cao bị tổn hại trong kịch chiến, đặt vào thần thức ôn dưỡng vài ngày là có thể tự hồi phục, không cần bôn ba khắp nơi tìm kiếm kỳ tài; ôn dưỡng trường kỳ còn có thể tiếp tục kéo tăng độ thân hoà và kích phát vi hiệu thủ hộ.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3313,7 +3313,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Tuyệt cảnh chủ động thiêu đốt huyết mạch đổi lấy lực lượng, bộc phát chiến lực kinh thế trong thời gian ngắn",
+   "Giới_thiệu": "Tuyệt cảnh chủ động thiêu đốt huyết mạch đổi lấy lực lượng, bộc phát chiến lực kinh thế trong thời gian ngắn",
    "Hiệu_quả": "Khi rơi vào tử đấu sinh tử có thể chủ động thiêu đốt khí huyết, trong vài nhịp thở đến một tuần hương tiếp theo hồn lực bộc phát, sức mạnh tốc độ đột ngột tăng vọt một bậc (kích hoạt trạng thái bộc phát mạnh mẽ), đủ để cưỡng ép một đòn định thắng bại trong hiểm cục cùng tầng thứ lớn.",
    "Cái_giá": "Sau trận chiến khí huyết hao hụt, suy yếu liên tục ba đến năm ngày, trong thời gian đó rơi vào hạn chế suy yếu và hồn lực hồi lưu giảm mạnh.",
    "Tấn_giai": {
@@ -3337,7 +3337,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Quý nhân duyên sâu, lầm đường thường gặp cao nhân ẩn thế tận tình chỉ điểm",
+   "Giới_thiệu": "Quý nhân duyên sâu, lầm đường thường gặp cao nhân ẩn thế tận tình chỉ điểm",
    "Hiệu_quả": "Khi rơi vào bình cảnh tu vi, khốn cảnh võ hồn hoặc lưu lạc tha hương, cực dễ tình cờ gặp gỡ và được Phong Hào Đấu La ẩn thế, thái đấu học viện hoặc truyền nhân tuyệt học thưởng thức, không chỉ sẵn lòng chỉ điểm bí quyết tu hành, lúc nguy cấp cũng có thể ra mặt che chở đôi phần.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3361,7 +3361,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Thức hải bao la hùng hậu, gánh vác hồn linh và thần thức lột xác cực nhanh",
+   "Giới_thiệu": "Thức hải bao la hùng hậu, gánh vác hồn linh và thần thức lột xác cực nhanh",
    "Hiệu_quả": "Tốc độ tu luyện tinh thần lực tăng rõ rệt, dung lượng dung nạp hồn linh bậc cao, hồn cốt hệ tinh thần và chống cự dò xét tinh thần vượt xa Hồn Sư cùng tu vi; uy áp tinh thần cùng giai dày dặn hơn, cực khó bị cường địch hệ tinh thần chấn thương thức hải.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3384,7 +3384,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Thành phủ mưu lược thâm trầm, giỏi bố trí ám cục mượn thế chế hành quần hùng",
+   "Giới_thiệu": "Thành phủ mưu lược thâm trầm, giỏi bố trí ám cục mượn thế chế hành quần hùng",
    "Hiệu_quả": "Khi trù tính mai phục, dụ địch thâm nhập hoặc chu toàn giữa hoàng thất và tông môn, luôn có thể nhìn thấu ẩn hoạ từ sớm và chuẩn bị sẵn hậu chiêu; bố cục tạo thế thường có thể lấy lợi thế yếu lay chuyển các thế lực lớn tiêu hao lẫn nhau, mượn đao phá cục mà không vướng nhân quả.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3404,7 +3404,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Giám bảo sinh tài thuận buồm xuôi gió, lấy tài lực hùng hậu đòn bẩy tài nguyên",
+   "Giới_thiệu": "Giám bảo sinh tài thuận buồm xuôi gió, lấy tài lực hùng hậu đòn bẩy tài nguyên",
    "Hiệu_quả": "Trực giác về giá cả kỳ trân, kim loại hiếm và hồn cốt cực chuẩn, thường nhặt nhạnh được thần tài bị bỏ sót tại chợ đen và hội đấu giá; mạng lưới thương mại qua tay lợi nhuận dồi dào, gom góp tài nguyên tu luyện, chế tạo khí vật cùng mua chuộc tình báo tuyệt mật chưa từng thiếu trước hụt sau.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3426,7 +3426,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Chiêu thức viên chuyển như nước, giỏi hoá giải man lực và dẫn chiêu đối phương phản phệ",
+   "Giới_thiệu": "Chiêu thức viên chuyển như nước, giỏi hoá giải man lực và dẫn chiêu đối phương phản phệ",
    "Hiệu_quả": "Khi đối mặt với đòn tấn công mãnh liệt hoặc binh khí nặng nện xuống, có thể dỡ bỏ chính xác hơn ba phần xung kích và thuận thế dẫn trệch chiêu địch; trong giao tranh liên miên mỗi khi hoá giải một đòn nặng, độ chuẩn xác và xuyên thấu của đòn phản kích tiếp theo của bản thân sẽ theo đó dâng cao.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3446,7 +3446,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Thu liễm khí tức ẩn giấu hình tích bẩm sinh, tiềm phục do thám cùng trốn chạy đáng xưng tuyệt kỹ",
+   "Giới_thiệu": "Thu liễm khí tức ẩn giấu hình tích bẩm sinh, tiềm phục do thám cùng trốn chạy đáng xưng tuyệt kỹ",
    "Hiệu_quả": "Chủ động thu liễm hồn lực và sát khí, cường giả cùng đại Tầng thứ cao hơn một hai tiểu giai cũng khó phát giác tung tích; mượn bóng râm cỏ cây hoặc đám đông thoát thân cực khó bị Khoá truy tung, tập kích bất ngờ trong bóng tối đòn đầu tiên tất mang ưu thế phá phòng xuất kỳ bất ý.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3469,7 +3469,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Hoá hình trùng tu thú khí thu liễm hết, khó bị Phong Hào Đấu La liếc mắt nhìn thấu",
+   "Giới_thiệu": "Hoá hình trùng tu thú khí thu liễm hết, khó bị Phong Hào Đấu La liếc mắt nhìn thấu",
    "Hiệu_quả": "Hồn thú hoá hình hành tẩu nhân thế, Phong Hào Đấu La thông thường nếu không áp sát điều tra sâu cực khó phát giác chân thân hồn thú; giai đoạn trùng tu tự ngưng tụ hồn hoàn có nội hàm dày hơn, đồng thời không dễ kích hoạt cảnh giác bản năng của kẻ săn hồn nhân loại.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3492,7 +3492,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Thân khế hợp địa lợi non sông nguyên bản, tác chiến sân nhà uy thế tăng mạnh",
+   "Giới_thiệu": "Thân khế hợp địa lợi non sông nguyên bản, tác chiến sân nhà uy thế tăng mạnh",
    "Hiệu_quả": "Khi ở trong môi trường nguyên sinh phù hợp Thuộc tính của bản thân (rừng rậm, Cực Bắc, biển sâu, núi lửa...), hồi phục hồn lực và tốc độ tăng mạnh, uy lực kỹ năng hồn thú bản mệnh tăng khoảng hai phần mười, đồng thời dễ chạm tới ngưỡng cửa Lĩnh vực hồn thú sớm hơn.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3512,7 +3512,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Thần thức ngưng tơ ẩn mật thăm dò, không dễ chọc giận cường giả đồng giai",
+   "Giới_thiệu": "Thần thức ngưng tơ ẩn mật thăm dò, không dễ chọc giận cường giả đồng giai",
    "Hiệu_quả": "Thần thức trinh sát tầm xa tinh tế không tiếng động, thần linh hoặc chuẩn thần cùng giai cực khó phát giác bị nhìn trộm mà coi là khiêu khích; cực kỳ nhạy bén với khe nứt không gian, sát trận ẩn giấu và Thân phận ngụy trang có chút bất thường nhỏ nhặt, thường đi trước một bước đề phòng ám toán.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3534,7 +3534,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Kinh mạch kỳ dị, kịch độc mê yên phàm tục khó có thể tổn thương đến phế phủ",
+   "Giới_thiệu": "Kinh mạch kỳ dị, kịch độc mê yên phàm tục khó có thể tổn thương đến phế phủ",
    "Hiệu_quả": "Khi gặp phải kịch độc phi thần cấp, khói mê, dược tề gây tê hoặc hồn kỹ hệ độc, độc hiệu giảm mạnh đồng thời dễ tự bức ra ngoài; hằng ngày tiếp xúc cỏ độc hoặc luyện chế độc khí không làm tổn thương chính mình, thậm chí có thể mượn vi độc để tôi luyện Khí huyết.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3557,7 +3557,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Gân cốt trầm hùng, chưa vận hồn lực cũng có vĩ lực nứt đá sạt núi",
+   "Giới_thiệu": "Gân cốt trầm hùng, chưa vận hồn lực cũng có vĩ lực nứt đá sạt núi",
    "Hiệu_quả": "Khí lực thuần túy và bộc phát của nhục thân vượt xa cùng giai, khi cận chiến chém giết, vung đại khí hoặc ngạnh kháng Hồn Sư cường công đều vững vàng chiếm thượng phong; dù rơi vào cảnh cạn hồn lực hoặc bị cấm kỹ, vẫn có thể dựa vào man lực xé toạc lỗ hổng huyết chiến đột vây.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3579,7 +3579,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Hồn kỹ thu phát cực chuẩn, tiết kiệm lực tăng hiệu quả lại giỏi phân tâm biến hoá",
+   "Giới_thiệu": "Hồn kỹ thu phát cực chuẩn, tiết kiệm lực tăng hiệu quả lại giỏi phân tâm biến hoá",
    "Hiệu_quả": "Khi thi triển hồn kỹ, tiêu hao hồn lực giảm khoảng hai phần mười, thời gian ra chiêu ngắn hơn và có thể vi điều quỹ đạo giữa chừng; nghiên tập phân tâm khống chế, liên kết hồn kỹ và hồn kỹ tự sáng tạo Tiến triển thần tốc, trong thực chiến cực ít khi hao phí hồn lực dư thừa.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3602,7 +3602,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Da thịt gân cốt như huyền thiết, giỏi nhất chống đỡ đòn nặng và huyết chiến bền bỉ",
+   "Giới_thiệu": "Da thịt gân cốt như huyền thiết, giỏi nhất chống đỡ đòn nặng và huyết chiến bền bỉ",
    "Hiệu_quả": "Phòng ngự vật lý và năng lực kháng chấn động tăng mạnh, chịu đựng đòn cường công hoặc dư ba oanh kích nổ tung cùng giai cực khó thương tổn tới tạng phủ; sau khi trọng thương tốc độ cầm máu nối xương nhanh hơn người thường rất nhiều, cực kỳ thích hợp làm tiền tuyến gánh chịu hỏa lực chính diện.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3624,7 +3624,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Tinh thông cơ quan trận văn, nghiên cứu ám khí hồn đạo cùng đấu khải nửa công gấp đôi",
+   "Giới_thiệu": "Tinh thông cơ quan trận văn, nghiên cứu ám khí hồn đạo cùng đấu khải nửa công gấp đôi",
    "Hiệu_quả": "Khi khắc họa pháp trận Hạt nhân, cải tạo hồn đạo khí, chế tạo ám khí hoặc mài giũa Bộ phận đấu khải cơ giáp, tỉ lệ tổn hại Thất bại giảm mạnh đồng thời hiệu suất tăng gấp đôi; thực chiến thao túng nhiều món khí vật dư dả nhẹ nhàng, dễ nhìn thấu điểm yếu khí vật của địch phương.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3644,7 +3644,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Lời lẽ sắc bén khéo léo, đàm phán ly gián và thoát thân đều nhờ tài ăn nói",
+   "Giới_thiệu": "Lời lẽ sắc bén khéo léo, đàm phán ly gián và thoát thân đều nhờ tài ăn nói",
    "Hiệu_quả": "Khi giao thiệp với quyền quý, tông chủ hoặc Thế lực đối địch, cực dễ đánh thẳng vào chỗ hiểm lợi ích ép đối phương nhượng bộ; rơi vào cảnh vây chặn thẩm vấn có thể nhờ lời lẽ giọt nước không lọt để kéo dài, dời đi nghi kỵ, thậm chí khiêu khích nội bộ địch phương tranh chấp.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3666,7 +3666,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Núi sụp trước mắt sắc mặt không đổi, trong tử cục suy nghĩ lại càng sáng suốt",
+   "Giới_thiệu": "Núi sụp trước mắt sắc mặt không đổi, trong tử cục suy nghĩ lại càng sáng suốt",
    "Hiệu_quả": "Khi gặp phải đột phát đánh lén, thú triều khép vòng vây hoặc địch đông ta ít quyết không hốt hoảng, giác quan lập tức tĩnh lặng, trong ánh lửa điện chớp chọn ra lộ tuyến né tránh và phá cục ổn định nhất; quấy nhiễu Tinh thần loại đe dọa uy áp mất tác dụng phần lớn đối với Nhân vật chính.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3686,7 +3686,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Biết cỏ hiểu tính, dùng thuốc bồi bổ đều có thể trừ tạp tăng hiệu quả",
+   "Giới_thiệu": "Biết cỏ hiểu tính, dùng thuốc bồi bổ đều có thể trừ tạp tăng hiệu quả",
    "Hiệu_quả": "Một ánh mắt nhìn thấu tuổi thảo dược và tương khắc dược tính, tuyệt không uống nhầm cỏ độc hoặc mua thuốc giả; khi nuốt đan dược chữa thương hồi khí hoặc hồn kỹ hệ thực phẩm, thời gian phát huy hiệu quả rút ngắn một nửa và có thêm khoảng ba phần mười lượng hồi phục.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3708,7 +3708,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Thân pháp linh hoạt mau lẹ, chiếm đoạt tiên cơ và bôn tập vạn dặm xuất chúng",
+   "Giới_thiệu": "Thân pháp linh hoạt mau lẹ, chiếm đoạt tiên cơ và bôn tập vạn dặm xuất chúng",
    "Hiệu_quả": "Tốc độ di chuyển, bộc phát đổi hướng và bay lượn trên không nhanh hơn rõ rệt so với cùng giai, khai chiến phần lớn có thể giành tiên cơ; bôn tập đường dài hoặc khẩn cấp rút lui tốn ít sức hơn, hồn kỹ khống chế phạm vi thông thường cực khó phong tỏa vây chết Nhân vật chính.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3730,7 +3730,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Thừa hưởng di trạch mạch ngầm cổ tộc, thông hiểu bí văn và lưu giữ tuyến ngầm xưa cũ",
+   "Giới_thiệu": "Thừa hưởng di trạch mạch ngầm cổ tộc, thông hiểu bí văn và lưu giữ tuyến ngầm xưa cũ",
    "Hiệu_quả": "Tường tận quy củ các đại tông môn, nhược điểm ẩn mật của Thế lực cùng tin đồn về cổ bí cảnh, chu toàn giữa tầng lớp cấp cao không dễ lộ vẻ khiếp đảm; mỗi khi nguy cấp hoặc thiếu hụt gấp vật tư khan hiếm, có thể tìm được mối quan hệ thuở trước tại các thành trì lớn để bí mật bắc cầu châm chước.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3752,7 +3752,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Thị lực sáng rõ nhạy bén, giỏi nhìn quỹ đạo hồn lực và sơ hở nguỵ trang",
+   "Giới_thiệu": "Thị lực sáng rõ nhạy bén, giỏi nhìn quỹ đạo hồn lực và sơ hở nguỵ trang",
    "Hiệu_quả": "Đêm tối nhìn vật rõ ràng, bắt trọn cực chuẩn quỹ đạo tốc độ cao, đường đi của ám khí và thần sắc nhỏ nhặt; giao chiêu vài hiệp liền có thể nắm rõ thói quen vận chuyển hồn lực và Điểm tụ lực của Đối thủ, nâng cao đáng kể độ chuẩn xác khi né tránh và phản kích.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3772,7 +3772,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Được nguyên tố trời đất che chở sâu sắc, công thủ cùng Thuộc tính như cá gặp nước",
+   "Giới_thiệu": "Được nguyên tố trời đất che chở sâu sắc, công thủ cùng Thuộc tính như cá gặp nước",
    "Hiệu_quả": "Khi thi triển công phòng nguyên tố Thuộc tính chính có thể dẫn dắt nguyên tố du ly trong trời đất để tăng phúc uy năng khoảng hai phần mười, đồng thời sát thương phải chịu từ chiêu thức của địch cùng Thuộc tính giảm nhẹ rõ rệt; dưới khí hậu hoặc địa hình phù hợp, hồi phục hồn lực đặc biệt nhanh chóng.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3795,7 +3795,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Phong thái loá mắt lực thân hoà tốt, ở chốn đông người cực dễ bộc lộ tài năng",
+   "Giới_thiệu": "Phong thái loá mắt lực thân hoà tốt, ở chốn đông người cực dễ bộc lộ tài năng",
    "Hiệu_quả": "Khi tham gia đại bỉ, Khảo hạch, yến hội hoặc mới bước vào giới mới, lời nói cử chỉ cực dễ chiếm được hảo cảm của sư trưởng, trọng tài và bạn bè cùng trang lứa; mọi người phần nhiều suy đoán Nhân vật chính theo hướng tốt đẹp, Danh vọng thế lực tăng vọt cực nhanh, lỗi lầm nhỏ nhặt thường được bao dung.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3822,7 +3822,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Giỏi quan sát cường địch tương tranh, giữa lúc hỗn chiến luôn có thể khéo léo ngư ông đắc lợi",
+   "Giới_thiệu": "Giỏi quan sát cường địch tương tranh, giữa lúc hỗn chiến luôn có thể khéo léo ngư ông đắc lợi",
    "Hiệu_quả": "Khi bị cuốn vào cuộc sống mái giữa nhiều Thế lực hoặc hồn thú tranh đấu, cực kỳ dễ liếc thấy trọng bảo không người trông coi, con mồi tàn thương hay mật đạo rút lui; sau khi thuận tay làm ngư ông đắc lợi rất hiếm khi bị hai bên thắng bại phát giác ghi hận ngay từ đầu.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3845,7 +3845,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Rơi vào tuyệt địa áp lực cao càng áp chế càng dũng mãnh, hiệu suất khổ tu trái lại hơn hẳn bình thường",
+   "Giới_thiệu": "Rơi vào tuyệt địa áp lực cao càng áp chế càng dũng mãnh, hiệu suất khổ tu trái lại hơn hẳn bình thường",
    "Hiệu_quả": "Khi tu luyện trong trọng lực trường, cực hàn cực nóng, uy áp bậc cao hay tuyệt địa khổ tu, không chỉ sức chịu đựng tăng gấp đôi, hiệu suất tinh lọc và mài giũa hồn lực trái lại cao hơn ngày thường 50%; sau khi gặp phải đả kích thảm bại thì tâm khí không giảm mà Thăng.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3867,7 +3867,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Khứu giác thính nhạy, nơi rừng rậm hẻm sâu dễ tìm hoa thơm cỏ lạ cùng suối thiêng",
+   "Giới_thiệu": "Khứu giác thính nhạy, nơi rừng rậm hẻm sâu dễ tìm hoa thơm cỏ lạ cùng suối thiêng",
    "Hiệu_quả": "Khi băng qua hoang dã, rừng rậm hoặc biển sâu, trong vòng trăm trượng nếu có linh thảo trên trăm năm, thiên tài địa bảo hoặc mắt linh tuyền liền sinh ra cảm ứng rõ rệt; khi hái cũng có thể ngửi thấy trước hồn thú bảo hộ và chướng khí độc tự nhiên.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3889,7 +3889,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Hạ giới còn miếu tàn di dân, hương hỏa nhỏ nhoi kéo dài không dứt",
+   "Giới_thiệu": "Hạ giới còn miếu tàn di dân, hương hỏa nhỏ nhoi kéo dài không dứt",
    "Hiệu_quả": "Dẫu cho ẩn thế hay chịu bài xích, phàm gian vẫn có tín chúng rải rác cùng cổ tộc âm thầm phụng dưỡng, mỗi cách vài Ngày điểm danh liền có một sợi niệm lực hương hỏa mỏng manh chảy ngược, giúp Nhân vật chính ổn định căn cơ thần lực, giảm bớt Tiêu hao khi lưu lại nhân gian lâu ngày.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3913,7 +3913,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Nhập định cực nhanh, phố thị hay hoang dã đều có thể yên ổn tu tập hồn lực",
+   "Giới_thiệu": "Nhập định cực nhanh, phố thị hay hoang dã đều có thể yên ổn tu tập hồn lực",
    "Hiệu_quả": "Bất kể ở chốn xe ngựa xô bồ hay ngủ ngoài hoang dã đều có thể nháy mắt nhập định, hiệu suất tu luyện hồn lực hoặc tích luỹ Niên hạn tu vi hằng ngày tăng khoảng 20%, hơn nữa điều tức ban đêm có thể thay thế giấc ngủ tốt hơn để hồi phục tinh lực.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3935,7 +3935,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Quen mùi hung hiểm giang hồ, khứu giác đối với sát ý ám toán vô cùng nhạy bén",
+   "Giới_thiệu": "Quen mùi hung hiểm giang hồ, khứu giác đối với sát ý ám toán vô cùng nhạy bén",
    "Hiệu_quả": "Khi gần đó có kẻ ẩn giấu sát ý, âm thầm nhắm bắn hoặc đồ ăn thức uống bị giở trò, sau gáy tất sinh hàn ý Cảnh báo, cực khó bị một đòn mất mạng trong lúc hoàn toàn không phòng bị; khi phản sát phục binh thì quả quyết dứt khoát, tuyệt không nương tay.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3955,7 +3955,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Quản lý tài chính kinh doanh có ánh mắt độc đáo, mua bán huy động vốn tuyệt đối không chịu thiệt ngầm",
+   "Giới_thiệu": "Quản lý tài chính kinh doanh có ánh mắt độc đáo, mua bán huy động vốn tuyệt đối không chịu thiệt ngầm",
    "Hiệu_quả": "Khi thu mua hồn đạo khí, dược liệu, Trang bị hoặc mua tin tức tình báo, có thể nhìn thấu giá khống thương lượng giảm khoảng 20%; bán tháo chiến lợi phẩm cùng nguyên liệu hiếm cũng có thể tìm được người mua giá cao, tích luỹ trong Ví tiền tăng trưởng đều đặn.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -3977,7 +3977,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Tinh lực dồi dào sức bền dẻo dai, bôn ba đường dài huyết chiến lâu khó mệt mỏi",
+   "Giới_thiệu": "Tinh lực dồi dào sức bền dẻo dai, bôn ba đường dài huyết chiến lâu khó mệt mỏi",
    "Hiệu_quả": "Khí huyết dày dặn, thể lực dồi dào, khi liên tục lên đường, đặc huấn khắt khe hay ác chiến giằng co cực khó kiệt lực thoát sức; phong hàn bệnh nhẹ tầm thường không xâm lấn, vết thương nhẹ nghỉ ngơi một đêm là có thể hồi phục phần lớn nguyên khí.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4000,7 +4000,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Hiểu lễ hợp nhãn duyên, ở tông môn học viện cực dễ được tiền bối quan tâm nâng đỡ",
+   "Giới_thiệu": "Hiểu lễ hợp nhãn duyên, ở tông môn học viện cực dễ được tiền bối quan tâm nâng đỡ",
    "Hiệu_quả": "Ở học viện, tông môn hoặc quân đội, cực kỳ dễ được đạo sư, trưởng lão và tiền bối thiên vị chăm sóc, phân phối Tài nguyên, dẫn đội săn hồn hoặc đề cử rèn luyện thường nghĩ đến Nhân vật chính trước tiên; thỉnh thoảng phạm lỗi nhỏ cũng thường được dung túng bỏ qua.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4023,7 +4023,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Khí tức ôn hoà thuần khiết, hồn thú không bạo ngược sẽ khó chủ động thù địch",
+   "Giới_thiệu": "Khí tức ôn hoà thuần khiết, hồn thú không bạo ngược sẽ khó chủ động thù địch",
    "Hiệu_quả": "Bước vào nơi tụ cư của hồn thú chỉ cần không toả sát ý, hồn thú trung hạ giai tầm thường phần lớn đi đường vòng né tránh; khi giao tiếp với hồn thú ôn thuận, ký kết khế ước hồn linh hay xoa dịu hồn thú cáu kỉnh, tỷ lệ thành công cùng độ ăn ý tăng mạnh.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4046,7 +4046,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Mười ngón cực vững, rèn đúc minh khắc và sửa chữa khí vật tinh vi hiếm khi sai sót",
+   "Giới_thiệu": "Mười ngón cực vững, rèn đúc minh khắc và sửa chữa khí vật tinh vi hiếm khi sai sót",
    "Hiệu_quả": "Khi rèn đúc tinh lọc, khắc hoạ pháp trận Hạt nhân tỉ mỉ, tháo lắp ám khí hoặc cấp tốc sửa chữa Bộ phận đấu khải cơ giáp, tay vững tâm tế, tỷ lệ phế phẩm giảm mạnh; tu tập Nghề phụ hằng ngày tăng tốc Độ thuần thục rõ rệt nhanh hơn người thường.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4066,7 +4066,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Phá án truy hung trực giác nhạy bén, luôn có thể tóm ra manh mối tơ nhện ẩn giấu",
+   "Giới_thiệu": "Phá án truy hung trực giác nhạy bén, luôn có thể tóm ra manh mối tơ nhện ẩn giấu",
    "Hiệu_quả": "Khi truy tra Nhân vật mất tích, tìm kiếm cứ điểm bí mật hoặc rà soát nội gián, luôn có thể từ trong những chi tiết không bắt mắt tóm ra manh mối then chốt, giảm bớt đường vòng đáng kể; âm thầm bám đuôi Mục tiêu cũng dễ đoán chuẩn chỗ đặt chân của đối phương hơn.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4086,7 +4086,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Trọng lời hứa giữ chữ tín, kết giao hào khách bạn chiến đấu phần lớn sẵn lòng vì nhau xả thân",
+   "Giới_thiệu": "Trọng lời hứa giữ chữ tín, kết giao hào khách bạn chiến đấu phần lớn sẵn lòng vì nhau xả thân",
    "Hiệu_quả": "Khi kết giao với người trọng tình cảm, hãn tướng quân đội hay du hiệp giang hồ thì hảo cảm Thăng lên cực nhanh, dễ kết thành bạn sinh tử; chỉ cần Nhân vật chính giữ chữ tín đãi người, xác suất đồng đội bị uy hiếp dụ dỗ phản bội giảm mạnh, lúc nguy nan đa phần chịu che chở.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4109,7 +4109,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Giỏi quan sát địa hình chiến cục, dẫn đội đoàn chiến và bày trận thừa sức ứng phó",
+   "Giới_thiệu": "Giỏi quan sát địa hình chiến cục, dẫn đội đoàn chiến và bày trận thừa sức ứng phó",
    "Hiệu_quả": "Khi đấu đoàn bảy người, tiểu đội săn hồn hoặc chiến trận giao phong, có thể nhanh chóng nhìn thấu lợi hại của địa thế cùng sơ hở của địch trận, điều phối vị trí đứng của cường công, mẫn công và hỗ trợ, khiến chiến lực phối hợp toàn đội vô cớ nâng cao một đoạn.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4129,7 +4129,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Tay mắt phối hợp chuẩn xác kỳ lạ, hồn kỹ tầm xa và ám khí chỉ đâu đánh đó",
+   "Giới_thiệu": "Tay mắt phối hợp chuẩn xác kỳ lạ, hồn kỹ tầm xa và ám khí chỉ đâu đánh đó",
    "Hiệu_quả": "Khi thi triển hồn kỹ tầm xa, ném ra ám khí hoặc thao túng tia xạ hồn đạo, dự đoán hướng gió, cự ly cùng di chuyển cực chuẩn, trong trăm trượng bắn bách phát bách trúng; khi nhắm vào mắt, khớp xương hoặc Hạt nhân khí vật thì tỷ lệ bắn trúng tăng mạnh.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4149,7 +4149,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Lâm trận giữ vững Át chủ bài, giỏi bắt kẽ hở, hiếm khi khinh suất phạm sai lầm",
+   "Giới_thiệu": "Lâm trận giữ vững Át chủ bài, giỏi bắt kẽ hở, hiếm khi khinh suất phạm sai lầm",
    "Hiệu_quả": "Tỉ thí thực chiến luôn chừa ba phần dư lực phòng biến, cực khó bị dụ địch vào sâu hoặc bị một đòn quét sạch; Kẹt chuẩn lúc thời gian hồi chiêu hồn kỹ và khe hở đổi khí của Đối thủ để phản kích, chiêu nào chiêu nấy đánh vào điểm yếu khó chịu của phe địch.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4171,7 +4171,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Song đồng chứa huyết vận dạ hành mờ nhạt, vào đêm tác chiến trong tối thị thính sáng rõ",
+   "Giới_thiệu": "Song đồng chứa huyết vận dạ hành mờ nhạt, vào đêm tác chiến trong tối thị thính sáng rõ",
    "Hiệu_quả": "Khi vào đêm, bước vào địa huyệt hoặc ở nơi sương mù tối tăm, hai mắt khẽ ánh vi quang, thính thị lại càng thêm rõ ràng, thân pháp cùng ẩn nặc đều có gia thành vi mô; tập kích ban đêm hoặc đề phòng dạ kích vững vàng chiếm hết địa lợi.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4192,7 +4192,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Huyết mạch Khí huyết nóng bỏng hùng hậu, chống rét trừ tà lại lành vết thương mau chóng",
+   "Giới_thiệu": "Huyết mạch Khí huyết nóng bỏng hùng hậu, chống rét trừ tà lại lành vết thương mau chóng",
    "Hiệu_quả": "Khí huyết trên bề mặt cơ thể thịnh vượng như lò sưởi ấm, kháng tính trước môi trường cực hàn, sương độc âm hàn hoặc tà kỹ phệ huyết tăng cường rõ rệt; khi hấp thu hồn hoàn Thuộc tính cương mãnh hoặc kỳ trân, nhục thân càng dễ chống đỡ Khí huyết cọ rửa.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4215,7 +4215,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Vận may tài phụ cực tốt, rút thăm đánh bạc cược liều thường chiếm thế thượng phong",
+   "Giới_thiệu": "Vận may tài phụ cực tốt, rút thăm đánh bạc cược liều thường chiếm thế thượng phong",
    "Hiệu_quả": "Khi bốc thăm xếp bảng thi đấu, đổ thạch đãi khoáng, chọn mù hồn linh hoặc đánh cược ở quán rượu, luôn có thể tránh khỏi quẻ hạ và rút trúng thượng tuyển với tần suất cao; khi liều một phen thử xác suất trong cục diện hiểm trở, phần thắng thường nghiêng về phía Nhân vật chính (không phá vỡ Chênh lệch bậc chiến lực).",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4238,7 +4238,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Cử chỉ quý phái ung dung, mới vào giới quyền quý liền tự nhiên giữ trọn thể diện",
+   "Giới_thiệu": "Cử chỉ quý phái ung dung, mới vào giới quyền quý liền tự nhiên giữ trọn thể diện",
    "Hiệu_quả": "Khi ra vào hoàng cung, nghị sự sảnh của đại tông môn, đấu giá trường quý tân hoặc yến tiệc cấp cao, lễ nghi không hề có sơ hở, thủ vệ chấp sự không dễ khinh mạn gây khó dễ; càng dễ dựa vào khí độ để giành được sự tôn trọng sơ bộ cùng chỗ ngồi thể diện của các Nhân vật thượng tầng.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4261,7 +4261,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Phân biệt được Cảm xúc tiếng gầm của muôn thú, giao thiệp với dị tộc ít sinh hiểu lầm",
+   "Giới_thiệu": "Phân biệt được Cảm xúc tiếng gầm của muôn thú, giao thiệp với dị tộc ít sinh hiểu lầm",
    "Hiệu_quả": "Có thể nghe hiểu tiếng gầm rít thô thiển và cảnh cáo lãnh địa của đa số hồn thú dị tộc, băng qua thú vực xa lạ không dễ giẫm nhầm ranh giới rồi vô cớ khai chiến; thỉnh thoảng có thể nghe ngóng được Động hướng của Hồn Sư nhân loại gần đó từ miệng chim muông nơi rừng rậm.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4281,7 +4281,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Thu hết dáng vẻ thần linh chín tầng trời, lẫn vào phố thị chẳng hề để lộ tài năng",
+   "Giới_thiệu": "Thu hết dáng vẻ thần linh chín tầng trời, lẫn vào phố thị chẳng hề để lộ tài năng",
    "Hiệu_quả": "Khi thu liễm thần lực hoá trang thành du hiệp, thương buôn hoặc Hồn Sư cấp thấp, mày mắt tự nhiên thoải mái, dưới Phong Hào Đấu La tuyệt đối không hoài nghi Lai lịch của Nhân vật chính; ăn uống du ngoạn chốn phàm trần càng dễ hoà nhập vào khói lửa phố thị.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4304,7 +4304,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Tay nghề bếp núc tuyệt chiêu, một bữa cơm ngon liền có thể kéo gần lòng người",
+   "Giới_thiệu": "Tay nghề bếp núc tuyệt chiêu, một bữa cơm ngon liền có thể kéo gần lòng người",
    "Hiệu_quả": "Nguyên liệu nấu ăn tầm thường qua tay Nhân vật chính nấu nướng đều thơm nức mũi, cùng dùng một bữa rất dễ kéo gần khoảng cách với người lạ hoặc đồng đội; món ngon nấu bằng thịt hồn thú và dược thiện có thể tăng tốc nhẹ hồi phục thể lực cùng hồn lực sau bữa ăn.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4324,7 +4324,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Ngàn chén không say, trên bàn rượu dễ moi lời thật lòng từ hào khách và hộ vệ nhất",
+   "Giới_thiệu": "Ngàn chén không say, trên bàn rượu dễ moi lời thật lòng từ hào khách và hộ vệ nhất",
    "Hiệu_quả": "Uống rượu mạnh cực khó say gục thất thố, kháng tính với mê dược hôn mê tăng nhẹ; khi đọ rượu ở quán rượu, doanh trại quân đội hoặc tiệc khánh công luôn có thể đứng vững đến cuối cùng, nhân lúc đối phương hơi say cực dễ moi ra Tin nhắn bí mật.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4344,7 +4344,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Lăn lộn trà lầu ngõ hẻm như cá gặp nước, phong thanh đồn đại luôn lọt tai đầu tiên",
+   "Giới_thiệu": "Lăn lộn trà lầu ngõ hẻm như cá gặp nước, phong thanh đồn đại luôn lọt tai đầu tiên",
    "Hiệu_quả": "Mỗi khi đến thành trấn mới, dạo quán trà nửa ngày là có thể nắm rõ lối vào chợ đen bản địa, bố cục Thế lực sáng tối cùng chuyện kỳ lạ; khi bắt chuyện với bách tính nơi phố thị để thăm dò Tin nhắn, đối phương phần lớn đều sẵn lòng nói thêm đôi câu.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4364,7 +4364,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Hiểu tuổi vàng vân đá, mua sắt đãi khoáng khó lòng nhìn lầm",
+   "Giới_thiệu": "Hiểu tuổi vàng vân đá, mua sắt đãi khoáng khó lòng nhìn lầm",
    "Hiệu_quả": "Khi xem xét quặng thạch, sắt đúc cùng nguyên liệu hồn đạo khí có thể liếc mắt nhận ra tốt xấu và pha tạp, tránh bị tiệm gian lừa gạt; thỉnh thoảng đi qua thung lũng quặng hoặc sạp sắt vụn tạp nham, càng dễ liếc thấy Kim loại kỳ lạ hiếm thấy lẫn trong đó.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4384,7 +4384,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Rạng đông tỉnh giấc tinh thần sảng khoái, tu hành buổi sớm cực kỳ chuyên tâm",
+   "Giới_thiệu": "Rạng đông tỉnh giấc tinh thần sảng khoái, tu hành buổi sớm cực kỳ chuyên tâm",
    "Hiệu_quả": "Mỗi ngày vừa tỉnh giấc lúc bình minh tuyệt không buồn ngủ, Tinh thần đặc biệt trong trẻo tập trung nội trong một canh giờ buổi sáng, hiệu quả tu tập Công pháp Tinh thần, luyện mắt hoặc rèn luyện thể năng buổi sáng cao hơn người khác một hai phần.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4404,7 +4404,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Cảm giác phương hướng chuẩn xác lạ thường, rừng rậm đường ngầm đi qua một lần liền không quên",
+   "Giới_thiệu": "Cảm giác phương hướng chuẩn xác lạ thường, rừng rậm đường ngầm đi qua một lần liền không quên",
    "Hiệu_quả": "Ghi nhớ trong lòng những ngã rẽ, mật đạo dưới lòng đất hoặc đường mòn trong rừng từng đi qua, khi ở trong rừng rậm, gió tuyết cực bắc hoặc thành trại phức tạp không dễ lạc lối; khi rút lui đi đường tắt luôn có thể chọn đúng phương hướng.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4424,7 +4424,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Mày mắt ôn hoà lộ vẻ chất phác, lần đầu gặp rất dễ khiến người khác buông bỏ phòng bị",
+   "Giới_thiệu": "Mày mắt ôn hoà lộ vẻ chất phác, lần đầu gặp rất dễ khiến người khác buông bỏ phòng bị",
    "Hiệu_quả": "Khi kiểm tra ở cổng thành, mới gặp Hồn Sư xa lạ hoặc một mình trọ nhờ, đối phương phần lớn đều thấy Nhân vật chính chất phác vô hại mà nới lỏng cảnh giác; giả ngốc nghe lỏm, âm thầm thăm dò hoặc giả heo ăn thịt hổ đặc biệt thuận tay.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4447,7 +4447,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Mồm mép dẻo quẹo khéo ép giá, đi chợ mua sắm luôn bớt được tiền lại có thêm đồ tặng kèm",
+   "Giới_thiệu": "Mồm mép dẻo quẹo khéo ép giá, đi chợ mua sắm luôn bớt được tiền lại có thêm đồ tặng kèm",
    "Hiệu_quả": "Khi mua đồ tiếp tế hằng ngày hoặc khí vật nhỏ ở chợ, tiệm thuốc, cửa hàng tạp hoá, luôn có thể kỳ kèo chưởng quầy làm tròn bớt tiền, tiện tay tặng thêm ít lương khô, băng gạc hoặc bản đồ địa phương làm quà kèm.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4469,7 +4469,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Chữ viết thanh thoát vẽ tranh ngay ngắn, thư từ thiệp mời đều rất tươm tất thể diện",
+   "Giới_thiệu": "Chữ viết thanh thoát vẽ tranh ngay ngắn, thư từ thiệp mời đều rất tươm tất thể diện",
    "Hiệu_quả": "Khi vẽ bản đồ địa hình, bản thảo phác hoạ khí vật hoặc viết thiệp bái kiến, thư cầu viện thì mạch lạc rõ ràng, nét chữ tuấn nhã, Nhân vật lớn càng sẵn lòng bớt chút thời gian đọc kỹ; sao chép làm giả công văn lộ dẫn tầm thường cũng khó lộ sơ hở.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4489,7 +4489,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Ngũ quan hơi nhạy bén, lời thì thầm cách vách và tiếng động khẽ trong rừng dễ dàng lọt vào tai",
+   "Giới_thiệu": "Ngũ quan hơi nhạy bén, lời thì thầm cách vách và tiếng động khẽ trong rừng dễ dàng lọt vào tai",
    "Hiệu_quả": "Chỗ yên tĩnh có thể nghe rõ lờ mờ lời thì thầm bên gian phòng kế hoặc tiếng bước chân nhẹ ngoài trăm bước, mắt nhìn tìm kiếm cơ quan ám cách và đồ vật nhỏ thất lạc nhỉnh hơn người thường, trực đêm tuần tra rất ít khi bỏ sót dị động.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4510,7 +4510,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Từ nhỏ đã chịu đòn giỏi, luận bàn va chạm phần lớn chỉ để lại vết bầm ngoài da",
+   "Giới_thiệu": "Từ nhỏ đã chịu đòn giỏi, luận bàn va chạm phần lớn chỉ để lại vết bầm ngoài da",
    "Hiệu_quả": "Khi đối luyện hằng ngày, ngã từ trên cao hoặc bị thương cọ xát do binh khí cùn phần lớn dừng lại ở bầm tím ngoài da, hiếm khi gãy gân rạn xương; khổ luyện thể năng chịu đựng được đau đớn, đau mỏi cơ bắp hồi phục nhanh hơn đồng lứa khá nhiều.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4532,7 +4532,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Thường vớ được món hời vụn vặt, Ví tiền luôn không đến mức hoàn toàn Không Không",
+   "Giới_thiệu": "Thường vớ được món hời vụn vặt, Ví tiền luôn không đến mức hoàn toàn Không Không",
    "Hiệu_quả": "Khi lên đường, dọn dẹp chiến trường hoặc tiện tay giải vây, thường nhặt được Kim hồn tệ, Đồng liên bang vương vãi, gói nhỏ thuốc trị thương hoặc đồ vật nhỏ người khác tặng lại, hằng ngày trọ quán ăn uống chưa từng phải lo toan.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4554,7 +4554,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Xuống nước như cá, vượt sông lội biển nín thở lặn sâu vượt xa người thường",
+   "Giới_thiệu": "Xuống nước như cá, vượt sông lội biển nín thở lặn sâu vượt xa người thường",
    "Hiệu_quả": "Nín thở dưới nước vượt xa đồng giai, tốc độ bơi nhẹ nhàng nhanh thoăn thoắt không dễ bị dòng chảy ngầm cuốn đi, Hành động tác chiến nơi sông ngòi hồ biển cùng đầm lầy giảm mạnh lực cản, sẩy chân rơi xuống nước gần như tuyệt đối không lo sặc chìm.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4575,7 +4575,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Khí huyết hồn lực bình hoà thông suốt, cực kỳ hiếm khi bài xích với ngoại lực",
+   "Giới_thiệu": "Khí huyết hồn lực bình hoà thông suốt, cực kỳ hiếm khi bài xích với ngoại lực",
    "Hiệu_quả": "Khi tu tập Công pháp ôn hoà, tiếp nhận phụ trợ hồn kỹ tăng phúc hoặc người khác truyền khí trị thương không hề trắc trở, thời hiệu nhận phụ trợ gia thành tăng nhẹ, ngày thường luyện công gần như không bao giờ bị nghẽn khí tẩu hỏa.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4598,7 +4598,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Tinh thông cấp cứu ngoại thương, lúc nguy cấp có thể giữ trước một hơi thở cho thương binh",
+   "Giới_thiệu": "Tinh thông cấp cứu ngoại thương, lúc nguy cấp có thể giữ trước một hơi thở cho thương binh",
    "Hiệu_quả": "Thủ pháp xử lý vết đao chém gãy xương thoăn thoắt, sau trận chiến có thể nhanh chóng cầm máu chống nhiễm trùng cho bản thân hoặc đồng đội, khi thiếu Hồn Sư hệ trị liệu cũng có thể ổn định Thương thế chống đỡ tới lúc tìm thầy tìm thuốc.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4618,7 +4618,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Chim thú thú cưng tầm thường trông thấy đều mừng rỡ, thường có thể dẫn đường báo tin chuẩn xác",
+   "Giới_thiệu": "Chim thú thú cưng tầm thường trông thấy đều mừng rỡ, thường có thể dẫn đường báo tin chuẩn xác",
    "Hiệu_quả": "Chó mèo, bồ câu đưa thư trong thành cùng thú nhỏ vô hại chốn rừng rậm vừa thấy liền thích sán lại cọ tay, đôi khi sẽ ngậm tới đồ vật nhỏ đánh rơi; khi phụ cận ẩn giấu động tĩnh dị thường, sự bồn chồn khác thường của đám động vật nhỏ thường có thể vô tình báo động chuẩn xác.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -4641,7 +4641,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Khắc người thân khắc bạn bè khắc nhân duyên, người thân cận liên tiếp gặp hoạ khôn lường",
+   "Giới_thiệu": "Khắc người thân khắc bạn bè khắc nhân duyên, người thân cận liên tiếp gặp hoạ khôn lường",
    "Hiệu_quả": "Phàm là Nhân vật quan trọng nảy sinh Tình ý sâu đậm với Nhân vật chính hoặc kết làm người thân thích, sư đồ, bạn chí cốt, người đó dạo gần đây ắt sẽ liên tiếp gặp hoạ bất ngờ trọng thương hoặc bị kẻ thù liên luỵ; khi áp chế mức độ tai hoạ giảm nửa, phần nhiều dừng lại ở kinh hiểm vết thương nhẹ.",
    "Cái_giá": "Người thân cận tai ách dồn dập, cực dễ sinh ly tử biệt hoặc buộc phải rời xa, khó lòng duy trì êm ấm tình cảm cùng liên minh thâm hậu.",
    "Tấn_giai": null,
@@ -4666,7 +4666,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Mỗi lần nạp hoàn mới ắt sinh oán niệm phản phệ, tu vi càng cao nỗi đau càng dữ dội",
+   "Giới_thiệu": "Mỗi lần nạp hoàn mới ắt sinh oán niệm phản phệ, tu vi càng cao nỗi đau càng dữ dội",
    "Hiệu_quả": "Mỗi khi hấp thu một hoàn hoặc dung hợp hồn linh mới, ắt để lại một tia oán niệm phản phệ kinh mạch dài lâu, khi đánh lâu hoặc Cảm xúc xao động dữ dội thì hồn lực chợt loạn đau nhói khôn xiết; khi áp chế chỉ còn đau âm ỉ, chưa tới mức làm gián đoạn hồn kỹ.",
    "Cái_giá": "Mỗi khi tăng thêm một hoàn phản phệ lại nặng thêm một phần, không thể dễ dàng vượt giới hạn hấp thu hoàn, phá cảnh cao giai cực dễ mất khống chế chấn thương gân mạch bản thân.",
    "Tấn_giai": null,
@@ -4689,7 +4689,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Kịch độc trào ngược vào tạng phủ, mỗi độ mưa dầm giờ Tý giờ Ngọ lại nhói tim mòn xương",
+   "Giới_thiệu": "Kịch độc trào ngược vào tạng phủ, mỗi độ mưa dầm giờ Tý giờ Ngọ lại nhói tim mòn xương",
    "Hiệu_quả": "Cứ cách vài ngày hoặc gặp lúc mưa dầm giá rét, độc tích trong cơ thể ắt phản phệ hai bên sườn cùng tạng phủ, khi phát tác đau nhức khó kìm, chiến lực sụt giảm đột ngột và phải Tiêu hao hồn lực để gắt gao đè nén; khi áp chế thời gian phát tác kéo dài hơn một tháng, nỗi đau giảm nhẹ.",
    "Cái_giá": "Độc tích ngày đêm ăn mòn Khí huyết cùng căn cơ tu vi, trong kịch chiến nếu đúng lúc độc phát cực dễ lập tức bại trận bị bắt.",
    "Tấn_giai": null,
@@ -4712,7 +4712,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Bẩm sinh chuốc lấy đố kỵ dễ bị đâm sau lưng, khó có được sự tin tưởng dài lâu của Thế lực lớn",
+   "Giới_thiệu": "Bẩm sinh chuốc lấy đố kỵ dễ bị đâm sau lưng, khó có được sự tin tưởng dài lâu của Thế lực lớn",
    "Hiệu_quả": "Mới vào Thế lực hoặc kết minh với người khác cực dễ vô cớ bị nghi ngờ, sơ sót nhỏ nhoi sẽ bị phóng đại gấp bội; một khi để lộ tài vật hoặc lộ vẻ suy yếu, xác suất đồng liêu minh hữu đâm sau lưng bán đứng tăng vọt; khi áp chế chỉ còn lại lạnh nhạt cảnh giác.",
    "Cái_giá": "Danh vọng thế lực bước đi khó nhọc, khó cậy vào Tài nguyên của đại tông môn hoặc đế quốc để phát triển yên ổn, nơi nơi đều phải đề phòng dao lén sau lưng.",
    "Tấn_giai": null,
@@ -4740,7 +4740,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Hồn lực trời đất bài xích thân thể này, khổ tu cực chậm lại còn dễ chọc giận thiên uy",
+   "Giới_thiệu": "Hồn lực trời đất bài xích thân thể này, khổ tu cực chậm lại còn dễ chọc giận thiên uy",
    "Hiệu_quả": "Khi minh tưởng hồn lực tự do cực khó hội tụ, Tiến độ tu luyện thông thường chậm hơn người thường tới bốn phần mười, bình cảnh phá cảnh dày đặc dị thường; cơ quan nơi hiểm địa cùng thiên tượng ác liệt luôn ưu tiên nhắm vào Nhân vật chính; khi áp chế cản trở giảm nửa.",
    "Cái_giá": "Chỉ dựa vào ngồi yên khổ tu thì còn lâu mới bắt kịp bước chân thời đại, chỉ có không ngừng liều mạng đoạt lấy kỳ trân dị bảo mới có thể miễn cưỡng phá cục.",
    "Tấn_giai": null,
@@ -4762,7 +4762,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Quanh thân lẩn khuất dị hương của hồn cốt cực phẩm, biến thành bia ngắm sống của Hồn Sư thiên hạ",
+   "Giới_thiệu": "Quanh thân lẩn khuất dị hương của hồn cốt cực phẩm, biến thành bia ngắm sống của Hồn Sư thiên hạ",
    "Hiệu_quả": "Bất kể ẩn sâu trong rừng rậm hay hoá hình vào thành, quanh thân đều thoang thoảng mùi máu quý hiếm khiến Hồn Sư cao giai thèm thuồng, chiêu mời đội săn hồn, tà Hồn Sư cùng Phong Hào Đấu La vây săn với tần suất cao; khi áp chế mùi hương lạ chỉ giới hạn sát người mới phát giác.",
    "Cái_giá": "Vĩnh viễn không có chốn an bình dài lâu, một khi hành tung bại lộ liền là truy sát không dứt, sau khi hoá hình cực dễ bị vạch trần tại chỗ.",
    "Tấn_giai": null,
@@ -4785,7 +4785,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Thần vị ngầm chứa khe nứt vết thương cũ, hễ dùng Quyền bính là rò rỉ lực rồi phản phệ",
+   "Giới_thiệu": "Thần vị ngầm chứa khe nứt vết thương cũ, hễ dùng Quyền bính là rò rỉ lực rồi phản phệ",
    "Hiệu_quả": "Mỗi lần dốc toàn lực vận dụng Quyền bính Thần vị hoặc mở ra lĩnh vực thần cấp, vết rạn ngầm liền chấn động dữ dội, phản phệ thần hồn và trút ngược lượng lớn thần lực; lượng hương hỏa phàm gian hấp nạp giảm nửa; khi áp chế không động thần uy thì tạm thời không rò rỉ lực lượng.",
    "Cái_giá": "Tuyệt đối không thể tuỳ tiện vung vãi thần lực kéo dài chiến đấu với kẻ đồng giai, bằng không chiến lực Thần giai sẽ trượt dài liên tục, chân thân cũng khó tồn tại lâu dài.",
    "Tấn_giai": null,
@@ -4809,7 +4809,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Thức hải ngấm ngầm ẩn giấu Chấp niệm tâm ma, phá cảnh huyết chiến có thể loạn thần bất cứ lúc nào",
+   "Giới_thiệu": "Thức hải ngấm ngầm ẩn giấu Chấp niệm tâm ma, phá cảnh huyết chiến có thể loạn thần bất cứ lúc nào",
    "Hiệu_quả": "Mỗi khi đột phá bình cảnh mười cấp, gặp phải phản bội hoặc huyết chiến giết đỏ cả mắt, tâm ma ắt ở trong thức hải thì thầm dậy sóng, khiến Nhân vật chính ảo giác mọc lan tràn, hồn kỹ mất khống chế thậm chí đả thương quân mình; khi áp chế chỉ còn tạp âm không cản trở ra tay.",
    "Cái_giá": "Phòng tuyến Tinh thần ẩn chứa khe nứt Chí mạng, cực kỳ sợ kẻ địch mạnh hệ Tinh thần cùng mị hoặc, thất thủ ắt sợ đúc thành sai lầm cả đời.",
    "Tấn_giai": null,
@@ -4833,7 +4833,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Khí huyết suy hao thể phách cực giòn yếu, sợ đòn nặng và kỵ giao tranh kéo dài, công kích mạnh",
+   "Giới_thiệu": "Khí huyết suy hao thể phách cực giòn yếu, sợ đòn nặng và kỵ giao tranh kéo dài, công kích mạnh",
    "Hiệu_quả": "Sức chịu đựng của nhục thân cực thấp, một đòn nặng của kẻ đồng giai liền dễ chấn thương phế phủ, mức trần chịu đựng của thân thể khi hấp thu hoàn kém xa người thường; kịch chiến cường độ cao quá một nén nhang tức thì thở dốc thổ huyết; khi áp chế hằng ngày không sao nhưng vẫn sợ trọng thương.",
    "Cái_giá": "Khả năng chịu lỗi thấp chạm đáy, tuyệt đối không thể đổi thương tích lấy thương tích với người khác, Tiến độ săn hoàn thông thường cùng khổ tu đều bị thân thể yếu ớt khoá chặt.",
    "Tấn_giai": null,
@@ -4863,7 +4863,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Trăm việc nảy sinh rắc rối, việc tốt trắc trở việc hiểm nguy ắt đâm đầu trúng phóc",
+   "Giới_thiệu": "Trăm việc nảy sinh rắc rối, việc tốt trắc trở việc hiểm nguy ắt đâm đầu trúng phóc",
    "Hiệu_quả": "Lên đường thường đụng mưa bão sạt lở hoặc cướp đường chặn lối, thám hiểm bí cảnh phần nhiều giẫm phải cơ quan bẫy rập trước tiên, thời khắc then chốt khí vật ngẫu nhiên mất linh, viện quân đến muộn một bước, thường bị ép tiếp nhận cục diện rối rắm khó giải; khi áp chế chỉ còn lại xui xẻo nhỏ vụn vặt.",
    "Cái_giá": "Kế hoạch chu toàn nhiều lần bị biến số không rõ làm hỏng, thời gian, hồn lực cùng Tài nguyên tiêu hao lượng lớn vào việc thu dọn tai hoạ bất ngờ.",
    "Tấn_giai": null,
@@ -4888,7 +4888,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Kinh mạch không tích nổi khí, thi triển kỹ năng tiêu hao lực tăng vọt cực dễ cạn kiệt",
+   "Giới_thiệu": "Kinh mạch không tích nổi khí, thi triển kỹ năng tiêu hao lực tăng vọt cực dễ cạn kiệt",
    "Hiệu_quả": "Khi thi triển hồn kỹ, duy trì chân thân hoặc mở ra lĩnh vực, Tiêu hao hồn lực nhiều hơn người thường từ năm phần mười trở lên; ngày thường không đánh cũng có sự tiêu tán nhỏ nhoi khiến minh tưởng tốn công mà hiệu quả giảm nửa; khi áp chế hao tổn thêm giảm còn hai phần mười.",
    "Cái_giá": "Cực độ sợ hãi ác chiến giằng co cùng việc liên tục phát động hồn kỹ tiêu hao cao, hơi có sơ suất liền rơi vào cạn hồn lực mặc người xâu xé.",
    "Tấn_giai": null,
@@ -4909,7 +4909,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Giữa mày toát ra hung sát chi khí, đi tới đâu cũng dễ chuốc vạ lớn",
+   "Giới_thiệu": "Giữa mày toát ra hung sát chi khí, đi tới đâu cũng dễ chuốc vạ lớn",
    "Hiệu_quả": "Phàm là vào thành trì, tông môn hoặc bí cảnh, hộ vệ, cường giả chính đạo cùng hồn thú hung hãn thảy đều theo bản năng cảnh giác thậm chí chủ động gây hấn; địa giới nếu xảy ra án mạng trộm cắp, Nhân vật chính thường bị liệt vào diện tình nghi hàng đầu để tra xét ngay tức khắc; khi áp chế hung thế tạm thu lại.",
    "Cái_giá": "Gần như không thể yên ổn khiêm tốn tiềm tu, đôi co nhỏ nhặt liền dễ biến thành ác chiến tới chết mới thôi, phiền phức như Ảnh theo hình.",
    "Tấn_giai": null,
@@ -4940,7 +4940,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Huyết mạch trong người cô ngạo bài ngoại, khó dung nạp hồn hoàn và hỗ trợ khác nguồn",
+   "Giới_thiệu": "Huyết mạch trong người cô ngạo bài ngoại, khó dung nạp hồn hoàn và hỗ trợ khác nguồn",
    "Hiệu_quả": "Khi hấp thu hồn hoàn, hồn cốt có Thuộc tính hơi lệch hoặc gánh chịu tăng phúc phụ trợ của người khác, huyết mạch kháng cự dữ dội khiến hiệu dụng giảm nửa thậm chí Khí huyết trào ngược; thi triển Võ hồn Kỹ năng dung hợp gần như vô vọng; khi áp chế có thể miễn cưỡng tiếp nhận trị thương thông thường.",
    "Cái_giá": "Chọn hoàn chọn cốt khắc nghiệt gấp mười lần, đoàn chiến khó hưởng gia thành phụ trợ hoàn chỉnh từ đồng đội, gần như chỉ có thể một mình cứng rắn đối chọi cường địch.",
    "Tấn_giai": null,
@@ -4964,7 +4964,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Động lòng ắt rước biến cố thảm khốc, người chí ái ắt trở thành kẻ thù tử địch về lập trường hoặc trở mặt",
+   "Giới_thiệu": "Động lòng ắt rước biến cố thảm khốc, người chí ái ắt trở thành kẻ thù tử địch về lập trường hoặc trở mặt",
    "Hiệu_quả": "Một khi Nhân vật chính động tình hoặc đối phương Tình ý dần sâu, Cục diện ắt sinh kẻ thù không đội trời chung về lập trường, hiểu lầm huyết thù hoặc cường quyền ép chia rẽ; mỗi khi tình thương phát tác tâm thần chấn động dữ dội, tu vi đình trệ mấy ngày; khi áp chế chỉ sinh xa cách chứ không đến mức lập tức rút đao.",
    "Cái_giá": "Mỗi một sợi ấm áp đều dễ hoá thành lưỡi dao sắc xuyên tim, càng dốc lòng phó thác càng có khả năng kích nổ biến cố khó lòng cứu vãn.",
    "Tấn_giai": null,
@@ -4984,7 +4984,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Tiền tài không tụ trong tay, tài vật kỳ trân tới tay ắt gặp tai ương hao tổn",
+   "Giới_thiệu": "Tiền tài không tụ trong tay, tài vật kỳ trân tới tay ắt gặp tai ương hao tổn",
    "Hiệu_quả": "Mỗi khi Ví tiền dần đầy hoặc sở hữu kỳ trân có giá trị, trong thời gian ngắn ắt gặp tai hoạ hao tài như khẩn cấp cần trọng kim ứng cứu, khí vật đột ngột hư tổn, mất trộm hoặc cường quyền tống tiền, cực khó tích luỹ món tiền khổng lồ; khi áp chế thì số lượng hao hụt giảm một nửa.",
    "Cái_giá": "Quanh năm túi tiền eo hẹp, cạnh tranh bảo vật ở đấu giá trường, rèn đúc cao giai và thu mua tài nguyên cực phẩm khắp nơi gặp trở ngại, khó cậy tài lực mở đường.",
    "Tấn_giai": null,
@@ -5010,7 +5010,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Bẩm sinh thọ nguyên cạn đứt, sinh thần hai mươi tư tuổi Khí huyết khô kiệt",
+   "Giới_thiệu": "Bẩm sinh thọ nguyên cạn đứt, sinh thần hai mươi tư tuổi Khí huyết khô kiệt",
    "Hiệu_quả": "Sinh cơ tiên thiên tàn khuyết, ngày thường tu luyện hồn lực tuy không bế tắc, nhưng mỗi khi tăng một tuổi lại thấy tinh huyết âm thầm hao tổn, hàn nhiệt giao tranh; khi áp chế thì khô kiệt tạm hoãn, có thể dời ngày sinh thần tuyệt mệnh phát tác mấy tháng để tranh thủ cơ hội cầu dược.",
    "Cái_giá": "Sinh cơ liên tục xói mòn ngược dòng, trọng thương lành lại cực chậm và kiêng kỵ đốt máu liều mạng, bằng không tử kiếp sẽ đại phúc sớm cận kề.",
    "Tấn_giai": null,
@@ -5046,7 +5046,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Mũi nhọn quá sắc bị trời ghen ghét, ba mươi tuổi chưa lên Phong Hào thì hồn hải sụp đổ",
+   "Giới_thiệu": "Mũi nhọn quá sắc bị trời ghen ghét, ba mươi tuổi chưa lên Phong Hào thì hồn hải sụp đổ",
    "Hiệu_quả": "Trước ba mươi tuổi ngẫu nhiên có linh cảm phá cảnh, nhưng lại lấy việc thấu chi bản nguyên hồn hải làm củi đốt, mỗi năm trôi qua đau nhức ở thức hải lại thêm sâu; khi áp chế thì chấn động thức hải tạm lắng, nhưng đại hạn ép sát vẫn cần leo lên đỉnh phong đúng hạn mới tránh được toái hồn.",
    "Cái_giá": "Ép buộc Nhân vật chính ngày đêm liều mạng cuồng tu, chỉ cần hơi đình trệ là trơ mắt nhìn đại hạn áp sát, vĩnh viễn không có lấy một khắc an nhàn.",
    "Tấn_giai": null,
@@ -5078,7 +5078,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Số mệnh trêu chọc đại địch tuyệt thế, tròn ba năm sẽ gặp cuộc vây săn tất sát",
+   "Giới_thiệu": "Số mệnh trêu chọc đại địch tuyệt thế, tròn ba năm sẽ gặp cuộc vây săn tất sát",
    "Hiệu_quả": "Khởi đầu liền âm thầm gánh mối huyết thù ngập trời, trên đường liên tục gặp trinh sát bí mật thăm dò và binh phục kích treo thưởng quấy nhiễu; khi áp chế thì manh mối truy tung tạm đứt, có thể đổi lấy mấy tháng thở dốc chuẩn bị chiến đấu và cơ hội điều tra thân phận túc địch.",
    "Cái_giá": "Quanh năm sống dưới bóng tối bị cường địch ngắm bắn truy sát, tung tích một khi bại lộ liền sát thủ không dứt, một mình đi xa hung hiểm muôn phần.",
    "Tấn_giai": null,
@@ -5109,7 +5109,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Mang trên lưng nợ máu xưa cấp tông môn, tròn hai năm bị tử sĩ tuyệt sát",
+   "Giới_thiệu": "Mang trên lưng nợ máu xưa cấp tông môn, tròn hai năm bị tử sĩ tuyệt sát",
    "Hiệu_quả": "Xuất thân hoặc quá khứ lún sâu vào nhân quả án mạng diệt môn, dọc đường nhiều lần đụng độ bộ hạ cũ của nạn nhân và tử sĩ không tiếc sinh mạng tập kích sát hại; khi áp chế có thể nhờ dịch dung đổi tên tạm lánh tai mắt, nhưng manh mối nợ máu sớm muộn gì cũng cắn chặt trở lại.",
    "Cái_giá": "Danh tiếng và đồng minh nhiều lần bị vụ án cũ liên luỵ, chiến hữu bên cạnh có thể vì kiêng dè chu di mà lâm trận phản bội.",
    "Tấn_giai": null,
@@ -5140,7 +5140,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Bản nguyên võ hồn ngấm ngầm chứa vết nứt chí mạng, đột phá cửa ải lớn có thể phản phệ nổ xác bất cứ lúc nào",
+   "Giới_thiệu": "Bản nguyên võ hồn ngấm ngầm chứa vết nứt chí mạng, đột phá cửa ải lớn có thể phản phệ nổ xác bất cứ lúc nào",
    "Hiệu_quả": "Hạt nhân võ hồn tiềm phục ẩn hoạ mất cân bằng phát nổ, dốc toàn lực thúc đẩy chân thân hoặc vượt cấp liều mạng đều sẽ làm sâu thêm hoa văn ngầm; khi áp chế có thể nhờ bí bảo tạm ổn định khe nứt, nhưng mỗi khi đứng trước quan ải đại xung kích vẫn sẽ chấn động kịch liệt.",
    "Cái_giá": "Tu vi càng áp sát đại quan cấp 70 hoặc cấp 90, rủi ro võ hồn mất khống chế càng cao, sai một ly là bạo thể mà chết.",
    "Tấn_giai": null,
@@ -5169,7 +5169,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Hạn lớn của hồn thú đến sớm mà lôi kiếp còn tăng gấp bội, độ kiếp bình thường ắt hoá tro tàn",
+   "Giới_thiệu": "Hạn lớn của hồn thú đến sớm mà lôi kiếp còn tăng gấp bội, độ kiếp bình thường ắt hoá tro tàn",
    "Hiệu_quả": "Tu vi cận kề mười vạn năm hoặc đại hạn mười vạn năm tiếp theo, sát ý trời đất sớm phong toả khoá chặt quanh thân trước mấy năm, mây sấm không tan; khi áp chế có thể nhờ linh địa tị kiếp trì hoãn nửa năm, nhưng rốt cuộc khó thoát lôi kiếp chín tầng mây.",
    "Cái_giá": "Uy thế thiên kiếp đạt hơn hai lần hồn thú bình thường, nếu không có kỳ bảo nghịch thiên và viện binh hùng hậu hộ pháp, độ kiếp chẳng khác nào chịu chết.",
    "Tấn_giai": null,
@@ -5198,7 +5198,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Chạm húy kỵ Thần giới hoặc bị vị diện cưỡng ép bài xích, trong vòng một năm rưỡi sẽ giáng diệt thần phạt",
+   "Giới_thiệu": "Chạm húy kỵ Thần giới hoặc bị vị diện cưỡng ép bài xích, trong vòng một năm rưỡi sẽ giáng diệt thần phạt",
    "Hiệu_quả": "Rìa Thần vị quấn quanh ấn phạt đen kịt, mỗi lần thúc đẩy thần uy quá mức đều chiêu dẫn lôi phạt thiêu đốt hồn phách, thần thức thường nghe chuông cảnh báo túc sát; khi áp chế thì ấn phạt tạm ẩn, trong khoảng thời gian này tuyệt đối không thể tuỳ tiện lộ ra vĩ lực Thần giai.",
    "Cái_giá": "Hành tẩu hạ giới khắp nơi chịu sự câu thúc của ấn phạt, ưu thế Thần giai giảm mạnh, vượt quá giới hạn hoặc hết hạn liền chiêu dẫn lôi huyết diệt thần.",
    "Tấn_giai": null,
@@ -5233,7 +5233,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Thức hải tiềm phục tàn hồn viễn cổ hung tàn, tròn một năm sẽ cưỡng đoạt nhục thân",
+   "Giới_thiệu": "Thức hải tiềm phục tàn hồn viễn cổ hung tàn, tròn một năm sẽ cưỡng đoạt nhục thân",
    "Hiệu_quả": "Góc tối thức hải tiềm phục một luồng tàn hồn âm độc, ngày đêm lén hút tinh thần lực tràn ra của Nhân vật chính, khi trọng thương hôn mê hoặc tinh thần khô kiệt liền mưu đồ cướp đoạt thân xác; khi áp chế thì tàn hồn tạm bị phong, vẫn rình rập cắn rách lồng giam thoát ra.",
    "Cái_giá": "Tuyệt đối không thể dễ dàng để tinh thần lực thấu chi hôn mê, hơn nữa thường bị lời thì thầm tà niệm bên tai cám dỗ đi vào con đường chém giết cực đoan.",
    "Tấn_giai": null,
@@ -5266,7 +5266,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Thân vướng huyết khế vi phạm cấm kỵ thời cổ, trốn tránh hoặc bội ước tức thì thiêu hồn xoá sổ",
+   "Giới_thiệu": "Thân vướng huyết khế vi phạm cấm kỵ thời cổ, trốn tránh hoặc bội ước tức thì thiêu hồn xoá sổ",
    "Hiệu_quả": "Khởi đầu liền kết tử khế với một cuộc thí luyện tuyệt hiểm, tổ chức bí mật hoặc tàn ấn cổ thần, phàm là kẻ có mưu toan trốn tránh hoặc vi phạm cấm ước liền bị huyết ấn đốt tâm; khi áp chế thì đau rát giảm bớt, nhưng tuyệt đối không thể tự ý xé bỏ khế ước.",
    "Cái_giá": "Mọi hành động cử chỉ đều bị gông cùm tử khế trói buộc, cần phải từng bước làm theo giao ước hoàn thành mục tiêu nghiêm ngặt, lùi bước quá hạn sẽ kích hoạt tuyệt sát.",
    "Tấn_giai": null,
@@ -5294,7 +5294,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Nhân quả chuốc hoạ cả cõi đều là địch, đại thế giao thoa bị chính tà hợp vây tất sát",
+   "Giới_thiệu": "Nhân quả chuốc hoạ cả cõi đều là địch, đại thế giao thoa bị chính tà hợp vây tất sát",
    "Hiệu_quả": "Bất luận bản tâm thiện ác, phàm khi gặp tranh phong di tích, tà án bùng phát hoặc chính biến kịch liệt, tai hoạ vu oan ắt dẫn về phía Nhân vật chính, các phương cường địch ngầm móc nối muốn diệt trừ cho thống khoái; khi áp chế thì lời đồn và việc truy nã tạm hoãn.",
    "Cái_giá": "Chỗ dung thân ngày càng thu hẹp, bốn bề thọ địch, chỉ cần lộ chút sơ hở yếu đuối sẽ dẫn tới quần hùng chung tay xâu xé.",
    "Tấn_giai": null,
@@ -5325,7 +5325,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Trăm mạch tự thông khế hợp chí lý trời đất, vạn pháp chạm vào là dung hội",
+   "Giới_thiệu": "Trăm mạch tự thông khế hợp chí lý trời đất, vạn pháp chạm vào là dung hội",
    "Hiệu_quả": "Kinh mạch tự nhiên cộng hưởng với pháp tắc thiên địa, hiệu suất minh tưởng thổ nạp cùng lĩnh ngộ chiến kỹ tự sáng tạo tăng gấp bội; hấp thu hồn hoàn, luyện hoá tiên thảo hoặc tham ngộ công pháp dị giới đều không chút trở ngại, pháp tắc áp chế cùng đại cảnh giới giảm bảy phần đối với bản thân.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -5345,7 +5345,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Hồng mông tử khí vấn vương mệnh cung, gặp dữ hoá lành lại được đại thế quy tâm",
+   "Giới_thiệu": "Hồng mông tử khí vấn vương mệnh cung, gặp dữ hoá lành lại được đại thế quy tâm",
    "Hiệu_quả": "Mỗi khi bị cuốn vào biến cục cấp đại lục hoặc phong ba vượt giới, tất có nhân vật mấu chốt hoặc bí tân thuận thế phá cục chủ động giao hội; lúc cầu sinh nơi tuyệt cảnh thi thoảng thiên tượng địa lợi nghiêng về phe mình, tham ngộ truyền thừa cao giai cùng đề thi thần khảo bỗng chốc thông suốt.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -5366,7 +5366,7 @@ const LUCK_LIB = {
     "hồn thú",
     "Hồn Sư nhân loại"
    ],
-   "简介": "Trong tuỷ xương ẩn giấu một luồng thần vận Thái Cổ Tổ Long, khí huyết trấn áp vạn linh",
+   "Giới_thiệu": "Trong tuỷ xương ẩn giấu một luồng thần vận Thái Cổ Tổ Long, khí huyết trấn áp vạn linh",
    "Hiệu_quả": "Long uy mênh mông thuần khiết, đối mặt mọi kẻ địch thuộc họ rồng, á long cùng các loài thú đều có uy áp huyết mạch áp đảo, khiến chiến lực đối phương giảm trên hai phần; khả năng hồi phục nhục thân cùng chống chịu đòn đánh đứng đầu cùng giai, độ thân hoà các nguyên tố thuỷ, hoả, phong, lôi đều xuất sắc.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -5386,7 +5386,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Gánh vác khí số phục hưng của hồn thú nhất tộc, vạn thú cùng phụng thờ như thần minh",
+   "Giới_thiệu": "Gánh vác khí số phục hưng của hồn thú nhất tộc, vạn thú cùng phụng thờ như thần minh",
    "Hiệu_quả": "Đi đến bất kỳ tinh vực hay rừng rậm nào có hồn thú tụ cư đều nhận được lễ ngộ cao nhất, hung thú cũng nguyện dốc lòng hộ đạo; sức cảm triệu cực mạnh khi thống lĩnh thú triều hoặc kết minh ước bình đẳng với cường giả nhân loại, khi vượt đại kiếp mười vạn năm được sinh cơ vị diện che chở.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -5406,7 +5406,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Thần hồn vương vấn ánh sáng le lói của sáng thế bản nguyên, thần lực sinh sôi không dứt",
+   "Giới_thiệu": "Thần hồn vương vấn ánh sáng le lói của sáng thế bản nguyên, thần lực sinh sôi không dứt",
    "Hiệu_quả": "Nơi sâu thẳm thần hạch chảy xuôi ánh tà dương ôn nhuận của sáng thế, tốc độ tự phục hồi thần lực sau hao tổn kịch chiến tăng gấp bội, dù ở nơi loạn lưu thời không hay tuyệt vực hố đen cũng có thể giữ vững bản nguyên không tan; điều hoà xung đột thần lực dị chủng cùng chữa trị thần khí bị tổn hại dễ như trở bàn tay.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -5426,7 +5426,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Thần thức soi tỏ toạ độ tinh hải, du hành liên vị diện mọi việc hanh thông",
+   "Giới_thiệu": "Thần thức soi tỏ toạ độ tinh hải, du hành liên vị diện mọi việc hanh thông",
    "Hiệu_quả": "Trời sinh cảm ứng vết nứt vị diện chư thiên cùng các tiết điểm không gian, hao tổn khi hình chiếu vượt giới, khai mở thông đạo không gian cùng xuyên qua loạn lưu giảm một nửa và tuyệt đối không lạc lối; cực kỳ dễ dàng tìm được thần tinh vô chủ cùng di trạch cổ thần trong tinh vực tàn phá hoặc di tích dị giới.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -5446,7 +5446,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "Thần_linh"
    ],
-   "简介": "Mũi nhọn thuần khiết vô song, dùng nhuệ khí tuyệt đối chém vỡ quy tắc phức tạp",
+   "Giới_thiệu": "Mũi nhọn thuần khiết vô song, dùng nhuệ khí tuyệt đối chém vỡ quy tắc phức tạp",
    "Hiệu_quả": "Tâm ý công phạt cô đọng tột cùng, đối mặt hồn kỹ hộ thể, màn chắn phòng ngự liên động, huyễn trận cùng lĩnh vực phong toả cùng đại cảnh giới, chiêu thức tự mang khả năng xuyên thấu phá phòng ngự hung hãn; trong quyết đấu sinh tử chiêu thức càng tinh giản, sát thương bộc phát càng kinh thế hãi tục.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -5465,7 +5465,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Linh hồn ẩn chứa nội hàm rèn giũa qua trăm kiếp, ngộ đạo phá cục siêu phàm nhập thánh",
+   "Giới_thiệu": "Linh hồn ẩn chứa nội hàm rèn giũa qua trăm kiếp, ngộ đạo phá cục siêu phàm nhập thánh",
    "Hiệu_quả": "Thuở sớm đã có tâm cảnh già dặn thông suốt, nghiền ngẫm công pháp huyền ảo, trận văn, y độc cùng chiến kỹ như thể ôn lại chuyện xưa; đối mặt đoạt xá, tẩy não cùng năm tháng xói mòn vững như bàn thạch, mỗi khi gặp bình cảnh đại cảnh giới cực kỳ dễ dàng suy một ra ba một hơi nhìn thấu.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -5485,7 +5485,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Mệnh số siêu thoát ngoài cõi hồng trần, suy diễn nguyền rủa hay tru liên thảy đều hoá không",
+   "Giới_thiệu": "Mệnh số siêu thoát ngoài cõi hồng trần, suy diễn nguyền rủa hay tru liên thảy đều hoá không",
    "Hiệu_quả": "Các thuật nhòm ngó vận mệnh, nguyền rủa huyết mạch, ấn ký truy tung linh hồn cùng gieo rắc vận rủi cùng đại cảnh giới rơi xuống thân đều bị trượt đi sạch sẽ; sau khi ngầm ra tay đoạt bảo hoặc trảm địch cực khó bị bói toán truy nguyên lai lịch, không gánh nồi oan chết thay vô cớ.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -5508,7 +5508,7 @@ const LUCK_LIB = {
     "hồn thú",
     "Thần_linh"
    ],
-   "简介": "Nhục thân dung nạp năng lượng dị chủng cuồng bạo, hô hấp trăm khí đều hoá thành của mình",
+   "Giới_thiệu": "Nhục thân dung nạp năng lượng dị chủng cuồng bạo, hô hấp trăm khí đều hoá thành của mình",
    "Hiệu_quả": "Thể phách sâu thẳm như vực, có thể an toàn hấp nạp băng hoả cực cảnh, dư uy lôi kiếp cho đến năng lượng dị chủng sau khi tinh lọc để tôi thể mà không tổn hại bản nguyên; cận chiến giáp lá cà khí huyết như biển, cường công cùng đại cảnh giới khó lòng phá vỡ phòng ngự nhục thân dù chỉ nửa phần.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -5528,7 +5528,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Trong cơ thể ngầm dâng trào suối nguồn sinh mệnh vô tận, gãy xương trọng thương trong nháy mắt hồi xuân",
+   "Giới_thiệu": "Trong cơ thể ngầm dâng trào suối nguồn sinh mệnh vô tận, gãy xương trọng thương trong nháy mắt hồi xuân",
    "Hiệu_quả": "Độ thân hoà sinh mệnh đạt tới hoá cảnh, chỉ cần tâm mạch và thức hải chưa hoàn toàn tiêu biến, trọng thương cụt chi cũng có thể mượn sinh cơ trời đất chậm rãi nối liền phục hồi; thọ nguyên dồi dào lâu dài, lúc truyền khí cứu chữa đồng bạn hấp hối hiệu quả sánh ngang thần dược tuyệt thế.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -5549,7 +5549,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Huyết mạch tự thành vòng tuần hoàn âm dương nhị khí, cực hàn rực lửa cùng nâng đỡ nhau hoàn hảo",
+   "Giới_thiệu": "Huyết mạch tự thành vòng tuần hoàn âm dương nhị khí, cực hàn rực lửa cùng nâng đỡ nhau hoàn hảo",
    "Hiệu_quả": "Xung đột thuộc tính đối lập gay gắt trong cơ thể hoá bài xích thành tương sinh, thi triển đòn tấn công thuộc tính phức hợp uy năng tăng gấp bội; bước vào bảo địa cực cảnh như Băng Hoả Lưỡng Nghi Nhãn, triều tịch song tinh tựa về bụng mẹ, ngưng luyện song hồn hạch âm dương tương bổ nước chảy thành sông.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -5568,7 +5568,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Lời nói ra ngầm hợp thiên hiến uy nghiêm, tài quyết tà tuý cùng phản nghịch thế như chẻ tre",
+   "Giới_thiệu": "Lời nói ra ngầm hợp thiên hiến uy nghiêm, tài quyết tà tuý cùng phản nghịch thế như chẻ tre",
    "Hiệu_quả": "Khi đối mặt tà thần đoạ lạc, ma vật vực sâu Thâm Hồng hoặc kẻ địch bội ước, sát thương thần lực cùng trấn áp trật tự tăng mạnh; uy vọng vang dội khi chủ trì Thần giới nghị sự hoặc hiệu lệnh tuần liệp chư thần, phong cấm pháp tắc bố trí vững như bàn thạch.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -5587,7 +5587,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Mệnh cách ngẫu nhiên thông với khí số ngoại vực, dễ đạt kỳ trân xuyên giới cùng dị pháp chỉ điểm",
+   "Giới_thiệu": "Mệnh cách ngẫu nhiên thông với khí số ngoại vực, dễ đạt kỳ trân xuyên giới cùng dị pháp chỉ điểm",
    "Hiệu_quả": "Khi du ngoạn di tích thượng cổ, khe nứt không gian hoặc hội đấu giá lớn, cực kỳ dễ gặp được dị vực kỳ vật, tàn thiên bí thuật hoặc ảnh lưu niệm tiên hiền lưu lạc đến giới này; luyện hoá kỳ trân vượt giới hoàn toàn không bị trở ngại dị ứng vị diện, nội tình vượt xa cùng trang lứa.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -5606,7 +5606,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Đạo tâm sáng tỏ không vướng bụi trần, muôn vàn tâm ma tà tuý chạm vào tự thiêu rụi",
+   "Giới_thiệu": "Đạo tâm sáng tỏ không vướng bụi trần, muôn vàn tâm ma tà tuý chạm vào tự thiêu rụi",
    "Hiệu_quả": "Miễn dịch toàn bộ tâm ma quấy nhiễu, oán linh phản phệ, ma khí vực sâu xâm nhiễm cùng hình phạt khảo vấn ái tình cùng đại cảnh giới; tinh thần lực thuần tuý ôn nhuận, chẳng những phá cảnh không lo tẩu hoả nhập ma, lại càng có thể dùng thần niệm tinh khiết cảm hoá sinh linh cuồng bạo.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -5626,7 +5626,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Khí huyết đan xen tường vân vận mệnh, hướng cát tránh hung đồng thời huyết mạch phản tổ không ngừng",
+   "Giới_thiệu": "Khí huyết đan xen tường vân vận mệnh, hướng cát tránh hung đồng thời huyết mạch phản tổ không ngừng",
    "Hiệu_quả": "Mỗi khi vượt qua một ngưỡng cửa vạn năm hoặc mười vạn năm, huyết mạch tất sẽ nghênh đón một lần phản tổ thuần hoá tầng sâu và thức tỉnh bí kỹ thiên phú; có thể cảm nhận mơ hồ tấm lưới săn giết đe doạ tính mạng để kịp thời cao chạy xa bay, linh khí cùng sự sinh trưởng của linh thực nơi sơn hải mình cư trú tăng gấp bội.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -5646,7 +5646,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Khí phách nuốt trọn tinh hà vạn dặm, thống lĩnh chiến hạm chinh phạt cùng mở rộng cương thổ mọi việc hanh thông",
+   "Giới_thiệu": "Khí phách nuốt trọn tinh hà vạn dặm, thống lĩnh chiến hạm chinh phạt cùng mở rộng cương thổ mọi việc hanh thông",
    "Hiệu_quả": "Khi nắm giữ quân đoàn khổng lồ, hạm đội không gian hoặc liên minh liên đại lục, khả năng diễn toán đại cục cùng quyết đoán lâm trận như có thần trợ; tăng cường khí thế cho toàn quân trong các chiến cuộc hoành tráng như chiến trường liên hành tinh, quyết chiến vị diện, cực kỳ dễ lập nên chiến công bất thế.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -5666,7 +5666,7 @@ const LUCK_LIB = {
     "Thần_linh",
     "hồn thú"
    ],
-   "简介": "Thể phách khế hợp bản nguyên hư không vũ trụ, vượt qua tuyệt vực nhục thân bất hủ",
+   "Giới_thiệu": "Thể phách khế hợp bản nguyên hư không vũ trụ, vượt qua tuyệt vực nhục thân bất hủ",
    "Hiệu_quả": "Không sợ trọng lực bội số cao, chân không cực hàn cùng không gian xé rách, cường độ nhục thân sánh ngang thần trang phẩm chất cao cùng giai; hiệu suất thôn thổ lực lượng tinh thần cùng thiên địa nguyên lực cực cao, tỷ lệ sống sót tăng vọt khi chịu dư chấn của siêu thần khí hoặc trận oanh kích của hợp kích chiến trận.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -5686,7 +5686,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "Thần_linh"
    ],
-   "简介": "Tâm ý trong trẻo như thanh phong trăm lần tôi luyện, cảm ngộ binh đao công phạt tiến triển nghìn dặm",
+   "Giới_thiệu": "Tâm ý trong trẻo như thanh phong trăm lần tôi luyện, cảm ngộ binh đao công phạt tiến triển nghìn dặm",
    "Hiệu_quả": "Phàm là sử dụng võ hồn hoặc thần binh sắc bén như đao, kiếm, thương, kích, cảnh giới nhân khí hợp nhất tự nhiên mà thành, tốc độ ra chiêu cùng việc bắt thấu sơ hở tăng ba phần; cực kỳ dễ lĩnh ngộ hình thức ban đầu của kiếm ý trong quyết đấu sinh tử, đánh tan mị hoặc tinh thần cùng giai.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -5710,7 +5710,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Mỗi một lần phá cảnh tựa như đúc lại gân cốt, thể phách khí huyết bùng nổ từng tầng",
+   "Giới_thiệu": "Mỗi một lần phá cảnh tựa như đúc lại gân cốt, thể phách khí huyết bùng nổ từng tầng",
    "Hiệu_quả": "Mỗi khi đột phá ải mười cấp hồn hoàn hoặc ngưỡng cửa tu vi vạn năm, khí huyết nhục thân cùng độ dẻo dai của kinh mạch liền lột xác thêm một lần; sức mạnh cận chiến cùng khả năng chống chấn thương áp đảo cùng giai, chịu đựng xung kích từ hồn hoàn số năm cao dư dả dễ dàng.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -5734,7 +5734,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "Thần_linh"
    ],
-   "简介": "Thấu hiểu huyền cơ dược lý hoả hầu, luyện đan chế dược phẩm chất đứng đầu đương thời",
+   "Giới_thiệu": "Thấu hiểu huyền cơ dược lý hoả hầu, luyện đan chế dược phẩm chất đứng đầu đương thời",
    "Hiệu_quả": "Khi điều chế đan dược, dược dục bí truyền hoặc tinh lọc tinh hoa tiên thảo tuyệt đối không hỏng nguyên liệu, dược hiệu đan thành tăng năm phần lại sạch bóng đan độc; cực kỳ dễ nhờ vào tuyệt kỹ đan dược cứu mạng thần hồ kỳ kỹ mà kết giao thâm sâu cùng các cường giả Phong Hào và đại tông môn.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -5757,7 +5757,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Ngực chứa cơ mưu kỳ môn trận đạo, phá cấm nhốt địch đều trong lúc cười nói",
+   "Giới_thiệu": "Ngực chứa cơ mưu kỳ môn trận đạo, phá cấm nhốt địch đều trong lúc cười nói",
    "Hiệu_quả": "Diễn toán hộ sơn đại trận, phòng tuyến hồn đạo liên động hoặc cấm chế di tích viễn cổ thần tốc vô ngần, luôn có thể liếc mắt nhận ra trận nhãn sinh môn; mượn địa mạch cùng khí vật đơn giản bày trận trước, có thể lấy yếu vây mạnh cầm chân kình địch cao hơn một tiểu giai.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -5779,7 +5779,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Thân thể ẩn giấu di mạch thần thú viễn cổ mỏng manh, tu vi càng sâu chân huyết thức tỉnh càng nhiều",
+   "Giới_thiệu": "Thân thể ẩn giấu di mạch thần thú viễn cổ mỏng manh, tu vi càng sâu chân huyết thức tỉnh càng nhiều",
    "Hiệu_quả": "Cùng với số năm tu vi tăng trưởng sẽ từng bước thức tỉnh chiến kỹ cùng dị tướng vảy lông của tổ tiên viễn cổ, vượt cấp chém giết hồn thú vạn năm tầm thường như thò tay vào túi lấy đồ; khi tiếp xúc những nơi di trạch cổ như Long Cốc, Sinh Mệnh Chi Hồ, tốc độ thuần hoá huyết mạch tăng vọt gấp bội.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -5802,7 +5802,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Hội tụ khí độ bá chủ núi rừng cùng biển cả, trăm tộc thuỷ lục đều nguyện quy tâm",
+   "Giới_thiệu": "Hội tụ khí độ bá chủ núi rừng cùng biển cả, trăm tộc thuỷ lục đều nguyện quy tâm",
    "Hiệu_quả": "Dù ẩn thân trong rừng rậm đại lục hay biển sâu đại dương đều không có cảm giác khó chịu với môi trường, thu phục thuộc hạ hồn thú dị tộc cùng quy nhất lãnh địa thuỷ lục làm ít công to; các tộc đàn dưới trướng sinh sôi nảy nở nhanh hơn, gặp loài người đại cử vây quét thì bầy thú bốn phương hưởng ứng nhanh chóng.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -5826,7 +5826,7 @@ const LUCK_LIB = {
     "hồn thú",
     "Thần_linh"
    ],
-   "简介": "Khi sinh ra hoặc đắc đạo có phôi thai kỳ vật bẩm sinh đi kèm, cùng chủ đồng tu cùng trưởng thành",
+   "Giới_thiệu": "Khi sinh ra hoặc đắc đạo có phôi thai kỳ vật bẩm sinh đi kèm, cùng chủ đồng tu cùng trưởng thành",
    "Hiệu_quả": "Tính mệnh cùng tu luyện một kiện bạn sinh kỳ trân hoặc phôi thai thần binh vốn trời sinh phù hợp với bản nguyên, lấy khí huyết và thần thức ngày đêm ôn dưỡng tuyệt đối không bài xích; khi lâm địch thúc giục như cánh tay sai bảo ngón tay, vừa có thể tăng phúc tuyệt kỹ bản mệnh, lúc nguy cấp cũng có thể bảo hộ tâm mạch và thức hải.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -5849,7 +5849,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Thần hồn trải qua thần hoả thuần khiết nghìn lần tôi luyện, ngưng luyện kiên cường vượt xa cùng giai",
+   "Giới_thiệu": "Thần hồn trải qua thần hoả thuần khiết nghìn lần tôi luyện, ngưng luyện kiên cường vượt xa cùng giai",
    "Hiệu_quả": "Thần thức và thần hồn có mật độ cực cao, khi gánh chịu phản phệ xuyên giới, nguyên tội ăn mòn hoặc lực hút hố đen vẫn vững vàng không lay động; thúc giục thần kỹ hệ linh hồn uy năng càng mạnh mẽ, dù cho phân ra một luồng thần niệm xuống hạ giới lưu lại hình ảnh cũng có thể trải qua vạn năm bất diệt.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -5872,7 +5872,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Mệnh số ngầm hô ứng với Thần giới trung khu, giỏi nhất bao quát đại cục điều phối nguyên lực",
+   "Giới_thiệu": "Mệnh số ngầm hô ứng với Thần giới trung khu, giỏi nhất bao quát đại cục điều phối nguyên lực",
    "Hiệu_quả": "Khi ở Thần giới hoặc dựa vào thần trận tác chiến, hiệu suất hấp thu nguyên lực đất trời và điều động cột niệm lực tăng ba phần; khi chủ trì chiến trận chư thần hợp kích hoặc củng cố thông đạo vị diện thì hao tổn giảm mạnh, rất dễ giành được sự tín nhiệm của chư thần trong uỷ ban.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -5895,7 +5895,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Giỏi mượn khe hở hư không phóng xuất thần niệm, thấu suốt vạn giới biến ảo khôn lường",
+   "Giới_thiệu": "Giỏi mượn khe hở hư không phóng xuất thần niệm, thấu suốt vạn giới biến ảo khôn lường",
    "Hiệu_quả": "Thần thức có thể nương theo sợi dây tín ngưỡng yếu ớt hoặc gợn sóng không gian để trông xa về hạ giới và tinh vực lân cận, phát hiện sớm sự thẩm thấu của vực sâu, Thâm Hồng hoặc mầm mống truyền thừa; khi cách không ban phát tín vật chỉ dẫn không dễ vi phạm thiết luật Thần giới dẫn tới sự tài quyết.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -5919,7 +5919,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Gân cốt thân hoà với lôi hoả cuồng bạo, oanh kích càng tàn khốc càng có thể tôi luyện chân thân",
+   "Giới_thiệu": "Gân cốt thân hoà với lôi hoả cuồng bạo, oanh kích càng tàn khốc càng có thể tôi luyện chân thân",
    "Hiệu_quả": "Kháng tính đối với sấm sét, Liệt Diễm và xung kích phát nổ cực cao, khi thi triển hồn kỹ hệ cương mãnh bộc liệt uy lực tăng hai phần; khi gặp phải lôi kiếp Thiên Đúc, nguyên tố chi kiếp hoặc lôi hoả vây công, có thể mượn ngoại lực tôi luyện thể phách phản dưỡng hồn lực bản thân.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -5942,7 +5942,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Giữa màn sương nguy cục luôn loé lên linh quang, chỉ thẳng sinh lộ phá cục duy nhất",
+   "Giới_thiệu": "Giữa màn sương nguy cục luôn loé lên linh quang, chỉ thẳng sinh lộ phá cục duy nhất",
    "Hiệu_quả": "Khi rơi vào sát cục liên hoàn, nút thắt chính trị hay đường cùng bí cảnh tưởng như không thể hoá giải, trực giác luôn có thể bắt trọn một sơ hở mỏng manh dễ bị bỏ qua nhất; chọn đường, đặt cược vào đại thế hoặc rút lui sớm khỏi hiểm địa thường vừa vặn thuận theo thiên thời.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -5965,7 +5965,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Khí cơ huyết mạch hoà quyện tự nhiên với hợp kim có linh, ôn dưỡng đấu khải thần tốc",
+   "Giới_thiệu": "Khí cơ huyết mạch hoà quyện tự nhiên với hợp kim có linh, ôn dưỡng đấu khải thần tốc",
    "Hiệu_quả": "Khi dung hợp đấu khải từ một đến bốn chữ cho tới giai vị cao hơn, độ phù hợp giữa ấn ký khí huyết bản thân và linh tính kim loại trời sinh viên mãn, uy năng tăng phúc vượt mức cùng giai hai phần; khi xung kích dung hợp bộ kiện Hồn Đúc, Thiên Đúc rất hiếm khi chịu phản phệ nguyên tố.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -5988,7 +5988,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Thức hải ôn hậu tràn đầy sức cảm hoá, hồn thú cao giai cam tâm hoá linh sinh tử đi theo",
+   "Giới_thiệu": "Thức hải ôn hậu tràn đầy sức cảm hoá, hồn thú cao giai cam tâm hoá linh sinh tử đi theo",
    "Hiệu_quả": "Khi ký kết khế ước hồn linh hao tổn tinh thần bản nguyên giảm mạnh, có thể gánh vác thêm một tôn hồn linh có độ phù hợp cao mà không bị chật chội; khi rèn luyện ở Thăng Linh Đài, Vạn Thú Đài hoặc Tinh cầu Tinh Linh, rất dễ giành được sự ưu ái nhận chủ của di mạch hung thú và hồn thú có linh trí.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6012,7 +6012,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Huyết mạch ngầm ẩn tính chất cá voi nuốt trọn của quy khư, có thể chuyển hoá năng lượng tán dật của địch bổ sung cho mình",
+   "Giới_thiệu": "Huyết mạch ngầm ẩn tính chất cá voi nuốt trọn của quy khư, có thể chuyển hoá năng lượng tán dật của địch bổ sung cho mình",
    "Hiệu_quả": "Khi đỡ đòn hoặc đánh tan công thế nguyên tố không chí mạng trong kịch chiến, có thể thuận thế thôn phệ hấp thu một hai phần năng lượng tan tác trong đó để hồi phục hồn lực và khí huyết bản thân; khi thanh trừ năng lượng vực sâu hoặc luyện hoá tinh hạch tỷ lệ hấp thu chuyển hoá cao đến kinh người.",
    "Cái_giá": "Nếu tham công cưỡng ép nuốt tà năng ô uế vượt xa đại cảnh giới bản thân, dễ dẫn tới kinh mạch căng trướng đau nhức cần tĩnh tu vài ngày để bài trừ cặn bã.",
    "Tấn_giai": {
@@ -6035,7 +6035,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Lòng nuôi dưỡng chí cương hạo nhiên chi khí của trời đất, xua đuổi tà ma vạn quỷ không thể xâm phạm",
+   "Giới_thiệu": "Lòng nuôi dưỡng chí cương hạo nhiên chi khí của trời đất, xua đuổi tà ma vạn quỷ không thể xâm phạm",
    "Hiệu_quả": "Khi đối mặt với Tà Hồn Sư, oán linh, nguyền rủa tử khí và hủ hoá vực sâu, đòn tấn công tự mang gia số khắc chế đường hoàng, bản thân chịu âm độc ăn mòn giảm mạnh; khi trượng nghĩa lên tiếng và bảo hộ thương sinh đạo tâm càng thêm viên mãn, phá cảnh thuận buồm xuôi gió.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6059,7 +6059,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Huyết mạch chảy xuôi bản nguyên thanh lãnh của Thái Âm, khả năng khống chế băng hàn chạm ngưỡng cực hạn",
+   "Giới_thiệu": "Huyết mạch chảy xuôi bản nguyên thanh lãnh của Thái Âm, khả năng khống chế băng hàn chạm ngưỡng cực hạn",
    "Hiệu_quả": "Độ thân hoà thuộc tính băng tuyết và thái âm cực cao, trong tuyệt cảnh cực hàn chiến lực và hồi khí tăng gấp bội; hàn khí phát ra có thể làm chậm sự vận chuyển kinh mạch hồn lực của đối thủ cùng giai, đêm trăng tròn thổ nạp tu luyện càng có điều kỳ diệu làm ít công to.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6081,7 +6081,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Trong cơ thể cuộn trào chân hoả Đại Nhật rực rỡ, thiêu tà phá chướng bá liệt vô song",
+   "Giới_thiệu": "Trong cơ thể cuộn trào chân hoả Đại Nhật rực rỡ, thiêu tà phá chướng bá liệt vô song",
    "Hiệu_quả": "Uy năng thuộc tính quang minh và liệt hoả cực thịnh, dưới bầu trời trong ban ngày khả năng hồi phục hồn lực và lực bộc phát nâng cao rõ rệt; chí dương chân hoả trời sinh khắc chế mọi chướng khí kịch độc, ảo sương vong linh cùng khống chế âm hàn, công thế rực lửa khó cản.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6104,7 +6104,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Tài lược khí độ khuất phục triều đường, rất dễ nhận được sự dốc lực nâng đỡ của một quốc gia hoặc liên bang",
+   "Giới_thiệu": "Tài lược khí độ khuất phục triều đường, rất dễ nhận được sự dốc lực nâng đỡ của một quốc gia hoặc liên bang",
    "Hiệu_quả": "Khi dấn thân vào triều đường đế quốc, quân chính liên bang hoặc học phủ siêu cấp, sách lược cùng chiến tích dâng lên rất dễ được người chấp chính tối cao trọng dụng, tước vị quân hàm và phân bổ tài nguyên chiến lược đều thuận buồm xuôi gió; khi thống ngự quân đoàn chính quy thì quân tâm vững như bàn thạch.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6127,7 +6127,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Thể phách thân hoà với gợn sóng không gian, né tránh dịch chuyển tức thời và phá không tiềm hành bẩm sinh",
+   "Giới_thiệu": "Thể phách thân hoà với gợn sóng không gian, né tránh dịch chuyển tức thời và phá không tiềm hành bẩm sinh",
    "Hiệu_quả": "Cảm tri cực kỳ tỉ mỉ về dao động không gian, điểm rơi thuấn di và quỹ đạo không gian thiết cát của địch ánh lên trong tâm trí từ sớm; bản thân thi triển thân pháp hoặc chiến kỹ hệ không gian hao tổn giảm mạnh, cực khó bị kết giới hoặc trọng lực trường khoá chết đường lui hoàn toàn.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6151,7 +6151,7 @@ const LUCK_LIB = {
     "hồn thú",
     "Hồn Sư nhân loại"
    ],
-   "简介": "Tạng phủ tạo máu sinh cơ dồi dào như biển, huyết chiến trường kỳ càng đánh càng hăng",
+   "Giới_thiệu": "Tạng phủ tạo máu sinh cơ dồi dào như biển, huyết chiến trường kỳ càng đánh càng hăng",
    "Hiệu_quả": "Tổng lượng khí huyết cao gấp nhiều lần cùng giai, sau khi trọng thương mất máu có thể nhanh chóng tái sinh bù đắp, thời gian suy yếu sau khi thi triển kỹ năng bộc phát khí huyết hoặc kỹ năng dung hợp huyết hồn rút ngắn hơn phân nửa; có kháng tính cường hoành đối với tà kỹ hệ hút máu và tê cóng cực hàn.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6176,7 +6176,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "Thần_linh"
    ],
-   "简介": "Bộ não chiến tranh vũ trụ lập thể bẩm sinh, điều khiển chiến hạm chỉ huy quần thể nhìn thấu góc chết toàn cục",
+   "Giới_thiệu": "Bộ não chiến tranh vũ trụ lập thể bẩm sinh, điều khiển chiến hạm chỉ huy quần thể nhìn thấu góc chết toàn cục",
    "Hiệu_quả": "Khi điều khiển chiến cơ, chiến hạm sinh thái hoặc chỉ huy hạm đội hồn đạo cỡ lớn, năng lực tính toán đa tuyến cùng dự đoán đường đạn đứng đầu cùng thế hệ; có thể chuẩn xác nắm bắt khoảng trống nạp năng lượng hộ tráo của mẫu hạm địch để tổ chức đợt bắn đồng loạt chí mạng, tăng phúc hiệp đồng đoàn chiến rõ rệt.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6196,7 +6196,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Cầm tiêu ca vịnh đều chở thần vận, vừa có thể xoa dịu đạo tâm vừa có thể làm loạn thần hồn quân địch",
+   "Giới_thiệu": "Cầm tiêu ca vịnh đều chở thần vận, vừa có thể xoa dịu đạo tâm vừa có thể làm loạn thần hồn quân địch",
    "Hiệu_quả": "Đem tiếng nhạc hoặc tiếng hát hoà vào hồn lực thần thức, đối với quân ta có thể thanh lọc trạng thái tiêu cực trên diện rộng, nâng cao ý chí chiến đấu và hồi khí, đối với quân địch thì luồn lách quấy nhiễu nhịp độ hồn kỹ của chúng; Cực kỳ dễ dàng nhờ phong thái thiên lại thu hoạch vạn người kính ngưỡng.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6218,7 +6218,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Song đồng nhìn thẳng bản chất lưu chuyển năng lượng, phá giải chiêu thức nhanh hơn một bước",
+   "Giới_thiệu": "Song đồng nhìn thẳng bản chất lưu chuyển năng lượng, phá giải chiêu thức nhanh hơn một bước",
    "Hiệu_quả": "Trong vòng ba chiêu giao thủ liền có thể nhìn thấu điểm phát lực và sơ hở hồi chiêu của hồn kỹ, ma pháp hoặc công pháp dị giới đối phương; Khi quan sát cao nhân diễn võ hoặc bia khắc di tích cực kỳ dễ dàng suy diễn ra biến chiêu tinh diệu thích hợp với bản thân.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -6234,7 +6234,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Bá khí vương giả tự nhiên mà thành, đối quyết trực diện trước hết đoạt mất ba phần can đảm quân địch",
+   "Giới_thiệu": "Bá khí vương giả tự nhiên mà thành, đối quyết trực diện trước hết đoạt mất ba phần can đảm quân địch",
    "Hiệu_quả": "Khi bộc phát khí thế toàn lực tựa như núi cao đè xuống, đối thủ cùng giai tâm chí hơi yếu chưa đánh đã sợ, phát huy thất thường; Khi lôi đài tỷ võ, tông môn khiêu chiến hoặc đơn đả độc đấu trước trận hai quân, phong mang khí diễm càng thịnh thì uy năng chiêu thức càng mạnh.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6257,7 +6257,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Mệnh số dễ nắm giữ một phương bảo địa bí cảnh, sở hữu tư lương tu hành cuồn cuộn không dứt",
+   "Giới_thiệu": "Mệnh số dễ nắm giữ một phương bảo địa bí cảnh, sở hữu tư lương tu hành cuồn cuộn không dứt",
    "Hiệu_quả": "Cực kỳ dễ dàng phát hiện và thuận lý thành chương tiếp quản quyền khống chế dược cốc ẩn mật, bán vị diện, tiểu thế giới hoặc mỏ khoáng vô chủ; Khi bế quan tu luyện, bồi dưỡng linh thực và dàn xếp thân hữu tại trú địa hoặc bí cảnh của bản thân thì tính an toàn và sản lượng tăng gấp bội.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -6275,7 +6275,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Thần niệm nhả chữ ngầm dẫn luật lệnh trời đất, một lời thốt ra quy tắc theo cùng",
+   "Giới_thiệu": "Thần niệm nhả chữ ngầm dẫn luật lệnh trời đất, một lời thốt ra quy tắc theo cùng",
    "Hiệu_quả": "Khi thúc giục quyền bính thần vị thi triển ngôn linh cấm cố, trục xuất hoặc thủ hộ, đối thủ dưới cùng giai cực khó giãy giụa thoát khỏi; Khi kết minh thệ ước với Thần Vương dị giới hoặc bá chủ hạ giới tự mang lực ước thúc quy tắc, kẻ vi thệ ắt gặp phản phệ thần hồn trầm trọng.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -6294,7 +6294,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Vết thương càng nặng ý chí chiến đấu càng sục sôi, tuyệt không quỳ phục trước bất kỳ cường quyền uy áp nào",
+   "Giới_thiệu": "Vết thương càng nặng ý chí chiến đấu càng sục sôi, tuyệt không quỳ phục trước bất kỳ cường quyền uy áp nào",
    "Hiệu_quả": "Miễn nhiễm triệt để uy áp huyết mạch và tinh thần thuộc loại quỳ gối quy phục; Khi tính mạng hấp hối, hồn lực cạn đáy không những chiến lực không giảm, mà còn có thể ép ra ý chí chiến đấu tiềm ẩn tung ra đòn tuyệt địa phản kích vượt xa bình thường, liên tục tạo nên kỳ tích lội ngược dòng lật kèo.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6316,7 +6316,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Hạ búa ăn khớp sâu sắc với mạch đập kim loại, câu thông quy tắc nguyên tố hiệu quả gấp đôi",
+   "Giới_thiệu": "Hạ búa ăn khớp sâu sắc với mạch đập kim loại, câu thông quy tắc nguyên tố hiệu quả gấp đôi",
    "Hiệu_quả": "Khi từ Thiên Đoán Hữu Linh tiến tới Linh Đoán, Hồn Đoán thậm chí xung kích Thiên Đoán, cảm tri cực kỳ rõ ràng về vân thớ bên trong và tiếng vang sinh mệnh của kim loại hiếm; Khi dẫn lôi kiếp nguyên tố hạ xuống tôi kim thì tỷ lệ thành công tăng vọt, chế tạo phôi liệu đấu khải cao giai thuận buồm xuôi gió.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6339,7 +6339,7 @@ const LUCK_LIB = {
     "hồn thú",
     "Hồn Sư nhân loại"
    ],
-   "简介": "Chảy xuôi huyết thống bá chủ đỉnh cấp của đại dương xa, hàn hải thâm uyên đều là sân nhà",
+   "Giới_thiệu": "Chảy xuôi huyết thống bá chủ đỉnh cấp của đại dương xa, hàn hải thâm uyên đều là sân nhà",
    "Hiệu_quả": "Khi ở trong môi trường biển cả, hồ nước hoặc mưa bão, toàn bộ thuộc tính và hồi phục hồn lực tăng 25%, phớt lờ áp lực vạn mét biển sâu; Có uy hiếp huyết mạch rõ rệt đối với hải hồn thú tầm thường và Hồn Sư thuộc tính thuỷ, xoay xở thuỷ chiến mau lẹ tuyệt luân.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6361,7 +6361,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Khí huyết hồn lực tự mang ánh sáng thanh lọc uế tạp, chuyên khắc chế ma vật cắn nuốt dị giới",
+   "Giới_thiệu": "Khí huyết hồn lực tự mang ánh sáng thanh lọc uế tạp, chuyên khắc chế ma vật cắn nuốt dị giới",
    "Hiệu_quả": "Khi giao chiến với sinh vật thâm uyên, quyến thuộc thâm hồng hoặc tà tuý vong linh, chiêu thức có thể ngăn chặn một phần năng lượng chảy ngược của chúng và gây trọng thương bỏng rát; Bản thân cực khó bị phụ thể ma hoặc thâm hồng chi khí ký sinh đồng hoá, quân công tích luỹ cực nhanh.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6385,7 +6385,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "Thần_linh"
    ],
-   "简介": "Nắm trọn sự kỳ diệu của ngự khí tu chân Thục Sơn, phi kiếm ngàn dặm lấy mạng kẻ địch",
+   "Giới_thiệu": "Nắm trọn sự kỳ diệu của ngự khí tu chân Thục Sơn, phi kiếm ngàn dặm lấy mạng kẻ địch",
    "Hiệu_quả": "Có thể dùng tinh thần lực dung hợp hồn lực để từ xa ngự khống khí võ hồn, phi đao hoặc phi kiếm hồn đạo, chuyển hướng linh hoạt truy kích đối thủ ngoài trăm trượng; Khi chưa đến bảy hoàn hoặc chưa mang hồn đạo khí phi hành, cũng có thể ngự khí lướt trên không trong thời gian ngắn để thoát hiểm.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6405,7 +6405,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Tinh thông liên kết đấu khải và cơ giáp hạng nặng, điều khiển song giáp lưu xuất thần nhập hóa",
+   "Giới_thiệu": "Tinh thông liên kết đấu khải và cơ giáp hạng nặng, điều khiển song giáp lưu xuất thần nhập hóa",
    "Hiệu_quả": "Khi mặc đấu khải đồng bộ điều khiển cơ giáp hồn đạo cao giai, mạch năng lượng hoà mạng liền mạch, tính cơ động và hoả lực phát ra của cơ giáp nâng cao thêm 20%; Cho dù giáp ngoài của cơ giáp bị hao tổn, cũng có thể chuẩn xác bỏ vỏ phản kích, mảy may không thương tổn.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6427,7 +6427,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Thủ pháp ám khí cùng tháo lắp then máy đạt mức hoả hầu tinh thuần, tập kích quỷ quyệt khó lòng phòng bị",
+   "Giới_thiệu": "Thủ pháp ám khí cùng tháo lắp then máy đạt mức hoả hầu tinh thuần, tập kích quỷ quyệt khó lòng phòng bị",
    "Hiệu_quả": "Khi thi triển phất thủ tiễn, truy hồn tiêu hoặc ám khí tử mẫu thì ẩn tế không tiếng động và tự mang đường vòng tránh phòng ngự, cực kỳ dễ dàng đánh trúng góc chết phòng ngự của địch dưới sự yểm trợ của giao phong hồn kỹ chính diện; Tốc độ lắp ráp và bảo dưỡng ám khí cơ quan chính xác cao tăng gấp bội.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6447,7 +6447,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Khí tức rất được thần mộc cổ thụ yêu thích, tắm mình trong ân ban dồi dào của bản nguyên sinh mệnh",
+   "Giới_thiệu": "Khí tức rất được thần mộc cổ thụ yêu thích, tắm mình trong ân ban dồi dào của bản nguyên sinh mệnh",
    "Hiệu_quả": "Khi đến gần Hoàng Kim Cổ Thụ, Vĩnh Hằng Chi Thụ, Tinh Linh Cổ Thụ hoặc hồn thú thực vật vạn năm, cực kỳ dễ dàng nhận được thiện ý rủ lòng và linh lộ biếu tặng; Hiệu suất trị thương và minh tưởng ở nơi cỏ cây rậm rạp tăng 40%, độ thân hoà hệ thực vật cực tốt.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6471,7 +6471,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Huyết mạch toát ra uy nghiêm chân long thuần khiết, chiếm trọn tiên cơ trong bí cảnh Long tộc và đại bỉ",
+   "Giới_thiệu": "Huyết mạch toát ra uy nghiêm chân long thuần khiết, chiếm trọn tiên cơ trong bí cảnh Long tộc và đại bỉ",
    "Hiệu_quả": "Khi phóng thích khí cơ ẩn hiện hư ảnh rồng ngâm, có áp chế bẩm sinh đối với á long và loài thú thông thường; Khi tiến vào Long Cốc, Long Nguyên Tinh hoặc Thăng Long Đài ở Thiên Long Tinh, hiệu suất hấp thu long vân long tinh và chịu đựng long lực thối mạch vượt xa người thường.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6493,7 +6493,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Khắc cốt tuân thủ thiên điều tuần thú tinh vực, truy nã bạn thần và chỉnh đốn vị diện lão luyện quả quyết",
+   "Giới_thiệu": "Khắc cốt tuân thủ thiên điều tuần thú tinh vực, truy nã bạn thần và chỉnh đốn vị diện lão luyện quả quyết",
    "Hiệu_quả": "Khi chấp hành nhiệm vụ tuần tra của Ủy ban Thần giới, trấn thủ cấm địa hoặc đánh chặn vượt biên không gian, phạm vi khoá định của thần thức mở rộng 50%; Kết trận hợp kích với đồng liêu ăn ý mười phần, tấn thăng công huân và nhận ban thưởng bổng lộc thần tinh đặc biệt thuận lợi.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6515,7 +6515,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Dùng nấu nướng nhập đạo hoà thất tình vào dao lửa, một bàn mỹ vị có thể làm rung chuyển chư thần Phong Hào",
+   "Giới_thiệu": "Dùng nấu nướng nhập đạo hoà thất tình vào dao lửa, một bàn mỹ vị có thể làm rung chuyển chư thần Phong Hào",
    "Hiệu_quả": "Tinh thông dùng thiên tài địa bảo, nguyên liệu hồn thú cao giai nấu thành linh thiện thần hào, dùng xong chẳng những đại bổ khí huyết hồn lực, bình phục tâm ma bực dọc, mà còn có thể khiến cường giả ẩn thế khó tính thậm chí Chủ Thần nguyên tố ăn uống no nê mà kết mối thâm giao.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6536,7 +6536,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "Thần_linh"
    ],
-   "简介": "Đôi mắt sớm chiều hấp thụ tử khí ngưng luyện thần quang, nhìn thấu mê vọng kiêm tu đồng thuật tuyệt sát",
+   "Giới_thiệu": "Đôi mắt sớm chiều hấp thụ tử khí ngưng luyện thần quang, nhìn thấu mê vọng kiêm tu đồng thuật tuyệt sát",
    "Hiệu_quả": "Thị lực nhập vi có thể nhìn rõ cánh muỗi rung động và quỹ đạo đạn mạc cơ giáp tốc độ cao ngoài trăm trượng, miễn nhiễm mù do ánh sáng mạnh và huyễn thuật trung - hạ giai; Khổ tu thì song đồng có thể ngưng tụ gai nhọn tinh thần đột kích thức hải đối thủ, khiến đối phương thất thần trong nháy mắt.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6556,7 +6556,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Đôi bàn tay ôn nhuận như huyền ngọc kiên cố không thể phá vỡ, cách tuyệt độc tính kịch liệt cùng hàn nhiệt xâm lấn",
+   "Giới_thiệu": "Đôi bàn tay ôn nhuận như huyền ngọc kiên cố không thể phá vỡ, cách tuyệt độc tính kịch liệt cùng hàn nhiệt xâm lấn",
    "Hiệu_quả": "Kinh mạch hai tay dị thường, tay không hái tiên thảo liệt hoả cực hàn, tháo dỡ cơ quan kịch độc hay đỡ đòn chém lưỡi sắc đều không mảy may thương tổn; khi cận chiến cầm nã điểm mạch, chưởng kình âm nhu ngưng thực, cực dễ chấn đứt điểm nút hồn lực hộ thân của địch.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6579,7 +6579,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Thần thức chạm vào đá liền cảm nhận được bảo quang ẩn chứa bên trong, cắt đá thô hộp mù chắc thắng mười phần",
+   "Giới_thiệu": "Thần thức chạm vào đá liền cảm nhận được bảo quang ẩn chứa bên trong, cắt đá thô hộp mù chắc thắng mười phần",
    "Hiệu_quả": "Trước sòng bạc đá nguyên thạch, đống đá phế khoáng mạch, chợ đen dưới lòng đất hay hộp đá di tích cổ, có thể cảm ứng mơ hồ độ mạnh yếu của long tinh, kim loại hiếm cùng kỳ trân phong ấn dưới lớp vỏ đá; nhiều lần lấy vốn cực nhỏ cắt ra thần tài giá trên trời chấn động toàn trường.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6603,7 +6603,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Thừa kế huyết vận Thái Thản thần viên của đại địa, chưởng khống trọng lực và đấm nát non cao",
+   "Giới_thiệu": "Thừa kế huyết vận Thái Thản thần viên của đại địa, chưởng khống trọng lực và đấm nát non cao",
    "Hiệu_quả": "Mật độ xương cùng lực bộc phát của hai tay đáng kinh ngạc, bẩm sinh thân hoà với đại địa và biến hoá trọng lực; thân ở hành tinh trọng lực cao hoặc trong trường khống chế trọng lực vẫn hành động tự nhiên, vung quyền oanh kích có thể nén không khí bộc phát kình lực pháo không khí đinh tai nhức óc.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6626,7 +6626,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Huyết mạch ẩn sâu linh tính dục hoả trùng sinh, trọng thương tuyệt cảnh ngược lại dẫn động chân hoả lột xác",
+   "Giới_thiệu": "Huyết mạch ẩn sâu linh tính dục hoả trùng sinh, trọng thương tuyệt cảnh ngược lại dẫn động chân hoả lột xác",
    "Hiệu_quả": "Độ thân hoà hoả diễm cực cao và giảm mạnh sợ độc; mỗi bộ khi gặp phải trọng thương cận kề cái chết một lần, phượng huyết tiềm ẩn trong cơ thể có thể nhen nhóm ngọn lửa niết bàn ôn hoà bảo vệ sinh cơ, sau khi lành vết thương độ thuần khiết của hồn lực và phẩm chất hoả diễm ắt sẽ có một lần nhảy vọt.",
    "Cái_giá": "Trong thời gian niết bàn trị thương cần chìm vào giấc ngủ sâu lột xác mấy ngày, nếu không có nơi an toàn hoặc bạn đồng hành hộ pháp thì dễ bị thừa cơ đột nhập.",
    "Tấn_giai": {
@@ -6650,7 +6650,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Xương mắt cá chân cực nhẹ, thân hình phiêu hốt như Quỷ Mị, cận chiến luồn lách khó tìm thấy chân thân",
+   "Giới_thiệu": "Xương mắt cá chân cực nhẹ, thân hình phiêu hốt như Quỷ Mị, cận chiến luồn lách khó tìm thấy chân thân",
    "Hiệu_quả": "Cận chiến né tránh đổi hướng không hề có điềm báo, có thể kéo ra vài tàn ảnh chân thực trong gang tấc làm mê hoặc khoá định của đối thủ; tỉ lệ bạo kích khi đâm sau lưng và tập kích mạn sườn tăng mạnh, đối mặt oanh tạc đạn mạc diện rộng luôn có thể lướt ra từ kẽ hở nhỏ hẹp.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6672,7 +6672,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Ngửa quan tinh tượng cúi xét khí cơ, khéo dẫn sức mạnh ánh sao hỗ trợ khống chế thế trận",
+   "Giới_thiệu": "Ngửa quan tinh tượng cúi xét khí cơ, khéo dẫn sức mạnh ánh sao hỗ trợ khống chế thế trận",
    "Hiệu_quả": "Dưới bầu trời sao ban đêm, hồi phục hồn lực và tinh thần lực tăng nhanh ba phần, khi thi triển hồn kỹ khống chế hoặc phụ trợ có thể mượn ánh sao định thân khoá địch; mỗi khi viễn hành hoặc trước đại chiến quan tinh trong đêm, thường có thể bói toán mơ hồ phương vị cát hung của chuyến đi này để chu toàn vạn sự.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6694,7 +6694,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Tinh thông trận liệt hoả pháo hồn đạo hạng nặng, hoả lực trút xuống chuẩn xác mà cuồng bạo",
+   "Giới_thiệu": "Tinh thông trận liệt hoả pháo hồn đạo hạng nặng, hoả lực trút xuống chuẩn xác mà cuồng bạo",
    "Hiệu_quả": "Khi lắp đặt và nạp năng lượng cho pháo hồn đạo định trang, trận địa pháo liên động hoặc pháo phụ chiến hạm, tốc độ tăng nhanh ba phần, nguy cơ quá nhiệt nổ nòng hạ xuống cực thấp; cực kỳ giỏi tính toán độ đón đầu bao phủ đạn mạc, dùng hoả lực tầm xa cuồng bạo áp chế cường địch không ngóc đầu lên nổi.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6717,7 +6717,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "Thần_linh"
    ],
-   "简介": "Sinh ra mang khí phách long hổ của đế vương tướng tướng, thống ngự bề tôi và liên hôn kết minh cực kỳ thuận lợi",
+   "Giới_thiệu": "Sinh ra mang khí phách long hổ của đế vương tướng tướng, thống ngự bề tôi và liên hôn kết minh cực kỳ thuận lợi",
    "Hiệu_quả": "Xoay sở giữa hoàng thất đế quốc, hào tộc tinh hệ hoặc đại phái Thần giới như cá gặp nước, cực dễ đạt được tước lộc cao giai, lễ ngộ ngoại giao cùng sự ủng hộ liên hôn chính thương; khi hiệu lệnh gia thần vệ đội thì lệnh ra phải theo cấm thì phải dừng, uy nghiêm thâm sâu.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6740,7 +6740,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Rèn giũa số mệnh thống soái thiết huyết từ núi thây biển máu, trị quân thủ thành vững như Thái Sơn",
+   "Giới_thiệu": "Rèn giũa số mệnh thống soái thiết huyết từ núi thây biển máu, trị quân thủ thành vững như Thái Sơn",
    "Hiệu_quả": "Khi trấn thủ hùng quan, cứ điểm hoặc phòng tuyến không gian, sĩ khí toàn quân cùng phối hợp phòng ngự tăng hai phần, cực khó bị quân địch đánh úp ban đêm hay giương đông kích tây làm tan rã; ngăn chặn thương vong chiến trường và điều phối hậu cần lão luyện vô song, thu trọn lòng trung thành tuyệt đối của tướng sĩ.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6763,7 +6763,7 @@ const LUCK_LIB = {
     "hồn thú",
     "Hồn Sư nhân loại"
    ],
-   "简介": "Mang ấn ký thiện ý của hung thú đỉnh cấp, ra vào thú vực được các đại lão che chở",
+   "Giới_thiệu": "Mang ấn ký thiện ý của hung thú đỉnh cấp, ra vào thú vực được các đại lão che chở",
    "Hiệu_quả": "Khi bước vào hạch tâm Tinh Đấu, băng nguyên Cực Bắc, Sâm La hoặc cấm địa Tinh cầu Tinh Linh, có thể nhờ ấn ký tránh bị hung thú vô cớ xoá sổ và giành được cơ hội đối thoại thuận lợi; khi đối mặt vây sát hẳn phải chết, nếu gần thú vực cao giai có thể dẫn động uy áp Thú Vương một lần chấn lui truy binh.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6786,7 +6786,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "Thần_linh"
    ],
-   "简介": "Thông hiểu thuật phong tồn năng lượng vào ngọc phù giấy linh, đối địch sở hữu át chủ bài nhiều vô kể",
+   "Giới_thiệu": "Thông hiểu thuật phong tồn năng lượng vào ngọc phù giấy linh, đối địch sở hữu át chủ bài nhiều vô kể",
    "Hiệu_quả": "Lúc rảnh rỗi có thể phong ấn hồn lực thần lực bản thân hoặc hồn kỹ của đồng bạn vào ngọc phù đặc chế, quyển trục hồn đạo để bảo tồn, khi tác chiến bóp nát tức thời phóng ra mà không tốn lượt ra tay; liễm tức phù, phá chướng phù cùng thế thân phù chế tạo được có diệu dụng vô cùng trong việc thám hiểm đào sinh.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6808,7 +6808,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Cơ cốt óng ánh không tì vết chẳng lưu sẹo, giữ mãi nét xuân, kháng độc và kinh mạch hanh thông",
+   "Giới_thiệu": "Cơ cốt óng ánh không tì vết chẳng lưu sẹo, giữ mãi nét xuân, kháng độc và kinh mạch hanh thông",
    "Hiệu_quả": "Tạp chất trong cơ thể cực ít, hồn lực lưu chuyển thanh thoát hơn người thường hai phần, vết thương ngoài da lành lại tuyệt đối không để sẹo và dung nhan mãi giữ nét thanh xuân; có kháng tính ưu lương đối với sương mù axit ăn mòn, chướng khí và hoả độc, gần gũi linh khí tự nhiên phong tuyết cỏ cây.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6832,7 +6832,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Máu chiến vừa sôi cơn đau tan biến, tốc độ tấn công cùng uy lực xé rách tăng vọt theo khí huyết",
+   "Giới_thiệu": "Máu chiến vừa sôi cơn đau tan biến, tốc độ tấn công cùng uy lực xé rách tăng vọt theo khí huyết",
    "Hiệu_quả": "Sau khi cận chiến thấy máu thì chiến huyết nhanh chóng sôi trào, sức mạnh, tốc độ công kích cùng mức hung hãn vồ chụp tăng hai phần rưỡi, phớt lờ cơn đau cứng đờ mức nhẹ và vừa; chiếm trọn ưu thế khi va chạm đổi máu trực diện với kình địch cường công, khí thế hung mãnh nhiếp người.",
    "Cái_giá": "Khi huyết nộ kịch chiến khó lòng thu tay, nếu không có đồng đội nhắc nhở dễ thừa thắng truy kích quá sâu rơi vào bẫy nhử địch của đối phương.",
    "Tấn_giai": {
@@ -6857,7 +6857,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "Thần_linh"
    ],
-   "简介": "Đầu ngón tay tràn đầy sinh cơ ấm áp, bồi dưỡng linh thảo tiên thực tăng niên hạn cực nhanh",
+   "Giới_thiệu": "Đầu ngón tay tràn đầy sinh cơ ấm áp, bồi dưỡng linh thảo tiên thực tăng niên hạn cực nhanh",
    "Hiệu_quả": "Chăm sóc dược viên, di thực linh thảo quý hiếm hoặc ôn dưỡng hồn linh hệ thực vật có tỉ lệ sống mười phần, có thể làm dược hiệu cùng tốc độ sinh trưởng của linh thực tăng gấp đôi; câu thông với tiên thảo có linh trí cực dễ giành được tín nhiệm, hái dược lộ không thương tổn đến căn bản cỏ cây.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6880,7 +6880,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Nhận được sự che chở sâu đậm từ vận số của Hải Dương, vượt biển đường dài sóng yên biển lặng kỳ ngộ phát sinh liên tục",
+   "Giới_thiệu": "Nhận được sự che chở sâu đậm từ vận số của Hải Dương, vượt biển đường dài sóng yên biển lặng kỳ ngộ phát sinh liên tục",
    "Hiệu_quả": "Đi thuyền ra biển hoặc lặn sâu thám hiểm cực hiếm khi đụng phải sóng thần huỷ diệt, cực dễ nhận được sự dẫn đường giúp đỡ từ hải tộc thân thiện như Ma Hồn Đại Bạch Sa, Nhân Ngư tộc; thanh danh tăng trưởng cực nhanh tại Hải Thần Đảo cùng trọng thành ven biển, thuỷ chiến hồn lực cuồn cuộn không dứt.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6903,7 +6903,7 @@ const LUCK_LIB = {
     "Thần_linh",
     "Hồn Sư nhân loại"
    ],
-   "简介": "Thức hải tinh thông thuật nhất niệm phân đôi, hành sự hai đầu thám hiểm vô cùng vững chắc",
+   "Giới_thiệu": "Thức hải tinh thông thuật nhất niệm phân đôi, hành sự hai đầu thám hiểm vô cùng vững chắc",
    "Hiệu_quả": "Sau khi tinh thần lực đạt tiêu chuẩn có thể ngưng ra một hình chiếu hư thực hoặc thế thân hồn đạo mang ba phần khí tức của bản thể để dò đường nhử địch; dẫu cho hình chiếu bị cường địch oanh nát, bản thể cũng chỉ chịu mệt mỏi tinh thần nhẹ mà ngồi vững phía sau màn chẳng mảy may tổn hại.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6925,7 +6925,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Chuyên thông thấu mánh khóe phế tích bí quật thượng cổ, né tránh cấm chế tuyệt sát toàn thắng trở về",
+   "Giới_thiệu": "Chuyên thông thấu mánh khóe phế tích bí quật thượng cổ, né tránh cấm chế tuyệt sát toàn thắng trở về",
    "Hiệu_quả": "Khi bước vào Long Mộ, tàn tích Cổ Thần, thành ngầm dưới lòng đất hoặc động phủ tiền nhân toạ hoá, cực kỳ dễ nhận diện cổ văn cùng quy luật cơ quan cạm bẫy; luôn có thể tìm ra trong tàn tích đổ nát những hồn cốt truyền thừa, thủ trát hoặc thần thiết bí tàng chưa bị phong hoá.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6948,7 +6948,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "Thần_linh"
    ],
-   "简介": "Bẩm sinh dị tượng song đồng xếp lớp, tự mang uy hiếp tinh thần và tầm nhìn chuyển động chậm",
+   "Giới_thiệu": "Bẩm sinh dị tượng song đồng xếp lớp, tự mang uy hiếp tinh thần và tầm nhìn chuyển động chậm",
    "Hiệu_quả": "Khi mở đồng lực trong lúc kịch chiến, động tác tốc độ cao của đối thủ trong tầm mắt hiện rõ từng li từng tí như quay chậm, cực kỳ dễ đỡ đòn khoái kiếm chí mạng và xạ kích tầm gần; khoảnh khắc đối mắt có thể khiến kẻ tâm chí không kiên định ngưng trệ hô hấp, để lộ một thoáng sơ hở.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6969,7 +6969,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "Thần_linh"
    ],
-   "简介": "Tâm linh tương thông với cự long hoặc toạ kỵ đỉnh cấp, hợp thể xung phong uy trấn tinh hải",
+   "Giới_thiệu": "Tâm linh tương thông với cự long hoặc toạ kỵ đỉnh cấp, hợp thể xung phong uy trấn tinh hải",
    "Hiệu_quả": "Khi thuần phục toạ kỵ Á Long, Chân Long hoặc cùng bạn đồng hành thi triển chiến kỹ kỵ thừa hợp thể, khí huyết hồn lực hai bên chồng xếp hoàn mỹ không hao tổn; xung phong không chiến thế như sấm rền, có sức thống trị cực lớn tại Thiên Long Tinh hoặc trong đột kích quân đoàn quy mô lớn.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -6992,7 +6992,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Xương cốt ngầm khớp với nhịp điệu chu thiên tinh đẩu, tiếp dẫn ánh sao tôi luyện thân thể cứng cỏi phi thường",
+   "Giới_thiệu": "Xương cốt ngầm khớp với nhịp điệu chu thiên tinh đẩu, tiếp dẫn ánh sao tôi luyện thân thể cứng cỏi phi thường",
    "Hiệu_quả": "Tu hành ngoài trời ban đêm có thể hấp thu tinh hoa tinh thần yếu ớt để cường hoá cốt cách, năng lực kháng đòn đánh cùn và kháng bức xạ vũ trụ vượt xa đồng giai; khi dung hợp hồn cốt hoặc linh kiện đấu khải sức chịu đựng của cốt cách cực mạnh, tuyệt đối không lo gãy xương hay bài trừ.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7015,7 +7015,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "Thần_linh"
    ],
-   "简介": "Hỉ nộ ái ố sợ hãi đều hoá thành mũi nhọn tinh thần, khéo dẫn dụ đối thủ mất kiểm soát cảm xúc dẫn đến phá phòng",
+   "Giới_thiệu": "Hỉ nộ ái ố sợ hãi đều hoá thành mũi nhọn tinh thần, khéo dẫn dụ đối thủ mất kiểm soát cảm xúc dẫn đến phá phòng",
    "Hiệu_quả": "Tinh thông dung hợp bi hỉ chiến ý của bản thân vào tinh thần lực và hồn kỹ, khiến đối thủ bất tri bất giác rơi vào bi thống, bạo táo hoặc chần chừ mà chiêu thức biến dạng; bản thân sau khi trải qua bi hoan hồng trần thì cảnh giới tinh thần ngược lại tiến bộ vượt bậc.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7038,7 +7038,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Giỏi ngộ ra diệu dụng từ tàn thiên phế khí, đồ cũ ít người biết rơi vào tay liền toả sáng rực rỡ",
+   "Giới_thiệu": "Giỏi ngộ ra diệu dụng từ tàn thiên phế khí, đồ cũ ít người biết rơi vào tay liền toả sáng rực rỡ",
    "Hiệu_quả": "Khi nhặt được công pháp tàn khuyết, hồn đạo khí tổn hại, hồn linh biến dị niên hạn thấp hoặc kỳ vật gân gà người khác vứt bỏ, luôn có thể khéo léo bổ toàn cải tiến hoặc khai phá ra kỳ hiệu thực chiến bất ngờ, tỷ lệ tính năng trên giá cả cao đến mức khiến đồng bối tặc lưỡi.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -7056,7 +7056,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Đôi mắt ẩn chứa lệ sát của hung thú thái cổ, một tiếng gầm thét chấn tan can đảm kẻ địch săn hồn",
+   "Giới_thiệu": "Đôi mắt ẩn chứa lệ sát của hung thú thái cổ, một tiếng gầm thét chấn tan can đảm kẻ địch săn hồn",
    "Hiệu_quả": "Khi đối trận đoàn đội săn hồn loài người hoặc hồn thú đối địch, tiếng gầm đầu tiên tự mang uy áp tinh thần chấn nhiếp cường hoành, có thể khiến đối thủ đồng giai trở xuống hồn hoàn nhấp nháy bất ổn, phối hợp đứt đoạn; nuốt chửng chiến lợi phẩm hồi phục khí huyết và vết thương cực nhanh.",
    "Cái_giá": "Hung uy quá thịnh, trước khi hoá hình cực khó bắt chuyện hoà bình với Hồn Sư loài người phái ôn hoà, lần đầu gặp dễ kích hoạt tuốt kiếm chĩa vào nhau.",
    "Tấn_giai": {
@@ -7080,7 +7080,7 @@ const LUCK_LIB = {
     "Thần_linh",
     "Hồn Sư nhân loại"
    ],
-   "简介": "Thể phách có thể tụ nguyện lực vạn dân kính ngưỡng, hoá thành khiên hộ thân kim quang chống đỡ trọng thương",
+   "Giới_thiệu": "Thể phách có thể tụ nguyện lực vạn dân kính ngưỡng, hoá thành khiên hộ thân kim quang chống đỡ trọng thương",
    "Hiệu_quả": "Khi tác chiến tại nơi danh vọng sùng cao hoặc dưới sự chứng kiến của tín chúng, quanh thân tự động ngưng tụ ánh sáng nguyện lực thuần khiết, gia tăng mạnh mẽ độ dẻo dai phòng ngự cùng hồi phục thương thế; mỗi lần cứu hộ bách tính một phương, nội hàm hộ thuẫn nguyện lực liền theo đó dày thêm một phần.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7103,7 +7103,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Thừa hưởng y bát khí số của mật tông ẩn thế, tuyệt học hộ đạo át chủ bài thâm hậu",
+   "Giới_thiệu": "Thừa hưởng y bát khí số của mật tông ẩn thế, tuyệt học hộ đạo át chủ bài thâm hậu",
    "Hiệu_quả": "Có căn cơ sư thừa độc đáo về khai phát tiềm năng nhân thể, phát lực cổ võ cùng điều dưỡng bí dược, nội hàm khởi bộ vững chắc; khi du lịch đại lục gặp cường quyền ức hiếp, lộ ra tín vật hoặc bí kỹ thường khiến cường giả tiền bối kiêng dè ba phần không dám đuổi cùng giết tuyệt.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -7121,7 +7121,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Phản xạ thần kinh nhanh như sấm giật chớp giật, tập kích tiên thủ không ai sánh bằng",
+   "Giới_thiệu": "Phản xạ thần kinh nhanh như sấm giật chớp giật, tập kích tiên thủ không ai sánh bằng",
    "Hiệu_quả": "Khởi thủ thức ra đòn cùng tốc độ đột kích đường thẳng đứng đầu đồng giai, khi tao ngộ phục kích phản xạ bản năng của thân thể thậm chí nhanh hơn một bước so với ý nghĩ để hoàn thành đỡ đòn; chiến kỹ lôi thuộc tính và mẫn công trong tay có thể phát huy trọn vẹn mười phần cực tốc sắc bén.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7144,7 +7144,7 @@ const LUCK_LIB = {
     "hồn thú",
     "Thần_linh"
    ],
-   "简介": "Trời sinh nắm giữ nhịp điệu bài xích nguyên tố, giỏi làm tan rã sự ngưng tụ thuộc tính của đối phương",
+   "Giới_thiệu": "Trời sinh nắm giữ nhịp điệu bài xích nguyên tố, giỏi làm tan rã sự ngưng tụ thuộc tính của đối phương",
    "Hiệu_quả": "Khi thi triển công kích đánh trúng hộ thuẫn nguyên tố hoặc pháp trận súc lực của địch, có thể cưỡng ép làm rối loạn sắp xếp nguyên tố khiến uy năng của nó tan vỡ ba phần; khi đối mặt đa thuộc tính liên thủ vây công cực kỳ giỏi bóc tách từng phần cộng hưởng nguyên tố.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -7162,7 +7162,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Điều khiển cơ giáp hồn đạo như sai bảo cánh tay, thao tác vi mô quá tải thuần thục như ý",
+   "Giới_thiệu": "Điều khiển cơ giáp hồn đạo như sai bảo cánh tay, thao tác vi mô quá tải thuần thục như ý",
    "Hiệu_quả": "Khi thao túng cơ giáp hoàng cấp, tử cấp đến hắc cấp tỷ lệ đồng bộ thần kinh cực cao, có thể thực hiện các động tác né tránh chiến thuật vượt quy chuẩn; thời khắc khẩn cấp quá tải động cơ xung kích không dễ cháy hỏng hồi lộ cốt lõi, so tài chiến cơ giáp vững vàng chiếm thế thượng phong kỹ thuật.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7184,7 +7184,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Húp gió uống sương liền có thể duy trì sinh cơ, tuyệt cảnh bế quan không lo đứt lương",
+   "Giới_thiệu": "Húp gió uống sương liền có thể duy trì sinh cơ, tuyệt cảnh bế quan không lo đứt lương",
    "Hiệu_quả": "Chỉ cần nuốt nhả linh khí thiên địa hoặc sương mai là có thể hơn mười ngày không đói không khát mà chiến lực không hao; khi bị vây khốn bế quan lâu ngày ở hoang mạc, băng nguyên, cô đảo biển sâu hoặc hầm trú ẩn dưới lòng đất, sức chịu đựng sinh tồn vượt xa người thường.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7206,7 +7206,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Thiện nghệ quan sát khí huyết thiện ác hư thực của sinh linh, nguỵ trang tà tu một mắt nhìn thấu",
+   "Giới_thiệu": "Thiện nghệ quan sát khí huyết thiện ác hư thực của sinh linh, nguỵ trang tà tu một mắt nhìn thấu",
    "Hiệu_quả": "Lần đầu gặp mặt liền có thể phán đoán mơ hồ từ hô hấp, ánh mắt cùng khí cơ toả ra của đối phương xem tu vi nông sâu ra sao và có vướng phải huyết oán tà khí hay không; cực kỳ dễ nhìn thấu tà Hồn Sư, gián điệp hoặc người đồng hành bụng dạ khó lường đang ẩn nấp trong thành.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7227,7 +7227,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Thời khắc nguy cấp có thể khoá chặt sinh cơ tâm mạch, giấu diếm cường địch mượn xác thoát hiểm",
+   "Giới_thiệu": "Thời khắc nguy cấp có thể khoá chặt sinh cơ tâm mạch, giấu diếm cường địch mượn xác thoát hiểm",
    "Hiệu_quả": "Khi gặp phải vây sát trọng thương không thể địch lại, có thể chủ động phong bế hô hấp, nhịp tim và dao động hồn lực để tiến vào trạng thái quy tức giả chết, thời hạn lên tới một ngày; nếu không phải thần cấp áp sát mổ xẻ kiểm tra thì cực khó nhìn thấu, thường có thể tìm đường sống trong cõi chết.",
    "Cái_giá": "Sau khi tỉnh lại từ giả chết tay chân tê cứng nửa canh giờ, trong thời gian đó tốc độ di chuyển và vận chuyển hồn lực tạm thời giảm ba phần.",
    "Tấn_giai": {
@@ -7249,7 +7249,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Thân nhiệt ổn định khí huyết tự điều, giá rét khắc nghiệt hay núi lửa đều như dạo bước ngoại ô mùa xuân",
+   "Giới_thiệu": "Thân nhiệt ổn định khí huyết tự điều, giá rét khắc nghiệt hay núi lửa đều như dạo bước ngoại ô mùa xuân",
    "Hiệu_quả": "Khi ở trong bão tuyết Cực Bắc, núi lửa nham thạch hoặc môi trường giá rét thiếu oxy trên không trung, không cần tiêu hao thêm hồn lực để ngự hàn tránh nóng; khi chịu đòn đánh hồn kỹ thuộc tính băng hoả thông thường, hiệu ứng đông cứng và bỏng rát giảm bớt bốn phần.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7272,7 +7272,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Cực kỳ giỏi mượn tu luyện tràng nghĩ thái để lĩnh ngộ, hiệu suất tiến tu học viện ngạo thị đồng trang lứa",
+   "Giới_thiệu": "Cực kỳ giỏi mượn tu luyện tràng nghĩ thái để lĩnh ngộ, hiệu suất tiến tu học viện ngạo thị đồng trang lứa",
    "Hiệu_quả": "Khi tiến vào khu tu luyện nghĩ thái của học viện Hồn Sư cao cấp, Thăng Linh Đài hoặc bí cảnh thuộc tính để khổ tu, tỷ lệ hấp thu năng lượng môi trường tăng thêm ba mươi lăm phần trăm; cực kỳ dễ bộc lộ tài năng trong các kỳ khảo hạch học viện cùng trắc nghiệm đạo sư để được phê chuẩn sân bãi đặc đẳng.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7295,7 +7295,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "Thần_linh"
    ],
-   "简介": "Tinh thông không gian nhảy vọt cùng luồng loạn lưu hải trình, viễn hành tinh hải vững vàng né tránh vẫn thạch xoáy ngầm",
+   "Giới_thiệu": "Tinh thông không gian nhảy vọt cùng luồng loạn lưu hải trình, viễn hành tinh hải vững vàng né tránh vẫn thạch xoáy ngầm",
    "Hiệu_quả": "Khi lái phi thuyền liên sao, tàu ngầm hoặc vượt qua hư không, phán đoán cực chuẩn về dòng loạn lưu lỗ sâu, vành đai tiểu hành tinh cùng góc mù radar tàu địch; tiêu hao nhiên liệu viễn hành và lá chắn giảm hai mươi phần trăm, cắt đuôi hải tặc vũ trụ truy kích dễ như trở bàn tay.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7317,7 +7317,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Tiếng gầm hiệu lệnh cực kỳ có uy lực điều động uy hiếp, xua đuổi bầy thú tiến thoái trật tự",
+   "Giới_thiệu": "Tiếng gầm hiệu lệnh cực kỳ có uy lực điều động uy hiếp, xua đuổi bầy thú tiến thoái trật tự",
    "Hiệu_quả": "Khi thống lĩnh đồng tộc hoặc hồn thú trung hạ giai xung quanh hiệp đồng tác chiến, bầy thú không còn mù quáng xông bừa mà có thể nghe lệnh bọc lót tập trung hoả lực; khi thủ hộ lãnh địa sinh sống có thể giăng lưới cảnh giới bầy thú, khiến loài người xâm nhập tấc bước khó đi.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7339,7 +7339,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Cứ cách vài năm lại rụng giáp cũ mọc vảy mới, trừ bỏ bệnh căn nội thương tăng thêm phòng ngự",
+   "Giới_thiệu": "Cứ cách vài năm lại rụng giáp cũ mọc vảy mới, trừ bỏ bệnh căn nội thương tăng thêm phòng ngự",
    "Hiệu_quả": "Mỗi khi vượt qua một cửa ải tu vi lớn hoặc sau khi vết thương nặng mới khỏi, có thể hoàn thành một lần lột vảy thay lông, gột sạch độc tố nguyền rủa cùng mầm mống vết thương cũ tích tụ trong cơ thể, lân vũ giáp xác mới sinh phòng ngự tăng thêm hai mươi phần trăm so với trước.",
    "Cái_giá": "Ngày lột vảy da mới còn non nớt, phòng ngự tạm thời sụt giảm ba mươi phần trăm, cần tìm hang động bí mật tránh gió tiềm tu một ngày.",
    "Tấn_giai": {
@@ -7362,7 +7362,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Chăm sóc tiên thực linh tuyền Thần vực ngăn nắp rõ ràng, động phủ nhà mình nguyên lực nồng đậm",
+   "Giới_thiệu": "Chăm sóc tiên thực linh tuyền Thần vực ngăn nắp rõ ràng, động phủ nhà mình nguyên lực nồng đậm",
    "Hiệu_quả": "Khi di dời trồng hoa tiên quả thần tại thần điện phủ đệ trực thuộc hoặc biển mây Thần giới thì sản lượng tăng gấp đôi, nồng độ thiên địa nguyên lực trong phủ tăng đều đặn; thường có đồng liêu Thần giới tới cửa thưởng quả luận đạo, nhân duyên danh vọng và tiếp tế thường nhật vô cùng dồi dào.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7384,7 +7384,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Thần thức dệt đan tỉ mỉ tựa thiên la, phòng bị xâm nhập cùng truyền âm cách không cực tốt",
+   "Giới_thiệu": "Thần thức dệt đan tỉ mỉ tựa thiên la, phòng bị xâm nhập cùng truyền âm cách không cực tốt",
    "Hiệu_quả": "Có thể giăng lưới cảnh giới thần niệm vô hình tại khu vực đóng quân, bất kỳ tàng hình xâm nhập, dao động không gian hay dị động nguyên tội hễ chạm lưới là biết; trong hỗn chiến có thể đồng thời duy trì đàm thoại thần niệm mã hoá cho hàng chục quân bạn, chỉ huy kín kẽ như bưng.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7406,7 +7406,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Trung khí hùng hậu tiếng tựa sấm rền, mở miệng thét lớn có thể làm vỡ ảo thuật và khiếp vía kẻ địch",
+   "Giới_thiệu": "Trung khí hùng hậu tiếng tựa sấm rền, mở miệng thét lớn có thể làm vỡ ảo thuật và khiếp vía kẻ địch",
    "Hiệu_quả": "Đan điền khí đủ, tiếng quát tháo chứa dao động sóng âm, cự ly gần có thể chấn cho đối thủ cùng giai màng nhĩ ong ong, tụ lực bị gián đoạn, càng có thể một tiếng gầm quát tan sương mù chướng khí cùng thôi miên tinh thần bậc thấp; truyền lệnh trên chiến trường vang rền mười dặm.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7428,7 +7428,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Đan điền ôn dưỡng một viên kiếm hoàn kỳ kim cô đọng, thời khắc mấu chốt bộc phát xuyên tim",
+   "Giới_thiệu": "Đan điền ôn dưỡng một viên kiếm hoàn kỳ kim cô đọng, thời khắc mấu chốt bộc phát xuyên tim",
    "Hiệu_quả": "Có thể nạp một khối kim loại hiếm tinh luyện vào khí xoáy hồn lực ngày đêm mài giũa thành kiếm hoàn nhỏ bé sắc bén, bình thường không hiển lộ tài năng, khi cận chiến bất ngờ thở ra bắn trúng, uy lực phá giáp xuyên thấu sánh ngang ám khí hồn đạo khí cao hơn một giai.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7450,7 +7450,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Tường tận quy củ các sàn đấu giá chợ đen, nặc danh đấu giá bảo vật cùng tẩu tán tang vật kín kẽ không kẽ hở",
+   "Giới_thiệu": "Tường tận quy củ các sàn đấu giá chợ đen, nặc danh đấu giá bảo vật cùng tẩu tán tang vật kín kẽ không kẽ hở",
    "Hiệu_quả": "Khi ra vào các nơi như Đấu Giá Trường Tinh Quang, Tụ Bảo Các, Sàn Giao Dịch Hắc Nha Lớn, có thể nhìn thấu chim mồi đẩy giá và đấu giá được vật phẩm ưng ý với giá sàn hợp lý; khi bán tháo chiến lợi phẩm nhạy cảm có kênh bí mật an toàn, tuyệt đối không trêu chọc dòm ngó truy sát.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7473,7 +7473,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Trong cơ thể chảy một sợi tinh huyết á long xao động, bộc phát xung phong thế như chẻ tre",
+   "Giới_thiệu": "Trong cơ thể chảy một sợi tinh huyết á long xao động, bộc phát xung phong thế như chẻ tre",
    "Hiệu_quả": "Khi thúc giục khí huyết, mặt ngoài cơ thể hiện lên long văn đỏ nhạt, uy lực va chạm cự ly ngắn và vuốt sắc xé rách tăng hai mươi phần trăm, tăng cường kháng tính ba hệ hoả, lôi, thổ; khi hấp thu hồn hoàn hoặc hồn linh chủng á long đặc biệt phù hợp suôn sẻ.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7496,7 +7496,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Xương cốt rỗng ruột nhẹ dẻo tựa thần cầm, ngự phong lượn lờ cùng đổi hướng trên cao cực kỳ linh hoạt",
+   "Giới_thiệu": "Xương cốt rỗng ruột nhẹ dẻo tựa thần cầm, ngự phong lượn lờ cùng đổi hướng trên cao cực kỳ linh hoạt",
    "Hiệu_quả": "Độ cao nhảy vọt và thời gian lơ lửng trên không tăng gấp đôi, nhảy xuống từ vách đá cao trăm trượng có thể mượn gió triệt lực đáp đất an toàn; Hồn Sư phi hành, hồn thú loài chim hoặc người mang hồn đạo khí phi hành đổi hướng trên không cực kỳ mượt mà, cơ động không chiến vững vàng chiếm thế thượng phong.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7519,7 +7519,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Lòng nhân tinh thâm thông hiểu y lý kinh lạc, điều dưỡng nội thương võ hồn diệu thủ hồi xuân",
+   "Giới_thiệu": "Lòng nhân tinh thâm thông hiểu y lý kinh lạc, điều dưỡng nội thương võ hồn diệu thủ hồi xuân",
    "Hiệu_quả": "Giỏi châm cứu truyền huyệt và phối ngũ thang dược, có thể chẩn đoán vết thương ngầm kinh mạch do người khác vượt hạn hấp thu hồn hoàn, cưỡng ép thúc giục chân thân để lại rồi từng bước điều dưỡng lành lặn; khi theo quân hoặc lập đội rèn luyện, tỷ lệ thương bệnh hao hụt của toàn đội giảm xuống mức thấp nhất.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7541,7 +7541,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Thủ thế trầm ổn giọt nước khó lọt, khi bảo bọc đồng bạn tiềm năng phòng ngự tăng gấp bội",
+   "Giới_thiệu": "Thủ thế trầm ổn giọt nước khó lọt, khi bảo bọc đồng bạn tiềm năng phòng ngự tăng gấp bội",
    "Hiệu_quả": "Khi thi triển hồn kỹ phòng ngự, cầm khiên đỡ đòn hoặc dựng lồng bảo hộ hồn đạo chắn trước mặt đồng bạn, độ dẻo dai của khiên chắn tăng thêm ba mươi phần trăm và cực khó bị đẩy lùi phá vỡ phòng ngự; giỏi nhất là chống đỡ mở ra không gian an toàn cho hỗ trợ hàng sau dưới làn hoả lực cuồng bạo.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7561,7 +7561,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Tự mang khí trường cát tường vượng đội, tổ đội rèn luyện cùng người khác thương vong ít thu hoạch nhiều",
+   "Giới_thiệu": "Tự mang khí trường cát tường vượng đội, tổ đội rèn luyện cùng người khác thương vong ít thu hoạch nhiều",
    "Hiệu_quả": "Hễ kết thành tiểu đội cố định hoặc đoàn săn hồn đồng hành cùng nhân vật chính, xác suất toàn đội gặp phải phục kích bất ngờ giảm mạnh, vận may săn được hồn hoàn phù hợp và tiện đường hái được linh thảo tốt lên rõ rệt, đồng đội nhờ đó đặc biệt tin tưởng ủng hộ.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7584,7 +7584,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Cột trụ vững chắc trời sinh của tông môn, xử lý tông vụ cùng truyền công dạy trò ngăn nắp ngay ngắn",
+   "Giới_thiệu": "Cột trụ vững chắc trời sinh của tông môn, xử lý tông vụ cùng truyền công dạy trò ngăn nắp ngay ngắn",
    "Hiệu_quả": "Khi kinh doanh tông môn tự lập hoặc chưởng quản đường khẩu, đệ tử dưới môn tiến cảnh tu luyện tăng nhanh, hao tổn tranh chấp nội bộ giảm mạnh; doanh thu sản nghiệp tông môn và phòng vụ hộ tông tăng đều đặn, khi gặp ngoại địch khiêu khích môn nhân đồng lòng căm thù ngút trời, lực ngưng tụ cực mạnh.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7606,7 +7606,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Xúc cảm đầu ngón tay nhạy bén tuyệt luân, mở khoá phá trận tháo dỡ cơ quan búng tay là xong",
+   "Giới_thiệu": "Xúc cảm đầu ngón tay nhạy bén tuyệt luân, mở khoá phá trận tháo dỡ cơ quan búng tay là xong",
    "Hiệu_quả": "Khi dò xét then chốt mật thất, khoá mật mã hồn đạo hoặc cơ quan liên hoàn của di tích, đầu ngón tay khẽ chạm là có thể nghe chốt lò xo đoán vị trí mở ra không một tiếng động; khi giao chiến thủ pháp điểm huyệt chặn mạch hiểm hóc, cực dễ phong bế kinh mạch một cánh tay đối thủ khiến nửa thân người tê dại.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7627,7 +7627,7 @@ const LUCK_LIB = {
     "hồn thú",
     "Hồn Sư nhân loại"
    ],
-   "简介": "Cực kỳ giỏi ký kết huyết khế bình đẳng cộng sinh, người và thú làm bạn hoạn nạn có nhau bổ trợ tu vi",
+   "Giới_thiệu": "Cực kỳ giỏi ký kết huyết khế bình đẳng cộng sinh, người và thú làm bạn hoạn nạn có nhau bổ trợ tu vi",
    "Hiệu_quả": "Sau khi kết lập khế ước cộng sinh với hồn linh, chiến thú hoặc bạn đồng hành loài người được tán thành, tâm đắc tu luyện thường nhật cùng hồi phục sinh mệnh của đôi bên cùng chia sẻ cộng thêm hai mươi phần trăm; vào thời khắc hiểm nghèo có thể mượn dùng một phần hồn lực của nhau để vượt qua nguy nan cạn kiệt.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7650,7 +7650,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Huyết mạch thân cận góc tối u ám, bên trong bóng ảnh chữa thương ẩn nấp đều nhận gia tăng",
+   "Giới_thiệu": "Huyết mạch thân cận góc tối u ám, bên trong bóng ảnh chữa thương ẩn nấp đều nhận gia tăng",
    "Hiệu_quả": "Khi bước vào bóng cây, góc tối ngõ hẻm hoặc không gian dưới lòng đất, cảm giác tồn tại khí tức bản thân giảm mạnh, tốc độ hồi phục hồn lực và thể lực tăng nhanh hai phần; khi thi triển hồn kỹ thuộc tính bóng tối hoặc loại đột kích sẽ không tiếng không quang, cực khó phòng bị.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7674,7 +7674,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Thành trong kinh mạch phủ tia điện yếu ớt, hồn lực cuồn cuộn mãnh liệt lại kháng tê liệt",
+   "Giới_thiệu": "Thành trong kinh mạch phủ tia điện yếu ớt, hồn lực cuồn cuộn mãnh liệt lại kháng tê liệt",
    "Hiệu_quả": "Tốc độ lưu chuyển bộc phát hồn lực trong cơ thể nhanh hơn hai phần so với cùng giai, miễn nhiễm hoàn toàn khống chế tê liệt bởi dòng điện thông thường; khi tu luyện trong thời tiết mưa dông hoặc hẻm núi sấm sét dẫn khí cực nhanh, quyền cước binh khí có thể kèm theo cảm giác tê dại do điện giật nhẹ.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7696,7 +7696,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Bác cổ thông kim giỏi nhận diện mật văn trên bia tàn, bí ẩn ít người biết đọc qua là hiểu",
+   "Giới_thiệu": "Bác cổ thông kim giỏi nhận diện mật văn trên bia tàn, bí ẩn ít người biết đọc qua là hiểu",
    "Hiệu_quả": "Khi lật xem thủ trát Hồn Sư thượng cổ, văn tự tinh tế dị tộc, tàn quyển Thần giới hoặc chip hồn đạo mã hoá, luôn có thể nhanh chóng giải mã áo nghĩa cốt lõi; cực kỳ dễ dàng khai quật phương thuốc thất truyền, toạ độ kho báu và điểm yếu tiên tổ cường địch từ đống giấy cũ.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7716,7 +7716,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Khí số quân ngũ hanh thông, dấn thân vào quân đội biên cương chiến hạm cực dễ lập công nhận huân chương",
+   "Giới_thiệu": "Khí số quân ngũ hanh thông, dấn thân vào quân đội biên cương chiến hạm cực dễ lập công nhận huân chương",
    "Hiệu_quả": "Khi gia nhập biên quân đế quốc, bát đại quân đoàn liên bang, Huyết Thần quân đoàn hoặc hạm đội không gian, rất được cấp trên tán thưởng và chiến hữu ủng hộ; khi chấp hành nhiệm vụ trinh sát chặn đánh luôn có thể đụng phải mục tiêu giá trị cao của địch quân, đổi quân công lấy bảo vật và thăng quân hàm thần tốc.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7738,7 +7738,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Túi dạ dày có thể nung chảy kim loại quặng hiếm, hoá tinh hoa kim thạch thành mũi nhọn của vảy vuốt",
+   "Giới_thiệu": "Túi dạ dày có thể nung chảy kim loại quặng hiếm, hoá tinh hoa kim thạch thành mũi nhọn của vảy vuốt",
    "Hiệu_quả": "Ngoại trừ săn ăn cỏ cây máu thịt, có thể trực tiếp nuốt ăn quặng đá độ tinh khiết cao, phế liệu kim loại hiếm để tiêu hoá hấp thu, liên tục làm cứng vuốt nanh xương giáp bản thân và tăng nhẹ niên hạn tu vi; lực phòng ngự trước công kích từ khí võ hồn kim loại tăng mạnh.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7761,7 +7761,7 @@ const LUCK_LIB = {
     "hồn thú",
     "Hồn Sư nhân loại"
    ],
-   "简介": "Thích ứng áp suất nước u tối nơi biển sâu, dưới nước thu liễm hơi thở săn giết không tiếng không vết",
+   "Giới_thiệu": "Thích ứng áp suất nước u tối nơi biển sâu, dưới nước thu liễm hơi thở săn giết không tiếng không vết",
    "Hiệu_quả": "Trong vùng biển nước sâu, phản xạ sóng âm và dò xét tinh thần cực kỳ yếu, bơi lặn không dấy lên nửa điểm gợn sóng dòng ngầm; khi tập kích tàu thuyền trên biển hoặc hải hồn thú dưới nước, uy lực đòn đầu tiên tăng ba phần, nín thở nhiều ngày cũng không đổi sắc mặt.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7781,7 +7781,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Không động lòng trước tiền tài sắc đẹp hư danh, mị hoặc dụ dỗ cùng cạm bẫy tham niệm đều vô hiệu",
+   "Giới_thiệu": "Không động lòng trước tiền tài sắc đẹp hư danh, mị hoặc dụ dỗ cùng cạm bẫy tham niệm đều vô hiệu",
    "Hiệu_quả": "Khi đối mặt mị hoặc sắc đẹp, ảo tượng tham lam, mồi nhử món lợi lớn hoặc khiêu khích khích tướng thì tâm tĩnh như giếng cổ, cực ít khi trúng kế vì ham công liều lĩnh; minh tưởng thường ngày không có tạp niệm quấy nhiễu, tinh thần lực ngưng thực thuần chính vượt xa bạn đồng trang lứa.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7804,7 +7804,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Tư duy vượt ra ngoài khuôn mẫu thông thường, nghịch cảnh luôn tung ra kỳ chiêu thần quỷ khó lường",
+   "Giới_thiệu": "Tư duy vượt ra ngoài khuôn mẫu thông thường, nghịch cảnh luôn tung ra kỳ chiêu thần quỷ khó lường",
    "Hiệu_quả": "Khi quyết đấu trực diện rơi vào thế hạ phong, cực kỳ giỏi lợi dụng địa hình sạt lở, phối hợp hỗn tạp hồn kỹ đạo cụ hoặc động tác giả giả vờ bại để tung ra hiểm chiêu khó tin; khiến thiên kiêu danh môn chuộng quy củ và cường giả già dặn bất ngờ không kịp trở tay mà ôm hận.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7826,7 +7826,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Khứu giác làm nhiệm vụ ngoại cần chuẩn xác, tiễu trừ mục tiêu nguy cơ cao luôn nhận được chiến lợi phẩm phong phú",
+   "Giới_thiệu": "Khứu giác làm nhiệm vụ ngoại cần chuẩn xác, tiễu trừ mục tiêu nguy cơ cao luôn nhận được chiến lợi phẩm phong phú",
    "Hiệu_quả": "Khi tiếp nhận nhiệm vụ treo thưởng của đoàn Giám Sát, bộ Đấu Thiên, công hội lính đánh thuê hoặc quân phương, cực kỳ dễ dàng lần theo manh mối phá huỷ kho tiếp tế của địch hoặc bắt sống kẻ có giá trị cao; kết toán điểm cống hiến, huy chương và phần thưởng chiến lợi phẩm vô cùng phong phú.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7848,7 +7848,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Quanh thân thường quấn quýt gió nhẹ thanh linh, nghe gió đoán vị trí đồng thời thuật bắn tên cùng thân pháp đều tăng",
+   "Giới_thiệu": "Quanh thân thường quấn quýt gió nhẹ thanh linh, nghe gió đoán vị trí đồng thời thuật bắn tên cùng thân pháp đều tăng",
    "Hiệu_quả": "Mọi biến đổi nhỏ của luồng khí trong trăm trượng đều có thể cảm tri, triệt để ngăn chặn đánh lén tên ngầm sau lưng; chạy xuôi gió và bay lượn tiêu hao thể lực giảm một nửa, hồn kỹ thuộc tính phong cùng cự ly bắn và tốc độ phóng tầm xa đều được gia trì rõ rệt.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -7864,7 +7864,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Dễ dàng khiến cổ khí phủ bụi nhận chủ, kích phát dư uy của khí hồn do tiền nhân lưu lại",
+   "Giới_thiệu": "Dễ dàng khiến cổ khí phủ bụi nhận chủ, kích phát dư uy của khí hồn do tiền nhân lưu lại",
    "Hiệu_quả": "Khi tiếp xúc hồn đạo khí trữ vật thượng cổ, tàn binh tiền bối, khắc đao xếp bảng hoặc linh kiện thần khí tàn phá, cực kỳ dễ dàng tiêu trừ bài xích còn sót lại của chủ trước để nhận được sự công nhận; thúc giục khí vật cổ xưa có thể phát huy thêm hai phần uy năng ẩn giấu.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7886,7 +7886,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Đãi người chân thành ôn hoà, dễ được tài nữ giai nhân hoặc tuấn kiệt dốc lòng giúp đỡ",
+   "Giới_thiệu": "Đãi người chân thành ôn hoà, dễ được tài nữ giai nhân hoặc tuấn kiệt dốc lòng giúp đỡ",
    "Hiệu_quả": "Trên đường du lịch cực kỳ dễ dàng kết hạ tình cảm tri kỷ thuần khiết với nhân vật khác giới có tính tình cao khiết, mang trong mình tuyệt kỹ; đối phương thường hào phóng tương trợ về tình báo, đan dược khí vật hoặc mạng lưới quan hệ then chốt, chung sống hoà hợp ít nảy sinh hiểu lầm ngờ vực.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -7905,7 +7905,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Kỳ kinh bát mạch trời sinh rộng rãi thông suốt, tu tập nội công như Huyền Thiên Công cực nhanh",
+   "Giới_thiệu": "Kỳ kinh bát mạch trời sinh rộng rãi thông suốt, tu tập nội công như Huyền Thiên Công cực nhanh",
    "Hiệu_quả": "Tốc độ vận hành chu thiên nội công nhanh hơn ba phần so với người thường, hấp thu năng lượng hồn hoàn và hồn cốt quy về đan điền không hề ứ trệ; khi chịu nội thương chấn động thì máu bầm cực kỳ dễ tan, không để lại mầm hoạ lâu năm cản trở việc xung quan sau này.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7928,7 +7928,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Dày dạn diễn tập chiến trận Thần giới, kết trận công thủ cùng truy tung bắt giữ vững vàng lão luyện",
+   "Giới_thiệu": "Dày dạn diễn tập chiến trận Thần giới, kết trận công thủ cùng truy tung bắt giữ vững vàng lão luyện",
    "Hiệu_quả": "Khi khoác trên mình thần trang chế thức Thần giới hoặc kết thành trận hợp kích tuần săn, tổn hao thần lực giảm hai phần, phòng ngự tăng mạnh; thích ứng tốt với dị động phi thăng hạ giới và chướng khí độc hại ở Thần Cấm Chi Địa, cực ít khi đơn độc chịu thiệt trong hỗn chiến thần chiến.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -7947,7 +7947,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Hai chân đạp đất liền nối khí thế dày nặng của núi non, hạ bàn vững chắc lại mượn đất hồi khí",
+   "Giới_thiệu": "Hai chân đạp đất liền nối khí thế dày nặng của núi non, hạ bàn vững chắc lại mượn đất hồi khí",
    "Hiệu_quả": "Chỉ cần hai chân tiếp xúc mặt đất thực, kháng đánh bay, kháng quật ngã và phòng ngự vật lý tăng hai phần rưỡi, hồn lực sau khi tiêu hao có thể mượn trọc khí đại địa chậm rãi bù đắp lại; áp tai xuống đất có thể cảm tri chấn động di chuyển của đại đội nhân mã hoặc cự thú trong vòng vài dặm.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -7970,7 +7970,7 @@ const LUCK_LIB = {
     "hồn thú",
     "Hồn Sư nhân loại"
    ],
-   "简介": "Khéo mượn mây mù hơi nước bố trí chướng ngại, khốn địch hay rút lui đều có kỳ hiệu",
+   "Giới_thiệu": "Khéo mượn mây mù hơi nước bố trí chướng ngại, khốn địch hay rút lui đều có kỳ hiệu",
    "Hiệu_quả": "Khi ở trong sương sớm, đầm lầy giữa rừng hoặc mặt nước, có thể dễ dàng khuấy động hơi nước hoá thành màn sương dày che chắn thị thính và quét tinh thần giai thấp; yểm hộ đồng đội rút lui hoặc chia cắt đội hình địch để tiêu diệt từng tên đặc biệt thuận tay.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -7986,7 +7986,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Cảm giác búa vững vàng chắc chắn, bách đoán thiên đoán tinh luyện kim loại hiếm hiếm khi thất thủ",
+   "Giới_thiệu": "Cảm giác búa vững vàng chắc chắn, bách đoán thiên đoán tinh luyện kim loại hiếm hiếm khi thất thủ",
    "Hiệu_quả": "Tu tập phó nghề nghiệp rèn đúc khởi đầu cực vững, tiếp nhận uỷ thác dưới Thiên Đoán của tiệm rèn hoặc hiệp hội Đoán Tạo Sư ra hàng nhanh, thành phẩm tốt, có thể kiếm đều đặn lượng lớn Kim hồn tệ hoặc liên bang tệ để bù đắp chi tiêu tu luyện thường ngày.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8008,7 +8008,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Xung phong sa trường dũng hãn quả cảm, dẫn tiểu đội phá trận cực kỳ dễ chấn hưng sĩ khí",
+   "Giới_thiệu": "Xung phong sa trường dũng hãn quả cảm, dẫn tiểu đội phá trận cực kỳ dễ chấn hưng sĩ khí",
    "Hiệu_quả": "Khí thế sắc bén khi thân tiên sĩ tốt phát động xung phong, đồng đội theo sát phía sau xung kích được tăng nhẹ tốc độ di chuyển và dũng khí; khi cướp công mở màn giao tranh đoàn thể hoặc xé rách tuyến cảnh giới ngoại vi của địch thường có thể đánh ra một pha mở màn đẹp mắt.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8030,7 +8030,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Ý thức đối chiến trên chiến võng ảo hạng nhất, mài giũa kinh nghiệm thực chiến không thương tổn cực nhanh",
+   "Giới_thiệu": "Ý thức đối chiến trên chiến võng ảo hạng nhất, mài giũa kinh nghiệm thực chiến không thương tổn cực nhanh",
    "Hiệu_quả": "Khi tiến vào khoang ảo Tinh Đấu Chiến Võng hoặc Thế Giới Đấu La để luận bàn, có thể nhanh chóng thích ứng với các lưu phái đối thủ và đúc kết chiêu thức phá địch, chuyển hoá cảm ngộ thực chiến ảo thành kỹ xảo chiến đấu thực tế một cách hiệu quả cao, tiền thưởng chuỗi thắng vô cùng hậu hĩnh.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8050,7 +8050,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Giỏi mượn giấc ngủ sâu thu liễm tiêu hao, chữa lành trọng thương và tích luỹ niên hạn vững chắc",
+   "Giới_thiệu": "Giỏi mượn giấc ngủ sâu thu liễm tiêu hao, chữa lành trọng thương và tích luỹ niên hạn vững chắc",
    "Hiệu_quả": "Khi tìm được hang động an toàn chìm vào giấc ngủ sâu, tiêu hao sinh cơ giảm xuống còn một phần trăm, tốc độ hồi phục nội thương nhân đôi và niên hạn tu vi tăng trưởng đều đặn trong giấc ngủ; bên ngoài nếu có cường địch áp sát cửa hang sẽ tự động bừng tỉnh.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8071,7 +8071,7 @@ const LUCK_LIB = {
     "hồn thú",
     "Hồn Sư nhân loại"
    ],
-   "简介": "Thấu hiểu đạo truy tung mai phục nơi hoang dã, nấp ở cuối hướng gió một đòn ắt trúng",
+   "Giới_thiệu": "Thấu hiểu đạo truy tung mai phục nơi hoang dã, nấp ở cuối hướng gió một đòn ắt trúng",
    "Hiệu_quả": "Khi truy tung con mồi cùng tung tích địch nơi rừng rậm, thảo nguyên hoặc băng nguyên, giỏi phân biệt dấu chân, phân và dấu gãy cành, ngược gió mai phục đầy nhẫn nại; đợi khoảnh khắc mục tiêu lơ là uống nước hoặc đổi hơi liền bạo khởi vồ tới, hiếm khi để tuột mất.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8094,7 +8094,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "Thần_linh"
    ],
-   "简介": "Có duyên xưa với miếu thần linh cổ xưa, thành kính lưu trú dễ nhận được chút thần quyến yếu ớt",
+   "Giới_thiệu": "Có duyên xưa với miếu thần linh cổ xưa, thành kính lưu trú dễ nhận được chút thần quyến yếu ớt",
    "Hiệu_quả": "Khi bước vào Hải Thần Điện, Thiên Sứ Thánh Điện, Tiên Tổ Anh Hùng Điện hoặc tàn từ cổ thần, tâm thần thanh tịnh tường hoà lạ thường, minh tưởng hồi phục nhanh hơn; thi thoảng có thể nhận được một luồng chúc phúc ấm áp từ tàn vận tượng thần để hoá giải tai ách nhỏ và bệnh ngầm trên người.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8118,7 +8118,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Khớp xương dây chằng mềm như không xương, tháo lực giãy thoát trói buộc cực kỳ linh hoạt",
+   "Giới_thiệu": "Khớp xương dây chằng mềm như không xương, tháo lực giãy thoát trói buộc cực kỳ linh hoạt",
    "Hiệu_quả": "Khi bị dây leo quấn quanh, mạng nhện trói buộc hoặc cận chiến khoá khớp, có thể mượn góc độ quỷ dị co xương trượt thoát; thi triển nhu kỹ, leo vách tuyệt bích hay chui qua địa đạo chật hẹp dễ như trở bàn tay, chấn thương khi ngã giảm mạnh.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8140,7 +8140,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Biết phối vị thang thuốc cường thân, ngày qua tháng lại bồi đắp thể phách sơ trung giai vững chắc",
+   "Giới_thiệu": "Biết phối vị thang thuốc cường thân, ngày qua tháng lại bồi đắp thể phách sơ trung giai vững chắc",
    "Hiệu_quả": "Có thể dùng thảo dược niên hạn phổ thông cùng tuỷ xương hồn thú nấu thành thuốc tắm cố bản, mỗi lần ngâm có thể nhanh chóng xoá tan tổn thương ngầm cơ bắp sau khi đặc huấn cường độ cao, mở rộng kinh mạch vững chắc, giúp việc hấp thu hồn hoàn về sau bình ổn hơn.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8162,7 +8162,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Biết hải đồ thông hiểu hải lưu hướng gió, viễn dương đi thuyền không say không lạc rất được thuyền gia kính trọng",
+   "Giới_thiệu": "Biết hải đồ thông hiểu hải lưu hướng gió, viễn dương đi thuyền không say không lạc rất được thuyền gia kính trọng",
    "Hiệu_quả": "Lên thuyền ra biển tuyệt đối không chịu khổ sở vì say sóng suy nhược, giao chiến trên boong lắc lư hạ bàn cực vững; có thể nhìn mây đoán biết bão biển trước nửa ngày và chỉ dẫn đảo tránh gió, giao thương viễn dương cùng thám hiểm hải đảo thuận buồm xuôi gió.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8183,7 +8183,7 @@ const LUCK_LIB = {
     "hồn thú",
     "Hồn Sư nhân loại"
    ],
-   "简介": "Da thịt xương sống ngầm mang huyết thống giáp kiên cố, khả năng phòng bị tập kích sau lưng xuất chúng",
+   "Giới_thiệu": "Da thịt xương sống ngầm mang huyết thống giáp kiên cố, khả năng phòng bị tập kích sau lưng xuất chúng",
    "Hiệu_quả": "Phòng ngự cột sống lưng và xương bả vai cao hơn ba phần so với nơi khác trên cơ thể, khi bất ngờ bị ám khí sau lưng, đao kiếm lạnh hay đạn lạc đánh lén cực khó bị một đòn xuyên tim trọng thương, để lại cơ hội xoay người đỡ đòn hoặc mượn đà nhào tới trước thoát thân.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8205,7 +8205,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Đầu óc xoay chuyển cực nhanh, khi bị gặng hỏi lộ tẩy hay tình huống lúng túng bất ngờ luôn có thể dàn xếp êm thấm",
+   "Giới_thiệu": "Đầu óc xoay chuyển cực nhanh, khi bị gặng hỏi lộ tẩy hay tình huống lúng túng bất ngờ luôn có thể dàn xếp êm thấm",
    "Hiệu_quả": "Khi trà trộn nguỵ trang bị tra hỏi, lời nói dối suýt bại lộ hoặc ngẫu nhiên gặp cường địch phá vỡ hành tung, có thể trong chớp mắt bịa ra cớ hợp tình hợp lý dối trời qua biển; tuỳ cơ ứng biến cực nhanh, hiếm khi ngây người tại chỗ lỡ mất thời cơ.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8225,7 +8225,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Đãi bạn bè hào phóng không bao giờ so đo tính toán, lúc nguy cấp luôn có người chịu trả ân tình",
+   "Giới_thiệu": "Đãi bạn bè hào phóng không bao giờ so đo tính toán, lúc nguy cấp luôn có người chịu trả ân tình",
    "Hiệu_quả": "Ngày thường chia sẻ chiến lợi phẩm hoặc tiếp tế đồng đạo sa cơ rất đỗi hào sảng, tiếng thơm giang hồ cực tốt; mỗi khi nhân vật chính cần mượn đường gấp, cầu viện hay gom góp dược liệu khan hiếm, người xưa chịu ơn thường chủ động đưa than sưởi ấm trong ngày tuyết.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8247,7 +8247,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Tinh thông cấp tốc sửa chữa hồn đạo khí và cơ giáp nơi chiến địa, tiết kiệm bền bỉ cực ít trục trặc",
+   "Giới_thiệu": "Tinh thông cấp tốc sửa chữa hồn đạo khí và cơ giáp nơi chiến địa, tiết kiệm bền bỉ cực ít trục trặc",
    "Hiệu_quả": "Khi hồn đạo khí tuỳ thân, máy liên lạc, cánh bay hoặc then cài đấu khải bị hỏng quá nhiệt, công cụ đơn giản trong tay mày mò một lát là có thể phục hồi tám phần công năng; thường nhật bảo dưỡng thoả đáng, tuổi thọ sử dụng và độ ổn định của trang bị vượt xa người khác.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8270,7 +8270,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Di truyền huyết thống chịu rét Bắc cảnh, tác chiến ngày mưa tuyết chân tay quyết không đông cứng",
+   "Giới_thiệu": "Di truyền huyết thống chịu rét Bắc cảnh, tác chiến ngày mưa tuyết chân tay quyết không đông cứng",
    "Hiệu_quả": "Bẩm sinh thích nghi khí hậu băng tuyết giá rét, khi tác chiến ở ngoại vi Cực Bắc, hành quân mùa đông hoặc boong tàu biển băng động tác linh hoạt như thường; khi chịu hồn kỹ giảm tốc thuộc tính băng sương thời gian duy trì giảm một nửa.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -8289,7 +8289,7 @@ const LUCK_LIB = {
     "hồn thú",
     "Hồn Sư nhân loại"
    ],
-   "简介": "Khí tức hoà hợp hoa cỏ trong rừng, ẩn phục giữa lùm cây gần như cùng sắc với cỏ cây",
+   "Giới_thiệu": "Khí tức hoà hợp hoa cỏ trong rừng, ẩn phục giữa lùm cây gần như cùng sắc với cỏ cây",
    "Hiệu_quả": "Khi tiến vào rừng rậm bụi cỏ bất động, mùi cơ thể và dao động hồn lực tự nhiên hoà vào hương hoa cỏ thanh khiết, chó săn truy tung cùng hồn thú thông thường cực khó ngửi ra chỗ ẩn nấp; mức độ an toàn khi du kích hái thuốc trong rừng tăng vọt.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8312,7 +8312,7 @@ const LUCK_LIB = {
     "hồn thú",
     "Hồn Sư nhân loại"
    ],
-   "简介": "Hệ tiêu hoá đường ruột bá đạo khoẻ khoắn, đồ sống lạnh tạp thực cùng quả mọng hơi có độc đều có thể lót dạ",
+   "Giới_thiệu": "Hệ tiêu hoá đường ruột bá đạo khoẻ khoắn, đồ sống lạnh tạp thực cùng quả mọng hơi có độc đều có thể lót dạ",
    "Hiệu_quả": "Sinh tồn hoang dã lỡ ăn quả dại đắng chát, nguồn nước không sạch hoặc thịt sống hồn thú mang độc nhẹ cũng không đau bụng trúng độc, tỉ lệ tiêu hoá hấp thu thịt hồn thú chuyển hoá thành khí huyết cao hơn người thường hai phần.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8335,7 +8335,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Miệng kín lòng vững xem trọng mật tín, cực hình bức cung hay gài bẫy moi lời đều không cạy nổi miệng",
+   "Giới_thiệu": "Miệng kín lòng vững xem trọng mật tín, cực hình bức cung hay gài bẫy moi lời đều không cạy nổi miệng",
    "Hiệu_quả": "Được tổ chức bí mật, cao tầng tông môn tín nhiệm giao phó trọng trách cơ mật; đối mặt với thẩm vấn bức bách, thôi miên tra hỏi hay dò hỏi bóng gió trong tiệc rượu đều theo bản năng giữ kín cơ mật như bưng, tuyệt không vì lỡ lời mà liên luỵ đồng bạn cùng bố cục phía sau.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8355,7 +8355,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Nhiều người quen ở hãng xe phường thuyền và dịch trạm, lên đường chở hàng nhanh chóng lại đỡ lo",
+   "Giới_thiệu": "Nhiều người quen ở hãng xe phường thuyền và dịch trạm, lên đường chở hàng nhanh chóng lại đỡ lo",
    "Hiệu_quả": "Khi thuê xe ngựa, bao trọn toa riêng tàu hoả hồn đạo hoặc ký gửi vật tư khoáng sản số lượng lớn, luôn có thể tìm được phu xe thuyền gia đáng tin già dặn, thời gian lộ trình rút ngắn hai phần và cực ít khi gặp phải xe dù bắt khách hay nửa đường ép giá chém tiền.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -8374,7 +8374,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Chịu được tịch mịch mười năm đèn sách, ngày qua ngày mài giũa công phu căn bản",
+   "Giới_thiệu": "Chịu được tịch mịch mười năm đèn sách, ngày qua ngày mài giũa công phu căn bản",
    "Hiệu_quả": "Vung búa khô khan lặp lại, minh tưởng, thể lực gánh nặng cùng rèn luyện độ thuần thục hồn kỹ tuyệt không qua loa chểnh mảng, tích luỹ lâu dài nền tảng hồn lực vững chắc hơn hai phần so với thiên kiêu nông nổi cùng cấp, cực ít xuất hiện cảnh giới hư phù.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8394,7 +8394,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Hiểu đạo xem ngựa thuần thú, thuần dưỡng thú cưỡi đi lại và chiến sủng dễ như trở bàn tay",
+   "Giới_thiệu": "Hiểu đạo xem ngựa thuần thú, thuần dưỡng thú cưỡi đi lại và chiến sủng dễ như trở bàn tay",
    "Hiệu_quả": "Khi tuyển chọn tuấn mã, giác lân mã, toạ kỵ hồn thú biết bay ánh mắt cực chuẩn, ngự thú cưỡi xung phong vững vàng mau lẹ; chăm sóc chiến thú đồng hành hồi phục nhanh hơn, đường xa bươn chải chưa từng đứt gánh giữa đường.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8416,7 +8416,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Không màng tranh giành bè phái thần quyền, giữa cuộc chính tranh chư thần thường có thể siêu nhiên tránh hoạ",
+   "Giới_thiệu": "Không màng tranh giành bè phái thần quyền, giữa cuộc chính tranh chư thần thường có thể siêu nhiên tránh hoạ",
    "Hiệu_quả": "Trong ma sát giữa các phe phái như phái bảo thủ và phái mở rộng tại Thần giới mà không chuốc lấy oán ghét của đôi bên, có thể tự do ra vào các thần vực công khai để thăm bạn thưởng trà; khi gặp phải chính biến phong toả thường vì không tạo cảm giác đe doạ mà tránh được đợt thanh trừng trọng điểm đầu tiên.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8438,7 +8438,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Nhạy cảm với mùi lạ và hàn khí kim loại trong lãnh địa, né tránh đội săn hồn từ sớm",
+   "Giới_thiệu": "Nhạy cảm với mùi lạ và hàn khí kim loại trong lãnh địa, né tránh đội săn hồn từ sớm",
    "Hiệu_quả": "Trong vòng ba dặm nếu có tiểu đội nhân loại mang theo vũ khí sắt thép hồn đạo khí bước vào lãnh địa, chóp mũi cùng lông tơ liền dấy lên cảm giác nhói nhẹ cảnh giác, có thể ung dung chọn ẩn nấp quan sát hoặc chuyển dời trước, hiếm khi bị vây công đánh lén trong lúc ngủ say.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8458,7 +8458,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Mới vào sư môn liền được lòng sư huynh sư tỷ, luận bàn chỉ chiêu dốc hết túi truyền dạy",
+   "Giới_thiệu": "Mới vào sư môn liền được lòng sư huynh sư tỷ, luận bàn chỉ chiêu dốc hết túi truyền dạy",
    "Hiệu_quả": "Sau khi bái nhập học viện, tông môn hoặc phường rèn, các sư huynh sư tỷ khoá trên sẵn lòng ra mặt gánh hoạ thay nhân vật chính, chia sẻ sổ tay lịch lãm và trang bị tốt đào thải, giai đoạn tân thủ chuyển tiếp êm đẹp thuận buồm xuôi gió.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8481,7 +8481,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Thỏ khôn ba hang quen chừa đường lui, gặp nạn bị bắt cũng giữ được con bài tẩy cốt lõi",
+   "Giới_thiệu": "Thỏ khôn ba hang quen chừa đường lui, gặp nạn bị bắt cũng giữ được con bài tẩy cốt lõi",
    "Hiệu_quả": "Tập thói quen giấu đan dược giữ mạng quan trọng, hồn đạo khí chứa đồ dự phòng và lộ phí vào nơi kín đáo hoặc lớp lót áp thân; dù bất cẩn thảm bại bị lục soát thân thể hoặc thất lạc hành lý, vẫn luôn có một hai con bài cứu mạng lọt lưới giữ lại giúp ngóc đầu dậy lần nữa.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8503,7 +8503,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Dung tích phổi kinh người thở ra hít vào cực chậm, chịu đựng tốt môi trường thiếu dưỡng khí vùng cao và khói độc",
+   "Giới_thiệu": "Dung tích phổi kinh người thở ra hít vào cực chậm, chịu đựng tốt môi trường thiếu dưỡng khí vùng cao và khói độc",
    "Hiệu_quả": "Một ngụm chân khí có thể chống đỡ trong tuần trà không cần đổi, ung dung không rối khi leo đỉnh tuyết vạn trượng, băng qua biển lửa mù mịt hoặc gặp phải hồn kỹ khống chế dạng gây ngạt thở, hành quân gấp đường dài hơi thở vẫn bình ổn không loạn.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8525,7 +8525,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Nắm bắt chừng mực tiến thoái cực chuẩn, thấy thế không ổn rút lui dứt khoát quyết không gượng chống",
+   "Giới_thiệu": "Nắm bắt chừng mực tiến thoái cực chuẩn, thấy thế không ổn rút lui dứt khoát quyết không gượng chống",
    "Hiệu_quả": "Trong giao phong hoặc thám hiểm một khi phát giác địch ta chênh lệch hoặc ngầm phục sát cơ, có thể lập tức buông bỏ hư vinh quyết đoán cắt lỗ rút lui, hiếm khi vì cậy nhất thời tức khí mà đưa tiểu đội vào ngõ cụt toàn quân bị diệt.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8548,7 +8548,7 @@ const LUCK_LIB = {
     "hồn thú",
     "Hồn Sư nhân loại"
    ],
-   "简介": "Móng vuốt xương cốt sắc bén cứng cỏi, áp sát xé toạc giáp nhẹ khiên chắn mang tính xuyên thấu cao",
+   "Giới_thiệu": "Móng vuốt xương cốt sắc bén cứng cỏi, áp sát xé toạc giáp nhẹ khiên chắn mang tính xuyên thấu cao",
    "Hiệu_quả": "Khi thú võ hồn bám thân hoặc hồn thú bản thể vồ kích, lực xé rách của móng vuốt tăng thêm 20%, có thêm hiệu quả phá huỷ đối với giáp da, khiên sắt và khiên mây thực vật; leo vách đào hang cũng nhanh như xẻng bén.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8568,7 +8568,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Huyết mạch mang theo một tia ấm áp dịu dàng, vết thương nhẹ va quẹt và thấu chi hồn lực hồi phục nhanh",
+   "Giới_thiệu": "Huyết mạch mang theo một tia ấm áp dịu dàng, vết thương nhẹ va quẹt và thấu chi hồn lực hồi phục nhanh",
    "Hiệu_quả": "Trong cơ thể lưu chuyển khí cơ ôn dưỡng yếu ớt, vết thương ngoài da do luận võ hằng ngày nửa ngày là đóng vảy rụng đi, truyền ra một luồng hồn lực có thể giúp đồng đội xoa dịu đau nhói kinh mạch và hàn độc nhẹ, rất được đồng đội hoan nghênh.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8590,7 +8590,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Giấy tờ lộ dẫn đầy đủ đúng quy định, qua ải vào thành hiếm khi bị quan thuế thị vệ cố ý gây khó dễ",
+   "Giới_thiệu": "Giấy tờ lộ dẫn đầy đủ đúng quy định, qua ải vào thành hiếm khi bị quan thuế thị vệ cố ý gây khó dễ",
    "Hiệu_quả": "Khi ra vào ải biên giới của hai đại đế quốc, phân điện Võ Hồn, trạm kiểm an Liên Bang hoặc hải quan hành tinh hành chính, tra xét thông quan vô cùng thuận lợi; giải quyết thủ tục hộ tịch, khai báo tước huân cùng thông quan thương đội với hiệu suất cực cao.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -8609,7 +8609,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Vào rừng săn hồn vận may khá thuận, dễ gặp hồn thú đơn độc hợp thuộc tính",
+   "Giới_thiệu": "Vào rừng săn hồn vận may khá thuận, dễ gặp hồn thú đơn độc hợp thuộc tính",
    "Hiệu_quả": "Mỗi khi tu vi kẹt ở bình cảnh cấp mười tiến vào rừng rậm hoặc Thăng Linh Đài tìm kiếm hồn hoàn, thường không cần chật vật chịu đựng nhiều tuần là có thể tình cờ gặp được mục tiêu thích hợp có thuộc tính phù hợp, số năm sát trần chịu đựng, ít khi đụng phải bầy thú không liên quan quấy nhiễu.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8632,7 +8632,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Eo ngựa hợp nhất tấn công cực vững, đỡ trực diện va đụng khó bị lảo đảo ngã gục",
+   "Giới_thiệu": "Eo ngựa hợp nhất tấn công cực vững, đỡ trực diện va đụng khó bị lảo đảo ngã gục",
    "Hiệu_quả": "Từ nhỏ tấn công đã vững chắc, khi chịu sóng gió xóc nảy, chấn kích của búa nặng hoặc sóng khí hất tung thì trọng tâm cực vững; khi vung binh khí nặng hoặc bắn pháo hồn đạo có độ giật nặng thì bất động như núi, độ chuẩn xác không hề loạn.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8654,7 +8654,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Chịu thiệt bị ám toán ghi tạc trong lòng, tái chiến cựu địch chiêu chiêu đều nhắm thẳng chỗ đau của đối phương",
+   "Giới_thiệu": "Chịu thiệt bị ám toán ghi tạc trong lòng, tái chiến cựu địch chiêu chiêu đều nhắm thẳng chỗ đau của đối phương",
    "Hiệu_quả": "Phàm là từng chịu thiệt thòi hoặc chịu nhục trước đối thủ nào đó, khi tái đấu sự tập trung cùng chiến ý tăng lên rõ rệt, có thể găm chặt vết thương cũ hoặc thói quen sơ hở mà đối phương lộ ra lần trước để đánh mạnh, trận chiến phục thù phát huy vượt bậc.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8674,7 +8674,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Thích dạo sạp hàng đồ cũ quán tạp hoá, thỉnh thoảng có thể dùng tiền đồng đãi được đồ thật",
+   "Giới_thiệu": "Thích dạo sạp hàng đồ cũ quán tạp hoá, thỉnh thoảng có thể dùng tiền đồng đãi được đồ thật",
    "Hiệu_quả": "Khi dạo quanh phố đồ cũ trong thành, quầy vỉa hè chợ săn hồn hoặc khu giao dịch đồ cũ học viện, thường có thể bới từ đống đồng nát ra linh thảo khô có số năm kha khá, trận bàn tàn khuyết hoặc hồn đạo khí nhỏ thực dụng do tiền nhân đánh rơi.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8697,7 +8697,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Biết nhìn sắc mặt ôn hoà chu đáo, xoa dịu đồng đội nản lòng rất có ngón nghề",
+   "Giới_thiệu": "Biết nhìn sắc mặt ôn hoà chu đáo, xoa dịu đồng đội nản lòng rất có ngón nghề",
    "Hiệu_quả": "Trong trò chuyện luôn có thể nhạy bén lưu tâm đến nỗi niềm cảm xúc của đối phương, cực kỳ dễ dàng hoá giải xích mích cãi vã giữa các đồng đội; khi bạn đồng hành gặp thảm bại hoặc tâm kết bế tắc, qua lời khuyên giải của nhân vật chính thường có thể lấy lại lòng tin bước ra khỏi bóng tối.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -8716,7 +8716,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Chân khoẻ không bị phồng rộp, ngày đi trăm dặm đường núi vẫn cứ nhanh nhẹn",
+   "Giới_thiệu": "Chân khoẻ không bị phồng rộp, ngày đi trăm dặm đường núi vẫn cứ nhanh nhẹn",
    "Hiệu_quả": "Khi đi bộ vượt núi băng đèo, xuyên qua rừng rậm hoặc chạy việc trong thành thì dưới chân sinh gió, tiết kiệm sức lực hơn 20% so với đồng giai thông thường; giày tất không dễ rách mòn, đuổi theo xe ngựa hoặc chạy trốn tránh hoạ luôn có thể nhanh hơn nửa nhịp.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8738,7 +8738,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Chạm gối liền ngủ ít gặp ác mộng, ngủ ngắn hai canh giờ liền hồi phục tràn trề",
+   "Giới_thiệu": "Chạm gối liền ngủ ít gặp ác mộng, ngủ ngắn hai canh giờ liền hồi phục tràn trề",
    "Hiệu_quả": "Bất kể trước trận căng thẳng hay màn trời chiếu đất trên tảng đá nhánh cây đều có thể nhanh chóng ngủ say, chất lượng giấc ngủ cực cao, chợp mắt chốc lát là có thể quét sạch mệt mỏi tinh thần; trò vặt hù doạ hay ác mộng thông thường khó lòng quấy nhiễu giấc mộng lành.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8761,7 +8761,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Nhận biết nấm quả thảo dược thường gặp nơi rừng núi, ngủ ngoài hoang dã chẳng lo thiếu thức ăn tươi và thuốc trị thương",
+   "Giới_thiệu": "Nhận biết nấm quả thảo dược thường gặp nơi rừng núi, ngủ ngoài hoang dã chẳng lo thiếu thức ăn tươi và thuốc trị thương",
    "Hiệu_quả": "Chui vào rừng núi bình thường nửa canh giờ là có thể hái về một nắm nấm tươi quả dại không độc cùng thảo dược cầm máu, vừa có thể cải thiện bữa ăn nơi dã ngoại, vừa tiết kiệm được những đồng hồn tệ đồng bạc vụn vặt khi mua kim sang dược cấp thấp hằng ngày.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8781,7 +8781,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Nói năng rõ ràng sức xuyên thấu mạnh, giữa phố xá ồn ào hay chiến trường hô vang chữ chữ lọt tai",
+   "Giới_thiệu": "Nói năng rõ ràng sức xuyên thấu mạnh, giữa phố xá ồn ào hay chiến trường hô vang chữ chữ lọt tai",
    "Hiệu_quả": "Khi hô hào cảnh báo ở hồn đấu trường ồn ào, boong tàu lộng gió hay rừng cây hỗn chiến, đồng đội cách xa trăm bước vẫn nghe rõ mồn một; khi lên đài diễn thuyết hay khiêu chiến quát hỏi đều trung khí mười phần, vô cùng uy thế.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -8797,7 +8797,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Khéo tay may vá áo giáp đồ da, võ phục áo choàng rách hỏng chớp mắt vá lại chỉnh tề",
+   "Giới_thiệu": "Khéo tay may vá áo giáp đồ da, võ phục áo choàng rách hỏng chớp mắt vá lại chỉnh tề",
    "Hiệu_quả": "Đồng phục trường, giáp da, hành lý hoặc lều bạt bị rách do kịch chiến qua bàn tay khéo léo vá lại chắc chắn gọn gàng, lại càng biết khâu ngầm miếng sắt da mềm ở vạt áo để gia cố, giúp y phục mang theo chỉnh tề tươm tất lại tăng thêm một phần chống trầy xước chống mài mòn.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8817,7 +8817,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Buông cần bên nước chẳng bao giờ về tay không, vừa tĩnh tâm dưỡng tính vừa thu hoạch thuỷ sản tươi ngon",
+   "Giới_thiệu": "Buông cần bên nước chẳng bao giờ về tay không, vừa tĩnh tâm dưỡng tính vừa thu hoạch thuỷ sản tươi ngon",
    "Hiệu_quả": "Hễ gặp khe suối hồ biển vung cần câu cá, chẳng bao lâu liền có tôm cá béo ngậy thậm chí hồn thú thuỷ sinh cấp thấp cắn câu; quá trình câu cá càng có thể tự nhiên xoa dịu sát khí nôn nóng, thi thoảng còn câu được vật nhỏ chìm dưới đáy bị bỏ quên.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8837,7 +8837,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Mặt người từng gặp và tên từng nghe đều ghi nhớ không quên, hiếm khi nhận nhầm thất lễ",
+   "Giới_thiệu": "Mặt người từng gặp và tên từng nghe đều ghi nhớ không quên, hiếm khi nhận nhầm thất lễ",
    "Hiệu_quả": "Dù chỉ mới gặp mặt một lần, chấp sự, thương nhân hay đặc trưng hồn kỹ của đối thủ đều nhớ chuẩn không sai một ly; học thuộc đồ giám hồn thú dày cộp, sách giáo khoa lý luận cùng điều lệ quân quy phức tạp chỉ cần xem một lượt là thuộc làu, thi cử sát hạch chắc chắn đạt điểm cao.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8859,7 +8859,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Trời mưa gió vẫn có thể gom củi khô nhóm lửa bập bùng, chọn chỗ hạ trại vừa chắn gió vừa chống côn trùng",
+   "Giới_thiệu": "Trời mưa gió vẫn có thể gom củi khô nhóm lửa bập bùng, chọn chỗ hạ trại vừa chắn gió vừa chống côn trùng",
    "Hiệu_quả": "Khi cắm trại dã ngoại luôn chọn được địa hình tốt khuất gió khô ráo, không thu hút rắn rết chuột bọ, trong rừng ẩm ướt mưa tuyết cũng có thể nhanh chóng nhóm lên đống lửa ấm không khói để sấy áo nướng thịt, khiến toàn đội nghỉ ngơi hồi phục ban đêm cực kỳ thoải mái.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8879,7 +8879,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Trẻ nhỏ trong thôn trấn gặp thấy thân thiện không sợ hãi, thường từ lời trẻ thơ mà nghe ngóng được tin chuẩn xác",
+   "Giới_thiệu": "Trẻ nhỏ trong thôn trấn gặp thấy thân thiện không sợ hãi, thường từ lời trẻ thơ mà nghe ngóng được tin chuẩn xác",
    "Hiệu_quả": "Mới đến thôn làng xa lạ hay phố phường ngõ hẻm, vài viên kẹo là có thể hoà mình cùng lũ trẻ con nơi đó; con nít không biết nói dối phòng bị, thường tuỳ miệng kể ra hành tung của gương mặt lạ trong thành, chuyện kỳ quái ở nhà hoang cùng nhiều thực tình bí mật.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -8898,7 +8898,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Tiếng sáo trong trẻo biến hoá, dùng làm ám hiệu liên lạc trong rừng hay gọi thú cưng cực kỳ tiện tay",
+   "Giới_thiệu": "Tiếng sáo trong trẻo biến hoá, dùng làm ám hiệu liên lạc trong rừng hay gọi thú cưng cực kỳ tiện tay",
    "Hiệu_quả": "Có thể bắt chước tiếng chim hót côn trùng kêu sống động như thật để làm ám hiệu liên lạc bí mật cho tiểu đội, cách hai ngọn núi truyền tin không làm kẻ địch nghi ngờ; gọi thú cưỡi, chiến sủng hoặc dẫn dụ thú canh gác cấp thấp rời đi rất có tác dụng.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8918,7 +8918,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Lớp vảy lông da óng mượt sạch sẽ không dính bùn đất, dáng vẻ bắt mắt khiến người yêu thích",
+   "Giới_thiệu": "Lớp vảy lông da óng mượt sạch sẽ không dính bùn đất, dáng vẻ bắt mắt khiến người yêu thích",
    "Hiệu_quả": "Đi qua đầm lầy rừng rậm vẫn giữ toàn thân sáng bóng đẹp đẽ, không thu hút sâu độc ký sinh; khi cầu ngẫu cùng tộc, bái kiến thú vương cao giai hoặc tiếp xúc thân thiện với nhân loại làm sủng vật thuỵ thú hồn linh, độ hảo cảm lúc mới gặp tự nhiên cao hơn một bậc.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8940,7 +8940,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Thích giấu linh quả trong hốc cây khe đá ở lãnh địa, lúc đói kém dưỡng thương không lo thiếu lương thực",
+   "Giới_thiệu": "Thích giấu linh quả trong hốc cây khe đá ở lãnh địa, lúc đói kém dưỡng thương không lo thiếu lương thực",
    "Hiệu_quả": "Ngày thường tìm được quả mọng, rễ thuốc hay tinh thạch dư thừa luôn thuận móng chôn giấu trong vài hốc cây bí mật; mỗi khi mùa đông khan hiếm, trọng thương bất tiện săn bắt hay chiêu đãi đồng bạn, bới kho dự trữ cũ ra luôn có tiếp tế kinh ngạc bất ngờ.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8962,7 +8962,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Thông thạo điển nghi lễ nghi của Thần giới, trực gác thần điện và truyền tuyên pháp chỉ chưa từng sai sót",
+   "Giới_thiệu": "Thông thạo điển nghi lễ nghi của Thần giới, trực gác thần điện và truyền tuyên pháp chỉ chưa từng sai sót",
    "Hiệu_quả": "Khi làm nhiệm vụ trước điện uỷ ban, đài tiếp dẫn hay toà chủ thần ứng đối đúng mực, rất hợp quy củ thể thống của chư thần, không dễ vô cớ chọc giận nguyên tội thần tính tình cổ quái hay chủ thần cao giai, sát hạch thần chức quanh năm ưu lương.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -8984,7 +8984,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Dạo bước bên rìa biển mây Thần giới, đôi khi nhặt được tinh thể niệm lực ngưng kết vụn vỡ",
+   "Giới_thiệu": "Dạo bước bên rìa biển mây Thần giới, đôi khi nhặt được tinh thể niệm lực ngưng kết vụn vỡ",
    "Hiệu_quả": "Khi rảnh rỗi tuần du biển mây Thần giới hoặc rìa lồng sáng Định Thần Trận, thường có thể thuận tay nhặt được tinh thạch niệm lực thuần khiết kích cỡ nhỏ ngưng kết tiêu tán cùng tinh thần sa, tích tiểu thành đại có thể dùng để ôn dưỡng thần trang khí vật bên người hàng ngày.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -9006,7 +9006,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Lửa nhỏ ninh nhừ canh cháo gạo thuốc cực bổ tỳ vị, thích hợp nhất để tẩm bổ lúc mới khỏi bệnh",
+   "Giới_thiệu": "Lửa nhỏ ninh nhừ canh cháo gạo thuốc cực bổ tỳ vị, thích hợp nhất để tẩm bổ lúc mới khỏi bệnh",
    "Hiệu_quả": "Dùng ngũ cốc bình thường kết hợp thảo dược ôn hoà nấu cháo nóng mềm xốp dễ tiêu hoá, đồng đội trọng thương mất máu, vượt hạn hấp thụ hồn hoàn suy yếu hay say sóng nôn mửa uống một bát là có thể ấm bụng định thần, đẩy nhanh hồi phục nguyên khí.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -9026,7 +9026,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Thông thạo phương ngôn, quan thoại và giọng quý tộc các nước, bôn ba xứ người không lộ vẻ xa lạ",
+   "Giới_thiệu": "Thông thạo phương ngôn, quan thoại và giọng quý tộc các nước, bôn ba xứ người không lộ vẻ xa lạ",
    "Hiệu_quả": "Bất kể đi tới thành trì biên cảnh Thiên Đấu, Tinh La, Nhật Nguyệt hay Đấu Linh hải ngoại và hành tinh thuộc địa ngoại lai, hai ba ngày liền có thể học được khẩu âm chuẩn bản địa hoà nhập nơi đó, không dễ bị coi là cừu béo ngoại hương để chặt chém hay bài xích.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -9046,7 +9046,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Nâng nỏ cầm súng cánh tay không run, Gia Cát Thần Nỏ và súng tia chuẩn quy cách có độ chuẩn xác cao",
+   "Giới_thiệu": "Nâng nỏ cầm súng cánh tay không run, Gia Cát Thần Nỏ và súng tia chuẩn quy cách có độ chuẩn xác cao",
    "Hiệu_quả": "Khi thao tác nỏ cơ quan Đường Môn, súng tia xạ hồn đạo hay pháo cơ giáp trên chiến cơ hai tay cực vững, khống chế lực giật khi bắn liên thanh đúng mực, độ chính xác khi điểm xạ bia di động cự ly trung bình gần cao hơn binh sĩ bình thường hai ba phần.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -9066,7 +9066,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Dày dạn dãi nắng dầm mưa da dẻ bền bỉ, nắng gắt gô-bi hay gió biển không làm tổn thương da",
+   "Giới_thiệu": "Dày dạn dãi nắng dầm mưa da dẻ bền bỉ, nắng gắt gô-bi hay gió biển không làm tổn thương da",
    "Hiệu_quả": "Phơi nắng nhiều ngày trên hoang nguyên oi bức, chiến trường đất cháy hay boong thuyền biển nắng gắt cũng không bị say nắng tróc da, môi khô nứt nẻ, thể lực tiêu hao chậm hơn Hồn Sư mềm yếu không ít, thích hợp làm nhiệm vụ gian khổ bên ngoài.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -9084,7 +9084,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Tính nhẩm cực nhanh sổ sách rành mạch, quán xuyến kinh phí tiểu đội và thu chi công xưởng không chút sai sót",
+   "Giới_thiệu": "Tính nhẩm cực nhanh sổ sách rành mạch, quán xuyến kinh phí tiểu đội và thu chi công xưởng không chút sai sót",
    "Hiệu_quả": "Tiền lương qua tay, hao hụt kim loại hiếm cùng chia phần nhiệm vụ tính qua là rõ, quản sự chưởng quầy tuyệt đối khó giở trò trên sổ sách để lừa gạt; khi phụ trách mua sắm hậu cần cho tiểu đội hoặc tông môn có thể tiết kiệm được một phần rưỡi tiền oan.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -9106,7 +9106,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Hàm răng lực cắn mạnh lại cứng cáp chống mòn, gặm xương xé da chẳng tốn chút sức",
+   "Giới_thiệu": "Hàm răng lực cắn mạnh lại cứng cáp chống mòn, gặm xương xé da chẳng tốn chút sức",
    "Hiệu_quả": "Ăn xương thú cứng, mai giáp và rễ củ thuốc già chẳng hề mẻ răng, vắt kiệt dinh dưỡng tuỷ xương; khi cận chiến nhào cắn quần đả hễ cắn chặt tay chân kẻ địch liền cực khó bị đánh bật ra.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -9126,7 +9126,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Ngủ nông vẫn để tâm nghe ngóng, cửa phòng bị cạy khẽ hay ngoài lều có tiếng động lạ lập tức mở mắt",
+   "Giới_thiệu": "Ngủ nông vẫn để tâm nghe ngóng, cửa phòng bị cạy khẽ hay ngoài lều có tiếng động lạ lập tức mở mắt",
    "Hiệu_quả": "Lúc trọ tại khách điếm hay nghỉ ngơi nơi hoang dã, hễ trong vòng năm bước có tiếng bước chân lạ, tiếng thổi mê hương hay tiếng rút đao khẽ liền lập tức tỉnh táo nắm binh khí trong tay, tuyệt đối không đến mức mơ màng trong giấc mộng bị người trói gông ám hại.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -9146,7 +9146,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Đi xa thường gặp thuyền xe thuận đường hoặc đoàn buôn đồng hành, vừa đỡ tốn sức vừa thêm người tương trợ",
+   "Giới_thiệu": "Đi xa thường gặp thuyền xe thuận đường hoặc đoàn buôn đồng hành, vừa đỡ tốn sức vừa thêm người tương trợ",
    "Hiệu_quả": "Khi ra khỏi thành lên đường hoặc vượt biển đến nơi xa xôi, thường tình cờ gặp đoàn thương buôn hảo tâm cùng đường, xe đưa đón học viện hoặc chiến hạm tiếp tế quân đội bằng lòng cho đi nhờ một đoạn, vừa tiết kiệm được nhiều lộ phí lại tránh khỏi nỗi cô độc khi độc hành.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -9164,7 +9164,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Xuất thân hàn vi chân tay tháo vát, vừa học vừa làm không kiêu ngạo không tự ti khiến sư trưởng thêm tiếc tài",
+   "Giới_thiệu": "Xuất thân hàn vi chân tay tháo vát, vừa học vừa làm không kiêu ngạo không tự ti khiến sư trưởng thêm tiếc tài",
    "Hiệu_quả": "Khi quét dọn ở học viện, làm phụ việc ở tiệm rèn hay trợ thủ trong phòng thí nghiệm đều làm việc nhanh nhẹn sạch sẽ, không chỉ chắc chắn nhận trợ cấp vừa học vừa làm, mà còn dễ khiến các đại sư kín tiếng thường trú tại học viện hoặc lão thợ rèn âm thầm gật đầu chỉ điểm đôi điều.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -9186,7 +9186,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Lông tơ dày mịn giữ nhiệt tốt, ngâm mình trong nước đá rũ khô là ấm lại",
+   "Giới_thiệu": "Lông tơ dày mịn giữ nhiệt tốt, ngâm mình trong nước đá rũ khô là ấm lại",
    "Hiệu_quả": "Vào mùa đông giá rét lặn xuống sông băng săn mồi hoặc đội bão tuyết tuần sơn, lên bờ khẽ rũ một cái là có thể rũ sạch giọt nước và vụn băng, nhiệt lượng trong cơ thể không tan biến, tỷ lệ sống sót thời ấu thơ ở vùng rừng giá lạnh cực kỳ cao.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -9204,7 +9204,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Với đồng bạc giả, bột thuốc kém chất lượng và huy hiệu giả thì mắt tinh tay chuẩn, không mắc mưu lừa vặt",
+   "Giới_thiệu": "Với đồng bạc giả, bột thuốc kém chất lượng và huy hiệu giả thì mắt tinh tay chuẩn, không mắc mưu lừa vặt",
    "Hiệu_quả": "Cầm lấy kim ngân hồn tệ cân nhắc đôi chút, kề mũi ngửi nhẹ phẩm chất bột thuốc, liền có thể nhận ra tiền giả kẹp chì, thuốc giả trộn bột cùng lệnh bài thông hành ngụy tạo, bôn tẩu giang hồ hiếm khi vấp ngã trước các cạm bẫy lừa gạt thường nhật.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -9224,7 +9224,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Dừng chân dựng nhà cực kỳ được lòng người, hàng xóm bạn cùng phòng sẵn lòng giúp trông nhà canh gác",
+   "Giới_thiệu": "Dừng chân dựng nhà cực kỳ được lòng người, hàng xóm bạn cùng phòng sẵn lòng giúp trông nhà canh gác",
    "Hiệu_quả": "Khi sống kề cận tại thôn xóm, ký túc xá, quân doanh hoặc Thần giới, quan hệ hàng xóm láng giềng hòa thuận; nếu có kẻ lạ mặt lén lút đến nghe ngóng gây hấn, lối xóm bạn cùng phòng luôn đưa mắt báo tin từ trước.",
    "Cái_giá": null,
    "Tấn_giai": null,
@@ -9244,7 +9244,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Mười ngón bám giữ chắc khoẻ, trèo cây vượt tường leo vách đá vừa nhanh nhẹn vừa vững vàng",
+   "Giới_thiệu": "Mười ngón bám giữ chắc khoẻ, trèo cây vượt tường leo vách đá vừa nhanh nhẹn vừa vững vàng",
    "Hiệu_quả": "Khi tay không leo trèo cổ thụ chọc trời, dây xích tường thành hay vách núi dựng đứng, động tác nhanh gọn không trơn trượt, hái linh quả, trứng chim ở nơi cao hay vượt tường lẻn vào sân viện dễ dàng và an toàn hơn người thường rất nhiều.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -9266,7 +9266,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Hiểu nhã thú pha trà thưởng trà, một chén trà thanh giúp người tĩnh tâm đàm đạo",
+   "Giới_thiệu": "Hiểu nhã thú pha trà thưởng trà, một chén trà thanh giúp người tĩnh tâm đàm đạo",
    "Hiệu_quả": "Nước trà thanh đạm tự tay pha nấu toả hương thơm u nhã, khi ngồi đối ẩm thưởng trà cùng tiền bối cao nhân, quý tộc nhã sĩ hoặc bạn hữu Thần giới thì bầu không khí hòa thuận thư thái, sau khi uống có thể xoa dịu đôi chút sự xao động tinh thần sau trận kịch chiến.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -9286,7 +9286,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Tuỳ duyên thi ân không màng báo đáp, ngày sau tình cờ nhận được quả lành bất ngờ hồi đáp",
+   "Giới_thiệu": "Tuỳ duyên thi ân không màng báo đáp, ngày sau tình cờ nhận được quả lành bất ngờ hồi đáp",
    "Hiệu_quả": "Trên đường gặp đồ đệ gặp nạn, thú nhỏ bị thương hay dân chúng nghèo khó liền tiện tay giúp đỡ một phen, thường vào vài tháng sau tại cửa ải, bí cảnh hoặc thành trì nào đó bất ngờ nhận được sự đền ơn giúp ích từ người được giúp hoặc trưởng bối của họ.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -9309,7 +9309,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Chất giọng trong trẻo êm tai đầy sức truyền cảm, ca hát an ủi khiến người như tắm gió xuân",
+   "Giới_thiệu": "Chất giọng trong trẻo êm tai đầy sức truyền cảm, ca hát an ủi khiến người như tắm gió xuân",
    "Hiệu_quả": "Trò chuyện thường ngày hoặc khẽ cất tiếng ngân nga khiến người ta buông bỏ phòng bị sinh lòng gần gũi, khi lên đài biểu diễn nghệ thuật, trấn an bá tánh kinh hãi cùng ấu thú xao động mang lại hiệu quả rất tốt, cực kỳ được chào đón trong các dịp diễn xuất văn nghệ hoặc giao tế lễ nghi.",
    "Cái_giá": null,
    "Tấn_giai": {
@@ -9331,7 +9331,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Vài chỗ chính kinh bẩm sinh tắc nghẽn hẹp hòi, vận công tăng tốc như chèo thuyền ngược nước",
+   "Giới_thiệu": "Vài chỗ chính kinh bẩm sinh tắc nghẽn hẹp hòi, vận công tăng tốc như chèo thuyền ngược nước",
    "Hiệu_quả": "Hồn lực vận chuyển đi qua các then chốt ngực bụng bị đình trệ đau nhói, hiệu suất minh tưởng thường ngày giảm đi ba mươi lăm phần trăm, thi triển liên tục tức thời hồn kỹ cực kỳ dễ nghẽn khí gián đoạn; khi áp chế thì kinh mạch đau nhói tạm hoãn, xuất chiêu đơn lẻ thông thường không bị ảnh hưởng ngắt quãng.",
    "Cái_giá": "Đột phá đại quan cấp mười gian nan gấp bội so với bạn cùng lứa, gượng ép thúc đẩy hồn lực tất tổn thương phủ tạng kinh lạc.",
    "Tấn_giai": null,
@@ -9353,7 +9353,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Nơi dừng chân dễ sinh hoạ loạn, thành trì nhỏ yên bình cũng có thể đột ngột gặp tai kiếp",
+   "Giới_thiệu": "Nơi dừng chân dễ sinh hoạ loạn, thành trì nhỏ yên bình cũng có thể đột ngột gặp tai kiếp",
    "Hiệu_quả": "Mỗi khi đến một thành trì, học viện hoặc doanh trại yên bình mà lưu trú hơi lâu, nơi đó cực kỳ dễ bùng phát thú triều tập kích thành, tà tu tác loạn hoặc thế lực sống mái chém giết và cuốn nhân vật chính vào tâm bão lốc xoáy; khi áp chế thì quy mô tai hoạ thu nhỏ thành xung đột cục bộ.",
    "Cái_giá": "Cực khó tìm được một nơi đào nguyên thế ngoại để an tâm bế quan lâu dài, đi đến nơi nào thì nơi đó khói lửa bốn bề.",
    "Tấn_giai": null,
@@ -9375,7 +9375,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Linh giác mờ mịt như phủ sương mù, chọn đường trong bí cảnh và đặt cược cục diện thường đi chệch hướng",
+   "Giới_thiệu": "Linh giác mờ mịt như phủ sương mù, chọn đường trong bí cảnh và đặt cược cục diện thường đi chệch hướng",
    "Hiệu_quả": "Đối mặt đường hiểm ngã rẽ, tình báo thật giả hoặc chọn phe thế lực thì trực giác liên tục mất linh, cực kỳ dễ bỏ lỡ kỳ trân ngay trước mắt mà đi lầm vào ngõ cụt; người khác bói toán suy diễn cũng khó nhìn thấu đường đi nước bước của nhân vật chính; khi áp chế thì không còn liên tục chọn vào tuyệt lộ.",
    "Cái_giá": "Thám hiểm tìm bảo vật liên tục tay trắng hụt hẫng, phán đoán cục diện trọng đại một khi nhẹ dạ tin vào trực giác liền dễ thua sạch toàn bàn cờ.",
    "Tấn_giai": null,
@@ -9399,7 +9399,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Tổ mạch mỏng manh lại suy thoái qua từng năm, khí huyết hồi phục chậm chạp thiếu hụt hậu kình",
+   "Giới_thiệu": "Tổ mạch mỏng manh lại suy thoái qua từng năm, khí huyết hồi phục chậm chạp thiếu hụt hậu kình",
    "Hiệu_quả": "Sức mạnh huyết mạch tổ tiên trong cơ thể yếu ớt phân tán, võ hồn phụ thể hoặc thân thú chém giết quá nửa khắc đồng hồ liền thấy khí huyết phù phiếm, uy lực giảm ba mươi phần trăm; sau khi trọng thương mất máu thì khả năng tạo máu cực chậm; khi áp chế có thể miễn cưỡng duy trì một trận bộc phát bình thường.",
    "Cái_giá": "Càng tu luyện lên cấp cao thì khiếm khuyết huyết mạch càng lộ rõ, khó lòng dựa vào Bản nguyên tự thân để đối đầu trực diện thiên kiêu huyết mạch đỉnh cấp.",
    "Tấn_giai": null,
@@ -9423,7 +9423,7 @@ const LUCK_LIB = {
     "Thần_linh",
     "Hồn Sư nhân loại"
    ],
-   "简介": "Thức hải bị tầng bụi xám bao phủ, cảm tri tinh thần trì trệ và dễ bị ảo thuật thừa cơ xâm nhập",
+   "Giới_thiệu": "Thức hải bị tầng bụi xám bao phủ, cảm tri tinh thần trì trệ và dễ bị ảo thuật thừa cơ xâm nhập",
    "Hiệu_quả": "Khoảng cách ngoại phóng tinh thần lực thăm dò bị giảm bớt một nửa, phản ứng chậm nửa nhịp trước thích khách tàng hình và trận văn nhỏ nhặt; tỷ lệ miễn nhiễm giảm mạnh khi chịu xung kích tinh thần hoặc ảo cảnh mê hoặc thần trí; khi áp chế có thể giữ cho linh đài thanh tỉnh trong phạm vi ba trượng quanh thân.",
    "Cái_giá": "Khi thao túng hồn đạo trận tinh vi, hiệp đồng nhiều hồn linh hoặc cảm ứng từ xa xuyên giới cực kỳ dễ kiệt quệ tâm lực dẫn đến sai sót.",
    "Tấn_giai": null,
@@ -9448,7 +9448,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Thảm bại năm xưa hay chuyện thẹn với lòng lưu lại dấu vết, khi gặp uy áp cùng nguồn gốc dễ sinh lòng khiếp sợ",
+   "Giới_thiệu": "Thảm bại năm xưa hay chuyện thẹn với lòng lưu lại dấu vết, khi gặp uy áp cùng nguồn gốc dễ sinh lòng khiếp sợ",
    "Hiệu_quả": "Tận sâu đạo tâm cất giấu một vết rạn chưa lành, mỗi khi gặp lưu phái từng đánh bại mình, tuyệt cảnh tương tự hoặc chất vấn tru tâm, ra chiêu tất sinh ra một thoáng do dự lộ sơ hở, uy lực hao tổn hai mươi phần trăm; khi áp chế có thể gượng chống đỡ ổn thỏa.",
    "Cái_giá": "Khi xung kích bình cảnh Phong Hào, Chuẩn Thần hoặc Thần giai thì ải lòng cực khó vượt qua, dễ vì một niệm lung lay mà thất bại trong gang tấc.",
    "Tấn_giai": null,
@@ -9470,7 +9470,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Mang nợ nhiều món ân tình nặng nề cũ kỹ, hễ đến thời khắc then chốt ắt bị đòi nợ",
+   "Giới_thiệu": "Mang nợ nhiều món ân tình nặng nề cũ kỹ, hễ đến thời khắc then chốt ắt bị đòi nợ",
    "Hiệu_quả": "Những sợi tơ nhân quả quá khứ vướng víu không dứt, mỗi khi chuẩn bị bế quan phá cảnh hoặc trước thềm đến bí cảnh đoạt bảo vật, tất có chủ nợ cũ, cố giao chịu liên luỵ tìm tới cửa ép buộc nhân vật chính thực hiện giao ước lội vào vũng nước đục; khi áp chế thì chuyện đòi nợ tạm hoãn một hai tháng.",
    "Cái_giá": "Thân bất do kỷ liên tục bị cuốn vào cục diện chết chóc của người khác, nếu cố tình quỵt nợ không màng tới thì danh vọng sụt giảm nghiêm trọng và đạo tâm tổn hại.",
    "Tấn_giai": null,
@@ -9491,7 +9491,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Dòng hồn lực dị chủng trong cơ thể xung đột ngầm, nóng giận gượng ép tấn công dễ dẫn đến chân khí nghịch hành",
+   "Giới_thiệu": "Dòng hồn lực dị chủng trong cơ thể xung đột ngầm, nóng giận gượng ép tấn công dễ dẫn đến chân khí nghịch hành",
    "Hiệu_quả": "Bên trong kinh mạch ẩn tàng hai luồng khí tức bất hòa, khi cảm xúc phẫn nộ, cưỡng ép ngắt tụ lực hoặc vượt cấp phát động đại chiêu, cực kỳ dễ dẫn đến hồn lực nghịch chuyển hộc máu đông cứng; khi áp chế chỉ cần bình tâm tĩnh khí ra chiêu thì không đến mức bị phản phệ ngay tại chỗ.",
    "Cái_giá": "Tuyệt đối không dám tùy tiện bộc phát cực hạn hoặc uống lẫn các loại đan dược bá đạo, nếu không sẽ bất cứ lúc nào đối mặt với tai hoạ tẩu hoả trọng thương.",
    "Tấn_giai": null,
@@ -9512,7 +9512,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Thú tính hung tợn lấn át linh trí, bị thương chảy máu cực kỳ dễ rơi vào trạng thái cuồng bạo không phân địch ta",
+   "Giới_thiệu": "Thú tính hung tợn lấn át linh trí, bị thương chảy máu cực kỳ dễ rơi vào trạng thái cuồng bạo không phân địch ta",
    "Hiệu_quả": "Khi huyết chiến chịu thương tích vượt quá ba mươi phần trăm hoặc ngửi thấy mùi máu tanh nồng nặc, cực kỳ dễ đỏ ngầu hai mắt mất đi lý trí chiến thuật, chỉ biết theo bản năng lao vào cắn xé, cực kỳ dễ giẫm phải bẫy dụ bắt của con người hoặc làm tổn thương đồng bạn; khi áp chế có thể giữ được sự tỉnh táo cơ bản.",
    "Cái_giá": "Khó bề thi triển phối hợp tinh vi cùng mưu kế rút lui, thường bị Hồn Sư gian xảo thả diều tiêu hao đến chết rục.",
    "Tấn_giai": null,
@@ -9535,7 +9535,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "Thần_linh"
    ],
-   "简介": "Mệnh cách khắc khí, binh khí, hồn đạo khí và đấu khải mang theo cực dễ bị quá tải nứt vỡ",
+   "Giới_thiệu": "Mệnh cách khắc khí, binh khí, hồn đạo khí và đấu khải mang theo cực dễ bị quá tải nứt vỡ",
    "Hiệu_quả": "Tỷ lệ nổ lò khi rèn đúc và khắc chạm tăng gấp bội, trong kịch chiến binh khí, hồn đạo khí cấp cao hoặc bộ phận đấu khải trong tay khi chịu đòn nặng cực kỳ dễ bị kẹt nứt vỡ và phản chấn làm chủ nhân bị thương; khi áp chế thì độ hao mòn khí vật chậm lại, nhưng vẫn kiêng kỵ phát động quá tải.",
    "Cái_giá": "Chi phí sửa chữa và thay thế trang bị chẳng khác nào hố không đáy, vào thời khắc then chốt của tử đấu thường phải chịu thiệt thòi lớn vì binh khí gãy đoạn.",
    "Tấn_giai": null,
@@ -9560,7 +9560,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Quy tắc vị diện bài xích chân thân cùng cực, hơi động thần uy liền dẫn tới sấm trời phản chấn",
+   "Giới_thiệu": "Quy tắc vị diện bài xích chân thân cùng cực, hơi động thần uy liền dẫn tới sấm trời phản chấn",
    "Hiệu_quả": "Khi chân thân giáng lâm hoặc phóng chiếu niệm lực vào cõi phàm trần hạ giới, phải chịu sự áp chế vị diện gấp mười lần so với thần linh thông thường, gượng ép ra tay tất sẽ dẫn phát bão tố bài xích quy tắc làm thần thể trọng thương; khi áp chế chỉ có thể hoá thành tu vi người phàm đứng ngoài quan sát không nói một lời.",
    "Cái_giá": "Gần như không thể đích thân hạ giới che chở người thừa kế hoặc người thân bạn bè, trơ mắt nhìn thế cục phàm gian mà bó tay bó chân.",
    "Tấn_giai": null,
@@ -9582,7 +9582,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Tuỷ xương ẩn sâu vạn năm âm hàn trần độc, gió tuyết đêm về là tứ chi đông cứng buốt lạnh thấu xương",
+   "Giới_thiệu": "Tuỷ xương ẩn sâu vạn năm âm hàn trần độc, gió tuyết đêm về là tứ chi đông cứng buốt lạnh thấu xương",
    "Hiệu_quả": "Mỗi khi gặp mùa đông, đêm mưa hoặc chịu công kích hệ băng, hàn độc tuỷ xương liền lan tràn làm đông cứng khớp xương, khiến thân pháp tốc độ di chuyển cùng ra chiêu giảm mạnh ba phần; khi áp chế thường ngày vẫn có thể sưởi ấm đi lại, nhưng vẫn cực kỳ sợ hoàn cảnh băng nguyên cực hàn.",
    "Cái_giá": "Nhanh nhẹn và lực bộc phát trường kỳ bị âm hàn liên luỵ, kéo dài không chữa sẽ từng chút một tằm ăn rỗi khí huyết sinh cơ.",
    "Tấn_giai": null,
@@ -9608,7 +9608,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Chuyển hoá khí huyết hưng phấn khác thường, nửa ngày không ăn bữa no nê liền váng đầu kiệt sức",
+   "Giới_thiệu": "Chuyển hoá khí huyết hưng phấn khác thường, nửa ngày không ăn bữa no nê liền váng đầu kiệt sức",
    "Hiệu_quả": "Tiêu hao thể năng và hồn lực kèm theo cảm giác đói bụng dữ dội, lượng linh mễ và huyết thịt năng lượng cao cần mỗi ngày gấp mười lần người thường; một khi đứt lương chịu đói quá một ngày liền tay chân bủn rủn, chiến lực sụt bốn phần; khi áp chế lượng ăn giảm xuống còn ba lần.",
    "Cái_giá": "Chi phí ăn uống kinh người, khi bị vây hãm ở hoang mạc, vây thành lâu dài hoặc trong thử luyện tích cốc cực kỳ dễ là kẻ đầu tiên chết đói sụp đổ.",
    "Tấn_giai": null,
@@ -9628,7 +9628,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Hoá hình trọng tu khó giấu đồng tử thú cùng vết vảy, cảm xúc kích động liền lộ sơ hở hồn thú",
+   "Giới_thiệu": "Hoá hình trọng tu khó giấu đồng tử thú cùng vết vảy, cảm xúc kích động liền lộ sơ hở hồn thú",
    "Hiệu_quả": "Hoá thành hình người thì sau tai, đáy mắt vẫn lưu lại đặc trưng loài thú rất nhỏ, khi dốc toàn lực thúc giục hồn kỹ hoặc trọng thương càng toả ra khí tức bản nguyên hồn thú nồng đậm, cường giả từ Hồn Thánh trở lên nhìn gần cực dễ nảy sinh nghi ngờ; khi áp chế chỉ Phong Hào mới nhìn thấu.",
    "Cái_giá": "Trà trộn vào học viện nhân loại và thành trì lớn như đi trên băng mỏng, hơi có sơ suất làm lộ chân thân sẽ dẫn tới vây bắt tham lam.",
    "Tấn_giai": null,
@@ -9648,7 +9648,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Đạo thống hạ giới diệt vong tín đồ lụi tàn, không còn nửa phần niệm lực phàm trần cung dưỡng",
+   "Giới_thiệu": "Đạo thống hạ giới diệt vong tín đồ lụi tàn, không còn nửa phần niệm lực phàm trần cung dưỡng",
    "Hiệu_quả": "Tín ngưỡng của vị diện cai quản đứt đoạn triệt để, hồi phục thần lực thường ngày chậm hơn các thần linh khác năm phần, không thể mượn lời cầu nguyện của tín chúng để cảm ứng hạ giới; sau khi tiêu hao trong thần chiến cần bế quan khổ sở trường kỳ mới có thể phục hồi; khi áp chế tổn hao giảm nhẹ.",
    "Cái_giá": "Nội hàm thần vị ngày càng cạn kiệt và bị gạt ra rìa, ở quyền lên tiếng tại Thần giới cùng chiến lực lâu dài đều rơi vào thế yếu rõ rệt.",
    "Tấn_giai": null,
@@ -9670,7 +9670,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Bảo quang bên mình khó giấu phong thanh dễ lộ, ngẫu nhiên có được kỳ trân ắt dẫn bầy sói đói dòm ngó",
+   "Giới_thiệu": "Bảo quang bên mình khó giấu phong thanh dễ lộ, ngẫu nhiên có được kỳ trân ắt dẫn bầy sói đói dòm ngó",
    "Hiệu_quả": "Phàm là mua bảo vật ở đấu giá trường, đoạt được ở bí cảnh hoặc chế tạo ra đấu khải cao giai, tin tức luôn không hiểu sao bị rò rỉ truyền khắp tai cường đạo, tà tu cùng thế gia tham lam chung quanh, liên tiếp chuốc lấy tập kích ban đêm đánh lén và chặn đường giết chóc; khi áp chế truy binh giảm một nửa.",
    "Cái_giá": "Mỗi lần thu được trọng bảo đều kèm theo một trận ác chiến, thực lực không đủ thì cầm bảo vật chẳng khác nào ôm củ khoai nóng bỏng tay đoạt mệnh.",
    "Tấn_giai": null,
@@ -9692,7 +9692,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Mũi nhọn thanh ngạo không khéo đón ý nịnh hót, nơi học viện quan trường cực dễ bị quyền quý ngáng chân",
+   "Giới_thiệu": "Mũi nhọn thanh ngạo không khéo đón ý nịnh hót, nơi học viện quan trường cực dễ bị quyền quý ngáng chân",
    "Hiệu_quả": "Lời nói hành vi ngay thẳng không chịu cúi đầu nịnh hót, mỗi khi bình định danh ngạch, thăng chức quân công hoặc điều phối tài nguyên, luôn dễ bị cấp trên túc lão hẹp hòi ngầm ăn chặn chèn ép, phái đi làm những việc cực khổ nguy hiểm nhất; khi áp chế chèn ép chuyển sang ngấm ngầm.",
    "Cái_giá": "Con đường thăng tiến trong thể chế thông thường chông gai dày đặc, rất khó an hưởng mối lợi từ chỗ dựa có sẵn.",
    "Tấn_giai": null,
@@ -9715,7 +9715,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Oán khí vong hồn dưới tay uất kết nơi ấn đường, đêm khuya minh tưởng thường nghe tiếng khóc gào thê thảm",
+   "Giới_thiệu": "Oán khí vong hồn dưới tay uất kết nơi ấn đường, đêm khuya minh tưởng thường nghe tiếng khóc gào thê thảm",
    "Hiệu_quả": "Huyết oán còn sót lại từ những cuộc chém giết thuở trước quấn quanh tâm thần, khi vào tĩnh thất nhập định thì bên tai tiếng quỷ khóc không ngừng khiến hồi phục tinh thần lực giảm một nửa, khi đi qua thần điện thánh khiết hoặc lĩnh vực quang minh thì toàn thân bỏng rát khó chịu; khi áp chế tiếng gào khóc dần lắng xuống.",
    "Cái_giá": "Tính tình ngày càng lãnh đạm dễ giận, cực kỳ dễ bị tà niệm La Sát hoặc ma âm Thánh Linh Giáo dẫn dụ sa vào tà đồ.",
    "Tấn_giai": null,
@@ -9737,7 +9737,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Sào huyệt cư ngụ luôn va phải thiên tai nhân hoạ, khó giữ yên một nơi an cư trăm năm",
+   "Giới_thiệu": "Sào huyệt cư ngụ luôn va phải thiên tai nhân hoạ, khó giữ yên một nơi an cư trăm năm",
    "Hiệu_quả": "Vừa chọn thung lũng hang băng xây tổ an cư không lâu, nếu không đụng phải địa mạch phun trào, quặng mỏ lộ ra dẫn tới quân đoàn nhân loại khai thác quy mô lớn, thì cũng là hung thú mạnh hơn xông vào tu hú chiếm tổ chim khách; khi áp chế có thể tạm giữ yên ổn vài năm.",
    "Cái_giá": "Bị ép liên tục di dời lưu lạc, không thể trường kỳ kinh doanh linh tuyền dược phố cố định để tích lũy của cải cho tộc duệ.",
    "Tấn_giai": null,
@@ -9759,7 +9759,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Võ hồn gia tộc truyền thừa gánh vác nợ máu tiền nhân, gặp cừu tộc đặc định ắt bị liều mạng sống chết",
+   "Giới_thiệu": "Võ hồn gia tộc truyền thừa gánh vác nợ máu tiền nhân, gặp cừu tộc đặc định ắt bị liều mạng sống chết",
    "Hiệu_quả": "Trong huyết mạch khắc sâu ấn ký thâm thù do tiền bối gây ra, khi du lịch một khi gặp phải tông môn cừu oán cũ hoặc hậu duệ của nạn nhân, võ hồn đối phương liền sinh cảm ứng và truy sát điên cuồng đến chết mới thôi; khi áp chế phạm vi cảm ứng huyết mạch thu nhỏ rõ rệt.",
    "Cái_giá": "Vô duyên vô cớ gánh vác tử địch nặng nề thay tiền nhân, một bộ phận thế lực trung lập cũng vì kiêng kị ác danh của tổ tiên mà xa lánh.",
    "Tấn_giai": null,
@@ -9780,7 +9780,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Vào giấc ắt rơi vào ác mộng kỳ quái hung hiểm, tỉnh dậy tinh thần uể oải mồ hôi lạnh đầm đìa",
+   "Giới_thiệu": "Vào giấc ắt rơi vào ác mộng kỳ quái hung hiểm, tỉnh dậy tinh thần uể oải mồ hôi lạnh đầm đìa",
    "Hiệu_quả": "Không thể mượn giấc ngủ bình thường để khôi phục tinh lực, mỗi đêm ác mộng liên miên hao tổn tâm thần, dẫn đến ban ngày lực chú ý đôi khi tan rã, kháng tính tinh thần giảm hai phần; khi áp chế ác mộng giảm bớt, có thể miễn cưỡng ngủ an ổn nửa đêm.",
    "Cái_giá": "Liên tục nhiều ngày bôn tập đường dài hoặc diễn dịch trí não cường độ cao cực kỳ dễ bị thấu chi tinh thần dẫn tới choáng váng.",
    "Tấn_giai": null,
@@ -9801,7 +9801,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Thú hạch trong cơ thể bạo ngược mất cân bằng, nội trong bốn năm ắt dẫn phát sụp đổ năng lượng nổ tung thể xác",
+   "Giới_thiệu": "Thú hạch trong cơ thể bạo ngược mất cân bằng, nội trong bốn năm ắt dẫn phát sụp đổ năng lượng nổ tung thể xác",
    "Hiệu_quả": "Nơi sâu trong thú hạch che kín vết rạn cuồng bạo, ngày thường công kích thổ tức tuy mang vài phần sắc bén nóng nảy, nhưng mỗi lần sử dụng một lần bản mệnh thú kỹ liền tăng thêm một phần sụp đổ; khi áp chế có thể mượn hàn tuyền tạm thời làm nguội thú hạch, làm chậm sự lan rộng của vết rạn.",
    "Cái_giá": "Thú hạch giống như đại pháo hồn đạo định giờ nhét ở trước ngực, hơi bị nội ngoại giáp công kịch liệt liền có nỗi lo nổ tung trước thời hạn.",
    "Tấn_giai": null,
@@ -9833,7 +9833,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Bản nguyên thần cách liên tục héo úa bong tróc, tròn hai năm rơi xuống trần thế hồn phi phách tán",
+   "Giới_thiệu": "Bản nguyên thần cách liên tục héo úa bong tróc, tròn hai năm rơi xuống trần thế hồn phi phách tán",
    "Hiệu_quả": "Quy tắc thần vị đang tan rã từng tấc không thể đảo ngược, hạn mức tối đa thần lực trượt dốc theo từng tháng và không thể tự nhiên hồi đầy; khi áp chế mượn thần tinh quán chú có thể tạm dừng đà tụt dốc, nhưng đại hạn tàn lụi vẫn đang đếm ngược vô tình.",
    "Cái_giá": "Thần uy ngày trước mười phần không còn nổi năm, nếu bị đối thủ cùng giai thừa dịp bệnh tật truy sát thì càng dữ nhiều lành ít.",
    "Tấn_giai": null,
@@ -9866,7 +9866,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Thân quấn vết rách thời không hỗn loạn, đại hạn vừa đến sẽ bị loạn lưu cưỡng ép kéo vào hư vô",
+   "Giới_thiệu": "Thân quấn vết rách thời không hỗn loạn, đại hạn vừa đến sẽ bị loạn lưu cưỡng ép kéo vào hư vô",
    "Hiệu_quả": "Quanh thân thi thoảng xuất hiện vặn vẹo không gian rất nhỏ, truyền tống nhảy vọt cực kỳ dễ lệch hướng, cứ cách vài tháng lại bị lực hút dòng loạn lưu giằng xé phát đau; khi áp chế có thể mượn bảo vật trấn không nặng nề để neo giữ thân hình, tạm hoãn việc bị xé rách khỏi vị diện.",
    "Cái_giá": "Nghiêm cấm dễ dàng đặt chân vào vết nứt không gian hoặc rìa hố đen, nếu không cực kỳ dễ dẫn động lực hút thời không bùng phát trước thời hạn.",
    "Tấn_giai": null,
@@ -9900,7 +9900,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Đại kiếp tu tiên thiên nhân ngũ suy quấn thể, ngày sinh ba mươi lăm tuổi tinh khí thần cạn kiệt",
+   "Giới_thiệu": "Đại kiếp tu tiên thiên nhân ngũ suy quấn thể, ngày sinh ba mươi lăm tuổi tinh khí thần cạn kiệt",
    "Hiệu_quả": "Sau khi tuổi tác dần lớn liền lần lượt hiển hiện năm tướng suy bại y cấu, hoa tàn, dịch hãn, xú uế, Bất Lạc; khí huyết cùng dung nhan tăng tốc khô héo; khi áp chế tướng suy bại thoái lui, nhưng kiếp nạn sinh tử sinh nhật ba mươi lăm tuổi chẳng giảm mảy may.",
    "Cái_giá": "Năng lực hồi phục và chiến lực bền bỉ suy thoái theo từng năm, đan dược trị thương dùng trên người hiệu dụng không bằng ba phần người thường.",
    "Tấn_giai": null,
@@ -9932,7 +9932,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Thần hồn vấy bẩn ác niệm nguyên tội bạo ngược, hết hạn mất khống chế sa đoạ thành ma điên huỷ diệt",
+   "Giới_thiệu": "Thần hồn vấy bẩn ác niệm nguyên tội bạo ngược, hết hạn mất khống chế sa đoạ thành ma điên huỷ diệt",
    "Hiệu_quả": "Lửa tà nguyên tội như đố kỵ, phẫn nộ, tham lam ngày đêm thiêu đốt thần trí, ra tay càng thêm bạo ngược cực đoan; khi áp chế có thể nhờ thần vật thanh tâm phong toả tà hoả, một khi dốc toàn lực vẫn sẽ châm ngòi phản phệ cuồng bạo.",
    "Cái_giá": "Cực kỳ dễ vì nổi trận lôi đình mà đắc tội đồng liêu Thần giới, bị Chấp Pháp Thần Điện thời khắc theo dõi phòng bị.",
    "Tấn_giai": null,
@@ -9966,7 +9966,7 @@ const LUCK_LIB = {
     "hồn thú",
     "Hồn Sư nhân loại"
    ],
-   "简介": "Lời nguyền đá xám viễn cổ ẩn nấp trong huyết mạch, tứ chi từng tấc cứng đờ cuối cùng hoá đá tảng",
+   "Giới_thiệu": "Lời nguyền đá xám viễn cổ ẩn nấp trong huyết mạch, tứ chi từng tấc cứng đờ cuối cùng hoá đá tảng",
    "Hiệu_quả": "Trong huyết dịch chảy xuôi lời nguyền hoá đá quỷ dị, ngón út cùng đầu ngón chân đã nổi chất đá xám trắng, độ linh hoạt thân pháp sụt giảm liên tục; khi áp chế hoá đá tạm ngừng lan rộng, da thịt bị hoá đá ngược lại mang vài phần sức chống chịu quỷ dị.",
    "Cái_giá": "Một khi sử dụng bí kỹ khí huyết quá tải, vết đốm đá xám trắng liền theo mạch máu tăng tốc lan về phía tim.",
    "Tấn_giai": null,
@@ -9999,7 +9999,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Thần_linh"
    ],
-   "简介": "Thần hạch bị khắc dấu ấn lực hút hố đen vũ trụ, thần lực tiết ra ngoài không ngừng cuối cùng bị nuốt chửng",
+   "Giới_thiệu": "Thần hạch bị khắc dấu ấn lực hút hố đen vũ trụ, thần lực tiết ra ngoài không ngừng cuối cùng bị nuốt chửng",
    "Hiệu_quả": "Thần khu tựa như cái rây rò rỉ về phía hố đen chiều cao hơn, bất kỳ thần lực phát tán ra ngoài nào đều bị xoáy nước vô hình nuốt mất ba phần và không thể thu hồi; khi áp chế chỉ khi thu mình vào trong lồng hộ tráo Thần giới Trung khu ngủ say mới có thể giữ cho bản nguyên không mất.",
    "Cái_giá": "Cực độ thiếu hụt năng lực duy trì tiếp chiến, một khi rời khỏi đại trận đơn thương độc mã ác chiến liền sẽ nhanh chóng cạn kiệt dầu đèn.",
    "Tấn_giai": null,
@@ -10029,7 +10029,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Tâm mạch ngầm gieo ma chủng vị diện thâm uyên, đột phá lên bậc cao liền xé ngực đoạt xác",
+   "Giới_thiệu": "Tâm mạch ngầm gieo ma chủng vị diện thâm uyên, đột phá lên bậc cao liền xé ngực đoạt xác",
    "Hiệu_quả": "Trong cơ thể ẩn nấp một hạt ma chủng thâm uyên hấp thu khí huyết và hồn lực lớn mạnh, khi tới gần thông đạo thâm uyên thì xao động dữ dội đồng thời dẫn tới ma vật thâm uyên trọng điểm vây công; khi áp chế dùng thuỷ tinh sinh mệnh trấn phong, tạm ngăn ma chủng hút máu.",
    "Cái_giá": "Tu vi nhân vật chính tiến cảnh càng nhanh, ma chủng thành thục càng mạnh, thời khắc đối mặt với nỗi sợ hãi làm áo cưới cho ma đế dị giới.",
    "Tấn_giai": null,
@@ -10058,7 +10058,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Máu thịt lẫn vào hạt thâm hồng bất tử, nội trong năm trăm ngày sẽ bị mẫu thể cưỡng ép thu hồi",
+   "Giới_thiệu": "Máu thịt lẫn vào hạt thâm hồng bất tử, nội trong năm trăm ngày sẽ bị mẫu thể cưỡng ép thu hồi",
    "Hiệu_quả": "Khi vết thương khép miệng thỉnh thoảng ánh lên sắc đỏ thẫm yêu dị, tuy có thể tạm mượn một tia đặc tính thôn phệ để liều mạng, nhưng lại đang từng bước biến thành toạ độ phân thân của Thâm Hồng Chi Vực; khi áp chế thì đồng hoá tạm hoãn, tuyệt đối không được hấp thu năng lượng thâm hồng.",
    "Cái_giá": "Sản sinh bài xích thiêu đốt kịch liệt với năng lượng Sáng Sinh cùng Quang Minh thần thánh, có thể bại lộ vị trí dẫn tới ma triều bất cứ lúc nào.",
    "Tấn_giai": null,
@@ -10090,7 +10090,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Khí hải đan điền từng chịu trọng thương chí mạng sắp vỡ, trong hai năm không vá ắt phế mạng",
+   "Giới_thiệu": "Khí hải đan điền từng chịu trọng thương chí mạng sắp vỡ, trong hai năm không vá ắt phế mạng",
    "Hiệu_quả": "Bích chướng đan điền chỉ dựa vào mấy luồng tàn khí miễn cưỡng duy trì, lượng trữ khí giảm nửa và mỗi lần thi triển hồn kỹ từ hoàn thứ tư trở lên đều đau như dao cắt; khi áp chế thì dùng kim châm phong mạch hộ trụ đan điền, chỉ có thể vận dụng hồn kỹ hoàn thấp để chu toàn.",
    "Cái_giá": "Một khi đan điền lại chịu trọng chuỳ oanh kích chính diện, không cần đợi tới kỳ hạn cũng có thể lập tức vỡ vụn mất mạng.",
    "Tấn_giai": null,
@@ -10123,7 +10123,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Thừa kế lời nguyền huyết mạch cực hàn thê mỹ, hai mươi sáu tuổi bản nguyên đông cứng tuyệt diệt mà qua đời",
+   "Giới_thiệu": "Thừa kế lời nguyền huyết mạch cực hàn thê mỹ, hai mươi sáu tuổi bản nguyên đông cứng tuyệt diệt mà qua đời",
    "Hiệu_quả": "Khi thi triển hồn kỹ thuộc tính băng tuyết uy lực tuy tăng mười lăm phần trăm, nhưng mỗi một đòn đều đang thiêu đốt sinh cơ cốt huyết của bản thân; khi áp chế thì ở lâu nơi cực hàn băng nguyên bế quan không ra, có thể miễn cưỡng làm chậm tốc độ thấu chi bản nguyên.",
    "Cái_giá": "Càng thường xuyên ra tay bảo vệ bạn bè, thì càng tiến gần thêm một bước tới ngày chết thành tượng băng cạn dầu kiệt sức.",
    "Tấn_giai": null,
@@ -10157,7 +10157,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Bát tự ngày sinh bị đại trận tà giáo khoá làm tế phẩm, rút hồn vào đêm trăng máu một năm rưỡi nữa",
+   "Giới_thiệu": "Bát tự ngày sinh bị đại trận tà giáo khoá làm tế phẩm, rút hồn vào đêm trăng máu một năm rưỡi nữa",
    "Hiệu_quả": "Sâu trong hồn phách bị khắc ấn ký huyết tế bí mật của Thánh Linh Giáo, mỗi dịp đêm trăng tròn lại thấy hồn thể bồng bềnh muốn rời, đồng thời không ngừng thu hút tà Hồn Sư khắp nơi vây bắt áp giải; khi áp chế thì mượn pháp khí trấn hồn để khoá hồn, tạm tránh bị trăng tròn rút lìa.",
    "Cái_giá": "Hành tung trên la bàn bí nghi của tà Hồn Sư đặc biệt bắt mắt, màn đêm độc hành chẳng khác nào tự chui đầu vào lưới.",
    "Tấn_giai": null,
@@ -10189,7 +10189,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "thông dụng"
    ],
-   "简介": "Tổ tiên từng thi triển cấm thuật để lại mầm hoạ cho huyết mạch, bốn mươi tuổi khí huyết nghịch bạo giải thể",
+   "Giới_thiệu": "Tổ tiên từng thi triển cấm thuật để lại mầm hoạ cho huyết mạch, bốn mươi tuổi khí huyết nghịch bạo giải thể",
    "Hiệu_quả": "Trong huyết mạch lắng đọng dư độc của cấm chú giải thể bạo liệt, khi liều mạng tuy dễ kích phát kình lực hung hãn, nhưng lại khiến huyết quản toàn thân ngày càng mong manh; khi áp chế thì kỵ nổi giận kỵ trọng thương, dùng dược thạch ôn hoà duy trì huyết quản không nứt vỡ.",
    "Cái_giá": "Không thể chịu đựng bổ trợ tăng phúc cuồng bạo cao giai, nhục thân thời khắc nào cũng cận kề bờ vực sụp đổ do áp lực cao.",
    "Tấn_giai": null,
@@ -10221,7 +10221,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "hồn thú"
    ],
-   "简介": "Tên tuổi lọt vào đầu bảng phải săn của Truyền Linh hoặc Võ Hồn Điện, ngày đại thành cường giả vây bắt",
+   "Giới_thiệu": "Tên tuổi lọt vào đầu bảng phải săn của Truyền Linh hoặc Võ Hồn Điện, ngày đại thành cường giả vây bắt",
    "Hiệu_quả": "Do mang trong mình thuộc tính cực phẩm hiếm thấy nên bị cơ cấu săn hồn tối cao của nhân loại liệt vào mục tiêu số một, tung tích vừa lộ là có đoàn săn giết cấp Phong Hào mang theo trọng pháo định trang cùng toả không đại trận truy tiễu; khi áp chế có thể ẩn náu nơi rãnh biển vực sâu để tránh đầu sóng ngọn gió.",
    "Cái_giá": "Gần như đoạn tuyệt khả năng hoạt động công khai tại nơi cư trú của nhân loại, mỗi lần thời kỳ suy yếu khi độ kiếp đều là quỷ môn quan sinh tử.",
    "Tấn_giai": null,
@@ -10252,7 +10252,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Lỡ dính phải tử oán ngập trời của Vạn Long Mộ Địa, ba năm không hoá giải ắt xương tan hồn tiêu",
+   "Giới_thiệu": "Lỡ dính phải tử oán ngập trời của Vạn Long Mộ Địa, ba năm không hoá giải ắt xương tan hồn tiêu",
    "Hiệu_quả": "Sâu trong xương cốt vướng víu oán khí bất cam của bầy rồng ngã xuống thời thượng cổ, ngày mưa gió vạn rồng gào thét xộc thẳng thức hải, khiến xương dần sinh ra lỗ thủng ăn mòn; khi áp chế thì mượn Quang Minh long tinh trấn áp, tạm ngăn chất xương giòn xốp chuyển biến xấu.",
    "Cái_giá": "Cận chiến va chạm cứng cực kỳ dễ gãy xương trọng thương, và tiến vào địa giới Long tộc chắc chắn bị tàn hồn thủ mộ điên cuồng tấn công.",
    "Tấn_giai": null,
@@ -10286,7 +10286,7 @@ const LUCK_LIB = {
     "Hồn Sư nhân loại",
     "hồn thú"
    ],
-   "简介": "Lỡ chạm phải hắc khảo khắc nghiệt của cổ thần tàn khuyết, quá hạn chưa qua ắt giáng thần lôi xoá sổ",
+   "Giới_thiệu": "Lỡ chạm phải hắc khảo khắc nghiệt của cổ thần tàn khuyết, quá hạn chưa qua ắt giáng thần lôi xoá sổ",
    "Hiệu_quả": "Giữa chân mày khắc tử ấn khảo hạch bá đạo do cổ thần tàn khuyết để lại, không thể chủ động từ bỏ rút lui, đề khảo hạch hung hiểm vượt xa tiến độ tu vi thông thường; khi áp chế có thể tạm mượn thánh địa cách ly khảo hạch thúc giục, nhưng hạn chót thì bất di bất dịch.",
    "Cái_giá": "Quỹ đạo nhân sinh bị đề khảo hạch tàn khốc gắt gao xua đuổi, bước chậm một bước là cục diện tro bụi tan biến.",
    "Tấn_giai": null,
@@ -10318,7 +10318,7 @@ const LUCK_LIB = {
    "Áp_dụng": [
     "Hồn Sư nhân loại"
    ],
-   "简介": "Một luồng phân hồn từng rơi xuống đáy Tử Thần Tháp, đại kiếp phát tác chủ hồn bị cưỡng ép kéo vào tháp",
+   "Giới_thiệu": "Một luồng phân hồn từng rơi xuống đáy Tử Thần Tháp, đại kiếp phát tác chủ hồn bị cưỡng ép kéo vào tháp",
    "Hiệu_quả": "Thuở nhỏ từng bị bí khí tà hồn sượt qua tước đi một sợi hồn Ảnh, dẫn đến thức hải bẩm sinh khuyết mất một góc, mỗi khi đại chiến dễ sinh cảm giác hoảng hốt và đau xé rách; khi áp chế thì dùng ngọc giản trấn hồn bịt kín chỗ khuyết, phòng bị chiêu hồn khiên dẫn từ xa.",
    "Cái_giá": "Khi đối mặt với Tử Thần tháp của Thánh Linh Giáo hoặc tà khí dạng Chiêu Hồn phiên thì kháng tính cực thấp, cực kỳ dễ bị khắc chế cách không.",
    "Tấn_giai": null,
@@ -10782,8 +10782,8 @@ function gfAutoSettleBulk(stat, cap = GF_AI_PENDING_CAP) {
         stat.Hành_trang[r.Tên] = {
           Phân_loại: r.Phân_loại || 'Kỳ trân',
           Số_lượng: qty,
-          Ghi_chú: r.Ghi_chú || `${r.Xuất_xứ && r.Xuất_xứ !== '斗罗' ? `Xuyên giới (${r.Xuất_xứ}）·` : ''}${r.Phẩm_giai || ''}Giai phần thưởng`,
-          ...(r.Phẩm_giai ? { Phẩm_cấp: `${r.Phẩm_giai}阶` } : {}),
+          Ghi_chú: r.Ghi_chú || `${r.Xuất_xứ && r.Xuất_xứ !== '斗罗' ? `Xuyên giới (${r.Xuất_xứ}) · ` : ''}phần thưởng giai ${r.Phẩm_giai || ''}`,
+          ...(r.Phẩm_giai ? { Phẩm_cấp: `${r.Phẩm_giai}` } : {}),
         };
       }
     } else if (drop === 'Ví_tiền') {
@@ -10927,7 +10927,7 @@ function gfPickLuckReward(luckLib, stat, tier, source, today, rand = Math.random
     Phẩm_giai: e.Phẩm_giai,
     Nguồn: source,
     Xuất_xứ: '斗罗',
-    Ghi_chú: e.简介,
+    Ghi_chú: e.Giới_thiệu,
     Điểm_rơi: 'Khí_vận',
     Ngày: today || '',
     Trạng_thái: 'Chờ_nhập',
@@ -11559,7 +11559,7 @@ function gachaPickEgg(stat, payload = {}) {
       Phẩm_giai: 'Thải',
       Nguồn: 'Rút Thăm',
       Xuất_xứ: 'Tác giả Gu Gu',
-      Ghi_chú: `Trứng phục sinh "Gu Gu nhìn trộm" ban tặng khí vận giai thải:${picked.简介}`,
+      Ghi_chú: `Trứng phục sinh "Gu Gu nhìn trộm" ban tặng khí vận giai thải:${picked.Giới_thiệu}`,
       Điểm_rơi: 'Khí_vận',
       Ngày: today,
       Từ_điều: {
@@ -11657,7 +11657,7 @@ function gachaShopConvert(stat, payload = {}) {
     points: totalPts,
     Điểm_vạn_giới: C.Điểm_vạn_giới,
     converted: convertedNames,
-    message: `Đã chuyển hoá ${totalCnt} món phần thưởng, lập tức nhận +${totalPts} điểm Vạn giới (hiện tại ${C.Điểm_vạn_giới} 点）`,
+    message: `Đã chuyển hoá ${totalCnt} món phần thưởng, lập tức nhận +${totalPts} điểm Vạn giới (hiện tại ${C.Điểm_vạn_giới} điểm)`,
   };
 }
 
@@ -11672,7 +11672,7 @@ function gachaShopBuy(stat, payload = {}, catalog = null) {
   if (!product) return { ok: false, why: `Trong cửa hàng Vạn giới không tìm thấy "${wantName}」` };
   const price = gachaBuyPriceOf(product);
   const curPts = Math.max(0, Math.round(Number(C.Điểm_vạn_giới) || 0));
-  if (curPts < price) return { ok: false, why: `Điểm Vạn giới không đủ (cần ${price} điểm, hiện tại ${curPts} 点）` };
+  if (curPts < price) return { ok: false, why: `Điểm Vạn giới không đủ (cần ${price} điểm, hiện tại ${curPts} điểm)` };
   if ((G.Chờ_nhập || []).length >= 999) return { ok: false, why: 'Danh sách Chờ nhập đã đầy, vui lòng kết toán hoặc chuyển hoá một phần phần thưởng trước' };
   const part = (stat.Thời_không && stat.Thời_không.Bộ_hiện_tại) || null;
   const today = (stat.Thời_không && stat.Thời_không.Ngày_thế_giới) || '';
@@ -11697,7 +11697,7 @@ function gachaShopBuy(stat, payload = {}, catalog = null) {
     Hàng_hóa: pushed,
     Chi_phí: price,
     Điểm_vạn_giới: C.Điểm_vạn_giới,
-    message: `Đã đổi "${product.Tên}」（-${price} điểm, đã vào Chờ nhập, còn lại ${C.Điểm_vạn_giới} 点）`,
+    message: `Đã đổi "${product.Tên}」（-${price} điểm, đã vào Chờ nhập, còn lại ${C.Điểm_vạn_giới} điểm)`,
   };
 }
 
@@ -11710,7 +11710,7 @@ function gachaStampBagGrades(after, before) {
     const prevQty = before.Hành_trang && gfIsPlainObj(before.Hành_trang[rw.Tên]) ? Math.max(1, Number(before.Hành_trang[rw.Tên].Số_lượng) || 1) : 0;
     const curQty = Math.max(1, Number(item.Số_lượng) || 1);
     if (curQty > prevQty && !gachaItemGrade('', item, [])) {
-      item.Phẩm_cấp = `${rw.Phẩm_giai}阶`;
+      item.Phẩm_cấp = `${rw.Phẩm_giai}`;
     }
   }
 }
@@ -11863,13 +11863,13 @@ const GF_DEF = {
       eggGreet: GACHA_EGG_GREET,
       rainbowTraits: (stat) => {
         const lib = typeof LUCK_LIB !== 'undefined' ? (typeof getLuckLib === 'function' ? getLuckLib(LUCK_LIB) : LUCK_LIB) : null;
-        return gachaRainbowCandidates(lib, stat).map((e) => ({ Tên: e.Tên, Phân_loại: e.Phân_loại, 简介: e.简介, Hiệu_quả: e.Hiệu_quả }));
+        return gachaRainbowCandidates(lib, stat).map((e) => ({ Tên: e.Tên, Phân_loại: e.Phân_loại, Giới_thiệu: e.Giới_thiệu, Hiệu_quả: e.Hiệu_quả }));
       },
     };
   },
 };
 
-const GF_PAGE = "function __vnDate(t) {\n  if (typeof t !== 'string') return t;\n  return t.replace(/(?:ng\\u00e0y\\s*(\\d{1,2})\\s*)?(?:th\\u00e1ng\\s*(\\d{1,2})\\s*)?n\\u0103m\\s*(\\d{1,9})(\\s*tr\\u01b0\\u1edbc)?(\\s*\\u0110\\u1ea5u\\s*La\\s*l\\u1ecbch)?/giu,\n    (m0, d, mo, y, neg, suf) => (suf ? '\\u6597\\u7f57\\u5386' : '') + (neg ? '\\u524d' : '') + y + '\\u5e74'\n      + (mo ? String(mo).padStart(2, '0') + '\\u6708' : '') + (d ? String(d).padStart(2, '0') + '\\u65e5' : ''))\n    .replace(/([\\u5e74\\u6708\\u65e5])\\s*\\u0111\\u1ebfn\\s*(?=\\u524d?\\d)/gu, '$1\\u81f3');\n}\n/* 金手指 · 主页面代码的共用部分（状态栏系统页外壳 + 正文 <系统> 六皮标签）\n * build.py 把 本文件 + 页面/<类型>.js 拼起来，末尾加一句 return DLGF_PAGE_<类型>(GF, INFO, BRIDGE, DLGF_SHARED(GF, INFO, BRIDGE))，\n * 整段由金手指脚本在主页面里用 new Function('GF', 'INFO', 'BRIDGE', 代码) 执行。\n * 视觉红线：无朱砂主色、无大圆角（≤4px）、无 emoji 图标、无远程资源、三档动效（full / reduced→lite / off）+ prefers-reduced-motion。\n */\nfunction DLGF_SHARED(GF, INFO, BRIDGE) {\n  const esc = (s) => String(s == null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\n  const TIER = ['Thải', 'Kim', 'Hồng', 'Tử', 'Hoàng', 'Bạch'];\n  const SYS_KEY = { 'Mô Phỏng Tương Lai': 'sim', 'Thâm Lam Cộng Điểm': 'pts', 'Chư Thiên Đánh Thuê': 'hero', 'Điểm Danh Ký Tên': 'sign', 'Rút Thăm': 'gacha', 'Nhóm Chat Xuyên Thời Đại': 'chat' };\n  const gfOf = (st) => (st && st.Bàn_Tay_Vàng && typeof st.Bàn_Tay_Vàng === 'object' ? st.Bàn_Tay_Vàng : null);\n  const mine = (st) => { const g = gfOf(st); return !!g && g.Loại === GF; };\n\n  function dayNo(s) {\n    const m = /(前)?(\\d{1,9})年(\\d{1,2})月(\\d{1,2})日/u.exec(__vnDate(String(s || '')));\n    if (!m) return null;\n    const y0 = (m[1] ? -1 : 1) * Number(m[2]), mo = Number(m[3]), d = Number(m[4]);\n    const y = y0 - (mo <= 2 ? 1 : 0), era = Math.floor(y / 400), yoe = y - era * 400;\n    const doy = Math.floor((153 * ((mo + 9) % 12) + 2) / 5) + d - 1;\n    return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;\n  }\n  const daysTo = (from, to) => { const a = dayNo(from), b = dayNo(to); return a == null || b == null ? null : b - a; };\n  const short = (s) => { const m = /(\\d{1,2})月(\\d{1,2})日/u.exec(__vnDate(String(s || ''))); return m ? `${m[1].padStart(2, '0')}.${m[2].padStart(2, '0')}` : '—'; };\n  const year = (s) => { const m = /(前)?(\\d{1,9})年/u.exec(__vnDate(String(s || ''))); return m ? (m[1] ? '前' : '') + m[2] : '—'; };\n  const tierIn = (text) => { const t = String(text || ''); const m = /([彩金红紫黄白])阶/u.exec(t) || /(?:[Bb]ậc|[Pp]hẩm|[Gg]iai) (Thải|Kim|Hồng|Tử|Hoàng|Bạch)|(Thải|Kim|Hồng|Tử|Hoàng|Bạch) (?:giai|bậc|phẩm)/u.exec(t); return m ? (({ [String.fromCharCode(0x5f69)]: 'Thải', [String.fromCharCode(0x91d1)]: 'Kim', [String.fromCharCode(0x7ea2)]: 'Hồng', [String.fromCharCode(0x7d2b)]: 'Tử', [String.fromCharCode(0x9ec4)]: 'Hoàng', [String.fromCharCode(0x767d)]: 'Bạch' })[m[1] || m[2]] || m[1] || m[2]) : null; };\n\n  function motionOf(kit) {\n    const raw = (kit && kit.motion) || (document.documentElement.dataset.dlMotion) || 'full';\n    if (raw === 'off') return 'off';\n    try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'off'; } catch (_) { /* ignore */ }\n    return raw === 'reduced' || raw === 'lite' ? 'lite' : 'full';\n  }\n  const still = (kit) => motionOf(kit) !== 'full';\n\n  function frag(html) {\n    const t = document.createElement('template');\n    t.innerHTML = String(html || '').trim();\n    return t.content.firstElementChild;\n  }\n\n  function typeIn(el, text, kit, speed = 26) {\n    if (!el) return;\n    if (el._typing) { clearInterval(el._typing); el._typing = null; }\n    const s = String(text || '');\n    if (still(kit)) { el.innerHTML = `<q>${esc(s)}</q>`; return; }\n    let i = 0;\n    const q = document.createElement('q');\n    const cur = document.createElement('i');\n    cur.className = 'cur';\n    el.replaceChildren(q, cur);\n    el._typing = setInterval(() => {\n      if (!el.isConnected) { clearInterval(el._typing); el._typing = null; return; }\n      i += 1;\n      q.textContent = s.slice(0, i);\n      if (i >= s.length) {\n        clearInterval(el._typing); el._typing = null;\n        setTimeout(() => { if (cur.isConnected) cur.remove(); }, 1600);\n      }\n    }, speed);\n  }\n\n  function roll(el, to, kit, ms = 700) {\n    if (!el) return;\n    let tn = [...el.childNodes].find((n) => n.nodeType === 3);\n    if (!tn) tn = el.insertBefore(document.createTextNode(''), el.firstChild);\n    const from = Number(el.dataset.v != null ? el.dataset.v : parseFloat(tn.textContent)) || 0;\n    el.dataset.v = String(to);\n    if (still(kit) || from === to) { tn.textContent = String(to); return; }\n    const t0 = performance.now();\n    const step = () => {\n      if (!el.isConnected) return;\n      const p = Math.min(1, (performance.now() - t0) / ms);\n      tn.textContent = String(Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3))));\n      if (p < 1) setTimeout(step, 16);\n    };\n    step();\n  }\n\n  function burst(host, x, y, colors, kit, n = 18, spread = 90) {\n    if (still(kit) || !host || !host.isConnected) return;\n    const cols = colors && colors.length ? colors : ['#fff'];\n    for (let i = 0; i < n; i += 1) {\n      const s = document.createElement('i');\n      s.className = 'jp-spark';\n      s.style.left = x + 'px';\n      s.style.top = y + 'px';\n      s.style.setProperty('--c', cols[i % cols.length]);\n      host.appendChild(s);\n      const a = Math.random() * Math.PI * 2;\n      const r = spread * (0.4 + Math.random() * 0.8);\n      if (s.animate) {\n        s.animate([\n          { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },\n          { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) scale(.2)`, opacity: 0 },\n        ], { duration: 700 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.2,1)' }).onfinish = () => s.remove();\n      } else {\n        setTimeout(() => s.remove(), 400);\n      }\n    }\n  }\n\n  function toast(root, msg) {\n    if (!root) return;\n    root.querySelectorAll('.jp-toast').forEach((t) => t.remove());\n    const t = document.createElement('div');\n    t.className = 'jp-toast';\n    t.setAttribute('role', 'status');\n    t.textContent = String(msg || '');\n    root.appendChild(t);\n    setTimeout(() => { if (t.isConnected) t.remove(); }, 2700);\n  }\n\n  const disabled = (kit) => (BRIDGE && typeof BRIDGE.disabled === 'function' ? BRIDGE.disabled(kit) : '');\n  const act = (action, payload, opts) => (BRIDGE && typeof BRIDGE.act === 'function'\n    ? BRIDGE.act(action, payload, opts)\n    : Promise.resolve({ ok: false, why: 'Cầu ghi Bàn Tay Vàng không khả dụng' }));\n  const syncBar = () => { if (BRIDGE && typeof BRIDGE.syncBar === 'function') BRIDGE.syncBar(); };\n\n  function lockBanner(reason) {\n    return reason ? `<div class=\"jp-lock\" role=\"note\">${esc(reason)}</div>` : '';\n  }\n\n  function caveat(extra) {\n    const text = extra || 'Thao tác bảng được ghi vào tầng AI mới nhất; khi tạo lại hoặc trượt sang phải ở tầng này, các thao tác đã thực hiện tại tầng này như điểm danh, Rút Thăm, cộng điểm sẽ bị huỷ bỏ cùng lúc.';\n    return `<p class=\"jp-caveat\">${esc(text)}</p>`;\n  }\n\n  // ── 页头（含随时改口吻入口） ──\n  function head(G, o, kit) {\n    const tone = (G && G.Khẩu_khí) || {};\n    const lock = disabled(kit);\n    return `<header class=\"jp-hd\">\n      <div class=\"jp-mark\" aria-hidden=\"true\">${o.mark || ''}</div>\n      <div class=\"jp-nm\"><b>${esc(tone.Tên_gọi || o.Tên_gọi || INFO.Tên_mặc_định || 'Hệ thống')}</b><span>${esc(G.Loại)}${tone.Thiết_lập_sẵn ? ' · ' + esc(tone.Thiết_lập_sẵn) : ' · Khẩu khí tự định'}</span><button type=\"button\" class=\"jp-tone-btn\" data-tone-toggle ${lock ? 'disabled' : ''}>Đổi khẩu khí</button></div>\n      <div class=\"jp-hs\">${(o.stats || []).map((s) => `<div><b data-k=\"${esc(s.k)}\">${esc(s.v)}${s.u ? `<small>${esc(s.u)}</small>` : ''}</b><span>${esc(s.label)}</span></div>`).join('')}</div>\n      <p class=\"jp-say\" aria-live=\"polite\"></p>\n    </header><div class=\"jp-tone\" data-part=\"tone\" hidden></div>`;\n  }\n\n  function bindToneEditor(root, G, kit) {\n    const btn = root.querySelector('[data-tone-toggle]');\n    const box = root.querySelector('[data-part=\"tone\"]');\n    if (!btn || !box) return;\n    const isChat = G.Loại === 'Nhóm Chat Xuyên Thời Đại' || !!(INFO && INFO.Khẩu_khí_soạn_sẵn === 'Bot_trưởng_nhóm');\n    const presets = Array.isArray(INFO && INFO.Khẩu_khí_soạn_sẵn)\n      ? INFO.Khẩu_khí_soạn_sẵn\n      : ((BRIDGE && BRIDGE.tones && (isChat ? BRIDGE.tones.Bot_trưởng_nhóm : BRIDGE.tones.Hệ_thống)) || []);\n    let open = false;\n    function renderBox() {\n      if (!open) { box.hidden = true; box.replaceChildren(); return; }\n      const tone = G.Khẩu_khí || {};\n      box.hidden = false;\n      box.innerHTML = `<div class=\"jp-tone-in\">\n        <div class=\"jp-tone-row\">\n          <label><span>${isChat ? 'Tên bot' : 'Tên hệ thống'}</span><input type=\"text\" data-tk=\"nm\" maxlength=\"24\" value=\"${esc(tone.Tên_gọi || '')}\"></label>\n          <label><span>Cách gọi${isChat ? ' thành viên nhóm' : ' bạn'}</span><input type=\"text\" data-tk=\"call\" maxlength=\"24\" value=\"${esc(tone.Cách_gọi || '')}\"></label>\n        </div>\n        ${presets.length ? `<div class=\"jp-tone-pre\">${presets.map((p, i) => `<button type=\"button\" data-tp=\"${i}\" aria-pressed=\"${String(tone.Thiết_lập_sẵn === p.Thiết_lập_sẵn)}\">${esc(p.Thiết_lập_sẵn)}</button>`).join('')}</div>` : ''}\n        <label class=\"jp-tone-desc\"><span>Tính cách và cách nói chuyện</span><textarea data-tk=\"desc\" maxlength=\"360\" rows=\"2\">${esc(tone.Mô_tả || '')}</textarea></label>\n        <div class=\"jp-tone-acts\">\n          <button type=\"button\" class=\"jp-btn\" data-tone-cancel>Hủy</button>\n          <button type=\"button\" class=\"jp-btn pri\" data-tone-save>Lưu khẩu khí</button>\n        </div>\n      </div>`;\n      let curPreset = tone.Thiết_lập_sẵn || null;\n      const nmIn = box.querySelector('[data-tk=\"nm\"]');\n      const callIn = box.querySelector('[data-tk=\"call\"]');\n      const descIn = box.querySelector('[data-tk=\"desc\"]');\n      box.querySelectorAll('[data-tp]').forEach((b) => b.addEventListener('click', () => {\n        const p = presets[Number(b.dataset.tp)];\n        if (!p) return;\n        curPreset = p.Thiết_lập_sẵn;\n        nmIn.value = (isChat ? p.Tên_gọi : p.Tự_xưng) || nmIn.value;\n        callIn.value = p.Cách_gọi || callIn.value;\n        descIn.value = p.Mô_tả || '';\n        box.querySelectorAll('[data-tp]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));\n      }));\n      descIn.addEventListener('input', () => {\n        curPreset = null;\n        box.querySelectorAll('[data-tp]').forEach((x) => x.setAttribute('aria-pressed', 'false'));\n      });\n      box.querySelector('[data-tone-cancel]').addEventListener('click', () => { open = false; renderBox(); });\n      box.querySelector('[data-tone-save]').addEventListener('click', async () => {\n        const r = await act('Đổi khẩu khí', { Tên_gọi: nmIn.value, Cách_gọi: callIn.value, Thiết_lập_sẵn: curPreset, Mô_tả: descIn.value });\n        if (!r.ok) { toast(root, r.why || 'Chưa lưu được'); return; }\n        open = false;\n        toast(root, 'Khẩu khí đã cập nhật, có hiệu lực từ chính văn lượt sau');\n      });\n    }\n    btn.addEventListener('click', () => {\n      if (btn.disabled) return;\n      open = !open;\n      renderBox();\n    });\n    // 全金手指通用：待入账卡片的“舍弃/不学”与任务卡片的“两步确认删除”委托监听\n    if (!root.__dlLedgerBound) {\n      root.__dlLedgerBound = true;\n      root.addEventListener('click', async (e) => {\n        const tkDel = e.target && e.target.closest ? e.target.closest('[data-tk-del]') : null;\n        if (tkDel && !tkDel.disabled) {\n          const lock = disabled(kit);\n          if (lock) { toast(root, lock); return; }\n          const wrap = tkDel.closest('[data-tk-ctrl]');\n          if (!wrap) return;\n          const step = tkDel.dataset.tkDel;\n          if (step === 'arm') {\n            root.querySelectorAll('[data-tk-confirm]:not([hidden])').forEach((c) => {\n              c.hidden = true;\n              const arm = c.parentElement && c.parentElement.querySelector('[data-tk-del=\"arm\"]');\n              if (arm) arm.hidden = false;\n            });\n            tkDel.hidden = true;\n            const boxC = wrap.querySelector('[data-tk-confirm]');\n            if (boxC) boxC.hidden = false;\n            return;\n          }\n          if (step === 'cancel') {\n            const boxC = wrap.querySelector('[data-tk-confirm]');\n            if (boxC) boxC.hidden = true;\n            const arm = wrap.querySelector('[data-tk-del=\"arm\"]');\n            if (arm) arm.hidden = false;\n            return;\n          }\n          if (step === 'ok') {\n            tkDel.disabled = true;\n            const idx = Number(wrap.dataset.tkIdx);\n            const title = wrap.dataset.tkTitle || '';\n            const r = await act('Xoá nhiệm vụ', { idx: Number.isInteger(idx) ? idx : -1, Tiêu_đề: title });\n            if (!r.ok) {\n              tkDel.disabled = false;\n              toast(root, r.why || 'Xoá nhiệm vụ thất bại');\n              return;\n            }\n            toast(root, `Đã xoá nhiệm vụ \"${r.Tiêu_đề || title}」`);\n            if (r.stat && r.stat.Bàn_Tay_Vàng) swap(root, 'tasks', tasks(r.stat.Bàn_Tay_Vàng, r.stat, kit));\n          }\n          return;\n        }\n        const dropBtn = e.target && e.target.closest ? e.target.closest('[data-drop-pending]') : null;\n        if (!dropBtn || dropBtn.disabled) return;\n        const lock = disabled(kit);\n        if (lock) { toast(root, lock); return; }\n        const rawIdx = Number(dropBtn.dataset.dropIdx);\n        const name = dropBtn.dataset.dropName || '';\n        dropBtn.disabled = true;\n        const r = await act('Bỏ Chờ nhập', { idx: Number.isInteger(rawIdx) ? rawIdx : -1, Tên: name });\n        if (!r.ok) {\n          dropBtn.disabled = false;\n          toast(root, r.why || 'Bỏ thất bại');\n          return;\n        }\n        toast(root, `Đã bỏ \"${r.Tên || name}」`);\n        if (r.stat && r.stat.Bàn_Tay_Vàng) swap(root, 'ledger', ledger(r.stat.Bàn_Tay_Vàng, 0));\n      });\n    }\n  }\n\n  // ── 任务（支持全金手指通用两步确认手动删除） ──\n  function tasks(G, S, kit) {\n    const list = Array.isArray(G.Nhiệm_vụ) ? G.Nhiệm_vụ : [];\n    const on = list.filter((t) => t.Trạng_thái === 'đang tiến hành').length;\n    const today = S && S.Thời_không && S.Thời_không.Ngày_thế_giới;\n    const lock = disabled(kit);\n    return `<section class=\"jp-sec\" data-part=\"tasks\"><h5 class=\"jp-st\">Nhiệm vụ<em>đang tiến hành ${on}/3</em></h5>\n      ${list.length ? `<div class=\"jp-tks\">${list.map((t, idx) => {\n        const d = t.Kỳ_hạn === '不限' ? null : daysTo(today, t.Kỳ_hạn);\n        const due = t.Kỳ_hạn === '不限' ? 'Không giới hạn kỳ hạn' : d == null ? short(t.Kỳ_hạn) : d < 0 ? 'Đã hết hạn' : d === 0 ? 'Hôm nay hết hạn' : `còn ${d} ngày`;\n        const tier = tierIn(t.Phần_thưởng);\n        return `<article class=\"jp-tk\" data-c=\"${esc(t.Phân_loại)}\" data-s=\"${esc(t.Trạng_thái)}\">\n          <span class=\"jp-tk-k\">${esc(t.Phân_loại)}</span>\n          <div class=\"jp-tk-b\">\n            <div class=\"jp-tk-t\"><b>${esc(t.Tiêu_đề)}</b>${t.Trạng_thái === 'đang tiến hành' ? `<time data-k=\"${d != null && d <= 1 ? 'soon' : ''}\">${esc(due)}</time>` : ''}</div>\n            <p class=\"jp-tk-c\">${esc(t.Nội_dung)}</p>\n            <div class=\"jp-tk-f\"><span class=\"g\"${tier ? ` data-tier=\"${tier}\" style=\"color:var(--c1)\"` : ''}>${esc(t.Phần_thưởng)}</span>${t.Thất_bại && t.Thất_bại !== 'không' ? `<span class=\"l\">${esc(t.Thất_bại)}</span>` : ''}<span class=\"jp-tk-del\" data-tk-ctrl data-tk-idx=\"${idx}\" data-tk-title=\"${esc(t.Tiêu_đề)}\"><button type=\"button\" class=\"jp-rw-drop\" data-tk-del=\"arm\" ${lock ? 'disabled' : ''}>Xoá</button><span data-tk-confirm hidden><button type=\"button\" class=\"jp-rw-drop\" data-tk-del=\"ok\" ${lock ? 'disabled' : ''}>Xác nhận xoá</button><button type=\"button\" class=\"jp-rw-drop\" data-tk-del=\"cancel\">Hủy</button></span></span></div>\n          </div>\n          ${t.Trạng_thái !== 'đang tiến hành' ? `<span class=\"jp-tk-stamp\">${t.Trạng_thái === 'đã hoàn thành' ? 'Hoàn thành' : 'Thất bại'}</span>` : ''}\n        </article>`;\n      }).join('')}</div>` : `<p class=\"jp-none\">${esc((G.Khẩu_khí && G.Khẩu_khí.Tên_gọi) || 'Hệ thống')}: chưa phát nhiệm vụ.</p>`}\n    </section>`;\n  }\n\n  // ── 待入账 ──\n  function rewardCard(r, cls = '', opts = null) {\n    const cross = r.Xuất_xứ && r.Xuất_xứ !== '斗罗';\n    const qty = Number(r.Số_lượng) > 1 ? ` ×${Math.round(Number(r.Số_lượng))}` : '';\n    const canDrop = !!(opts && opts.canDrop && r.Trạng_thái === 'Chờ_nhập');\n    const dropLabel = r.Điểm_rơi === 'Công_pháp' ? 'Không học/Bỏ' : '舍弃';\n    return `<article class=\"jp-rw ${cls}\"${r.Phẩm_giai ? ` data-tier=\"${esc(r.Phẩm_giai)}\"` : ''}>\n      <div class=\"jp-rw-h\">${r.Phẩm_giai ? `<span class=\"jp-rw-t\">${esc(r.Phẩm_giai)}</span>` : ''}<b>${esc(r.Tên)}${esc(qty)}</b>${cross ? `<span class=\"jp-rw-x\">${r['Trứng phục sinh'] ? 'Trứng phục sinh · ' : 'Xuyên giới · '}${esc(r.Xuất_xứ)}</span>` : ''}</div>\n      ${r.Ghi_chú ? `<p>${esc(r.Ghi_chú)}</p>` : ''}\n      <div class=\"jp-rw-f\"><span class=\"to\">${esc(String(r.Điểm_rơi || 'khác').replace(/_/gu, ' '))}</span><span>${esc(String(r.Nguồn || '').replace(/_/gu, ' '))} · ${short(r.Ngày)}</span>${r.Trạng_thái === 'Chờ_nhập' ? '<span class=\"wait\">Chờ chính văn ghi nhận</span>' : ''}${canDrop ? `<button type=\"button\" class=\"jp-rw-drop\" data-drop-pending=\"1\" data-drop-idx=\"${opts.rawIdx}\" data-drop-name=\"${esc(r.Tên)}\" title=\"Trực tiếp xoá khỏi Chờ nhập (không hoàn vé không quy đổi tiền)\">${dropLabel}</button>` : ''}</div>\n    </article>`;\n  }\n\n  function ledger(G, freshCount = 0) {\n    // 待入账按时间追加在末尾，显示时最新排最前；保留原数组下标供精准舍弃\n    const raw = Array.isArray(G.Chờ_nhập) ? G.Chờ_nhập : [];\n    const list = [];\n    for (let i = raw.length - 1; i >= 0; i -= 1) {\n      if (raw[i] && raw[i].Trạng_thái === 'Chờ_nhập') list.push({ r: raw[i], rawIdx: i });\n    }\n    const log = Array.isArray(G.Sổ_đã_nhập) ? G.Sổ_đã_nhập : [];\n    const autoList = Array.isArray(G.Tóm_tắt_nhập_thẳng) ? G.Tóm_tắt_nhập_thẳng : [];\n    return `<section class=\"jp-sec\" data-part=\"ledger\"><h5 class=\"jp-st\">Chờ nhập<em>${list.length} Món chờ hạ cánh${autoList.length ? ` · Tầng này đã vào thẳng ${autoList.length} sự kiện` : ''}</em></h5>\n      ${autoList.length ? `<p class=\"jp-none\" style=\"margin-bottom:8px;color:var(--ok)\">Đã tự động vào túi (đã có hiệu lực trong ba lô/ví tiền/khí vận, chính văn lượt kế sẽ khái quát tiện thể):${esc(autoList.slice(-12).join('、'))}${autoList.length > 12 ? ` 等 ${autoList.length} sự kiện` : ''}</p>` : ''}\n      ${list.length ? `<div class=\"jp-lg\">${list.map((it, i) => rewardCard(it.r, i < freshCount ? 'new' : '', { canDrop: true, rawIdx: it.rawIdx })).join('')}</div>` : '<p class=\"jp-none\">Không có thứ gì đang chờ ghi nhận.</p>'}\n      ${log.length ? `<ol class=\"jp-log\">${log.slice(0, 8).map((x) => `<li><b>${esc(x.Tên)}</b><span>→ ${esc(String(x.Điểm_rơi || '').replace(/_/gu, ' '))}</span><time>${short(x.Ngày)}</time></li>`).join('')}</ol>` : ''}\n    </section>`;\n  }\n\n  function swap(root, part, html) {\n    const old = root.querySelector(`[data-part=\"${part}\"]`);\n    const nu = frag(html);\n    if (old && nu) old.replaceWith(nu);\n    return nu;\n  }\n\n  function dockMark(sys, iconPath, inner, k, title, kit, tab) {\n    const el = frag(`<button type=\"button\" class=\"jp-dk\" data-sys=\"${esc(sys)}\" data-k=\"${esc(k || '')}\" title=\"${esc(title || '')}\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"square\" aria-hidden=\"true\">${iconPath}</svg>${inner}</button>`);\n    if (kit && typeof kit.open === 'function' && tab) el.addEventListener('click', () => kit.open(tab));\n    return el;\n  }\n\n  // ── 正文块头解析（契约 §3） ──\n  const BLOCK_META_KEYS = new Set(['Phân_loại', 'Tiêu_đề', 'Nhân_vật', 'Xuất_xứ', 'Giai_đoạn']);\n  function parseBlock(inner) {\n    const lines = String(inner == null ? '' : inner).replace(/^\\n+|\\n+$/gu, '').split('\\n');\n    const meta = {};\n    let i = 0;\n    for (; i < lines.length; i += 1) {\n      const m = /^\\s*([^｜|\\n]{1,24}?)\\s*[｜|](.*)$/u.exec(lines[i]);\n      const k = m && ((x) => { const t = x.trim(); for (const [zh, vi] of [[String.fromCharCode(0x7c7b, 0x522b), 'Phân_loại'], [String.fromCharCode(0x6807, 0x9898), 'Tiêu_đề'], [String.fromCharCode(0x4eba, 0x7269), 'Nhân_vật'], [String.fromCharCode(0x51fa, 0x5904), 'Xuất_xứ'], [String.fromCharCode(0x9636, 0x6bb5), '']]) if (t === zh) return vi || zh; const u = t.replace(/ /gu, '_').toLowerCase(); return [...BLOCK_META_KEYS].find((y) => y.toLowerCase() === u) || t; })(m[1]);\n      if (!m || !BLOCK_META_KEYS.has(k)) break;\n      meta[k] = m[2].trim();\n    }\n    return { meta, body: lines.slice(i).join('\\n').trim() };\n  }\n\n  // ── 正文 <系统> 块渲染器（六个金手指共用，按 金手指.类型 换皮） ──\n  const systemBlock = {\n    render(seg, kit) {\n      const { meta, body } = parseBlock(seg.inner);\n      const st = kit && kit.env && kit.env.stat;\n      const G = (st && st.Bàn_Tay_Vàng) || { Loại: GF, Khẩu_khí: { Tên_gọi: INFO.Tên_mặc_định } };\n      const key = (INFO && INFO.key) || SYS_KEY[G.Loại] || 'sim';\n      const tone = G.Khẩu_khí || {};\n      const cat = meta.Phân_loại || 'Gợi_ý';\n      const t = kit && typeof kit.playAt === 'function' ? kit.playAt() : null;\n      const attrs = {\n        class: 'sx qt-sx' + (t != null ? ' in' : ''),\n        'data-sys': key,\n        'data-cat': cat,\n        style: t != null ? { '--gf-t': `-${t.toFixed(2)}s` } : null,\n      };\n      const lines = body ? body.split('\\n').filter((l) => l.trim()) : [];\n      return kit.h('section', attrs,\n        kit.h('div', { class: 'sx-hd' },\n          kit.h('span', { class: 'sx-ding', text: key === 'chat' ? 'Thông báo nhóm' : 'Ting!' }),\n          kit.h('span', { class: 'sx-nm', text: tone.Tên_gọi || G.Loại || 'Hệ thống' }),\n          kit.h('span', { class: 'sx-k', text: cat })),\n        meta.Tiêu_đề ? kit.h('h5', { class: 'qt-sx-t', text: meta.Tiêu_đề }) : null,\n        lines.map((l) => kit.h('p', { class: 'sx-line' }, kit.sub ? kit.sub(l) : l)));\n    },\n  };\n\n  // ── 共用样式（自带 @property --qa、品阶色、系统色、关键帧、.jp 外壳与 <系统> 六皮） ──\n  const CSS = `\n@property --qa{syntax:'<angle>';inherits:false;initial-value:0deg}\n@keyframes qyHue{to{--qa:360deg}}\n@keyframes qyShine{0%{background-position:130% 0}55%,100%{background-position:-130% 0}}\n@keyframes sxBlink{50%{opacity:0}}\n@keyframes sxIn{from{opacity:0;transform:translateY(8px)}}\n@keyframes sxScan{to{top:110%}}\n@keyframes sxGlitch{0%{opacity:0;clip-path:inset(40% 0 52% 0);transform:translateX(-6px)}20%{opacity:1;clip-path:inset(10% 0 70% 0);transform:translateX(5px)}40%{clip-path:inset(60% 0 10% 0);transform:translateX(-3px)}60%{clip-path:inset(0 0 30% 0)}80%,100%{clip-path:inset(0);transform:none}}\n@keyframes sxFlowY{to{background-position:0 14px}}\n@keyframes sxRoll{from{transform:translateY(70%);opacity:0}}\n@keyframes sxTurn{to{transform:rotate(405deg)}}\n@keyframes sxStamp{0%{transform:rotate(-10deg) scale(2.4);opacity:0}60%{transform:rotate(-10deg) scale(.92);opacity:1}100%{transform:rotate(-10deg) scale(1)}}\n@keyframes sxSweep{40%,100%{transform:translateX(100%)}}\n@keyframes jpRise{from{opacity:0;transform:translateY(10px)}}\n@keyframes jpPulse{50%{opacity:.2}}\n@keyframes jpDrop{0%{opacity:0;transform:translateY(-16px) scale(1.04);filter:brightness(2.2)}60%{opacity:1}100%{filter:none}}\n@keyframes jpToast{0%{opacity:0;transform:translate(-50%,10px)}12%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-6px)}}\n@keyframes jpSpin{to{transform:rotate(360deg)}}\n\n:is(.jp,.jp-dk,.sx)[data-sys=\"sim\"]{--s1:#5FE3F0;--s2:#04141c;--sg:rgba(95,227,240,.45);--s3:#FF4D6A}\n:is(.jp,.jp-dk,.sx)[data-sys=\"pts\"]{--s1:#4C9BFF;--s2:#030b1c;--sg:rgba(76,155,255,.45);--s3:#9FF3FF}\n:is(.jp,.jp-dk,.sx)[data-sys=\"hero\"]{--s1:#B994FF;--s2:#0b0718;--sg:rgba(185,148,255,.45);--s3:#FFD36B}\n:is(.jp,.jp-dk,.sx)[data-sys=\"sign\"]{--s1:#E6B562;--s2:#140c04;--sg:rgba(230,181,98,.45);--s3:#FFF0C2}\n:is(.jp,.jp-dk,.sx)[data-sys=\"gacha\"]{--s1:#FFB341;--s2:#0d0a12;--sg:rgba(255,179,65,.42);--s3:#D96BFF}\n:is(.jp,.jp-dk,.sx)[data-sys=\"chat\"]{--s1:#7CF5C8;--s2:#061412;--sg:rgba(124,245,200,.4);--s3:#D8C39A}\n${INFO && INFO.key && !SYS_KEY[GF] && Array.isArray(INFO.Màu_sắc) ? `:is(.jp,.jp-dk,.sx)[data-sys=\"${String(INFO.key).replace(/[^a-z0-9-]/g, '')}\"]{--s1:${INFO.Màu_sắc[0] || '#5FE3F0'};--s2:${INFO.Màu_sắc[1] || '#04141c'};--sg:color-mix(in srgb,${INFO.Màu_sắc[0] || '#5FE3F0'} 45%,transparent);--s3:${INFO.Màu_sắc[2] || '#FFD36B'}}` : ''}\n\n#dl-root .jp [data-tier=\"白\"]{--c1:#F4F1EA;--c2:#A9A291;--cg:rgba(244,241,234,.28)}\n#dl-root .jp [data-tier=\"黄\"]{--c1:#F2D46B;--c2:#C08A17;--cg:rgba(242,212,107,.36)}\n#dl-root .jp [data-tier=\"紫\"]{--c1:#C3A2F2;--c2:#4E2585;--cg:rgba(176,138,224,.44)}\n#dl-root .jp [data-tier=\"红\"]{--c1:#F0565E;--c2:#7A111B;--cg:rgba(224,71,79,.5)}\n#dl-root .jp [data-tier=\"金\"]{--c1:#F6D877;--c2:#B8891F;--cg:rgba(240,207,106,.55)}\n#dl-root .jp [data-tier=\"彩\"]{--c1:#FFE45C;--c2:#6C7BFF;--cg:rgba(255,228,92,.45)}\n#dl-root .jp [data-tier=\"厄\"]{--c1:#A49FB1;--c2:#0A090D;--cg:rgba(0,0,0,.9)}\n#dl-root .jp [data-tier=\"绝\"]{--c1:#E0263B;--c2:#060509;--cg:rgba(150,10,26,.6)}\n\n#dl-root .jp{--tx:#E8ECF2;--tx2:#A9B0BF;--tx3:#687084;--ln:color-mix(in srgb,var(--s1) 16%,transparent);--ln2:color-mix(in srgb,var(--s1) 32%,transparent);--ok:#7BE0A6;--bad:#FF7A86;--warn:#FFC15A;--serif:\"Noto Serif SC\",\"Source Han Serif SC\",\"Songti SC\",\"STSong\",\"SimSun\",serif;--sans:\"Noto Sans SC\",system-ui,-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;--mono:\"JetBrains Mono\",\"Cascadia Mono\",Consolas,ui-monospace,monospace;--ease:cubic-bezier(.2,.7,.2,1);--snap:cubic-bezier(.7,0,.2,1);container:jp/inline-size;position:relative;isolation:isolate;min-height:100%;color:var(--tx);background:var(--s2);font:13.5px/1.65 var(--sans);overflow-x:clip;border:1px solid var(--ln)}\n#dl-root .jp *,#dl-root .jp *::before,#dl-root .jp *::after{box-sizing:border-box}\n#dl-root .jp button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}\n#dl-root .jp :focus-visible{outline:1px solid var(--s1);outline-offset:2px}\n#dl-root .jp p{margin:0}#dl-root .jp h4,#dl-root .jp h5{margin:0}\n#dl-root .jp-in>*{animation:jpRise .55s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}\n\n#dl-root .jp-lock{padding:8px 16px;font:600 12px/1.5 var(--sans);color:var(--warn);background:rgba(255,193,90,.09);border-bottom:1px solid rgba(255,193,90,.28)}\n#dl-root .jp-caveat{padding:10px 20px 14px;font:11.5px/1.55 var(--sans);color:var(--tx3);border-top:1px solid var(--ln)}\n\n#dl-root .jp-hd{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:18px 20px 16px;border-bottom:1px solid var(--ln);overflow:hidden}\n#dl-root .jp-hd::before{content:\"\";position:absolute;inset:0;z-index:-1;background:radial-gradient(80% 140% at 0% 0%,color-mix(in srgb,var(--s1) 18%,transparent),transparent 60%)}\n#dl-root .jp-mark{grid-row:span 2;width:54px;height:54px;color:var(--s1);filter:drop-shadow(0 0 10px var(--sg))}\n#dl-root .jp-mark svg{width:100%;height:100%;overflow:visible}\n#dl-root .jp-nm{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;min-width:0}\n#dl-root .jp-nm b{font:900 22px/1.1 var(--serif);letter-spacing:.16em;color:#fff;text-shadow:0 0 18px var(--sg)}\n#dl-root .jp-nm span{font:600 10.5px/1 var(--mono);letter-spacing:.2em;color:color-mix(in srgb,var(--s1) 75%,#fff)}\n#dl-root .jp .jp-tone-btn{padding:2px 8px;font:600 11px/1.5 var(--sans);color:var(--s1);border:1px solid var(--ln2);background:color-mix(in srgb,var(--s1) 8%,transparent)}\n#dl-root .jp .jp-tone-btn:hover:not([disabled]){border-color:var(--s1)}\n#dl-root .jp .jp-tone-btn[disabled]{opacity:.38;cursor:not-allowed}\n#dl-root .jp-say{grid-column:2/4;min-height:1.65em;color:var(--tx2);font-size:13px}\n#dl-root .jp-say q{quotes:\"「\" \"」\";color:var(--tx)}\n#dl-root .jp-say .cur{display:inline-block;width:.45em;height:1em;margin-left:2px;vertical-align:-.12em;background:var(--s1);animation:sxBlink 1s steps(1) infinite}\n#dl-root .jp-hs{grid-row:1;grid-column:3;display:flex;gap:18px}\n#dl-root .jp-hs div{text-align:right}\n#dl-root .jp-hs b{display:block;font:700 22px/1 var(--mono);color:var(--s1);text-shadow:0 0 12px var(--sg);font-variant-numeric:tabular-nums}\n#dl-root .jp-hs b small{font-size:12px;color:var(--tx3);margin-left:2px}\n#dl-root .jp-hs span{font:600 10px/1.9 var(--mono);letter-spacing:.2em;color:var(--tx3)}\n\n#dl-root .jp-tone{padding:12px 20px 14px;background:rgba(0,0,0,.32);border-bottom:1px solid var(--ln)}\n#dl-root .jp-tone-in{display:flex;flex-direction:column;gap:10px}\n#dl-root .jp-tone-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}\n#dl-root .jp-tone label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--tx2)}\n#dl-root .jp-tone input,#dl-root .jp-tone textarea{width:100%;padding:7px 10px;font:13px/1.5 var(--sans);color:var(--tx);background:#05060a;border:1px solid var(--ln2);outline:none;border-radius:0}\n#dl-root .jp-tone input:focus,#dl-root .jp-tone textarea:focus{border-color:var(--s1)}\n#dl-root .jp-tone-pre{display:flex;flex-wrap:wrap;gap:6px}\n#dl-root .jp .jp-tone-pre button{padding:4px 10px;font:600 12px/1.4 var(--serif);color:var(--tx2);border:1px solid var(--ln2);background:rgba(255,255,255,.02)}\n#dl-root .jp .jp-tone-pre button[aria-pressed=\"true\"]{color:var(--s2);background:var(--s1);border-color:var(--s1)}\n#dl-root .jp-tone-acts{display:flex;justify-content:flex-end;gap:8px}\n#dl-root .jp .jp-tone-acts .jp-btn{min-height:34px;padding:0 14px;font-size:12px}\n\n#dl-root .jp-sec{position:relative;padding:16px 20px}\n#dl-root .jp-sec+.jp-sec{border-top:1px solid var(--ln)}\n#dl-root .jp-st{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:700 11px/1 var(--mono);letter-spacing:.3em;color:color-mix(in srgb,var(--s1) 80%,#fff)}\n#dl-root .jp-st::before{content:\"\";width:14px;height:2px;background:var(--s1);box-shadow:0 0 6px var(--s1)}\n#dl-root .jp-st::after{content:\"\";flex:1;height:1px;background:linear-gradient(90deg,var(--ln2),transparent)}\n#dl-root .jp-st em{order:2;font-style:normal;font-weight:500;letter-spacing:.12em;color:var(--tx3)}\n#dl-root .jp-none{color:var(--tx3);font-size:12.5px}\n\n#dl-root .jp .jp-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;font:700 13px/1 var(--serif);letter-spacing:.2em;color:var(--s1);border:1px solid var(--ln2);background:color-mix(in srgb,var(--s1) 6%,transparent);clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);transition:background .25s,border-color .25s,color .25s,transform .15s}\n#dl-root .jp .jp-btn:hover:not([disabled]){border-color:var(--s1);background:color-mix(in srgb,var(--s1) 14%,transparent)}\n#dl-root .jp .jp-btn:active:not([disabled]){transform:translateY(1px)}\n#dl-root .jp .jp-btn.pri{color:var(--s2);background:linear-gradient(100deg,color-mix(in srgb,var(--s1) 80%,#fff),var(--s1));border-color:transparent;box-shadow:0 0 18px var(--sg)}\n#dl-root .jp .jp-btn[disabled]{opacity:.38;cursor:not-allowed;filter:saturate(.3)}\n#dl-root .jp .jp-btn svg{width:15px;height:15px}\n#dl-root .jp .jp-seg{display:inline-flex;border:1px solid var(--ln2)}\n#dl-root .jp .jp-seg button{padding:7px 14px;font:600 12px/1 var(--serif);letter-spacing:.16em;color:var(--tx2);transition:background .25s,color .25s}\n#dl-root .jp .jp-seg button[aria-pressed=\"true\"]{color:var(--s2);background:var(--s1)}\n#dl-root .jp-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;font:600 11px/1.5 var(--mono);letter-spacing:.06em;color:var(--tx2);border:1px solid var(--ln2)}\n#dl-root .jp-chip[data-tier]{color:var(--c1);border-color:color-mix(in srgb,var(--c1) 45%,transparent);background:color-mix(in srgb,var(--c1) 8%,transparent)}\n\n#dl-root .jp-tks{display:grid;gap:8px}\n#dl-root .jp-tk{--kc:var(--tx3);position:relative;display:grid;grid-template-columns:26px minmax(0,1fr);background:rgba(255,255,255,.025);border:1px solid var(--ln);overflow:hidden;transition:border-color .3s,background .3s}\n#dl-root .jp-tk[data-c=\"tuyến chính\"]{--kc:var(--s1)}\n#dl-root .jp-tk[data-c=\"đột phát\"]{--kc:#FF9A3D}\n#dl-root .jp-tk:hover{border-color:var(--ln2);background:rgba(255,255,255,.04)}\n#dl-root .jp-tk-k{display:grid;place-items:center;writing-mode:vertical-rl;font:800 11px/1 var(--serif);letter-spacing:.4em;color:var(--s2);background:var(--kc)}\n#dl-root .jp-tk[data-c=\"hằng ngày\"] .jp-tk-k{color:var(--tx2);background:rgba(255,255,255,.06)}\n#dl-root .jp-tk[data-c=\"đột phát\"] .jp-tk-k{background:repeating-linear-gradient(-45deg,#FF9A3D 0 6px,#E07A1C 6px 12px)}\n#dl-root .jp-tk-b{padding:9px 12px 10px;min-width:0}\n#dl-root .jp-tk-t{display:flex;align-items:baseline;gap:10px}\n#dl-root .jp-tk-t b{font:700 14px/1.4 var(--serif);letter-spacing:.06em}\n#dl-root .jp-tk-t time{margin-left:auto;flex:none;font:600 11px/1 var(--mono);color:var(--tx3)}\n#dl-root .jp-tk-t time[data-k=\"soon\"]{color:var(--warn)}\n#dl-root .jp-tk-c{margin-top:3px;color:var(--tx2);font-size:12.5px}\n#dl-root .jp-tk-f{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:7px;font-size:11.5px;color:var(--tx3)}\n#dl-root .jp-tk-f .g{color:var(--tx)}#dl-root .jp-tk-f .g::before{content:\"奖 \";color:var(--kc);font-family:var(--mono)}\n#dl-root .jp-tk-f .l::before{content:\"罚 \";color:var(--bad);font-family:var(--mono)}\n#dl-root .jp-tk-del{margin-left:auto;display:inline-flex;align-items:center;gap:4px}\n#dl-root .jp-tk[data-s=\"đã hoàn thành\"],#dl-root .jp-tk[data-s=\"đã thất bại\"]{opacity:.55}\n#dl-root .jp-tk[data-s=\"đã hoàn thành\"] .jp-tk-t b{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--ok) 70%,transparent)}\n#dl-root .jp-tk[data-s=\"đã thất bại\"] .jp-tk-t b{text-decoration:line-through;text-decoration-color:var(--bad)}\n#dl-root .jp-tk-stamp{position:absolute;right:12px;bottom:6px;padding:1px 6px;font:900 13px/1.3 var(--serif);letter-spacing:.3em;border:2px solid;transform:rotate(-8deg);opacity:.9}\n#dl-root .jp-tk[data-s=\"đã hoàn thành\"] .jp-tk-stamp{color:var(--ok)}#dl-root .jp-tk[data-s=\"đã thất bại\"] .jp-tk-stamp{color:var(--bad)}\n\n#dl-root .jp-lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}\n#dl-root .jp-rw{position:relative;padding:10px 12px 10px 15px;border:1px solid color-mix(in srgb,var(--c1,#888) 30%,transparent);background:linear-gradient(100deg,color-mix(in srgb,var(--c1,#888) 13%,transparent),transparent 70%),rgba(0,0,0,.25);overflow:hidden}\n#dl-root .jp-rw::before{content:\"\";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c1,#888);box-shadow:0 0 10px var(--c1,#888)}\n#dl-root .jp-rw[data-tier=\"彩\"]::before{background:linear-gradient(180deg,#FF5A5F,#FFE45C,#5FD88A,#3FC1F0,#D96BFF)}\n#dl-root .jp-rw[data-tier=\"金\"]::after,#dl-root .jp-rw[data-tier=\"彩\"]::after{content:\"\";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,rgba(255,240,190,.16) 50%,transparent 60%);background-size:250% 100%;animation:qyShine 4.4s var(--ease) infinite;pointer-events:none}\n#dl-root .jp-rw-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}\n#dl-root .jp-rw-h b{font:700 14.5px/1.35 var(--serif);color:#fff}\n#dl-root .jp-rw-t{flex:none;padding:1px 5px;font:800 10.5px/1.4 var(--mono);color:#0b0c10;background:var(--c1,#888)}\n#dl-root .jp-rw[data-tier=\"彩\"] .jp-rw-t{background:linear-gradient(90deg,#FF5A5F,#FFE45C,#3FC1F0,#D96BFF)}\n#dl-root .jp-rw-x{margin-left:auto;flex:none;padding:1px 6px;font:700 10.5px/1.4 var(--mono);letter-spacing:.08em;color:var(--s3);border:1px solid color-mix(in srgb,var(--s3) 55%,transparent);text-shadow:0 0 6px var(--s3)}\n#dl-root .jp-rw p{margin-top:4px;color:var(--tx2);font-size:12px}\n#dl-root .jp-rw-f{display:flex;align-items:center;gap:10px;margin-top:7px;font:600 10.5px/1 var(--mono);color:var(--tx3);letter-spacing:.06em;flex-wrap:wrap}\n#dl-root .jp-rw-f .to{color:var(--tx)}#dl-root .jp-rw-f .to::before{content:\"→ \";color:var(--c1,#888)}\n#dl-root .jp-rw-f .wait{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:var(--warn)}\n#dl-root .jp-rw-f .wait::before{content:\"\";width:5px;height:5px;background:var(--warn);animation:jpPulse 1.4s ease-in-out infinite}\n#dl-root .jp-rw-drop{margin-left:4px;padding:2px 8px;border:1px solid rgba(255,110,120,.42);border-radius:999px;background:rgba(255,90,95,.1);color:#ff9aa2;font:600 10.5px/1.35 var(--mono);cursor:pointer;transition:background .15s,border-color .15s,color .15s}\n#dl-root .jp-rw-drop:hover:not([disabled]){background:rgba(255,90,95,.24);border-color:rgba(255,110,120,.78);color:#ffd6da}\n#dl-root .jp-rw-drop[disabled]{opacity:.45;cursor:not-allowed}\n#dl-root .jp-rw.new{animation:jpDrop .7s var(--snap) both}\n#dl-root .jp-log{display:grid;gap:2px;margin-top:10px;padding:0;margin-bottom:0;font-size:12px;color:var(--tx3)}\n#dl-root .jp-log li{display:flex;gap:10px;list-style:none}\n#dl-root .jp-log b{font-weight:500;color:var(--tx2)}#dl-root .jp-log time{margin-left:auto;font-family:var(--mono)}\n\n#dl-root .jp-toast{position:absolute;left:50%;bottom:14px;z-index:30;max-width:calc(100% - 32px);padding:9px 16px;font:600 13px/1.4 var(--serif);letter-spacing:.06em;color:var(--s2);background:var(--s1);box-shadow:0 0 24px var(--sg);transform:translateX(-50%);animation:jpToast 2.6s var(--ease) both;pointer-events:none}\n#dl-root .jp-spark{position:absolute;z-index:25;width:4px;height:4px;background:var(--c,#fff);box-shadow:0 0 6px var(--c,#fff);pointer-events:none}\n\n#dl-root .jp-dk{display:inline-flex;align-items:center;gap:5px;padding:2px 6px;font:700 12px/1 ui-monospace,Consolas,monospace;color:var(--s1);font-variant-numeric:tabular-nums;background:transparent;border:0;cursor:pointer;white-space:nowrap}\n#dl-root .jp-dk svg{width:15px;height:15px;flex:none;filter:drop-shadow(0 0 4px var(--sg))}\n#dl-root .jp-dk small{font-weight:500;color:var(--dl-ink3,#7a8090)}\n#dl-root .jp-dk[data-k=\"dim\"]{color:var(--dl-ink3,#7a8090)}\n#dl-root .jp-dk[data-k=\"hot\"] svg{animation:jpPulse 1.6s ease-in-out infinite}\n#dl-root .jp-dk .dot{width:6px;height:6px;background:var(--s3);box-shadow:0 0 6px var(--s3)}\n\n/* ── 正文 <系统> 标签六套皮肤 ── */\n[data-dlp-theme] .sx{position:relative;max-width:560px;margin:16px auto;padding:14px 18px 16px;font:14.5px/1.75 var(--dlp-sans,system-ui,sans-serif);color:#E8ECF2;background:var(--s2);border:1px solid color-mix(in srgb,var(--s1) 45%,transparent);isolation:isolate;overflow:hidden;--dlp-on:#E8ECF2;--dlp-on2:#A9B0BF}\n[data-dlp-theme] .sx-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}\n[data-dlp-theme] .sx-ding{font:900 15px/1 var(--dlp-serif,serif);letter-spacing:.3em;color:var(--s1)}\n[data-dlp-theme] .sx-nm{font:700 13px/1 var(--dlp-serif,serif);letter-spacing:.2em;color:#fff}\n[data-dlp-theme] .sx-k{margin-left:auto;padding:4px 8px;font:600 11px/1 ui-monospace,Consolas,monospace;letter-spacing:.2em;color:var(--s2);background:var(--s1)}\n[data-dlp-theme] .qt-sx-t{margin:0 0 4px;font:800 15px/1.4 var(--dlp-serif,serif);letter-spacing:.1em;color:#fff}\n[data-dlp-theme] .qt-sx[data-cat=\"警告\"] .sx-k{background:#FF7A86!important;color:#1a0508!important}\n[data-dlp-theme] .qt-sx[data-cat=\"任务失败\"] .sx-k{background:#6f7689!important;color:#fff!important}\n[data-dlp-theme] .sx-line{margin:4px 0 0;min-height:1.5em}\n[data-dlp-theme] .sx.in{animation:sxIn .7s var(--gf-t,0s) cubic-bezier(.7,0,.2,1) both}\n[data-dlp-theme] .sx[data-sys=\"sim\"]{background:linear-gradient(180deg,rgba(8,40,52,.9),rgba(3,16,22,.94)),var(--s2);border-color:rgba(95,227,240,.55);box-shadow:0 0 24px rgba(95,227,240,.16),inset 0 0 30px rgba(95,227,240,.08)}\n[data-dlp-theme] .sx[data-sys=\"sim\"]::before{content:\"\";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(0deg,rgba(95,227,240,.06) 0 1px,transparent 1px 3px)}\n[data-dlp-theme] .sx[data-sys=\"sim\"]::after{content:\"\";position:absolute;left:0;right:0;top:-30%;height:30%;background:linear-gradient(180deg,transparent,rgba(95,227,240,.14),transparent);animation:sxScan 3.2s linear infinite;pointer-events:none}\n[data-dlp-theme] .sx[data-sys=\"sim\"] .sx-nm::before{content:\"◇ \";color:var(--s1)}\n[data-dlp-theme] .sx[data-sys=\"sim\"].in{animation:sxGlitch .6s var(--gf-t,0s) steps(6) both}\n[data-dlp-theme] .sx[data-sys=\"pts\"]{padding-left:26px;background:linear-gradient(100deg,rgba(10,36,84,.95),rgba(3,11,28,.96));border-color:rgba(76,155,255,.5);font-family:ui-monospace,Consolas,monospace;font-size:13.5px}\n[data-dlp-theme] .sx[data-sys=\"pts\"]::before{content:\"\";position:absolute;left:9px;top:12px;bottom:12px;width:4px;background:repeating-linear-gradient(180deg,var(--s1) 0 3px,transparent 3px 7px);opacity:.7;animation:sxFlowY 1.2s linear infinite}\n[data-dlp-theme] .sx[data-sys=\"pts\"] .sx-ding{font-family:ui-monospace,Consolas,monospace;letter-spacing:.1em}\n[data-dlp-theme] .sx[data-sys=\"hero\"]{background:radial-gradient(60% 90% at 85% 0%,rgba(185,148,255,.28),transparent 70%),radial-gradient(1px 1px at 20% 30%,#fff8,transparent),radial-gradient(1px 1px at 70% 60%,#fff6,transparent),radial-gradient(1px 1px at 40% 80%,#fff7,transparent),linear-gradient(180deg,#120b26,#07040f);border:1px solid rgba(255,211,107,.45);border-top:2px solid var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"hero\"] .sx-ding{color:var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"hero\"] .sx-k{background:linear-gradient(90deg,var(--s3),var(--s1))}\n[data-dlp-theme] .sx[data-sys=\"hero\"]::after{content:\"\";position:absolute;right:-40px;top:-40px;width:120px;height:120px;border:1px solid rgba(255,211,107,.25);transform:rotate(45deg);box-shadow:0 0 0 10px rgba(185,148,255,.06),0 0 0 22px rgba(185,148,255,.04);animation:sxTurn 18s linear infinite;z-index:-1}\n[data-dlp-theme] .sx[data-sys=\"sign\"]{background:linear-gradient(135deg,rgba(230,181,98,.10),transparent 40%),linear-gradient(180deg,#24160a,#130b04);border:1px solid #8a6328;box-shadow:inset 0 0 0 3px #130b04,inset 0 0 0 4px rgba(230,181,98,.5)}\n[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-ding,[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-nm{color:var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-k{color:#2a1808;background:linear-gradient(180deg,#F4D28E,#B9852F)}\n[data-dlp-theme] .sx[data-sys=\"sign\"]::after{content:\"签\";position:absolute;right:14px;bottom:10px;z-index:-1;display:grid;place-items:center;width:46px;height:46px;font:900 26px/1 var(--dlp-serif,serif);color:rgba(230,181,98,.22);border:2px solid rgba(230,181,98,.22);transform:rotate(-10deg)}\n[data-dlp-theme] .sx[data-sys=\"sign\"].in::after{animation:sxStamp .7s .25s cubic-bezier(.7,0,.2,1) both}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]{padding-top:18px;background:linear-gradient(180deg,#1a1222,#0b0810);border-color:rgba(255,179,65,.4)}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]::before{content:\"\";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#F4F1EA 0 16.6%,#F2D46B 0 33.3%,#C3A2F2 0 50%,#F0565E 0 66.6%,#F6D877 0 83.3%,transparent 0),conic-gradient(from var(--qa,0deg),#FF5A5F,#FFE45C,#3FC1F0,#D96BFF,#FF5A5F);animation:qyHue 4s linear infinite}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]::after{content:\"\";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,transparent 35%,rgba(255,236,190,.12),transparent 65%);transform:translateX(-100%);animation:sxSweep 3.4s cubic-bezier(.2,.7,.2,1) infinite}\n[data-dlp-theme] .sx[data-sys=\"chat\"]{background:linear-gradient(180deg,#0c201d,#061210);border-color:rgba(124,245,200,.4);border-left:3px solid var(--s1)}\n[data-dlp-theme] .sx[data-sys=\"chat\"] .sx-ding{font-size:13px;letter-spacing:.1em}\n\n@container jp (max-width:560px){\n  #dl-root .jp-hd{grid-template-columns:auto minmax(0,1fr);padding:14px 16px 12px}\n  #dl-root .jp-hs{grid-column:1/-1;grid-row:auto;justify-content:flex-start;gap:22px;padding-top:6px}\n  #dl-root .jp-hs div{text-align:left}\n  #dl-root .jp-say{grid-column:1/-1}\n  #dl-root .jp-mark{width:44px;height:44px;grid-row:span 1}\n  #dl-root .jp-nm b{font-size:19px}\n  #dl-root .jp-sec{padding:14px 16px}\n  #dl-root .jp-lg{grid-template-columns:1fr}\n  #dl-root .jp-st{flex-wrap:wrap;row-gap:5px;white-space:nowrap}\n  #dl-root .jp-st em{order:3;flex:1 0 100%;padding-left:24px;font-size:10px;letter-spacing:.06em;white-space:normal}\n  #dl-root .jp-tone-row{grid-template-columns:1fr}\n}\n#dl-root[data-motion=\"off\"] .jp *,#dl-root[data-motion=\"off\"] .jp *::before,#dl-root[data-motion=\"off\"] .jp *::after,#dl-root[data-motion=\"off\"] .jp-dk svg,[data-dlp-motion=\"off\"] .sx,[data-dlp-motion=\"off\"] .sx *,[data-dlp-motion=\"off\"] .sx::before,[data-dlp-motion=\"off\"] .sx::after{animation:none!important;transition:none!important}\n#dl-root[data-motion=\"reduced\"] .jp-rw::after,#dl-root[data-motion=\"reduced\"] .jp-say .cur,#dl-root[data-motion=\"reduced\"] .jp-dk[data-k=\"hot\"] svg,[data-dlp-motion=\"reduced\"] .sx::before,[data-dlp-motion=\"reduced\"] .sx::after{animation:none!important}\n@media (prefers-reduced-motion:reduce){#dl-root .jp *,#dl-root .jp *::before,#dl-root .jp *::after,#dl-root .jp-dk svg,[data-dlp-theme] .sx,[data-dlp-theme] .sx *,[data-dlp-theme] .sx::before,[data-dlp-theme] .sx::after{animation:none!important;transition:none!important}}\n`;\n\n  return {\n    GF, INFO, BRIDGE, CSS, TIER, esc, gfOf, mine, dayNo, daysTo, short, year, tierIn,\n    motionOf, still, frag, typeIn, roll, burst, toast, disabled, act, syncBar,\n    lockBanner, caveat, head, bindToneEditor, tasks, rewardCard, ledger, swap, dockMark,\n    parseBlock, systemBlock,\n  };\n}\n\n/* 系统页 · 抽奖（金手指.抽奖）\n * 六色光柱：转盘按六色概率分段；红保底、金保底是两道充能魂环；支持单抽/十连/五十连与作者彩蛋「咕咕的视奸」四选一。\n */\nfunction DLGF_PAGE_抽奖(GF, INFO, BRIDGE, U) {\n  const ODDS = [['Bạch', 38], ['Hoàng', 28], ['Tử', 20], ['Hồng', 9.5], ['Kim', 4], ['Thải', 0.5]];\n  const TC = { Bạch: '#F4F1EA', Hoàng: '#F2D46B', Tử: '#C3A2F2', Hồng: '#F0565E', Kim: '#F6D877', Thải: '#FFE45C' };\n  const RANK = ['Bạch', 'Hoàng', 'Tử', 'Hồng', 'Kim', 'Thải'];\n  const iconPath = '<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 3.5V12l6 6\"/><circle cx=\"12\" cy=\"12\" r=\"2\" fill=\"currentColor\"/>';\n  const mark = `<svg viewBox=\"-30 -30 60 60\" fill=\"none\" stroke-width=\"3\">\n    <g class=\"ga-mk\">${ODDS.map(([t], i) => `<path d=\"M0 -24 A24 24 0 0 1 ${(24 * Math.sin(Math.PI / 3)).toFixed(1)} ${(-24 * Math.cos(Math.PI / 3)).toFixed(1)}\" stroke=\"${TC[t]}\" transform=\"rotate(${i * 60})\"/>`).join('')}</g>\n    <path d=\"M0-30v10\" stroke=\"currentColor\" stroke-width=\"2\"/><circle r=\"5\" fill=\"currentColor\"/>\n  </svg>`;\n\n  const P = (r, a) => [(r * Math.sin(a)).toFixed(2), (-r * Math.cos(a)).toFixed(2)];\n  function arc(r, a0, a1) {\n    const [x0, y0] = P(r, a0), [x1, y1] = P(r, a1);\n    return `M${x0} ${y0} A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1} ${y1}`;\n  }\n\n  let lastDraw = null; // { total, n, best, out, tally, autoCount }\n  let eggSel = { choice: 'Võ hồn siêu thần', soul: '', luck: '' };\n  const RATES = (BRIDGE && BRIDGE.extra && BRIDGE.extra.rates) || { Bạch: 1, Hoàng: 3, Tử: 10, Hồng: 30, Kim: 100, Thải: 300 };\n  const MULT = (BRIDGE && BRIDGE.extra && BRIDGE.extra.multiplier) || 5;\n  const shopState = {\n    open: false,\n    tab: 'buy',\n    tier: 'all',\n    kind: 'all',\n    work: 'all',\n    q: '',\n    limit: 48,\n    detail: '',\n    sel: new Map(), // pending index -> qty\n    cat: null,\n    loading: false,\n  };\n\n  function isSouvenirItem(x) {\n    if (!x) return false;\n    if (BRIDGE && BRIDGE.extra && typeof BRIDGE.extra.isSouvenir === 'function') return BRIDGE.extra.isSouvenir(x.Tên, x);\n    return x.Trứng_phục_sinh_kỷ_niệm === true || Number(x.Điểm_giá_đặc_biệt) === 1 || x.Chủng_loại === 'Trứng phục sinh';\n  }\n  function priceOfItem(x) {\n    if (!x) return 0;\n    if (BRIDGE && BRIDGE.extra && typeof BRIDGE.extra.priceOf === 'function') return BRIDGE.extra.priceOf(x);\n    if (isSouvenirItem(x)) return 1;\n    return (RATES[x.Phẩm_giai] || 1) * MULT;\n  }\n  function shopChoicesOf(G) {\n    if (BRIDGE && BRIDGE.extra && typeof BRIDGE.extra.choices === 'function') return BRIDGE.extra.choices(G);\n    const list = Array.isArray(G && G.Chờ_nhập) ? G.Chờ_nhập : [];\n    return list.flatMap((it, index) => {\n      if (!it || it.Trạng_thái !== 'Chờ_nhập') return [];\n      const unitPts = isSouvenirItem(it) ? 1 : (RATES[it.Phẩm_giai] || 0);\n      if (!(unitPts > 0)) return [];\n      return [{ index, name: it.Tên, grade: it.Phẩm_giai || 'Bạch', drop: it.Điểm_rơi || 'khác', qty: Math.max(1, Number(it.Số_lượng) || 1), unitPts, souvenir: isSouvenirItem(it) }];\n    });\n  }\n  function pruneConvertSel(choices) {\n    const valid = new Map(choices.map((c) => [c.index, c]));\n    for (const [idx, qty] of [...shopState.sel.entries()]) {\n      const c = valid.get(idx);\n      if (!c) shopState.sel.delete(idx);\n      else if (qty > c.qty) shopState.sel.set(idx, c.qty);\n    }\n  }\n  function filteredCatalog() {\n    const src = Array.isArray(shopState.cat) ? shopState.cat : [];\n    const q = shopState.q.trim().toLowerCase();\n    return src.filter((x) => {\n      if (!x) return false;\n      const souv = isSouvenirItem(x);\n      if (shopState.tier === 'souvenir') { if (!souv) return false; }\n      else if (shopState.tier !== 'all') { if (souv || x.Phẩm_giai !== shopState.tier) return false; }\n      const kind = x.Phân_loại || x.Chủng_loại || x.Điểm_rơi || 'khác';\n      if (shopState.kind !== 'all' && kind !== shopState.kind) return false;\n      const work = x.Xuất_xứ || '斗罗';\n      if (shopState.work !== 'all' && work !== shopState.work) return false;\n      if (q) {\n        const hay = `${x.Tên || ''}\\n${work}\\n${kind}\\n${x.Điểm_rơi || ''}\\n${x.Ghi_chú || ''}\\n${x.Hạn_chế || ''}`.toLowerCase();\n        if (!hay.includes(q)) return false;\n      }\n      return true;\n    });\n  }\n\n  function shopBuyBodyHtml(C, lock) {\n    if (!Array.isArray(shopState.cat)) {\n      return `<p class=\"jp-none\">${shopState.loading ? 'Đang tải danh mục kỳ trân chư thiên…' : 'Nhấp vào \"Đổi kỳ trân\" ở trên để tải danh mục cửa hàng.'}</p>`;\n    }\n    const pts = Math.max(0, Number(C.Điểm_vạn_giới) || 0);\n    const kinds = [...new Set(shopState.cat.map((x) => x && (x.Phân_loại || x.Chủng_loại || x.Điểm_rơi || 'khác')).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-CN'));\n    const workCounts = new Map();\n    for (const x of shopState.cat) {\n      if (!x) continue;\n      const w = x.Xuất_xứ || '斗罗';\n      workCounts.set(w, (workCounts.get(w) || 0) + 1);\n    }\n    const works = [...workCounts.entries()].sort((a, b) => (a[0] === '斗罗' ? -1 : b[0] === '斗罗' ? 1 : b[1] - a[1]));\n    const matched = filteredCatalog();\n    const shown = matched.slice(0, shopState.limit);\n    const detailItem = shopState.detail ? shopState.cat.find((x) => x && x.Tên === shopState.detail) : null;\n    const tierTabs = [\n      ['all', 'Tất cả'],\n      ...RANK.map((t) => [t, `${t}Giai · ${RATES[t] * MULT}`]),\n      ['souvenir', 'Trứng phục sinh kỷ niệm · 1'],\n    ];\n    return `<div class=\"ga-sh-buy\">\n      <div class=\"ga-sh-tiers\">\n        ${tierTabs.map(([k, lb]) => `<button type=\"button\" class=\"jp-chip${shopState.tier === k ? ' on' : ''}\" ${RANK.includes(k) ? `data-tier=\"${k}\"` : ''} data-shop-tier=\"${k}\">${U.esc(lb)}</button>`).join('')}\n      </div>\n      <div class=\"ga-sh-flt\">\n        <select data-shop-kind aria-label=\"Lọc theo chủng loại\">\n          <option value=\"all\">Tất cả chủng loại</option>\n          ${kinds.map((k) => `<option value=\"${U.esc(k)}\" ${shopState.kind === k ? 'selected' : ''}>${U.esc(k)}</option>`).join('')}\n        </select>\n        <select data-shop-work aria-label=\"Lọc theo xuất xứ tác phẩm\">\n          <option value=\"all\">Tất cả xuất xứ (${works.length} bộ)</option>\n          ${works.map(([w, cnt]) => `<option value=\"${U.esc(w)}\" ${shopState.work === w ? 'selected' : ''}>${U.esc(w)}（${cnt}）</option>`).join('')}\n        </select>\n        <input type=\"search\" data-shop-q value=\"${U.esc(shopState.q)}\" placeholder=\"Tìm tên / tác phẩm / hiệu quả / hạn chế…\" aria-label=\"Tìm kiếm cửa hàng Vạn giới\"/>\n      </div>\n      ${detailItem ? (() => {\n        const dp = priceOfItem(detailItem);\n        const ds = isSouvenirItem(detailItem);\n        const dk = detailItem.Phân_loại || detailItem.Chủng_loại || detailItem.Điểm_rơi || 'Kỳ trân';\n        return `<div class=\"ga-sh-dtl\" data-tier=\"${U.esc(detailItem.Phẩm_giai || 'Bạch')}\">\n          <div class=\"ga-sh-dtl-h\">\n            <span class=\"jp-rw-t\">${U.esc(ds ? 'Kỷ niệm' : (detailItem.Phẩm_giai || 'Bạch') + '阶')}</span>\n            <b>${U.esc(detailItem.Tên)}</b>\n            <em>${U.esc(detailItem.Xuất_xứ || '斗罗')} · ${U.esc(dk)} → ${U.esc(detailItem.Điểm_rơi || 'Hành_trang')}</em>\n            <button type=\"button\" class=\"jp-tone-btn\" data-shop-dtl-close>Đóng chi tiết</button>\n          </div>\n          <p>${U.esc(detailItem.Mô_tả_gốc || detailItem.Ghi_chú || 'Tạm thời không có thuyết minh')}</p>\n          ${detailItem.Hạn_chế ? `<p class=\"lim\">Hạn chế:${U.esc(detailItem.Hạn_chế)}</p>` : ''}\n          ${ds ? '<p class=\"lim\">Vật phẩm kỷ niệm thú vị (không vào bể quay thẻ thông thường, đổi và chuyển hoá thu hồi đều cố định là 1 điểm Vạn giới)</p>' : ''}\n          <div class=\"ga-sh-dtl-f\">\n            <span>Giá đổi: <b>${dp}</b> điểm Vạn giới (hiện tại ${pts} điểm)</span>\n            <button type=\"button\" class=\"jp-btn pri\" data-shop-buy=\"${U.esc(detailItem.Tên)}\" ${lock || pts < dp ? 'disabled' : ''}>${pts < dp ? `Điểm không đủ (thiếu ${dp - pts} 点）` : `Đổi ngay · -${dp} điểm`}</button>\n          </div>\n        </div>`;\n      })() : ''}\n      ${shown.length ? `<div class=\"ga-sh-grid\">\n        ${shown.map((x) => {\n          const p = priceOfItem(x);\n          const souv = isSouvenirItem(x);\n          const kd = x.Phân_loại || x.Chủng_loại || x.Điểm_rơi || 'Kỳ trân';\n          const rawDesc = x.Mô_tả_gốc || x.Ghi_chú || '';\n          return `<article class=\"ga-sh-it${shopState.detail === x.Tên ? ' sel' : ''}\" data-tier=\"${U.esc(x.Phẩm_giai || 'Bạch')}\" data-shop-inspect=\"${U.esc(x.Tên)}\">\n            <div class=\"ga-sh-it-h\">\n              <span class=\"jp-rw-t\">${U.esc(souv ? 'Kỷ niệm' : x.Phẩm_giai || 'Bạch')}</span>\n              <b>${U.esc(x.Tên)}</b>\n              <span class=\"pr\">${p}<small>điểm</small></span>\n            </div>\n            <div class=\"ga-sh-it-m\"><span>${U.esc(x.Xuất_xứ || '斗罗')}</span><span>${U.esc(kd)} → ${U.esc(x.Điểm_rơi || 'Hành_trang')}</span></div>\n            <p>${U.esc(rawDesc)}</p>\n            ${x.Hạn_chế ? `<p class=\"lim\">Hạn:${U.esc(x.Hạn_chế)}</p>` : ''}\n            <div class=\"ga-sh-it-f\">\n              <button type=\"button\" class=\"jp-tone-btn\" data-shop-inspect=\"${U.esc(x.Tên)}\">Chi tiết</button>\n              <button type=\"button\" class=\"jp-tone-btn buy\" data-shop-buy=\"${U.esc(x.Tên)}\" ${lock || pts < p ? 'disabled' : ''}>Đổi</button>\n            </div>\n          </article>`;\n        }).join('')}\n      </div>` : '<p class=\"jp-none\">Không có kỳ trân phù hợp với điều kiện lọc, hãy thử đổi từ khoá lọc khác.</p>'}\n      <div class=\"ga-sh-more\">\n        <span>Khớp tổng cộng ${matched.length} món kỳ trân (đã hiển thị ${shown.length} món)</span>\n        ${matched.length > shown.length ? `<button type=\"button\" class=\"jp-tone-btn\" data-shop-more>Tiếp tục tải (còn lại ${matched.length - shown.length} món)</button>` : ''}\n      </div>\n    </div>`;\n  }\n\n  function shopSellBodyHtml(G, lock) {\n    const choices = shopChoicesOf(G);\n    pruneConvertSel(choices);\n    let selCnt = 0, selPts = 0;\n    for (const c of choices) {\n      const take = shopState.sel.get(c.index) || 0;\n      if (take > 0) { selCnt += take; selPts += take * c.unitPts; }\n    }\n    const tierStats = RANK.map((t) => {\n      const rows = choices.filter((c) => !c.souvenir && c.grade === t);\n      if (!rows.length) return null;\n      const cnt = rows.reduce((s, c) => s + c.qty, 0);\n      const pts = rows.reduce((s, c) => s + c.qty * c.unitPts, 0);\n      const allOn = rows.every((c) => (shopState.sel.get(c.index) || 0) === c.qty);\n      return { t, cnt, pts, allOn };\n    }).filter(Boolean);\n\n    return `<div class=\"ga-sh-sell\">\n      <p class=\"ga-sh-rate\">Tỷ giá tức thì: Trắng 1 / Vàng 3 / Tím 10 / Đỏ 30 / Kim 100 / Thải 300 điểm (trứng phục sinh kỷ niệm cố định 1 điểm) · Sau khi chuyển hoá điểm Vạn giới sẽ lập tức ghi có, không cần đợi lượt tiếp theo</p>\n      ${choices.length ? `\n        <div class=\"ga-sh-tiers\">\n          ${tierStats.map((g) => `<button type=\"button\" class=\"jp-chip${g.allOn ? ' on' : ''}\" data-tier=\"${g.t}\" data-cv-tier=\"${g.t}\">${g.t}Giai ×${g.cnt}（+${g.pts}）</button>`).join('')}\n          <button type=\"button\" class=\"jp-tone-btn\" data-cv-all=\"1\">Chọn tất cả</button>\n          <button type=\"button\" class=\"jp-tone-btn\" data-cv-all=\"0\">Xoá sạch</button>\n        </div>\n        <div class=\"ga-cv-list\">\n          ${choices.map((c) => {\n            const take = shopState.sel.get(c.index) || 0;\n            return `<div class=\"ga-cv-row${take > 0 ? ' on' : ''}\" data-tier=\"${U.esc(c.grade)}\">\n              <button type=\"button\" class=\"ga-cv-chk\" data-cv-tog=\"${c.index}\" aria-pressed=\"${String(take > 0)}\" ${lock ? 'disabled' : ''}>${take > 0 ? '✓' : ''}</button>\n              <span class=\"jp-rw-t\">${U.esc(c.souvenir ? 'Kỷ niệm' : c.grade)}</span>\n              <b class=\"nm\" data-cv-tog=\"${c.index}\">${U.esc(c.name)}${c.qty > 1 ? ` <small>×${c.qty}</small>` : ''}</b>\n              <span class=\"to\">→ ${U.esc(c.drop)}</span>\n              ${c.qty > 1 ? `<span class=\"ga-cv-qty\">\n                <button type=\"button\" data-cv-step=\"-1\" data-cv-idx=\"${c.index}\" ${lock || take <= 0 ? 'disabled' : ''}>-</button>\n                <b>${take}</b>\n                <button type=\"button\" data-cv-step=\"1\" data-cv-idx=\"${c.index}\" ${lock || take >= c.qty ? 'disabled' : ''}>+</button>\n              </span>` : ''}\n              <span class=\"pts\">+${(take || c.qty) * c.unitPts}<small>điểm</small></span>\n            </div>`;\n          }).join('')}\n        </div>\n        <div class=\"ga-cv-act\">\n          <span>Đã chọn <b>${selCnt}</b> món · Lập tức ghi có <b>+${selPts}</b> điểm Vạn giới</span>\n          <button type=\"button\" class=\"jp-btn pri\" data-cv-submit ${lock || !selCnt ? 'disabled' : ''}>Chuyển hoá ngay thành điểm Vạn giới</button>\n        </div>\n      ` : '<p class=\"jp-none\">Hiện tại trong danh sách Chờ nhập không có phần thưởng có thể chuyển hoá (vật phẩm phẩm giai đã vào hành trang cũng có thể trực tiếp đến thanh trạng thái \"Hành trang → Quản lý hàng loạt\" để bán đổi điểm).</p>'}\n    </div>`;\n  }\n\n  function shopHtml(G, lock) {\n    const C = G['Rút Thăm'];\n    const pts = Math.max(0, Number(C.Điểm_vạn_giới) || 0);\n    const choices = shopChoicesOf(G);\n    pruneConvertSel(choices);\n    const allCnt = choices.reduce((s, c) => s + c.qty, 0);\n    const allPts = choices.reduce((s, c) => s + c.qty * c.unitPts, 0);\n    return `<section class=\"jp-sec ga-shop\" data-part=\"shop\">\n      <h5 class=\"jp-st\">Cửa hàng Vạn giới<em>Điểm tức thì · Đổi bốn nghìn kỳ trân chư thiên</em></h5>\n      <div class=\"ga-sh-bar\">\n        <div class=\"jp-seg\">\n          <button type=\"button\" data-shop-tab=\"buy\" aria-pressed=\"${String(shopState.open && shopState.tab === 'buy')}\">Đổi kỳ trân</button>\n          <button type=\"button\" data-shop-tab=\"sell\" aria-pressed=\"${String(shopState.open && shopState.tab === 'sell')}\">Chờ nhập chuyển hoá${allCnt ? `（${allCnt}món / +${allPts} điểm)` : ''}</button>\n        </div>\n        <span class=\"ga-sh-bal\">Điểm Vạn giới <b data-k=\"shop-pts\">${pts}</b><small>điểm</small></span>\n        ${shopState.open ? '<button type=\"button\" class=\"jp-tone-btn\" data-shop-close>Thu gọn</button>' : ''}\n      </div>\n      ${shopState.open ? (shopState.tab === 'sell' ? shopSellBodyHtml(G, lock) : shopBuyBodyHtml(C, lock)) : ''}\n    </section>`;\n  }\n\n  function altar(C, lock) {\n    let a = 0;\n    const segs = ODDS.map(([t, p]) => {\n      const da = Math.max(p, 1.6) / 100 * Math.PI * 2;\n      const s = `<path class=\"sg\" data-tier=\"${t}\" d=\"${arc(92, a + 0.01, a + da - 0.01)}\" style=\"stroke:${TC[t]}\"/>`;\n      a += da;\n      return s;\n    }).join('');\n    const red = Math.max(0, Math.min(1, (10 - C.Còn_tới_bảo_hiểm_Hồng) / 10));\n    const gold = Math.max(0, Math.min(1, (50 - C.Còn_tới_bảo_hiểm_Kim) / 50));\n    const ringR = 66, ringG = 76;\n    const bonus = C.Chưa_ra_Thải >= 60 ? (C.Chưa_ra_Thải - 59) * 0.5 : 0;\n    const rbPct = Math.min(100, 0.5 + bonus).toFixed(1);\n    return `<section class=\"jp-sec ga-top\" data-part=\"altar\">\n      <div class=\"ga-wheel\">\n        <svg viewBox=\"-110 -110 220 220\" aria-hidden=\"true\">\n          <g class=\"ga-seg\">${segs}</g>\n          <circle r=\"${ringG}\" class=\"tr\"/><path class=\"pg gold\" d=\"${arc(ringG, 0, Math.max(0.001, gold) * Math.PI * 2 - 0.0001)}\"/>\n          <circle r=\"${ringR}\" class=\"tr\"/><path class=\"pg red\" d=\"${arc(ringR, 0, Math.max(0.001, red) * Math.PI * 2 - 0.0001)}\"/>\n          <g class=\"ga-tick\">${Array.from({ length: 60 }, (_, i) => `<path d=\"M0-${i % 5 ? 52 : 50}V-55\" transform=\"rotate(${i * 6})\"/>`).join('')}</g>\n        </svg>\n        <div class=\"ga-core\"><b data-k=\"tk\">${C.Phiếu}</b><span>Tấm Phiếu</span></div>\n      </div>\n      <div class=\"ga-side\">\n        <div class=\"ga-pity\" data-c=\"red\"><i></i><b>${C.Còn_tới_bảo_hiểm_Hồng}</b><span>Lần rút chắc chắn ra bậc Đỏ</span><em style=\"--p:${(red * 100).toFixed(0)}%\"></em></div>\n        <div class=\"ga-pity\" data-c=\"gold\"><i></i><b>${C.Còn_tới_bảo_hiểm_Kim}</b><span>Lần rút chắc chắn ra bậc Vàng</span><em style=\"--p:${(gold * 100).toFixed(0)}%\"></em></div>\n        <div class=\"ga-pity\" data-c=\"rb\"><i></i><b>${C.Chưa_ra_Thải}</b><span>Lần rút Chưa ra Thải · Tỷ lệ Thải ${rbPct}%${C.Chưa_ra_Thải < 60 ? '(Đủ 60 lần rút bắt đầu cộng)' : ''}</span></div>\n        <div class=\"ga-go\">\n          <button type=\"button\" class=\"jp-btn\" data-n=\"1\" ${lock || C.Phiếu < 1 ? 'disabled' : ''}>Rút 1 lần<small>1 Phiếu</small></button>\n          <button type=\"button\" class=\"jp-btn pri\" data-n=\"10\" ${lock || C.Phiếu < 10 ? 'disabled' : ''}>Mười lần liên tiếp<small>10 phiếu</small></button>\n          <button type=\"button\" class=\"jp-btn\" data-n=\"50\" ${lock || C.Phiếu < 50 ? 'disabled' : ''}>Năm mươi lần liên tiếp<small>50 phiếu</small></button>\n        </div>\n        <p class=\"ga-free\">Mỗi ngày bù 1 phiếu miễn phí theo ngày thế giới trôi qua (bế quan một vòng mức trần 60) · Tích luỹ ${C.Tích_luỹ} 抽${C.Trứng_phục_sinh_đã_ra ? ' · Đã gặp trứng phục sinh Gu Gu' : ''}</p>\n      </div>\n    </section>`;\n  }\n\n  function eggHtml(S, C, lock) {\n    if (!C || !C.Trứng_phục_sinh_chờ_chọn) return '<section class=\"jp-sec ga-egg\" data-part=\"egg\" hidden></section>';\n    const greet = (BRIDGE && BRIDGE.data && BRIDGE.data.eggGreet) || 'Lại đang chơi thẻ à? Có nghỉ ngơi đàng hoàng, ăn uống đầy đủ không đấy? Tác giả của thẻ này Gu Gu lén nhìn bạn một cái qua màn hình, tặng bạn một phần quà nhỏ phạm quy chọn một trong bốn!';\n    const souls = S && S.Nhân_vật_chính && S.Nhân_vật_chính.Võ_hồn && typeof S.Nhân_vật_chính.Võ_hồn === 'object' ? Object.keys(S.Nhân_vật_chính.Võ_hồn) : [];\n    if (!eggSel.soul || !souls.includes(eggSel.soul)) eggSel.soul = souls[0] || '';\n    const rbs = BRIDGE && BRIDGE.data && typeof BRIDGE.data.rainbowTraits === 'function' ? BRIDGE.data.rainbowTraits(S) : [];\n    if (!eggSel.luck || !rbs.some((x) => x.Tên === eggSel.luck)) eggSel.luck = (rbs[0] && rbs[0].Tên) || '';\n    const curRb = rbs.find((x) => x.Tên === eggSel.luck) || null;\n\n    const opts = [\n      { k: 'Võ hồn siêu thần', t: 'Võ hồn thăng thẳng lên siêu thần cấp', d: souls.length ? 'Khiến võ hồn chỉ định trực tiếp lột xác thành phẩm chất siêu thần cấp (giữ nguyên hồn hoàn ban đầu)' : 'Ban cho võ hồn bản nguyên siêu thần cấp hoặc lệnh cho huyết mạch hạt nhân tấn thăng thẳng lên siêu thần cấp' },\n      { k: 'Hồn hoàn hung thú 1000000 năm', t: 'Hồn hoàn hung thú 1000000 năm', d: 'Bỏ qua niên hạn chịu đựng thức tỉnh hồn hoàn hung thú 1000000 năm màu chanh kim (kèm bốn hồn kỹ)' },\n      { k: 'Hồn cốt hung thú 1000000 năm', t: 'Hồn cốt hung thú 1000000 năm', d: 'Trực tiếp dung hợp không tổn hao hồn cốt ngoại phụ hoặc bộ vị còn trống hung thú 1000000 năm' },\n      { k: 'Tự chọn khí vận giai thải', t: 'Tự chọn từ điều khí vận giai thải', d: rbs.length ? 'Từ kho mệnh cách giai thải chọn tuỳ ý một điều trực tiếp nhập mệnh' : 'Hiện tại từ điều giai thải đã đầy hoặc tạm thời không có mục để chọn' },\n    ];\n    return `<section class=\"jp-sec ga-egg\" data-part=\"egg\">\n      <div class=\"ga-egg-hd\"><span class=\"ga-egg-tag\">Trứng phục sinh · Tác giả giáng lâm</span><h4>Gu Gu nhìn trộm</h4></div>\n      <p class=\"ga-egg-msg\">\"${U.esc(greet)}」</p>\n      <div class=\"ga-egg-grid\">\n        ${opts.map((o) => `<button type=\"button\" class=\"ga-egg-opt${eggSel.choice === o.k ? ' on' : ''}\" data-egg-choice=\"${U.esc(o.k)}\" ${lock || (o.k === 'Tự chọn khí vận giai thải' && !rbs.length) ? 'disabled' : ''}>\n          <b>${U.esc(o.t)}</b><span>${U.esc(o.d)}</span>\n        </button>`).join('')}\n      </div>\n      ${eggSel.choice === 'Võ hồn siêu thần' && souls.length > 1 ? `<div class=\"ga-egg-sub\"><span>Chọn võ hồn tấn thăng:</span><div class=\"jp-seg\">${souls.map((sn) => `<button type=\"button\" data-egg-soul=\"${U.esc(sn)}\" aria-pressed=\"${String(eggSel.soul === sn)}\">${U.esc(sn)}</button>`).join('')}</div></div>` : ''}\n      ${eggSel.choice === 'Tự chọn khí vận giai thải' && rbs.length ? `<div class=\"ga-egg-sub\"><span>Chọn từ điều giai thải:</span><select class=\"ga-egg-sel\" data-egg-luck>${rbs.map((x) => `<option value=\"${U.esc(x.Tên)}\" ${eggSel.luck === x.Tên ? 'selected' : ''}>${U.esc(x.Tên)}（${U.esc(x.Phân_loại)}）— ${U.esc(x.简介)}</option>`).join('')}</select>${curRb ? `<p class=\"ga-egg-eff\">${U.esc(curRb.Hiệu_quả)}</p>` : ''}</div>` : ''}\n      <div class=\"ga-egg-act\"><button type=\"button\" class=\"jp-btn pri\" data-egg-confirm ${lock ? 'disabled' : ''}>Nhận lấy tấm lòng này của Cu Cu (chọn 1 trong 4 khoá lại)</button></div>\n    </section>`;\n  }\n\n  function cardsHtml(out, flipped) {\n    return out.map((x, i) => `<div class=\"ga-card${flipped ? ' flip' : ''}${x['Trứng phục sinh'] ? ' egg' : ''}\" data-tier=\"${U.esc(x.Phẩm_giai)}\" style=\"--i:${i};--tc:${TC[x.Phẩm_giai] || '#F4F1EA'}\"><div class=\"in\">\n      <div class=\"b\" aria-hidden=\"true\"><i></i></div>\n      <div class=\"f\"><span class=\"t\">${U.esc(x['Trứng phục sinh'] ? '蛋' : x.Phẩm_giai)}</span><b>${U.esc(x.Tên)}</b>${x['Trứng phục sinh'] ? '<em>Trứng phục sinh · Tác giả Gu Gu</em>' : x.Xuất_xứ && x.Xuất_xứ !== '斗罗' ? `<em>Vượt giới · ${U.esc(x.Xuất_xứ)}</em>` : ''}${x.Điểm_rơi === 'Khí_vận' ? '<em class=\"qy\">Từ điều Khí vận</em>' : ''}</div>\n    </div></div>`).join('');\n  }\n\n  function stageHtml(C) {\n    const hit = lastDraw && lastDraw.total === C.Tích_luỹ ? lastDraw : null;\n    if (!hit) {\n      return '<section class=\"jp-sec ga-stage\" data-part=\"stage\" hidden><div class=\"ga-pillars\"></div><div class=\"ga-cards\"></div><p class=\"ga-sum\"></p></section>';\n    }\n    const autoNote = hit.autoCount ? `(Trong đó ${hit.autoCount} món vật tư thường đã trực tiếp vào túi, phần còn lại chuyển vào Chờ nhập)` : '　Đã đưa tất cả vào chờ nhập';\n    return `<section class=\"jp-sec ga-stage done\" data-part=\"stage\" data-best=\"${U.esc(hit.best)}\" data-n=\"${hit.n}\">\n      <div class=\"ga-pillars\"></div>\n      <div class=\"ga-cards\">${cardsHtml(hit.out, true)}</div>\n      <p class=\"ga-sum\">Lần này:${U.esc(hit.tally)}${U.esc(autoNote)}</p>\n    </section>`;\n  }\n\n  function odds() {\n    return `<section class=\"jp-sec ga-odds\"><details><summary class=\"jp-st\">Xác suất và mức sàn<em>Mở ra xem · Chư thiên vạn giới tam thiên kỳ trân</em></summary>\n      <ul class=\"ga-od\">${ODDS.slice().reverse().map(([t, p]) => `<li data-tier=\"${t}\"><i></i><b>${t}Bậc</b><span>${p}%</span><em style=\"--w:${(Math.max(p, 0.8) / 38 * 100).toFixed(1)}%\"></em></li>`).join('')}</ul>\n      <p class=\"jp-none\">10 lượt rút chắc chắn ra Đỏ trở lên, 50 lượt rút chắc chắn ra Vàng trở lên; chưa ra Cầu vồng đủ 60 lượt rút thì mỗi lượt rút tỉ lệ Cầu vồng +0.5%. Phần thưởng đã rút trúng sẽ bị giảm mạnh trọng số ưu tiên ra món mới, rút 10 lần liên tiếp được đánh tán theo xuất xứ và điểm rơi, tỉ lệ ra công pháp bị kiềm chế và công pháp trùng tên tự động chuyển sang rút món không phải công pháp cùng phẩm cấp. Bậc Tím trở lên có 10% chuyển thành từ điều khí vận cùng phẩm cấp; công pháp hoặc vật phẩm không muốn trong Chờ nhập có thể nhấn 「Vứt bỏ」 bất cứ lúc nào. Ngoài ra có tỉ lệ cực thấp kích hoạt trứng phục sinh ẩn mỗi ván một lần 「Gugu dòm ngó」.</p>\n    </details></section>`;\n  }\n\n  function recent(C) {\n    const list = Array.isArray(C.Gần_đây) ? C.Gần_đây : [];\n    return `<section class=\"jp-sec\" data-part=\"recent\"><h5 class=\"jp-st\">Hàng ra gần đây<em>Tối đa 50 mục · Đã mở khoá ${Array.isArray(C.Đã_ra) ? C.Đã_ra.length : 0} loại</em></h5>\n      ${list.length ? `<ol class=\"ga-rc\">${list.slice(0, 15).map((r) => `<li data-tier=\"${U.esc(r.Phẩm_giai)}\"><i></i><b>${U.esc(r.Tên)}</b><time>${U.short(r.Ngày)}</time></li>`).join('')}</ol>` : '<p class=\"jp-none\">Chưa từng rút thăm.</p>'}</section>`;\n  }\n\n  function say(G) {\n    const C = G['Rút Thăm'], c = (G.Khẩu_khí && G.Khẩu_khí.Cách_gọi) || 'Ký chủ';\n    if (C.Trứng_phục_sinh_chờ_chọn) return `${c}, đã kích hoạt trứng phục sinh của tác giả \"Ánh nhìn soi mói của Cu Cu\" rồi! Mau lên trên chọn 1 trong 4 để nhận quà nhé.`;\n    if (C.Còn_tới_bảo_hiểm_Hồng <= 3) return `${c}, rút thêm ${C.Còn_tới_bảo_hiểm_Hồng} lần nữa chắc chắn ra Hồng giai.`;\n    return `${c}, hiện có ${C.Phiếu} phiếu rút thăm. Rút đơn, mười lần hay năm mươi lần?`;\n  }\n\n  let busy = false;\n  async function draw(el, S, kit, n) {\n    if (busy) return;\n    const lock = U.disabled(kit);\n    if (lock) { U.toast(el, lock); return; }\n    busy = true;\n    const btns = [...el.querySelectorAll('.ga-go [data-n]')];\n    btns.forEach((b) => { b.disabled = true; });\n    try {\n      const r = await U.act('Rút Thăm', { n }, { deferRefresh: true });\n      if (!r.ok) { U.toast(el, r.why || 'Rút Thăm Thất bại'); busy = false; btns.forEach((b) => { b.disabled = S.Bàn_Tay_Vàng['Rút Thăm'].Phiếu < Number(b.dataset.n); }); return; }\n      const nextS = r.stat || S;\n      const nextG = nextS.Bàn_Tay_Vàng;\n      const out = r.out || [];\n      const best = out.reduce((m, x) => (RANK.indexOf(x.Phẩm_giai) > RANK.indexOf(m) ? x.Phẩm_giai : m), 'Bạch');\n      const tally = RANK.slice().reverse().map((t) => [t, out.filter((x) => x.Phẩm_giai === t).length]).filter(([, k]) => k).map(([t, k]) => `${t}×${k}`).join('  ');\n      lastDraw = { total: nextG['Rút Thăm'].Tích_luỹ, n, best, out, tally, autoCount: r.autoSettledCount || 0 };\n\n      if (U.still(kit)) {\n        busy = false;\n        U.syncBar();\n        return;\n      }\n\n      const st = el.querySelector('.ga-stage');\n      st.hidden = false;\n      st.dataset.best = best;\n      st.dataset.n = String(n);\n      st.classList.remove('go', 'done');\n      void st.offsetWidth;\n      const pil = st.querySelector('.ga-pillars');\n      const cards = st.querySelector('.ga-cards');\n      pil.innerHTML = out.slice(0, 15).map((x, i) => `<i data-tier=\"${U.esc(x.Phẩm_giai)}\" style=\"--i:${i};--tc:${TC[x.Phẩm_giai] || '#F4F1EA'}\"></i>`).join('');\n      cards.innerHTML = cardsHtml(out, false);\n      st.querySelector('.ga-sum').textContent = '';\n      if (st.scrollIntoView) st.scrollIntoView({ block: 'nearest', behavior: 'smooth' });\n      const step = n > 10 ? 45 : n > 1 ? 160 : 0;\n      const lead = n > 10 ? 420 : 720;\n      st.classList.add('go');\n      out.forEach((x, i) => setTimeout(() => {\n        if (!el.isConnected) return;\n        const c = cards.children[i];\n        if (!c) return;\n        c.classList.add('flip');\n        if (RANK.indexOf(x.Phẩm_giai) >= 4 || x['Trứng phục sinh']) {\n          const hRect = el.getBoundingClientRect(), bRect = c.getBoundingClientRect();\n          U.burst(el, bRect.left - hRect.left + bRect.width / 2, bRect.top - hRect.top + bRect.height / 2,\n            x.Phẩm_giai === 'Thải' || x['Trứng phục sinh'] ? ['#FF5A5F', '#FFE45C', '#3FC1F0', '#D96BFF', '#5FD88A'] : ['#F6D877', '#FFF1B8', '#fff'], kit, n > 10 ? 12 : 24, 105);\n          el.classList.remove('ga-flash');\n          void el.offsetWidth;\n          el.classList.add('ga-flash');\n        }\n      }, lead + i * step));\n      setTimeout(() => {\n        busy = false;\n        if (el.isConnected) {\n          const autoNote = r.autoSettledCount ? `(Trong đó ${r.autoSettledCount} món vật tư thường đã trực tiếp vào túi, phần còn lại chuyển vào Chờ nhập)` : '　Đã đưa tất cả vào chờ nhập';\n          st.querySelector('.ga-sum').textContent = `Lần này:${tally}${autoNote}`;\n          U.swap(el, 'altar', altar(nextG['Rút Thăm'], U.disabled(kit)));\n          U.swap(el, 'egg', eggHtml(nextS, nextG['Rút Thăm'], U.disabled(kit)));\n          U.swap(el, 'shop', shopHtml(nextG, U.disabled(kit)));\n          U.swap(el, 'recent', recent(nextG['Rút Thăm']));\n          U.swap(el, 'ledger', U.ledger(nextG, out.length));\n          U.roll(el.querySelector('[data-k=\"tk2\"]'), nextG['Rút Thăm'].Phiếu, kit);\n          U.roll(el.querySelector('[data-k=\"wjpt\"]'), nextG['Rút Thăm'].Điểm_vạn_giới || 0, kit);\n          const call = (nextG.Khẩu_khí && nextG.Khẩu_khí.Cách_gọi) || 'Ký chủ';\n          const line = r.egg\n            ? `${call}, đã rút trúng trứng phục sinh ẩn \"Ánh nhìn soi mói của Cu Cu\" rồi! Mau lên phía trên chọn 1 trong 4 để nhận quà nhé!`\n            : RANK.indexOf(best) >= 4\n              ? `${call}, ra ${best} giai rồi! Tất cả giải thưởng đã thu nhận ổn thoả.`\n              : RANK.indexOf(best) >= 3\n                ? `Ánh đỏ lóe lên,${call}Vận may không tệ.`\n                : `Kết quả đã vào sổ Tất cả, lần sau sẽ tốt hơn.`;\n          U.typeIn(el.querySelector('.jp-say'), line, kit);\n        }\n        U.syncBar();\n      }, lead + Math.max(0, out.length - 1) * step + 520);\n    } catch (e) {\n      busy = false;\n      U.toast(el, 'Rút Thăm phát sinh lỗi:' + ((e && e.message) || e));\n    }\n  }\n\n  async function confirmEgg(el, S, kit) {\n    if (busy) return;\n    const lock = U.disabled(kit);\n    if (lock) { U.toast(el, lock); return; }\n    busy = true;\n    try {\n      const target = eggSel.choice === 'Võ hồn siêu thần' ? eggSel.soul : eggSel.choice === 'Tự chọn khí vận giai thải' ? eggSel.luck : '';\n      const r = await U.act('Chọn trứng phục sinh', { Lựa_chọn: eggSel.choice, Mục_tiêu: target });\n      if (!r || !r.ok) {\n        U.toast(el, (r && r.why) || 'Nhận trứng phục sinh thất bại');\n        return;\n      }\n      U.toast(el, `Đã nhận「${r.Phần_thưởng.Tên}」! Hãy ăn uống đầy đủ và nghỉ ngơi thật tốt nhé`);\n      U.syncBar();\n    } finally {\n      busy = false;\n    }\n  }\n\n  async function ensureShopCatalog(el, S, kit) {\n    if (Array.isArray(shopState.cat) || shopState.loading) return;\n    shopState.loading = true;\n    U.swap(el, 'shop', shopHtml(U.gfOf(S), U.disabled(kit)));\n    try {\n      const cat = BRIDGE && BRIDGE.extra && typeof BRIDGE.extra.catalog === 'function' ? await BRIDGE.extra.catalog() : [];\n      shopState.cat = Array.isArray(cat) ? cat : [];\n    } catch (_) {\n      shopState.cat = [];\n    } finally {\n      shopState.loading = false;\n      if (el.isConnected) U.swap(el, 'shop', shopHtml(U.gfOf(S), U.disabled(kit)));\n    }\n  }\n\n  function page(S, kit) {\n    let curS = S;\n    const G0 = U.gfOf(curS), C0 = G0['Rút Thăm'];\n    const lock = U.disabled(kit);\n    const m = U.motionOf(kit);\n    const el = U.frag(`<div class=\"jp jp-in\" data-sys=\"gacha\" data-motion=\"${m}\">\n      <div class=\"ga-bg\" aria-hidden=\"true\"></div>\n      ${U.lockBanner(lock)}\n      ${U.head(G0, { mark, stats: [{ k: 'tk2', v: C0.Phiếu, u: '张', label: 'Phiếu Rút Thăm' }, { k: 'wjpt', v: C0.Điểm_vạn_giới || 0, u: 'Điểm', label: 'Điểm vạn giới' }] }, kit)}\n      ${eggHtml(curS, C0, lock)}\n      ${altar(C0, lock)}\n      ${stageHtml(C0)}\n      ${shopHtml(G0, lock)}\n      ${odds()}\n      ${recent(C0)}\n      ${U.tasks(G0, curS, kit)}\n      ${U.ledger(G0)}\n      ${U.caveat()}\n    </div>`);\n    [...el.children].forEach((c, i) => c.style.setProperty('--i', String(i)));\n    U.bindToneEditor(el, G0, kit);\n    if (shopState.open && shopState.tab === 'buy' && !Array.isArray(shopState.cat)) {\n      ensureShopCatalog(el, curS, kit);\n    }\n    const rerenderShop = (keepFocusSelector) => {\n      let caret = null;\n      if (keepFocusSelector) {\n        const inp = el.querySelector(keepFocusSelector);\n        if (inp) caret = [inp.selectionStart, inp.selectionEnd];\n      }\n      U.swap(el, 'shop', shopHtml(U.gfOf(curS), U.disabled(kit)));\n      if (keepFocusSelector) {\n        const inp = el.querySelector(keepFocusSelector);\n        if (inp) {\n          inp.focus();\n          if (caret && caret[0] != null) try { inp.setSelectionRange(caret[0], caret[1]); } catch (_) { /* ignore */ }\n        }\n      }\n    };\n    el.addEventListener('click', async (e) => {\n      const G = U.gfOf(curS);\n      const b = e.target.closest('.ga-go [data-n]');\n      if (b && !b.disabled) { draw(el, curS, kit, Number(b.dataset.n)); return; }\n      const ec = e.target.closest('[data-egg-choice]');\n      if (ec && !ec.disabled) {\n        eggSel.choice = ec.dataset.eggChoice;\n        U.swap(el, 'egg', eggHtml(curS, G['Rút Thăm'], U.disabled(kit)));\n        return;\n      }\n      const es = e.target.closest('[data-egg-soul]');\n      if (es) {\n        eggSel.soul = es.dataset.eggSoul;\n        U.swap(el, 'egg', eggHtml(curS, G['Rút Thăm'], U.disabled(kit)));\n        return;\n      }\n      if (e.target.closest('[data-egg-confirm]')) { confirmEgg(el, curS, kit); return; }\n\n      // ── 万界商店交互 ──\n      const tabBtn = e.target.closest('[data-shop-tab]');\n      if (tabBtn) {\n        const nextTab = tabBtn.dataset.shopTab;\n        if (shopState.open && shopState.tab === nextTab) {\n          shopState.open = false;\n        } else {\n          shopState.open = true;\n          shopState.tab = nextTab;\n        }\n        rerenderShop();\n        if (shopState.open && shopState.tab === 'buy') ensureShopCatalog(el, curS, kit);\n        return;\n      }\n      if (e.target.closest('[data-shop-close]')) {\n        shopState.open = false;\n        rerenderShop();\n        return;\n      }\n      const tierBtn = e.target.closest('[data-shop-tier]');\n      if (tierBtn) {\n        shopState.tier = tierBtn.dataset.shopTier;\n        shopState.limit = 48;\n        rerenderShop();\n        return;\n      }\n      if (e.target.closest('[data-shop-more]')) {\n        shopState.limit += 60;\n        rerenderShop();\n        return;\n      }\n      if (e.target.closest('[data-shop-dtl-close]')) {\n        shopState.detail = '';\n        rerenderShop();\n        return;\n      }\n      const buyBtn = e.target.closest('[data-shop-buy]');\n      if (buyBtn && !buyBtn.disabled) {\n        e.stopPropagation();\n        if (busy) return;\n        const lk = U.disabled(kit);\n        if (lk) { U.toast(el, lk); return; }\n        busy = true;\n        buyBtn.disabled = true;\n        try {\n          const r = await U.act('Mua tại cửa hàng', { name: buyBtn.dataset.shopBuy }, { deferRefresh: true });\n          if (!r || !r.ok) {\n            U.toast(el, (r && r.why) || 'Đổi thất bại');\n            buyBtn.disabled = false;\n            return;\n          }\n          if (r.stat) curS = r.stat;\n          const nextG = U.gfOf(curS);\n          U.roll(el.querySelector('[data-k=\"wjpt\"]'), nextG['Rút Thăm'].Điểm_vạn_giới || 0, kit);\n          rerenderShop();\n          U.swap(el, 'ledger', U.ledger(nextG, 1));\n          U.toast(el, r.message || `Đã đổi \"${buyBtn.dataset.shopBuy}」`);\n          U.syncBar();\n        } finally {\n          busy = false;\n        }\n        return;\n      }\n      const inspectEl = e.target.closest('[data-shop-inspect]');\n      if (inspectEl && !e.target.closest('button:not([data-shop-inspect])')) {\n        const nm = inspectEl.dataset.shopInspect;\n        shopState.detail = shopState.detail === nm ? '' : nm;\n        rerenderShop();\n        return;\n      }\n      const cvTier = e.target.closest('[data-cv-tier]');\n      if (cvTier) {\n        const t = cvTier.dataset.cvTier;\n        const rows = shopChoicesOf(G).filter((c) => !c.souvenir && c.grade === t);\n        const allOn = rows.length && rows.every((c) => (shopState.sel.get(c.index) || 0) === c.qty);\n        for (const c of rows) {\n          if (allOn) shopState.sel.delete(c.index);\n          else shopState.sel.set(c.index, c.qty);\n        }\n        rerenderShop();\n        return;\n      }\n      const cvAll = e.target.closest('[data-cv-all]');\n      if (cvAll) {\n        if (cvAll.dataset.cvAll === '1') {\n          for (const c of shopChoicesOf(G)) shopState.sel.set(c.index, c.qty);\n        } else {\n          shopState.sel.clear();\n        }\n        rerenderShop();\n        return;\n      }\n      const cvStep = e.target.closest('[data-cv-step]');\n      if (cvStep && !cvStep.disabled) {\n        const idx = Number(cvStep.dataset.cvIdx);\n        const delta = Number(cvStep.dataset.cvStep);\n        const row = shopChoicesOf(G).find((c) => c.index === idx);\n        if (row) {\n          const nextQty = Math.max(0, Math.min(row.qty, (shopState.sel.get(idx) || 0) + delta));\n          if (nextQty > 0) shopState.sel.set(idx, nextQty);\n          else shopState.sel.delete(idx);\n          rerenderShop();\n        }\n        return;\n      }\n      const cvTog = e.target.closest('[data-cv-tog]');\n      if (cvTog && !cvTog.disabled) {\n        const idx = Number(cvTog.dataset.cvTog);\n        const row = shopChoicesOf(G).find((c) => c.index === idx);\n        if (row) {\n          if ((shopState.sel.get(idx) || 0) > 0) shopState.sel.delete(idx);\n          else shopState.sel.set(idx, row.qty);\n          rerenderShop();\n        }\n        return;\n      }\n      const cvSub = e.target.closest('[data-cv-submit]');\n      if (cvSub && !cvSub.disabled) {\n        if (busy) return;\n        const lk = U.disabled(kit);\n        if (lk) { U.toast(el, lk); return; }\n        const choices = shopChoicesOf(G);\n        const amounts = choices\n          .map((c) => ({ idx: c.index, Tên: c.name, qty: shopState.sel.get(c.index) || 0 }))\n          .filter((x) => x.qty > 0);\n        if (!amounts.length) return;\n        busy = true;\n        cvSub.disabled = true;\n        try {\n          const r = await U.act('Chuyển hoá phần thưởng', { amounts }, { deferRefresh: true });\n          if (!r || !r.ok) {\n            U.toast(el, (r && r.why) || 'Chuyển hoá thất bại');\n            cvSub.disabled = false;\n            return;\n          }\n          shopState.sel.clear();\n          if (r.stat) curS = r.stat;\n          const nextG = U.gfOf(curS);\n          U.roll(el.querySelector('[data-k=\"wjpt\"]'), nextG['Rút Thăm'].Điểm_vạn_giới || 0, kit);\n          rerenderShop();\n          U.swap(el, 'ledger', U.ledger(nextG));\n          U.toast(el, r.message || `Đã nhận +${r.points} Điểm Vạn giới`);\n          U.syncBar();\n        } finally {\n          busy = false;\n        }\n      }\n    });\n    el.addEventListener('change', (e) => {\n      const sel = e.target.closest('[data-egg-luck]');\n      if (sel) {\n        eggSel.luck = sel.value;\n        U.swap(el, 'egg', eggHtml(curS, U.gfOf(curS)['Rút Thăm'], U.disabled(kit)));\n        return;\n      }\n      const kSel = e.target.closest('[data-shop-kind]');\n      if (kSel) { shopState.kind = kSel.value; shopState.limit = 48; rerenderShop(); return; }\n      const wSel = e.target.closest('[data-shop-work]');\n      if (wSel) { shopState.work = wSel.value; shopState.limit = 48; rerenderShop(); }\n    });\n    el.addEventListener('input', (e) => {\n      const qInp = e.target.closest('[data-shop-q]');\n      if (qInp) {\n        shopState.q = qInp.value;\n        shopState.limit = 48;\n        rerenderShop('[data-shop-q]');\n      }\n    });\n    setTimeout(() => U.typeIn(el.querySelector('.jp-say'), say(G0), kit), 160);\n    return el;\n  }\n\n  function dock(S, kit) {\n    const C = S.Bàn_Tay_Vàng && S.Bàn_Tay_Vàng['Rút Thăm'];\n    if (!C) return null;\n    if (C.Trứng_phục_sinh_chờ_chọn) {\n      return U.dockMark('gacha', iconPath, `Trứng phục sinh<i class=\"dot\"></i>`, 'hot',\n        'Kích hoạt trứng phục sinh ẩn \"Gu Gu nhìn trộm\"! Nhấn mở chọn một trong bốn để nhận', kit, INFO.Tab);\n    }\n    return U.dockMark('gacha', iconPath, `${C.Phiếu}<small>Phiếu</small>`, C.Phiếu ? '' : 'dim',\n      `Rút Thăm · ${C.Phiếu} Tấm Phiếu · Còn tới bảo hiểm Hồng ${C.Còn_tới_bảo_hiểm_Hồng} · Còn tới bảo hiểm Kim ${C.Còn_tới_bảo_hiểm_Kim}`, kit, INFO.Tab);\n  }\n\n  const pageCss = `\n#dl-root .jp[data-sys=\"gacha\"]{background:radial-gradient(60% 45% at 50% 0%,rgba(255,179,65,.13),transparent 65%),radial-gradient(50% 40% at 100% 60%,rgba(217,107,255,.08),transparent 70%),linear-gradient(180deg,#120c1a,#07050b)}\n#dl-root .ga-bg{position:absolute;left:0;right:0;top:0;height:3px;z-index:2;background:linear-gradient(90deg,#F4F1EA 0 16.6%,#F2D46B 0 33.3%,#C3A2F2 0 50%,#F0565E 0 66.6%,#F6D877 0 83.3%,transparent 0),conic-gradient(from var(--qa,0deg),#FF5A5F,#FFE45C,#3FC1F0,#D96BFF,#FF5A5F);animation:qyHue 4s linear infinite}\n#dl-root .ga-mk{transform-origin:0 0;animation:jpSpin 10s linear infinite}\n#dl-root .ga-top{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:center}\n#dl-root .ga-wheel{position:relative;aspect-ratio:1}\n#dl-root .ga-wheel svg{width:100%;height:100%;overflow:visible}\n#dl-root .ga-seg{transform-origin:0 0;animation:jpSpin 40s linear infinite}\n#dl-root .ga-seg .sg{fill:none;stroke-width:9;filter:drop-shadow(0 0 4px currentColor)}\n#dl-root .ga-seg .sg[data-tier=\"彩\"]{stroke:#fff!important;animation:gaRb 2s linear infinite}\n@keyframes gaRb{0%{stroke:#FF5A5F}33%{stroke:#FFE45C}66%{stroke:#3FC1F0}100%{stroke:#D96BFF}}\n#dl-root .ga-wheel .tr{fill:none;stroke:rgba(255,255,255,.06);stroke-width:6}\n#dl-root .ga-wheel .pg{fill:none;stroke-width:6;stroke-linecap:butt}\n#dl-root .ga-wheel .pg.red{stroke:#F0565E;filter:drop-shadow(0 0 6px #F0565E);animation:gaCharge 1.8s ease-in-out infinite}\n#dl-root .ga-wheel .pg.gold{stroke:#F6D877;filter:drop-shadow(0 0 6px #F6D877);animation:gaCharge 2.4s ease-in-out infinite}\n@keyframes gaCharge{50%{filter:drop-shadow(0 0 12px currentColor) brightness(1.4)}}\n#dl-root .ga-tick{stroke:rgba(255,179,65,.4);stroke-width:1}\n#dl-root .ga-core{position:absolute;inset:0;display:grid;place-content:center;text-align:center}\n#dl-root .ga-core b{font:800 44px/1 var(--mono);color:#fff;text-shadow:0 0 20px rgba(255,179,65,.7)}\n#dl-root .ga-core span{font:600 11px/1.8 var(--mono);letter-spacing:.3em;color:#FFB341}\n#dl-root .ga-pity{position:relative;display:grid;grid-template-columns:12px auto minmax(0,1fr);gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05)}\n#dl-root .ga-pity i{width:10px;height:10px;align-self:center;border-radius:50%;border:2px solid}\n#dl-root .ga-pity[data-c=\"red\"] i{border-color:#F0565E;box-shadow:0 0 8px #F0565E}\n#dl-root .ga-pity[data-c=\"gold\"] i{border-color:#F6D877;box-shadow:0 0 8px #F6D877}\n#dl-root .ga-pity[data-c=\"rb\"] i{border-color:#fff;animation:gaRbB 2s linear infinite}\n@keyframes gaRbB{0%{border-color:#FF5A5F}33%{border-color:#FFE45C}66%{border-color:#3FC1F0}100%{border-color:#D96BFF}}\n#dl-root .ga-pity b{font:800 22px/1 var(--mono);color:#fff}\n#dl-root .ga-pity span{font-size:12px;color:var(--tx2)}\n#dl-root .ga-pity em{position:absolute;left:0;bottom:-1px;height:1px;width:var(--p);background:currentColor}\n#dl-root .ga-pity[data-c=\"red\"] em{color:#F0565E}#dl-root .ga-pity[data-c=\"gold\"] em{color:#F6D877}\n#dl-root .ga-go{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}\n#dl-root .jp .ga-go .jp-btn{min-height:50px;padding:6px 20px;font-size:15px;flex-direction:column;gap:3px}\n#dl-root .jp .ga-go .jp-btn small{font:600 10px/1 var(--mono);letter-spacing:.1em;opacity:.75}\n#dl-root .jp .ga-go .jp-btn.pri{background:linear-gradient(100deg,#FFD27A,#FFB341 50%,#FF8A3D);color:#1a0d02;box-shadow:0 0 22px rgba(255,179,65,.5)}\n#dl-root .ga-free{margin-top:8px;font:500 11px/1.4 var(--mono);color:var(--tx3)}\n#dl-root .ga-egg{background:radial-gradient(80% 120% at 0% 0%,rgba(255,228,92,.18),transparent 60%),radial-gradient(80% 120% at 100% 100%,rgba(217,107,255,.16),transparent 60%),rgba(20,14,28,.92);border-top:2px solid #FFE45C;border-bottom:1px solid rgba(255,228,92,.4)}\n#dl-root .ga-egg-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}\n#dl-root .ga-egg-tag{padding:2px 8px;font:800 10.5px/1.4 var(--mono);color:#1a0d02;background:linear-gradient(90deg,#FFE45C,#FFB341,#FF7AD9)}\n#dl-root .ga-egg-hd h4{font:900 19px/1.2 var(--serif);letter-spacing:.16em;color:#FFF4B8;text-shadow:0 0 14px rgba(255,228,92,.55)}\n#dl-root .ga-egg-msg{padding:10px 12px;font:13.5px/1.7 var(--serif);color:#F7EFE0;background:rgba(0,0,0,.35);border-left:3px solid #FFE45C}\n#dl-root .ga-egg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}\n#dl-root .jp .ga-egg-opt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px;text-align:left;border:1px solid rgba(255,228,92,.28);background:rgba(255,255,255,.03);transition:border-color .2s,background .2s}\n#dl-root .jp .ga-egg-opt b{font:800 14px/1.3 var(--serif);color:#FFE45C}\n#dl-root .jp .ga-egg-opt span{font-size:12px;line-height:1.45;color:var(--tx2)}\n#dl-root .jp .ga-egg-opt.on{border-color:#FFE45C;background:rgba(255,228,92,.14);box-shadow:0 0 16px rgba(255,228,92,.22)}\n#dl-root .jp .ga-egg-opt[disabled]{opacity:.38;cursor:not-allowed}\n#dl-root .ga-egg-sub{margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--tx2)}\n#dl-root .ga-egg-sel{width:100%;padding:7px 10px;font:13px/1.4 var(--sans);color:var(--tx);background:#09070f;border:1px solid rgba(255,228,92,.45)}\n#dl-root .ga-egg-eff{padding:6px 10px;font-size:12px;color:#FFF4B8;background:rgba(255,228,92,.07);border-left:2px solid #FFE45C}\n#dl-root .ga-egg-act{margin-top:12px;display:flex;justify-content:flex-end}\n#dl-root .ga-stage{position:relative;min-height:190px;overflow:hidden;background:radial-gradient(70% 90% at 50% 100%,rgba(255,179,65,.12),transparent 70%)}\n#dl-root .ga-stage[data-best=\"金\"]{background:radial-gradient(70% 90% at 50% 100%,rgba(246,216,119,.28),transparent 70%)}\n#dl-root .ga-stage[data-best=\"彩\"]{background:radial-gradient(70% 90% at 50% 100%,rgba(108,123,255,.3),transparent 70%)}\n#dl-root .ga-pillars{position:absolute;left:20px;right:20px;bottom:0;top:0;display:flex;justify-content:center;gap:4%;pointer-events:none}\n#dl-root .ga-pillars i{flex:0 1 26px;height:100%;background:linear-gradient(0deg,var(--tc),color-mix(in srgb,var(--tc) 30%,transparent) 50%,transparent);filter:blur(5px);opacity:0;transform-origin:50% 100%;transform:scaleY(0)}\n#dl-root .ga-pillars i[data-tier=\"彩\"]{background:linear-gradient(0deg,#FF5A5F,#FFE45C 25%,#3FC1F0 50%,#D96BFF 75%,transparent)}\n#dl-root .ga-stage.go .ga-pillars i{animation:gaPillar 1.6s calc(var(--i) * 60ms) cubic-bezier(.2,.7,.2,1) forwards}\n@keyframes gaPillar{0%{opacity:0;transform:scaleY(0)}40%{opacity:1;transform:scaleY(1)}100%{opacity:.18;transform:scaleY(1)}}\n#dl-root .ga-pillars i[data-tier=\"白\"],#dl-root .ga-pillars i[data-tier=\"黄\"]{flex-basis:14px}\n#dl-root .ga-cards{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;perspective:900px}\n#dl-root .ga-stage[data-n=\"1\"] .ga-cards{grid-template-columns:minmax(0,220px);justify-content:center}\n#dl-root .ga-card{height:118px}\n#dl-root .ga-card .in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.7,.2,1)}\n#dl-root .ga-card.flip .in{transform:rotateY(180deg)}\n#dl-root .ga-card .b,#dl-root .ga-card .f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}\n#dl-root .ga-card .b{display:grid;place-items:center;background:repeating-linear-gradient(45deg,#2a1a08 0 6px,#1a1006 6px 12px);border:1px solid rgba(255,179,65,.45)}\n#dl-root .ga-card .b i{width:28px;height:28px;border:2px solid #FFB341;transform:rotate(45deg);box-shadow:0 0 10px rgba(255,179,65,.6)}\n#dl-root .ga-card .f{transform:rotateY(180deg);display:flex;flex-direction:column;justify-content:flex-end;gap:3px;padding:10px;border:1px solid color-mix(in srgb,var(--tc) 55%,transparent);background:linear-gradient(0deg,color-mix(in srgb,var(--tc) 30%,#0b0810),#0b0810 85%);overflow:hidden}\n#dl-root .ga-card .f::before{content:\"\";position:absolute;left:0;right:0;top:0;height:3px;background:var(--tc);box-shadow:0 0 12px var(--tc)}\n#dl-root .ga-card[data-tier=\"彩\"] .f::before,#dl-root .ga-card.egg .f::before{background:linear-gradient(90deg,#FF5A5F,#FFE45C,#5FD88A,#3FC1F0,#D96BFF)}\n#dl-root .ga-card[data-tier=\"金\"] .f::after,#dl-root .ga-card[data-tier=\"彩\"] .f::after,#dl-root .ga-card.egg .f::after{content:\"\";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,241,184,.35) 50%,transparent 60%);background-size:250% 100%;animation:qyShine 2.4s cubic-bezier(.2,.7,.2,1) infinite}\n#dl-root .ga-card .t{position:absolute;right:8px;top:8px;font:900 22px/1 var(--serif);color:var(--tc);text-shadow:0 0 10px var(--tc)}\n#dl-root .ga-card .f b{position:relative;font:700 13px/1.35 var(--serif);color:#fff}\n#dl-root .ga-card .f em{position:relative;font:600 10px/1.3 var(--mono);font-style:normal;color:#D96BFF}\n#dl-root .ga-card .f em.qy{color:#E9D9A6}\n#dl-root .ga-sum{margin-top:12px;text-align:center;font:600 12.5px/1.4 var(--mono);color:#FFB341;letter-spacing:.06em;min-height:1.4em}\n#dl-root .jp.ga-flash::after{content:\"\";position:absolute;inset:0;z-index:40;background:radial-gradient(circle,rgba(255,240,200,.5),transparent 70%);pointer-events:none;animation:gaFlash .6s ease-out forwards}\n@keyframes gaFlash{from{opacity:1}to{opacity:0}}\n#dl-root .ga-odds summary{cursor:pointer;list-style:none}#dl-root .ga-odds summary::-webkit-details-marker{display:none}\n#dl-root .ga-odds summary::-webkit-details-marker{display:none}\n#dl-root .ga-od{display:grid;gap:4px;margin:0 0 10px;padding:0;list-style:none}\n#dl-root .ga-od li{display:grid;grid-template-columns:10px 44px 50px minmax(0,1fr);gap:10px;align-items:center;font-size:12px}\n#dl-root .ga-od li i{width:8px;height:8px;background:var(--c1);transform:rotate(45deg)}\n#dl-root .ga-od li b{color:var(--c1);font-family:var(--serif)}#dl-root .ga-od li span{font-family:var(--mono);color:var(--tx2)}\n#dl-root .ga-od li em{height:4px;width:var(--w);background:var(--c1);box-shadow:0 0 6px var(--c1)}\n#dl-root .ga-rc{display:grid;gap:3px;margin:0;padding:0;list-style:none}\n#dl-root .ga-rc li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:12.5px}\n#dl-root .ga-rc i{width:8px;height:8px;background:var(--c1);transform:rotate(45deg);box-shadow:0 0 6px var(--c1)}\n#dl-root .ga-rc b{font-weight:500;color:var(--tx);white-space:normal}#dl-root .ga-rc time{font:500 11px var(--mono);color:var(--tx3)}\n#dl-root .ga-sh-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}\n#dl-root .ga-sh-bal{margin-left:auto;font:600 11.5px/1.4 var(--mono);color:var(--tx2)}\n#dl-root .ga-sh-bal b{font-size:16px;color:var(--s1);margin:0 2px;font-variant-numeric:tabular-nums}\n#dl-root .ga-sh-buy,#dl-root .ga-sh-sell{margin-top:12px;display:flex;flex-direction:column;gap:10px}\n#dl-root .ga-sh-tiers{display:flex;flex-wrap:wrap;gap:6px;align-items:center}\n#dl-root .ga-sh-tiers .jp-chip{cursor:pointer;transition:background .18s,border-color .18s,color .18s}\n#dl-root .ga-sh-tiers .jp-chip.on{color:#0b0c10;background:var(--c1,var(--s1));border-color:var(--c1,var(--s1));font-weight:800}\n#dl-root .ga-sh-flt{display:grid;grid-template-columns:140px 180px minmax(0,1fr);gap:8px}\n#dl-root .ga-sh-flt select,#dl-root .ga-sh-flt input{width:100%;padding:6px 10px;font:12.5px/1.4 var(--sans);color:var(--tx);background:#07060d;border:1px solid var(--ln2);border-radius:0;outline:none}\n#dl-root .ga-sh-flt select:focus,#dl-root .ga-sh-flt input:focus{border-color:var(--s1)}\n#dl-root .ga-sh-dtl{padding:12px 14px;border:1px solid color-mix(in srgb,var(--c1,var(--s1)) 55%,transparent);background:linear-gradient(100deg,color-mix(in srgb,var(--c1,var(--s1)) 14%,transparent),rgba(0,0,0,.45))}\n#dl-root .ga-sh-dtl-h{display:flex;align-items:center;flex-wrap:wrap;gap:8px}\n#dl-root .ga-sh-dtl-h b{font:800 15px/1.35 var(--serif);color:#fff}\n#dl-root .ga-sh-dtl-h em{font:600 11px/1.4 var(--mono);font-style:normal;color:var(--tx2)}\n#dl-root .ga-sh-dtl-h button{margin-left:auto}\n#dl-root .ga-sh-dtl p{margin-top:6px;font-size:12.5px;line-height:1.65;color:var(--tx)}\n#dl-root .ga-sh-dtl p.lim{color:var(--warn);font-size:12px}\n#dl-root .ga-sh-dtl-f{margin-top:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;font:600 12px/1.4 var(--mono);color:var(--tx2)}\n#dl-root .ga-sh-dtl-f b{color:var(--s1);font-size:15px}\n#dl-root .ga-sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;max-height:460px;overflow-y:auto;padding-right:2px}\n#dl-root .ga-sh-it{display:flex;flex-direction:column;gap:5px;padding:9px 11px;border:1px solid color-mix(in srgb,var(--c1,#888) 28%,transparent);background:linear-gradient(105deg,color-mix(in srgb,var(--c1,#888) 10%,transparent),transparent 70%),rgba(0,0,0,.28);cursor:pointer;transition:border-color .18s,background .18s}\n#dl-root .ga-sh-it:hover,#dl-root .ga-sh-it.sel{border-color:color-mix(in srgb,var(--c1,var(--s1)) 70%,transparent);background:linear-gradient(105deg,color-mix(in srgb,var(--c1,#888) 18%,transparent),rgba(0,0,0,.38))}\n#dl-root .ga-sh-it-h{display:flex;align-items:center;gap:6px}\n#dl-root .ga-sh-it-h b{font:700 13.5px/1.3 var(--serif);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}\n#dl-root .ga-sh-it-h .pr{flex:none;font:800 12.5px/1 var(--mono);color:var(--s1)}\n#dl-root .ga-sh-it-h .pr small{font-size:10px;color:var(--tx3);margin-left:1px}\n#dl-root .ga-sh-it-m{display:flex;justify-content:space-between;gap:6px;font:600 10.5px/1.3 var(--mono);color:var(--tx3)}\n#dl-root .ga-sh-it p{font-size:12px;line-height:1.5;color:var(--tx2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}\n#dl-root .ga-sh-it p.lim{color:var(--warn);font-size:11px;-webkit-line-clamp:1}\n#dl-root .ga-sh-it-f{margin-top:auto;padding-top:4px;display:flex;justify-content:flex-end;gap:6px}\n#dl-root .jp .ga-sh-it-f .buy:not([disabled]){color:#140c02;background:var(--s1);border-color:var(--s1)}\n#dl-root .ga-sh-more{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font:500 11.5px/1.4 var(--mono);color:var(--tx3)}\n#dl-root .ga-sh-rate{font:500 11.5px/1.5 var(--mono);color:var(--tx2);padding:7px 10px;background:rgba(255,179,65,.06);border-left:2px solid var(--s1)}\n#dl-root .ga-cv-list{display:grid;gap:5px;max-height:320px;overflow-y:auto}\n#dl-root .ga-cv-row{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--ln);background:rgba(255,255,255,.02)}\n#dl-root .ga-cv-row.on{border-color:color-mix(in srgb,var(--c1,var(--s1)) 60%,transparent);background:color-mix(in srgb,var(--c1,var(--s1)) 9%,rgba(0,0,0,.25))}\n#dl-root .ga-cv-chk{width:18px;height:18px;flex:none;display:grid;place-items:center;border:1px solid var(--ln2);font:800 11px/1 var(--mono);color:#120c02;background:transparent}\n#dl-root .ga-cv-row.on .ga-cv-chk{background:var(--s1);border-color:var(--s1)}\n#dl-root .ga-cv-row .nm{flex:1;min-width:0;font:600 13px/1.35 var(--serif);color:#fff;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n#dl-root .ga-cv-row .nm small{font-family:var(--mono);color:var(--s1)}\n#dl-root .ga-cv-row .to{font:500 11px/1 var(--mono);color:var(--tx3);flex:none}\n#dl-root .ga-cv-qty{display:inline-flex;align-items:center;gap:4px;font:700 11.5px/1 var(--mono)}\n#dl-root .ga-cv-qty button{width:20px;height:20px;border:1px solid var(--ln2);color:var(--s1);display:grid;place-items:center}\n#dl-root .ga-cv-row .pts{flex:none;min-width:52px;text-align:right;font:800 12px/1 var(--mono);color:var(--s1)}\n#dl-root .ga-cv-row .pts small{font-size:10px;color:var(--tx3);margin-left:1px}\n#dl-root .ga-cv-act{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-top:6px;border-top:1px solid var(--ln);font:600 12px/1.4 var(--mono);color:var(--tx2)}\n#dl-root .ga-cv-act b{color:var(--s1)}\n@container jp (max-width:560px){\n  #dl-root .ga-top{grid-template-columns:150px minmax(0,1fr);gap:14px}\n  #dl-root .ga-core b{font-size:30px}\n  #dl-root .ga-pity span{font-size:11px}\n  #dl-root .ga-go{grid-column:1/-1}#dl-root .jp .ga-go .jp-btn{flex:1}\n  #dl-root .ga-egg-grid{grid-template-columns:1fr}\n  #dl-root .ga-cards{grid-template-columns:repeat(2,minmax(0,1fr))}\n  #dl-root .ga-card{height:88px}\n  #dl-root .ga-sh-flt{grid-template-columns:1fr}\n  #dl-root .ga-sh-bal{margin-left:0;width:100%}\n}\n@container jp (max-width:400px){#dl-root .ga-top{grid-template-columns:1fr}#dl-root .ga-wheel{max-width:200px;margin:0 auto;width:100%}}\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-seg,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-bg,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-mk,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-wheel .pg,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-pity[data-c=\"rb\"] i,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-card .f::after{animation:none!important}\n`;\n\n  return {\n    css: U.CSS + pageCss,\n    blocks: { Hệ_thống: U.systemBlock },\n    bar: { tab: INFO.Tab, iconPath, when: U.mine, page, dock },\n  };\n}\n\nreturn DLGF_PAGE_抽奖(GF, INFO, BRIDGE, DLGF_SHARED(GF, INFO, BRIDGE));";
+const GF_PAGE = "function __vnDate(t) {\n  if (typeof t !== 'string') return t;\n  return t.replace(/(?:ng\\u00e0y\\s*(\\d{1,2})\\s*)?(?:th\\u00e1ng\\s*(\\d{1,2})\\s*)?n\\u0103m\\s*(\\d{1,9})(\\s*tr\\u01b0\\u1edbc)?(\\s*\\u0110\\u1ea5u\\s*La\\s*l\\u1ecbch)?/giu,\n    (m0, d, mo, y, neg, suf) => (suf ? '\\u6597\\u7f57\\u5386' : '') + (neg ? '\\u524d' : '') + y + '\\u5e74'\n      + (mo ? String(mo).padStart(2, '0') + '\\u6708' : '') + (d ? String(d).padStart(2, '0') + '\\u65e5' : ''))\n    .replace(/([\\u5e74\\u6708\\u65e5])\\s*\\u0111\\u1ebfn\\s*(?=\\u524d?\\d)/gu, '$1\\u81f3');\n}\n/* 金手指 · 主页面代码的共用部分（状态栏系统页外壳 + 正文 <系统> 六皮标签）\n * build.py 把 本文件 + 页面/<类型>.js 拼起来，末尾加一句 return DLGF_PAGE_<类型>(GF, INFO, BRIDGE, DLGF_SHARED(GF, INFO, BRIDGE))，\n * 整段由金手指脚本在主页面里用 new Function('GF', 'INFO', 'BRIDGE', 代码) 执行。\n * 视觉红线：无朱砂主色、无大圆角（≤4px）、无 emoji 图标、无远程资源、三档动效（full / reduced→lite / off）+ prefers-reduced-motion。\n */\nfunction DLGF_SHARED(GF, INFO, BRIDGE) {\n  const esc = (s) => String(s == null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\n  const TIER = ['Thải', 'Kim', 'Hồng', 'Tử', 'Hoàng', 'Bạch'];\n  const SYS_KEY = { 'Mô Phỏng Tương Lai': 'sim', 'Thâm Lam Cộng Điểm': 'pts', 'Chư Thiên Đánh Thuê': 'hero', 'Điểm Danh Ký Tên': 'sign', 'Rút Thăm': 'gacha', 'Nhóm Chat Xuyên Thời Đại': 'chat' };\n  const gfOf = (st) => (st && st.Bàn_Tay_Vàng && typeof st.Bàn_Tay_Vàng === 'object' ? st.Bàn_Tay_Vàng : null);\n  const mine = (st) => { const g = gfOf(st); return !!g && g.Loại === GF; };\n\n  function dayNo(s) {\n    const m = /(前)?(\\d{1,9})年(\\d{1,2})月(\\d{1,2})日/u.exec(__vnDate(String(s || '')));\n    if (!m) return null;\n    const y0 = (m[1] ? -1 : 1) * Number(m[2]), mo = Number(m[3]), d = Number(m[4]);\n    const y = y0 - (mo <= 2 ? 1 : 0), era = Math.floor(y / 400), yoe = y - era * 400;\n    const doy = Math.floor((153 * ((mo + 9) % 12) + 2) / 5) + d - 1;\n    return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;\n  }\n  const daysTo = (from, to) => { const a = dayNo(from), b = dayNo(to); return a == null || b == null ? null : b - a; };\n  const short = (s) => { const m = /(\\d{1,2})月(\\d{1,2})日/u.exec(__vnDate(String(s || ''))); return m ? `${m[1].padStart(2, '0')}.${m[2].padStart(2, '0')}` : '—'; };\n  const year = (s) => { const m = /(前)?(\\d{1,9})年/u.exec(__vnDate(String(s || ''))); return m ? (m[1] ? '前' : '') + m[2] : '—'; };\n  const tierIn = (text) => { const t = String(text || ''); const m = /([彩金红紫黄白])阶/u.exec(t) || /(?:[Bb]ậc|[Pp]hẩm|[Gg]iai) (Thải|Kim|Hồng|Tử|Hoàng|Bạch)|(Thải|Kim|Hồng|Tử|Hoàng|Bạch) (?:giai|bậc|phẩm)/u.exec(t); return m ? (({ [String.fromCharCode(0x5f69)]: 'Thải', [String.fromCharCode(0x91d1)]: 'Kim', [String.fromCharCode(0x7ea2)]: 'Hồng', [String.fromCharCode(0x7d2b)]: 'Tử', [String.fromCharCode(0x9ec4)]: 'Hoàng', [String.fromCharCode(0x767d)]: 'Bạch' })[m[1] || m[2]] || m[1] || m[2]) : null; };\n\n  function motionOf(kit) {\n    const raw = (kit && kit.motion) || (document.documentElement.dataset.dlMotion) || 'full';\n    if (raw === 'off') return 'off';\n    try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'off'; } catch (_) { /* ignore */ }\n    return raw === 'reduced' || raw === 'lite' ? 'lite' : 'full';\n  }\n  const still = (kit) => motionOf(kit) !== 'full';\n\n  function frag(html) {\n    const t = document.createElement('template');\n    t.innerHTML = String(html || '').trim();\n    return t.content.firstElementChild;\n  }\n\n  function typeIn(el, text, kit, speed = 26) {\n    if (!el) return;\n    if (el._typing) { clearInterval(el._typing); el._typing = null; }\n    const s = String(text || '');\n    if (still(kit)) { el.innerHTML = `<q>${esc(s)}</q>`; return; }\n    let i = 0;\n    const q = document.createElement('q');\n    const cur = document.createElement('i');\n    cur.className = 'cur';\n    el.replaceChildren(q, cur);\n    el._typing = setInterval(() => {\n      if (!el.isConnected) { clearInterval(el._typing); el._typing = null; return; }\n      i += 1;\n      q.textContent = s.slice(0, i);\n      if (i >= s.length) {\n        clearInterval(el._typing); el._typing = null;\n        setTimeout(() => { if (cur.isConnected) cur.remove(); }, 1600);\n      }\n    }, speed);\n  }\n\n  function roll(el, to, kit, ms = 700) {\n    if (!el) return;\n    let tn = [...el.childNodes].find((n) => n.nodeType === 3);\n    if (!tn) tn = el.insertBefore(document.createTextNode(''), el.firstChild);\n    const from = Number(el.dataset.v != null ? el.dataset.v : parseFloat(tn.textContent)) || 0;\n    el.dataset.v = String(to);\n    if (still(kit) || from === to) { tn.textContent = String(to); return; }\n    const t0 = performance.now();\n    const step = () => {\n      if (!el.isConnected) return;\n      const p = Math.min(1, (performance.now() - t0) / ms);\n      tn.textContent = String(Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3))));\n      if (p < 1) setTimeout(step, 16);\n    };\n    step();\n  }\n\n  function burst(host, x, y, colors, kit, n = 18, spread = 90) {\n    if (still(kit) || !host || !host.isConnected) return;\n    const cols = colors && colors.length ? colors : ['#fff'];\n    for (let i = 0; i < n; i += 1) {\n      const s = document.createElement('i');\n      s.className = 'jp-spark';\n      s.style.left = x + 'px';\n      s.style.top = y + 'px';\n      s.style.setProperty('--c', cols[i % cols.length]);\n      host.appendChild(s);\n      const a = Math.random() * Math.PI * 2;\n      const r = spread * (0.4 + Math.random() * 0.8);\n      if (s.animate) {\n        s.animate([\n          { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },\n          { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) scale(.2)`, opacity: 0 },\n        ], { duration: 700 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.2,1)' }).onfinish = () => s.remove();\n      } else {\n        setTimeout(() => s.remove(), 400);\n      }\n    }\n  }\n\n  function toast(root, msg) {\n    if (!root) return;\n    root.querySelectorAll('.jp-toast').forEach((t) => t.remove());\n    const t = document.createElement('div');\n    t.className = 'jp-toast';\n    t.setAttribute('role', 'status');\n    t.textContent = String(msg || '');\n    root.appendChild(t);\n    setTimeout(() => { if (t.isConnected) t.remove(); }, 2700);\n  }\n\n  const disabled = (kit) => (BRIDGE && typeof BRIDGE.disabled === 'function' ? BRIDGE.disabled(kit) : '');\n  const act = (action, payload, opts) => (BRIDGE && typeof BRIDGE.act === 'function'\n    ? BRIDGE.act(action, payload, opts)\n    : Promise.resolve({ ok: false, why: 'Cầu ghi Bàn Tay Vàng không khả dụng' }));\n  const syncBar = () => { if (BRIDGE && typeof BRIDGE.syncBar === 'function') BRIDGE.syncBar(); };\n\n  function lockBanner(reason) {\n    return reason ? `<div class=\"jp-lock\" role=\"note\">${esc(reason)}</div>` : '';\n  }\n\n  function caveat(extra) {\n    const text = extra || 'Thao tác bảng được ghi vào tầng AI mới nhất; khi tạo lại hoặc trượt sang phải ở tầng này, các thao tác đã thực hiện tại tầng này như điểm danh, Rút Thăm, cộng điểm sẽ bị huỷ bỏ cùng lúc.';\n    return `<p class=\"jp-caveat\">${esc(text)}</p>`;\n  }\n\n  // ── 页头（含随时改口吻入口） ──\n  function head(G, o, kit) {\n    const tone = (G && G.Khẩu_khí) || {};\n    const lock = disabled(kit);\n    return `<header class=\"jp-hd\">\n      <div class=\"jp-mark\" aria-hidden=\"true\">${o.mark || ''}</div>\n      <div class=\"jp-nm\"><b>${esc(tone.Tên_gọi || o.Tên_gọi || INFO.Tên_mặc_định || 'Hệ thống')}</b><span>${esc(G.Loại)}${tone.Thiết_lập_sẵn ? ' · ' + esc(tone.Thiết_lập_sẵn) : ' · Khẩu khí tự định'}</span><button type=\"button\" class=\"jp-tone-btn\" data-tone-toggle ${lock ? 'disabled' : ''}>Đổi khẩu khí</button></div>\n      <div class=\"jp-hs\">${(o.stats || []).map((s) => `<div><b data-k=\"${esc(s.k)}\">${esc(s.v)}${s.u ? `<small>${esc(s.u)}</small>` : ''}</b><span>${esc(s.label)}</span></div>`).join('')}</div>\n      <p class=\"jp-say\" aria-live=\"polite\"></p>\n    </header><div class=\"jp-tone\" data-part=\"tone\" hidden></div>`;\n  }\n\n  function bindToneEditor(root, G, kit) {\n    const btn = root.querySelector('[data-tone-toggle]');\n    const box = root.querySelector('[data-part=\"tone\"]');\n    if (!btn || !box) return;\n    const isChat = G.Loại === 'Nhóm Chat Xuyên Thời Đại' || !!(INFO && INFO.Khẩu_khí_soạn_sẵn === 'Bot_trưởng_nhóm');\n    const presets = Array.isArray(INFO && INFO.Khẩu_khí_soạn_sẵn)\n      ? INFO.Khẩu_khí_soạn_sẵn\n      : ((BRIDGE && BRIDGE.tones && (isChat ? BRIDGE.tones.Bot_trưởng_nhóm : BRIDGE.tones.Hệ_thống)) || []);\n    let open = false;\n    function renderBox() {\n      if (!open) { box.hidden = true; box.replaceChildren(); return; }\n      const tone = G.Khẩu_khí || {};\n      box.hidden = false;\n      box.innerHTML = `<div class=\"jp-tone-in\">\n        <div class=\"jp-tone-row\">\n          <label><span>${isChat ? 'Tên bot' : 'Tên hệ thống'}</span><input type=\"text\" data-tk=\"nm\" maxlength=\"24\" value=\"${esc(tone.Tên_gọi || '')}\"></label>\n          <label><span>Cách gọi${isChat ? ' thành viên nhóm' : ' bạn'}</span><input type=\"text\" data-tk=\"call\" maxlength=\"24\" value=\"${esc(tone.Cách_gọi || '')}\"></label>\n        </div>\n        ${presets.length ? `<div class=\"jp-tone-pre\">${presets.map((p, i) => `<button type=\"button\" data-tp=\"${i}\" aria-pressed=\"${String(tone.Thiết_lập_sẵn === p.Thiết_lập_sẵn)}\">${esc(p.Thiết_lập_sẵn)}</button>`).join('')}</div>` : ''}\n        <label class=\"jp-tone-desc\"><span>Tính cách và cách nói chuyện</span><textarea data-tk=\"desc\" maxlength=\"360\" rows=\"2\">${esc(tone.Mô_tả || '')}</textarea></label>\n        <div class=\"jp-tone-acts\">\n          <button type=\"button\" class=\"jp-btn\" data-tone-cancel>Hủy</button>\n          <button type=\"button\" class=\"jp-btn pri\" data-tone-save>Lưu khẩu khí</button>\n        </div>\n      </div>`;\n      let curPreset = tone.Thiết_lập_sẵn || null;\n      const nmIn = box.querySelector('[data-tk=\"nm\"]');\n      const callIn = box.querySelector('[data-tk=\"call\"]');\n      const descIn = box.querySelector('[data-tk=\"desc\"]');\n      box.querySelectorAll('[data-tp]').forEach((b) => b.addEventListener('click', () => {\n        const p = presets[Number(b.dataset.tp)];\n        if (!p) return;\n        curPreset = p.Thiết_lập_sẵn;\n        nmIn.value = (isChat ? p.Tên_gọi : p.Tự_xưng) || nmIn.value;\n        callIn.value = p.Cách_gọi || callIn.value;\n        descIn.value = p.Mô_tả || '';\n        box.querySelectorAll('[data-tp]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));\n      }));\n      descIn.addEventListener('input', () => {\n        curPreset = null;\n        box.querySelectorAll('[data-tp]').forEach((x) => x.setAttribute('aria-pressed', 'false'));\n      });\n      box.querySelector('[data-tone-cancel]').addEventListener('click', () => { open = false; renderBox(); });\n      box.querySelector('[data-tone-save]').addEventListener('click', async () => {\n        const r = await act('Đổi khẩu khí', { Tên_gọi: nmIn.value, Cách_gọi: callIn.value, Thiết_lập_sẵn: curPreset, Mô_tả: descIn.value });\n        if (!r.ok) { toast(root, r.why || 'Chưa lưu được'); return; }\n        open = false;\n        toast(root, 'Khẩu khí đã cập nhật, có hiệu lực từ chính văn lượt sau');\n      });\n    }\n    btn.addEventListener('click', () => {\n      if (btn.disabled) return;\n      open = !open;\n      renderBox();\n    });\n    // 全金手指通用：待入账卡片的“舍弃/不学”与任务卡片的“两步确认删除”委托监听\n    if (!root.__dlLedgerBound) {\n      root.__dlLedgerBound = true;\n      root.addEventListener('click', async (e) => {\n        const tkDel = e.target && e.target.closest ? e.target.closest('[data-tk-del]') : null;\n        if (tkDel && !tkDel.disabled) {\n          const lock = disabled(kit);\n          if (lock) { toast(root, lock); return; }\n          const wrap = tkDel.closest('[data-tk-ctrl]');\n          if (!wrap) return;\n          const step = tkDel.dataset.tkDel;\n          if (step === 'arm') {\n            root.querySelectorAll('[data-tk-confirm]:not([hidden])').forEach((c) => {\n              c.hidden = true;\n              const arm = c.parentElement && c.parentElement.querySelector('[data-tk-del=\"arm\"]');\n              if (arm) arm.hidden = false;\n            });\n            tkDel.hidden = true;\n            const boxC = wrap.querySelector('[data-tk-confirm]');\n            if (boxC) boxC.hidden = false;\n            return;\n          }\n          if (step === 'cancel') {\n            const boxC = wrap.querySelector('[data-tk-confirm]');\n            if (boxC) boxC.hidden = true;\n            const arm = wrap.querySelector('[data-tk-del=\"arm\"]');\n            if (arm) arm.hidden = false;\n            return;\n          }\n          if (step === 'ok') {\n            tkDel.disabled = true;\n            const idx = Number(wrap.dataset.tkIdx);\n            const title = wrap.dataset.tkTitle || '';\n            const r = await act('Xoá nhiệm vụ', { idx: Number.isInteger(idx) ? idx : -1, Tiêu_đề: title });\n            if (!r.ok) {\n              tkDel.disabled = false;\n              toast(root, r.why || 'Xoá nhiệm vụ thất bại');\n              return;\n            }\n            toast(root, `Đã xoá nhiệm vụ \"${r.Tiêu_đề || title}」`);\n            if (r.stat && r.stat.Bàn_Tay_Vàng) swap(root, 'tasks', tasks(r.stat.Bàn_Tay_Vàng, r.stat, kit));\n          }\n          return;\n        }\n        const dropBtn = e.target && e.target.closest ? e.target.closest('[data-drop-pending]') : null;\n        if (!dropBtn || dropBtn.disabled) return;\n        const lock = disabled(kit);\n        if (lock) { toast(root, lock); return; }\n        const rawIdx = Number(dropBtn.dataset.dropIdx);\n        const name = dropBtn.dataset.dropName || '';\n        dropBtn.disabled = true;\n        const r = await act('Bỏ Chờ nhập', { idx: Number.isInteger(rawIdx) ? rawIdx : -1, Tên: name });\n        if (!r.ok) {\n          dropBtn.disabled = false;\n          toast(root, r.why || 'Bỏ thất bại');\n          return;\n        }\n        toast(root, `Đã bỏ \"${r.Tên || name}」`);\n        if (r.stat && r.stat.Bàn_Tay_Vàng) swap(root, 'ledger', ledger(r.stat.Bàn_Tay_Vàng, 0));\n      });\n    }\n  }\n\n  // ── 任务（支持全金手指通用两步确认手动删除） ──\n  function tasks(G, S, kit) {\n    const list = Array.isArray(G.Nhiệm_vụ) ? G.Nhiệm_vụ : [];\n    const on = list.filter((t) => t.Trạng_thái === 'đang tiến hành').length;\n    const today = S && S.Thời_không && S.Thời_không.Ngày_thế_giới;\n    const lock = disabled(kit);\n    return `<section class=\"jp-sec\" data-part=\"tasks\"><h5 class=\"jp-st\">Nhiệm vụ<em>đang tiến hành ${on}/3</em></h5>\n      ${list.length ? `<div class=\"jp-tks\">${list.map((t, idx) => {\n        const d = t.Kỳ_hạn === '不限' ? null : daysTo(today, t.Kỳ_hạn);\n        const due = t.Kỳ_hạn === '不限' ? 'Không giới hạn kỳ hạn' : d == null ? short(t.Kỳ_hạn) : d < 0 ? 'Đã hết hạn' : d === 0 ? 'Hôm nay hết hạn' : `còn ${d} ngày`;\n        const tier = tierIn(t.Phần_thưởng);\n        return `<article class=\"jp-tk\" data-c=\"${esc(t.Phân_loại)}\" data-s=\"${esc(t.Trạng_thái)}\">\n          <span class=\"jp-tk-k\">${esc(t.Phân_loại)}</span>\n          <div class=\"jp-tk-b\">\n            <div class=\"jp-tk-t\"><b>${esc(t.Tiêu_đề)}</b>${t.Trạng_thái === 'đang tiến hành' ? `<time data-k=\"${d != null && d <= 1 ? 'soon' : ''}\">${esc(due)}</time>` : ''}</div>\n            <p class=\"jp-tk-c\">${esc(t.Nội_dung)}</p>\n            <div class=\"jp-tk-f\"><span class=\"g\"${tier ? ` data-tier=\"${tier}\" style=\"color:var(--c1)\"` : ''}>${esc(t.Phần_thưởng)}</span>${t.Thất_bại && t.Thất_bại !== 'không' ? `<span class=\"l\">${esc(t.Thất_bại)}</span>` : ''}<span class=\"jp-tk-del\" data-tk-ctrl data-tk-idx=\"${idx}\" data-tk-title=\"${esc(t.Tiêu_đề)}\"><button type=\"button\" class=\"jp-rw-drop\" data-tk-del=\"arm\" ${lock ? 'disabled' : ''}>Xoá</button><span data-tk-confirm hidden><button type=\"button\" class=\"jp-rw-drop\" data-tk-del=\"ok\" ${lock ? 'disabled' : ''}>Xác nhận xoá</button><button type=\"button\" class=\"jp-rw-drop\" data-tk-del=\"cancel\">Hủy</button></span></span></div>\n          </div>\n          ${t.Trạng_thái !== 'đang tiến hành' ? `<span class=\"jp-tk-stamp\">${t.Trạng_thái === 'đã hoàn thành' ? 'Hoàn thành' : 'Thất bại'}</span>` : ''}\n        </article>`;\n      }).join('')}</div>` : `<p class=\"jp-none\">${esc((G.Khẩu_khí && G.Khẩu_khí.Tên_gọi) || 'Hệ thống')}: chưa phát nhiệm vụ.</p>`}\n    </section>`;\n  }\n\n  // ── 待入账 ──\n  function rewardCard(r, cls = '', opts = null) {\n    const cross = r.Xuất_xứ && r.Xuất_xứ !== '斗罗';\n    const qty = Number(r.Số_lượng) > 1 ? ` ×${Math.round(Number(r.Số_lượng))}` : '';\n    const canDrop = !!(opts && opts.canDrop && r.Trạng_thái === 'Chờ_nhập');\n    const dropLabel = r.Điểm_rơi === 'Công_pháp' ? 'Không học/Bỏ' : '舍弃';\n    return `<article class=\"jp-rw ${cls}\"${r.Phẩm_giai ? ` data-tier=\"${esc(r.Phẩm_giai)}\"` : ''}>\n      <div class=\"jp-rw-h\">${r.Phẩm_giai ? `<span class=\"jp-rw-t\">${esc(r.Phẩm_giai)}</span>` : ''}<b>${esc(r.Tên)}${esc(qty)}</b>${cross ? `<span class=\"jp-rw-x\">${r['Trứng phục sinh'] ? 'Trứng phục sinh · ' : 'Xuyên giới · '}${esc(r.Xuất_xứ)}</span>` : ''}</div>\n      ${r.Ghi_chú ? `<p>${esc(r.Ghi_chú)}</p>` : ''}\n      <div class=\"jp-rw-f\"><span class=\"to\">${esc(String(r.Điểm_rơi || 'khác').replace(/_/gu, ' '))}</span><span>${esc(String(r.Nguồn || '').replace(/_/gu, ' '))} · ${short(r.Ngày)}</span>${r.Trạng_thái === 'Chờ_nhập' ? '<span class=\"wait\">Chờ chính văn ghi nhận</span>' : ''}${canDrop ? `<button type=\"button\" class=\"jp-rw-drop\" data-drop-pending=\"1\" data-drop-idx=\"${opts.rawIdx}\" data-drop-name=\"${esc(r.Tên)}\" title=\"Trực tiếp xoá khỏi Chờ nhập (không hoàn vé không quy đổi tiền)\">${dropLabel}</button>` : ''}</div>\n    </article>`;\n  }\n\n  function ledger(G, freshCount = 0) {\n    // 待入账按时间追加在末尾，显示时最新排最前；保留原数组下标供精准舍弃\n    const raw = Array.isArray(G.Chờ_nhập) ? G.Chờ_nhập : [];\n    const list = [];\n    for (let i = raw.length - 1; i >= 0; i -= 1) {\n      if (raw[i] && raw[i].Trạng_thái === 'Chờ_nhập') list.push({ r: raw[i], rawIdx: i });\n    }\n    const log = Array.isArray(G.Sổ_đã_nhập) ? G.Sổ_đã_nhập : [];\n    const autoList = Array.isArray(G.Tóm_tắt_nhập_thẳng) ? G.Tóm_tắt_nhập_thẳng : [];\n    return `<section class=\"jp-sec\" data-part=\"ledger\"><h5 class=\"jp-st\">Chờ nhập<em>${list.length} Món chờ hạ cánh${autoList.length ? ` · Tầng này đã vào thẳng ${autoList.length} sự kiện` : ''}</em></h5>\n      ${autoList.length ? `<p class=\"jp-none\" style=\"margin-bottom:8px;color:var(--ok)\">Đã tự động vào túi (đã có hiệu lực trong ba lô/ví tiền/khí vận, chính văn lượt kế sẽ khái quát tiện thể):${esc(autoList.slice(-12).join('、'))}${autoList.length > 12 ? ` 等 ${autoList.length} sự kiện` : ''}</p>` : ''}\n      ${list.length ? `<div class=\"jp-lg\">${list.map((it, i) => rewardCard(it.r, i < freshCount ? 'new' : '', { canDrop: true, rawIdx: it.rawIdx })).join('')}</div>` : '<p class=\"jp-none\">Không có thứ gì đang chờ ghi nhận.</p>'}\n      ${log.length ? `<ol class=\"jp-log\">${log.slice(0, 8).map((x) => `<li><b>${esc(x.Tên)}</b><span>→ ${esc(String(x.Điểm_rơi || '').replace(/_/gu, ' '))}</span><time>${short(x.Ngày)}</time></li>`).join('')}</ol>` : ''}\n    </section>`;\n  }\n\n  function swap(root, part, html) {\n    const old = root.querySelector(`[data-part=\"${part}\"]`);\n    const nu = frag(html);\n    if (old && nu) old.replaceWith(nu);\n    return nu;\n  }\n\n  function dockMark(sys, iconPath, inner, k, title, kit, tab) {\n    const el = frag(`<button type=\"button\" class=\"jp-dk\" data-sys=\"${esc(sys)}\" data-k=\"${esc(k || '')}\" title=\"${esc(title || '')}\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"square\" aria-hidden=\"true\">${iconPath}</svg>${inner}</button>`);\n    if (kit && typeof kit.open === 'function' && tab) el.addEventListener('click', () => kit.open(tab));\n    return el;\n  }\n\n  // ── 正文块头解析（契约 §3） ──\n  const BLOCK_META_KEYS = new Set(['Phân_loại', 'Tiêu_đề', 'Nhân_vật', 'Xuất_xứ', 'Giai_đoạn']);\n  function parseBlock(inner) {\n    const lines = String(inner == null ? '' : inner).replace(/^\\n+|\\n+$/gu, '').split('\\n');\n    const meta = {};\n    let i = 0;\n    for (; i < lines.length; i += 1) {\n      const m = /^\\s*([^｜|\\n]{1,24}?)\\s*[｜|](.*)$/u.exec(lines[i]);\n      const k = m && ((x) => { const t = x.trim(); for (const [zh, vi] of [[String.fromCharCode(0x7c7b, 0x522b), 'Phân_loại'], [String.fromCharCode(0x6807, 0x9898), 'Tiêu_đề'], [String.fromCharCode(0x4eba, 0x7269), 'Nhân_vật'], [String.fromCharCode(0x51fa, 0x5904), 'Xuất_xứ'], [String.fromCharCode(0x9636, 0x6bb5), '']]) if (t === zh) return vi || zh; const u = t.replace(/ /gu, '_').toLowerCase(); return [...BLOCK_META_KEYS].find((y) => y.toLowerCase() === u) || t; })(m[1]);\n      if (!m || !BLOCK_META_KEYS.has(k)) break;\n      meta[k] = m[2].trim();\n    }\n    return { meta, body: lines.slice(i).join('\\n').trim() };\n  }\n\n  // ── 正文 <系统> 块渲染器（六个金手指共用，按 金手指.类型 换皮） ──\n  const systemBlock = {\n    render(seg, kit) {\n      const { meta, body } = parseBlock(seg.inner);\n      const st = kit && kit.env && kit.env.stat;\n      const G = (st && st.Bàn_Tay_Vàng) || { Loại: GF, Khẩu_khí: { Tên_gọi: INFO.Tên_mặc_định } };\n      const key = (INFO && INFO.key) || SYS_KEY[G.Loại] || 'sim';\n      const tone = G.Khẩu_khí || {};\n      const cat = meta.Phân_loại || 'Gợi_ý';\n      const t = kit && typeof kit.playAt === 'function' ? kit.playAt() : null;\n      const attrs = {\n        class: 'sx qt-sx' + (t != null ? ' in' : ''),\n        'data-sys': key,\n        'data-cat': cat,\n        style: t != null ? { '--gf-t': `-${t.toFixed(2)}s` } : null,\n      };\n      const lines = body ? body.split('\\n').filter((l) => l.trim()) : [];\n      return kit.h('section', attrs,\n        kit.h('div', { class: 'sx-hd' },\n          kit.h('span', { class: 'sx-ding', text: key === 'chat' ? 'Thông báo nhóm' : 'Ting!' }),\n          kit.h('span', { class: 'sx-nm', text: tone.Tên_gọi || G.Loại || 'Hệ thống' }),\n          kit.h('span', { class: 'sx-k', text: cat })),\n        meta.Tiêu_đề ? kit.h('h5', { class: 'qt-sx-t', text: meta.Tiêu_đề }) : null,\n        lines.map((l) => kit.h('p', { class: 'sx-line' }, kit.sub ? kit.sub(l) : l)));\n    },\n  };\n\n  // ── 共用样式（自带 @property --qa、品阶色、系统色、关键帧、.jp 外壳与 <系统> 六皮） ──\n  const CSS = `\n@property --qa{syntax:'<angle>';inherits:false;initial-value:0deg}\n@keyframes qyHue{to{--qa:360deg}}\n@keyframes qyShine{0%{background-position:130% 0}55%,100%{background-position:-130% 0}}\n@keyframes sxBlink{50%{opacity:0}}\n@keyframes sxIn{from{opacity:0;transform:translateY(8px)}}\n@keyframes sxScan{to{top:110%}}\n@keyframes sxGlitch{0%{opacity:0;clip-path:inset(40% 0 52% 0);transform:translateX(-6px)}20%{opacity:1;clip-path:inset(10% 0 70% 0);transform:translateX(5px)}40%{clip-path:inset(60% 0 10% 0);transform:translateX(-3px)}60%{clip-path:inset(0 0 30% 0)}80%,100%{clip-path:inset(0);transform:none}}\n@keyframes sxFlowY{to{background-position:0 14px}}\n@keyframes sxRoll{from{transform:translateY(70%);opacity:0}}\n@keyframes sxTurn{to{transform:rotate(405deg)}}\n@keyframes sxStamp{0%{transform:rotate(-10deg) scale(2.4);opacity:0}60%{transform:rotate(-10deg) scale(.92);opacity:1}100%{transform:rotate(-10deg) scale(1)}}\n@keyframes sxSweep{40%,100%{transform:translateX(100%)}}\n@keyframes jpRise{from{opacity:0;transform:translateY(10px)}}\n@keyframes jpPulse{50%{opacity:.2}}\n@keyframes jpDrop{0%{opacity:0;transform:translateY(-16px) scale(1.04);filter:brightness(2.2)}60%{opacity:1}100%{filter:none}}\n@keyframes jpToast{0%{opacity:0;transform:translate(-50%,10px)}12%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-6px)}}\n@keyframes jpSpin{to{transform:rotate(360deg)}}\n\n:is(.jp,.jp-dk,.sx)[data-sys=\"sim\"]{--s1:#5FE3F0;--s2:#04141c;--sg:rgba(95,227,240,.45);--s3:#FF4D6A}\n:is(.jp,.jp-dk,.sx)[data-sys=\"pts\"]{--s1:#4C9BFF;--s2:#030b1c;--sg:rgba(76,155,255,.45);--s3:#9FF3FF}\n:is(.jp,.jp-dk,.sx)[data-sys=\"hero\"]{--s1:#B994FF;--s2:#0b0718;--sg:rgba(185,148,255,.45);--s3:#FFD36B}\n:is(.jp,.jp-dk,.sx)[data-sys=\"sign\"]{--s1:#E6B562;--s2:#140c04;--sg:rgba(230,181,98,.45);--s3:#FFF0C2}\n:is(.jp,.jp-dk,.sx)[data-sys=\"gacha\"]{--s1:#FFB341;--s2:#0d0a12;--sg:rgba(255,179,65,.42);--s3:#D96BFF}\n:is(.jp,.jp-dk,.sx)[data-sys=\"chat\"]{--s1:#7CF5C8;--s2:#061412;--sg:rgba(124,245,200,.4);--s3:#D8C39A}\n${INFO && INFO.key && !SYS_KEY[GF] && Array.isArray(INFO.Màu_sắc) ? `:is(.jp,.jp-dk,.sx)[data-sys=\"${String(INFO.key).replace(/[^a-z0-9-]/g, '')}\"]{--s1:${INFO.Màu_sắc[0] || '#5FE3F0'};--s2:${INFO.Màu_sắc[1] || '#04141c'};--sg:color-mix(in srgb,${INFO.Màu_sắc[0] || '#5FE3F0'} 45%,transparent);--s3:${INFO.Màu_sắc[2] || '#FFD36B'}}` : ''}\n\n#dl-root .jp [data-tier=\"Bạch\"]{--c1:#F4F1EA;--c2:#A9A291;--cg:rgba(244,241,234,.28)}\n#dl-root .jp [data-tier=\"Hoàng\"]{--c1:#F2D46B;--c2:#C08A17;--cg:rgba(242,212,107,.36)}\n#dl-root .jp [data-tier=\"Tử\"]{--c1:#C3A2F2;--c2:#4E2585;--cg:rgba(176,138,224,.44)}\n#dl-root .jp [data-tier=\"Hồng\"]{--c1:#F0565E;--c2:#7A111B;--cg:rgba(224,71,79,.5)}\n#dl-root .jp [data-tier=\"Kim\"]{--c1:#F6D877;--c2:#B8891F;--cg:rgba(240,207,106,.55)}\n#dl-root .jp [data-tier=\"Thải\"]{--c1:#FFE45C;--c2:#6C7BFF;--cg:rgba(255,228,92,.45)}\n#dl-root .jp [data-tier=\"厄\"]{--c1:#A49FB1;--c2:#0A090D;--cg:rgba(0,0,0,.9)}\n#dl-root .jp [data-tier=\"绝\"]{--c1:#E0263B;--c2:#060509;--cg:rgba(150,10,26,.6)}\n\n#dl-root .jp{--tx:#E8ECF2;--tx2:#A9B0BF;--tx3:#687084;--ln:color-mix(in srgb,var(--s1) 16%,transparent);--ln2:color-mix(in srgb,var(--s1) 32%,transparent);--ok:#7BE0A6;--bad:#FF7A86;--warn:#FFC15A;--serif:\"Noto Serif SC\",\"Source Han Serif SC\",\"Songti SC\",\"STSong\",\"SimSun\",serif;--sans:\"Noto Sans SC\",system-ui,-apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;--mono:\"JetBrains Mono\",\"Cascadia Mono\",Consolas,ui-monospace,monospace;--ease:cubic-bezier(.2,.7,.2,1);--snap:cubic-bezier(.7,0,.2,1);container:jp/inline-size;position:relative;isolation:isolate;min-height:100%;color:var(--tx);background:var(--s2);font:13.5px/1.65 var(--sans);overflow-x:clip;border:1px solid var(--ln)}\n#dl-root .jp *,#dl-root .jp *::before,#dl-root .jp *::after{box-sizing:border-box}\n#dl-root .jp button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}\n#dl-root .jp :focus-visible{outline:1px solid var(--s1);outline-offset:2px}\n#dl-root .jp p{margin:0}#dl-root .jp h4,#dl-root .jp h5{margin:0}\n#dl-root .jp-in>*{animation:jpRise .55s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}\n\n#dl-root .jp-lock{padding:8px 16px;font:600 12px/1.5 var(--sans);color:var(--warn);background:rgba(255,193,90,.09);border-bottom:1px solid rgba(255,193,90,.28)}\n#dl-root .jp-caveat{padding:10px 20px 14px;font:11.5px/1.55 var(--sans);color:var(--tx3);border-top:1px solid var(--ln)}\n\n#dl-root .jp-hd{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:18px 20px 16px;border-bottom:1px solid var(--ln);overflow:hidden}\n#dl-root .jp-hd::before{content:\"\";position:absolute;inset:0;z-index:-1;background:radial-gradient(80% 140% at 0% 0%,color-mix(in srgb,var(--s1) 18%,transparent),transparent 60%)}\n#dl-root .jp-mark{grid-row:span 2;width:54px;height:54px;color:var(--s1);filter:drop-shadow(0 0 10px var(--sg))}\n#dl-root .jp-mark svg{width:100%;height:100%;overflow:visible}\n#dl-root .jp-nm{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;min-width:0}\n#dl-root .jp-nm b{font:900 22px/1.1 var(--serif);letter-spacing:.16em;color:#fff;text-shadow:0 0 18px var(--sg)}\n#dl-root .jp-nm span{font:600 10.5px/1 var(--mono);letter-spacing:.2em;color:color-mix(in srgb,var(--s1) 75%,#fff)}\n#dl-root .jp .jp-tone-btn{padding:2px 8px;font:600 11px/1.5 var(--sans);color:var(--s1);border:1px solid var(--ln2);background:color-mix(in srgb,var(--s1) 8%,transparent)}\n#dl-root .jp .jp-tone-btn:hover:not([disabled]){border-color:var(--s1)}\n#dl-root .jp .jp-tone-btn[disabled]{opacity:.38;cursor:not-allowed}\n#dl-root .jp-say{grid-column:2/4;min-height:1.65em;color:var(--tx2);font-size:13px}\n#dl-root .jp-say q{quotes:\"「\" \"」\";color:var(--tx)}\n#dl-root .jp-say .cur{display:inline-block;width:.45em;height:1em;margin-left:2px;vertical-align:-.12em;background:var(--s1);animation:sxBlink 1s steps(1) infinite}\n#dl-root .jp-hs{grid-row:1;grid-column:3;display:flex;gap:18px}\n#dl-root .jp-hs div{text-align:right}\n#dl-root .jp-hs b{display:block;font:700 22px/1 var(--mono);color:var(--s1);text-shadow:0 0 12px var(--sg);font-variant-numeric:tabular-nums}\n#dl-root .jp-hs b small{font-size:12px;color:var(--tx3);margin-left:2px}\n#dl-root .jp-hs span{font:600 10px/1.9 var(--mono);letter-spacing:.2em;color:var(--tx3)}\n\n#dl-root .jp-tone{padding:12px 20px 14px;background:rgba(0,0,0,.32);border-bottom:1px solid var(--ln)}\n#dl-root .jp-tone-in{display:flex;flex-direction:column;gap:10px}\n#dl-root .jp-tone-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}\n#dl-root .jp-tone label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--tx2)}\n#dl-root .jp-tone input,#dl-root .jp-tone textarea{width:100%;padding:7px 10px;font:13px/1.5 var(--sans);color:var(--tx);background:#05060a;border:1px solid var(--ln2);outline:none;border-radius:0}\n#dl-root .jp-tone input:focus,#dl-root .jp-tone textarea:focus{border-color:var(--s1)}\n#dl-root .jp-tone-pre{display:flex;flex-wrap:wrap;gap:6px}\n#dl-root .jp .jp-tone-pre button{padding:4px 10px;font:600 12px/1.4 var(--serif);color:var(--tx2);border:1px solid var(--ln2);background:rgba(255,255,255,.02)}\n#dl-root .jp .jp-tone-pre button[aria-pressed=\"true\"]{color:var(--s2);background:var(--s1);border-color:var(--s1)}\n#dl-root .jp-tone-acts{display:flex;justify-content:flex-end;gap:8px}\n#dl-root .jp .jp-tone-acts .jp-btn{min-height:34px;padding:0 14px;font-size:12px}\n\n#dl-root .jp-sec{position:relative;padding:16px 20px}\n#dl-root .jp-sec+.jp-sec{border-top:1px solid var(--ln)}\n#dl-root .jp-st{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:700 11px/1 var(--mono);letter-spacing:.3em;color:color-mix(in srgb,var(--s1) 80%,#fff)}\n#dl-root .jp-st::before{content:\"\";width:14px;height:2px;background:var(--s1);box-shadow:0 0 6px var(--s1)}\n#dl-root .jp-st::after{content:\"\";flex:1;height:1px;background:linear-gradient(90deg,var(--ln2),transparent)}\n#dl-root .jp-st em{order:2;font-style:normal;font-weight:500;letter-spacing:.12em;color:var(--tx3)}\n#dl-root .jp-none{color:var(--tx3);font-size:12.5px}\n\n#dl-root .jp .jp-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;font:700 13px/1 var(--serif);letter-spacing:.2em;color:var(--s1);border:1px solid var(--ln2);background:color-mix(in srgb,var(--s1) 6%,transparent);clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);transition:background .25s,border-color .25s,color .25s,transform .15s}\n#dl-root .jp .jp-btn:hover:not([disabled]){border-color:var(--s1);background:color-mix(in srgb,var(--s1) 14%,transparent)}\n#dl-root .jp .jp-btn:active:not([disabled]){transform:translateY(1px)}\n#dl-root .jp .jp-btn.pri{color:var(--s2);background:linear-gradient(100deg,color-mix(in srgb,var(--s1) 80%,#fff),var(--s1));border-color:transparent;box-shadow:0 0 18px var(--sg)}\n#dl-root .jp .jp-btn[disabled]{opacity:.38;cursor:not-allowed;filter:saturate(.3)}\n#dl-root .jp .jp-btn svg{width:15px;height:15px}\n#dl-root .jp .jp-seg{display:inline-flex;border:1px solid var(--ln2)}\n#dl-root .jp .jp-seg button{padding:7px 14px;font:600 12px/1 var(--serif);letter-spacing:.16em;color:var(--tx2);transition:background .25s,color .25s}\n#dl-root .jp .jp-seg button[aria-pressed=\"true\"]{color:var(--s2);background:var(--s1)}\n#dl-root .jp-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;font:600 11px/1.5 var(--mono);letter-spacing:.06em;color:var(--tx2);border:1px solid var(--ln2)}\n#dl-root .jp-chip[data-tier]{color:var(--c1);border-color:color-mix(in srgb,var(--c1) 45%,transparent);background:color-mix(in srgb,var(--c1) 8%,transparent)}\n\n#dl-root .jp-tks{display:grid;gap:8px}\n#dl-root .jp-tk{--kc:var(--tx3);position:relative;display:grid;grid-template-columns:26px minmax(0,1fr);background:rgba(255,255,255,.025);border:1px solid var(--ln);overflow:hidden;transition:border-color .3s,background .3s}\n#dl-root .jp-tk[data-c=\"tuyến chính\"]{--kc:var(--s1)}\n#dl-root .jp-tk[data-c=\"đột phát\"]{--kc:#FF9A3D}\n#dl-root .jp-tk:hover{border-color:var(--ln2);background:rgba(255,255,255,.04)}\n#dl-root .jp-tk-k{display:grid;place-items:center;writing-mode:vertical-rl;font:800 11px/1 var(--serif);letter-spacing:.4em;color:var(--s2);background:var(--kc)}\n#dl-root .jp-tk[data-c=\"hằng ngày\"] .jp-tk-k{color:var(--tx2);background:rgba(255,255,255,.06)}\n#dl-root .jp-tk[data-c=\"đột phát\"] .jp-tk-k{background:repeating-linear-gradient(-45deg,#FF9A3D 0 6px,#E07A1C 6px 12px)}\n#dl-root .jp-tk-b{padding:9px 12px 10px;min-width:0}\n#dl-root .jp-tk-t{display:flex;align-items:baseline;gap:10px}\n#dl-root .jp-tk-t b{font:700 14px/1.4 var(--serif);letter-spacing:.06em}\n#dl-root .jp-tk-t time{margin-left:auto;flex:none;font:600 11px/1 var(--mono);color:var(--tx3)}\n#dl-root .jp-tk-t time[data-k=\"soon\"]{color:var(--warn)}\n#dl-root .jp-tk-c{margin-top:3px;color:var(--tx2);font-size:12.5px}\n#dl-root .jp-tk-f{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:7px;font-size:11.5px;color:var(--tx3)}\n#dl-root .jp-tk-f .g{color:var(--tx)}#dl-root .jp-tk-f .g::before{content:\"奖 \";color:var(--kc);font-family:var(--mono)}\n#dl-root .jp-tk-f .l::before{content:\"罚 \";color:var(--bad);font-family:var(--mono)}\n#dl-root .jp-tk-del{margin-left:auto;display:inline-flex;align-items:center;gap:4px}\n#dl-root .jp-tk[data-s=\"đã hoàn thành\"],#dl-root .jp-tk[data-s=\"đã thất bại\"]{opacity:.55}\n#dl-root .jp-tk[data-s=\"đã hoàn thành\"] .jp-tk-t b{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--ok) 70%,transparent)}\n#dl-root .jp-tk[data-s=\"đã thất bại\"] .jp-tk-t b{text-decoration:line-through;text-decoration-color:var(--bad)}\n#dl-root .jp-tk-stamp{position:absolute;right:12px;bottom:6px;padding:1px 6px;font:900 13px/1.3 var(--serif);letter-spacing:.3em;border:2px solid;transform:rotate(-8deg);opacity:.9}\n#dl-root .jp-tk[data-s=\"đã hoàn thành\"] .jp-tk-stamp{color:var(--ok)}#dl-root .jp-tk[data-s=\"đã thất bại\"] .jp-tk-stamp{color:var(--bad)}\n\n#dl-root .jp-lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}\n#dl-root .jp-rw{position:relative;padding:10px 12px 10px 15px;border:1px solid color-mix(in srgb,var(--c1,#888) 30%,transparent);background:linear-gradient(100deg,color-mix(in srgb,var(--c1,#888) 13%,transparent),transparent 70%),rgba(0,0,0,.25);overflow:hidden}\n#dl-root .jp-rw::before{content:\"\";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c1,#888);box-shadow:0 0 10px var(--c1,#888)}\n#dl-root .jp-rw[data-tier=\"Thải\"]::before{background:linear-gradient(180deg,#FF5A5F,#FFE45C,#5FD88A,#3FC1F0,#D96BFF)}\n#dl-root .jp-rw[data-tier=\"Kim\"]::after,#dl-root .jp-rw[data-tier=\"Thải\"]::after{content:\"\";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,rgba(255,240,190,.16) 50%,transparent 60%);background-size:250% 100%;animation:qyShine 4.4s var(--ease) infinite;pointer-events:none}\n#dl-root .jp-rw-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}\n#dl-root .jp-rw-h b{font:700 14.5px/1.35 var(--serif);color:#fff}\n#dl-root .jp-rw-t{flex:none;padding:1px 5px;font:800 10.5px/1.4 var(--mono);color:#0b0c10;background:var(--c1,#888)}\n#dl-root .jp-rw[data-tier=\"Thải\"] .jp-rw-t{background:linear-gradient(90deg,#FF5A5F,#FFE45C,#3FC1F0,#D96BFF)}\n#dl-root .jp-rw-x{margin-left:auto;flex:none;padding:1px 6px;font:700 10.5px/1.4 var(--mono);letter-spacing:.08em;color:var(--s3);border:1px solid color-mix(in srgb,var(--s3) 55%,transparent);text-shadow:0 0 6px var(--s3)}\n#dl-root .jp-rw p{margin-top:4px;color:var(--tx2);font-size:12px}\n#dl-root .jp-rw-f{display:flex;align-items:center;gap:10px;margin-top:7px;font:600 10.5px/1 var(--mono);color:var(--tx3);letter-spacing:.06em;flex-wrap:wrap}\n#dl-root .jp-rw-f .to{color:var(--tx)}#dl-root .jp-rw-f .to::before{content:\"→ \";color:var(--c1,#888)}\n#dl-root .jp-rw-f .wait{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:var(--warn)}\n#dl-root .jp-rw-f .wait::before{content:\"\";width:5px;height:5px;background:var(--warn);animation:jpPulse 1.4s ease-in-out infinite}\n#dl-root .jp-rw-drop{margin-left:4px;padding:2px 8px;border:1px solid rgba(255,110,120,.42);border-radius:999px;background:rgba(255,90,95,.1);color:#ff9aa2;font:600 10.5px/1.35 var(--mono);cursor:pointer;transition:background .15s,border-color .15s,color .15s}\n#dl-root .jp-rw-drop:hover:not([disabled]){background:rgba(255,90,95,.24);border-color:rgba(255,110,120,.78);color:#ffd6da}\n#dl-root .jp-rw-drop[disabled]{opacity:.45;cursor:not-allowed}\n#dl-root .jp-rw.new{animation:jpDrop .7s var(--snap) both}\n#dl-root .jp-log{display:grid;gap:2px;margin-top:10px;padding:0;margin-bottom:0;font-size:12px;color:var(--tx3)}\n#dl-root .jp-log li{display:flex;gap:10px;list-style:none}\n#dl-root .jp-log b{font-weight:500;color:var(--tx2)}#dl-root .jp-log time{margin-left:auto;font-family:var(--mono)}\n\n#dl-root .jp-toast{position:absolute;left:50%;bottom:14px;z-index:30;max-width:calc(100% - 32px);padding:9px 16px;font:600 13px/1.4 var(--serif);letter-spacing:.06em;color:var(--s2);background:var(--s1);box-shadow:0 0 24px var(--sg);transform:translateX(-50%);animation:jpToast 2.6s var(--ease) both;pointer-events:none}\n#dl-root .jp-spark{position:absolute;z-index:25;width:4px;height:4px;background:var(--c,#fff);box-shadow:0 0 6px var(--c,#fff);pointer-events:none}\n\n#dl-root .jp-dk{display:inline-flex;align-items:center;gap:5px;padding:2px 6px;font:700 12px/1 ui-monospace,Consolas,monospace;color:var(--s1);font-variant-numeric:tabular-nums;background:transparent;border:0;cursor:pointer;white-space:nowrap}\n#dl-root .jp-dk svg{width:15px;height:15px;flex:none;filter:drop-shadow(0 0 4px var(--sg))}\n#dl-root .jp-dk small{font-weight:500;color:var(--dl-ink3,#7a8090)}\n#dl-root .jp-dk[data-k=\"dim\"]{color:var(--dl-ink3,#7a8090)}\n#dl-root .jp-dk[data-k=\"hot\"] svg{animation:jpPulse 1.6s ease-in-out infinite}\n#dl-root .jp-dk .dot{width:6px;height:6px;background:var(--s3);box-shadow:0 0 6px var(--s3)}\n\n/* ── 正文 <系统> 标签六套皮肤 ── */\n[data-dlp-theme] .sx{position:relative;max-width:560px;margin:16px auto;padding:14px 18px 16px;font:14.5px/1.75 var(--dlp-sans,system-ui,sans-serif);color:#E8ECF2;background:var(--s2);border:1px solid color-mix(in srgb,var(--s1) 45%,transparent);isolation:isolate;overflow:hidden;--dlp-on:#E8ECF2;--dlp-on2:#A9B0BF}\n[data-dlp-theme] .sx-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}\n[data-dlp-theme] .sx-ding{font:900 15px/1 var(--dlp-serif,serif);letter-spacing:.3em;color:var(--s1)}\n[data-dlp-theme] .sx-nm{font:700 13px/1 var(--dlp-serif,serif);letter-spacing:.2em;color:#fff}\n[data-dlp-theme] .sx-k{margin-left:auto;padding:4px 8px;font:600 11px/1 ui-monospace,Consolas,monospace;letter-spacing:.2em;color:var(--s2);background:var(--s1)}\n[data-dlp-theme] .qt-sx-t{margin:0 0 4px;font:800 15px/1.4 var(--dlp-serif,serif);letter-spacing:.1em;color:#fff}\n[data-dlp-theme] .qt-sx[data-cat=\"警告\"] .sx-k{background:#FF7A86!important;color:#1a0508!important}\n[data-dlp-theme] .qt-sx[data-cat=\"任务失败\"] .sx-k{background:#6f7689!important;color:#fff!important}\n[data-dlp-theme] .sx-line{margin:4px 0 0;min-height:1.5em}\n[data-dlp-theme] .sx.in{animation:sxIn .7s var(--gf-t,0s) cubic-bezier(.7,0,.2,1) both}\n[data-dlp-theme] .sx[data-sys=\"sim\"]{background:linear-gradient(180deg,rgba(8,40,52,.9),rgba(3,16,22,.94)),var(--s2);border-color:rgba(95,227,240,.55);box-shadow:0 0 24px rgba(95,227,240,.16),inset 0 0 30px rgba(95,227,240,.08)}\n[data-dlp-theme] .sx[data-sys=\"sim\"]::before{content:\"\";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(0deg,rgba(95,227,240,.06) 0 1px,transparent 1px 3px)}\n[data-dlp-theme] .sx[data-sys=\"sim\"]::after{content:\"\";position:absolute;left:0;right:0;top:-30%;height:30%;background:linear-gradient(180deg,transparent,rgba(95,227,240,.14),transparent);animation:sxScan 3.2s linear infinite;pointer-events:none}\n[data-dlp-theme] .sx[data-sys=\"sim\"] .sx-nm::before{content:\"◇ \";color:var(--s1)}\n[data-dlp-theme] .sx[data-sys=\"sim\"].in{animation:sxGlitch .6s var(--gf-t,0s) steps(6) both}\n[data-dlp-theme] .sx[data-sys=\"pts\"]{padding-left:26px;background:linear-gradient(100deg,rgba(10,36,84,.95),rgba(3,11,28,.96));border-color:rgba(76,155,255,.5);font-family:ui-monospace,Consolas,monospace;font-size:13.5px}\n[data-dlp-theme] .sx[data-sys=\"pts\"]::before{content:\"\";position:absolute;left:9px;top:12px;bottom:12px;width:4px;background:repeating-linear-gradient(180deg,var(--s1) 0 3px,transparent 3px 7px);opacity:.7;animation:sxFlowY 1.2s linear infinite}\n[data-dlp-theme] .sx[data-sys=\"pts\"] .sx-ding{font-family:ui-monospace,Consolas,monospace;letter-spacing:.1em}\n[data-dlp-theme] .sx[data-sys=\"hero\"]{background:radial-gradient(60% 90% at 85% 0%,rgba(185,148,255,.28),transparent 70%),radial-gradient(1px 1px at 20% 30%,#fff8,transparent),radial-gradient(1px 1px at 70% 60%,#fff6,transparent),radial-gradient(1px 1px at 40% 80%,#fff7,transparent),linear-gradient(180deg,#120b26,#07040f);border:1px solid rgba(255,211,107,.45);border-top:2px solid var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"hero\"] .sx-ding{color:var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"hero\"] .sx-k{background:linear-gradient(90deg,var(--s3),var(--s1))}\n[data-dlp-theme] .sx[data-sys=\"hero\"]::after{content:\"\";position:absolute;right:-40px;top:-40px;width:120px;height:120px;border:1px solid rgba(255,211,107,.25);transform:rotate(45deg);box-shadow:0 0 0 10px rgba(185,148,255,.06),0 0 0 22px rgba(185,148,255,.04);animation:sxTurn 18s linear infinite;z-index:-1}\n[data-dlp-theme] .sx[data-sys=\"sign\"]{background:linear-gradient(135deg,rgba(230,181,98,.10),transparent 40%),linear-gradient(180deg,#24160a,#130b04);border:1px solid #8a6328;box-shadow:inset 0 0 0 3px #130b04,inset 0 0 0 4px rgba(230,181,98,.5)}\n[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-ding,[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-nm{color:var(--s3)}\n[data-dlp-theme] .sx[data-sys=\"sign\"] .sx-k{color:#2a1808;background:linear-gradient(180deg,#F4D28E,#B9852F)}\n[data-dlp-theme] .sx[data-sys=\"sign\"]::after{content:\"签\";position:absolute;right:14px;bottom:10px;z-index:-1;display:grid;place-items:center;width:46px;height:46px;font:900 26px/1 var(--dlp-serif,serif);color:rgba(230,181,98,.22);border:2px solid rgba(230,181,98,.22);transform:rotate(-10deg)}\n[data-dlp-theme] .sx[data-sys=\"sign\"].in::after{animation:sxStamp .7s .25s cubic-bezier(.7,0,.2,1) both}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]{padding-top:18px;background:linear-gradient(180deg,#1a1222,#0b0810);border-color:rgba(255,179,65,.4)}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]::before{content:\"\";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#F4F1EA 0 16.6%,#F2D46B 0 33.3%,#C3A2F2 0 50%,#F0565E 0 66.6%,#F6D877 0 83.3%,transparent 0),conic-gradient(from var(--qa,0deg),#FF5A5F,#FFE45C,#3FC1F0,#D96BFF,#FF5A5F);animation:qyHue 4s linear infinite}\n[data-dlp-theme] .sx[data-sys=\"gacha\"]::after{content:\"\";position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,transparent 35%,rgba(255,236,190,.12),transparent 65%);transform:translateX(-100%);animation:sxSweep 3.4s cubic-bezier(.2,.7,.2,1) infinite}\n[data-dlp-theme] .sx[data-sys=\"chat\"]{background:linear-gradient(180deg,#0c201d,#061210);border-color:rgba(124,245,200,.4);border-left:3px solid var(--s1)}\n[data-dlp-theme] .sx[data-sys=\"chat\"] .sx-ding{font-size:13px;letter-spacing:.1em}\n\n@container jp (max-width:560px){\n  #dl-root .jp-hd{grid-template-columns:auto minmax(0,1fr);padding:14px 16px 12px}\n  #dl-root .jp-hs{grid-column:1/-1;grid-row:auto;justify-content:flex-start;gap:22px;padding-top:6px}\n  #dl-root .jp-hs div{text-align:left}\n  #dl-root .jp-say{grid-column:1/-1}\n  #dl-root .jp-mark{width:44px;height:44px;grid-row:span 1}\n  #dl-root .jp-nm b{font-size:19px}\n  #dl-root .jp-sec{padding:14px 16px}\n  #dl-root .jp-lg{grid-template-columns:1fr}\n  #dl-root .jp-st{flex-wrap:wrap;row-gap:5px;white-space:nowrap}\n  #dl-root .jp-st em{order:3;flex:1 0 100%;padding-left:24px;font-size:10px;letter-spacing:.06em;white-space:normal}\n  #dl-root .jp-tone-row{grid-template-columns:1fr}\n}\n#dl-root[data-motion=\"off\"] .jp *,#dl-root[data-motion=\"off\"] .jp *::before,#dl-root[data-motion=\"off\"] .jp *::after,#dl-root[data-motion=\"off\"] .jp-dk svg,[data-dlp-motion=\"off\"] .sx,[data-dlp-motion=\"off\"] .sx *,[data-dlp-motion=\"off\"] .sx::before,[data-dlp-motion=\"off\"] .sx::after{animation:none!important;transition:none!important}\n#dl-root[data-motion=\"reduced\"] .jp-rw::after,#dl-root[data-motion=\"reduced\"] .jp-say .cur,#dl-root[data-motion=\"reduced\"] .jp-dk[data-k=\"hot\"] svg,[data-dlp-motion=\"reduced\"] .sx::before,[data-dlp-motion=\"reduced\"] .sx::after{animation:none!important}\n@media (prefers-reduced-motion:reduce){#dl-root .jp *,#dl-root .jp *::before,#dl-root .jp *::after,#dl-root .jp-dk svg,[data-dlp-theme] .sx,[data-dlp-theme] .sx *,[data-dlp-theme] .sx::before,[data-dlp-theme] .sx::after{animation:none!important;transition:none!important}}\n`;\n\n  return {\n    GF, INFO, BRIDGE, CSS, TIER, esc, gfOf, mine, dayNo, daysTo, short, year, tierIn,\n    motionOf, still, frag, typeIn, roll, burst, toast, disabled, act, syncBar,\n    lockBanner, caveat, head, bindToneEditor, tasks, rewardCard, ledger, swap, dockMark,\n    parseBlock, systemBlock,\n  };\n}\n\n/* 系统页 · 抽奖（金手指.抽奖）\n * 六色光柱：转盘按六色概率分段；红保底、金保底是两道充能魂环；支持单抽/十连/五十连与作者彩蛋「咕咕的视奸」四选一。\n */\nfunction DLGF_PAGE_抽奖(GF, INFO, BRIDGE, U) {\n  const ODDS = [['Bạch', 38], ['Hoàng', 28], ['Tử', 20], ['Hồng', 9.5], ['Kim', 4], ['Thải', 0.5]];\n  const TC = { Bạch: '#F4F1EA', Hoàng: '#F2D46B', Tử: '#C3A2F2', Hồng: '#F0565E', Kim: '#F6D877', Thải: '#FFE45C' };\n  const RANK = ['Bạch', 'Hoàng', 'Tử', 'Hồng', 'Kim', 'Thải'];\n  const iconPath = '<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 3.5V12l6 6\"/><circle cx=\"12\" cy=\"12\" r=\"2\" fill=\"currentColor\"/>';\n  const mark = `<svg viewBox=\"-30 -30 60 60\" fill=\"none\" stroke-width=\"3\">\n    <g class=\"ga-mk\">${ODDS.map(([t], i) => `<path d=\"M0 -24 A24 24 0 0 1 ${(24 * Math.sin(Math.PI / 3)).toFixed(1)} ${(-24 * Math.cos(Math.PI / 3)).toFixed(1)}\" stroke=\"${TC[t]}\" transform=\"rotate(${i * 60})\"/>`).join('')}</g>\n    <path d=\"M0-30v10\" stroke=\"currentColor\" stroke-width=\"2\"/><circle r=\"5\" fill=\"currentColor\"/>\n  </svg>`;\n\n  const P = (r, a) => [(r * Math.sin(a)).toFixed(2), (-r * Math.cos(a)).toFixed(2)];\n  function arc(r, a0, a1) {\n    const [x0, y0] = P(r, a0), [x1, y1] = P(r, a1);\n    return `M${x0} ${y0} A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1} ${y1}`;\n  }\n\n  let lastDraw = null; // { total, n, best, out, tally, autoCount }\n  let eggSel = { choice: 'Võ hồn siêu thần', soul: '', luck: '' };\n  const RATES = (BRIDGE && BRIDGE.extra && BRIDGE.extra.rates) || { Bạch: 1, Hoàng: 3, Tử: 10, Hồng: 30, Kim: 100, Thải: 300 };\n  const MULT = (BRIDGE && BRIDGE.extra && BRIDGE.extra.multiplier) || 5;\n  const shopState = {\n    open: false,\n    tab: 'buy',\n    tier: 'all',\n    kind: 'all',\n    work: 'all',\n    q: '',\n    limit: 48,\n    detail: '',\n    sel: new Map(), // pending index -> qty\n    cat: null,\n    loading: false,\n  };\n\n  function isSouvenirItem(x) {\n    if (!x) return false;\n    if (BRIDGE && BRIDGE.extra && typeof BRIDGE.extra.isSouvenir === 'function') return BRIDGE.extra.isSouvenir(x.Tên, x);\n    return x.Trứng_phục_sinh_kỷ_niệm === true || Number(x.Điểm_giá_đặc_biệt) === 1 || x.Chủng_loại === 'Trứng phục sinh';\n  }\n  function priceOfItem(x) {\n    if (!x) return 0;\n    if (BRIDGE && BRIDGE.extra && typeof BRIDGE.extra.priceOf === 'function') return BRIDGE.extra.priceOf(x);\n    if (isSouvenirItem(x)) return 1;\n    return (RATES[x.Phẩm_giai] || 1) * MULT;\n  }\n  function shopChoicesOf(G) {\n    if (BRIDGE && BRIDGE.extra && typeof BRIDGE.extra.choices === 'function') return BRIDGE.extra.choices(G);\n    const list = Array.isArray(G && G.Chờ_nhập) ? G.Chờ_nhập : [];\n    return list.flatMap((it, index) => {\n      if (!it || it.Trạng_thái !== 'Chờ_nhập') return [];\n      const unitPts = isSouvenirItem(it) ? 1 : (RATES[it.Phẩm_giai] || 0);\n      if (!(unitPts > 0)) return [];\n      return [{ index, name: it.Tên, grade: it.Phẩm_giai || 'Bạch', drop: it.Điểm_rơi || 'khác', qty: Math.max(1, Number(it.Số_lượng) || 1), unitPts, souvenir: isSouvenirItem(it) }];\n    });\n  }\n  function pruneConvertSel(choices) {\n    const valid = new Map(choices.map((c) => [c.index, c]));\n    for (const [idx, qty] of [...shopState.sel.entries()]) {\n      const c = valid.get(idx);\n      if (!c) shopState.sel.delete(idx);\n      else if (qty > c.qty) shopState.sel.set(idx, c.qty);\n    }\n  }\n  function filteredCatalog() {\n    const src = Array.isArray(shopState.cat) ? shopState.cat : [];\n    const q = shopState.q.trim().toLowerCase();\n    return src.filter((x) => {\n      if (!x) return false;\n      const souv = isSouvenirItem(x);\n      if (shopState.tier === 'souvenir') { if (!souv) return false; }\n      else if (shopState.tier !== 'all') { if (souv || x.Phẩm_giai !== shopState.tier) return false; }\n      const kind = x.Phân_loại || x.Chủng_loại || x.Điểm_rơi || 'khác';\n      if (shopState.kind !== 'all' && kind !== shopState.kind) return false;\n      const work = x.Xuất_xứ || '斗罗';\n      if (shopState.work !== 'all' && work !== shopState.work) return false;\n      if (q) {\n        const hay = `${x.Tên || ''}\\n${work}\\n${kind}\\n${x.Điểm_rơi || ''}\\n${x.Ghi_chú || ''}\\n${x.Hạn_chế || ''}`.toLowerCase();\n        if (!hay.includes(q)) return false;\n      }\n      return true;\n    });\n  }\n\n  function shopBuyBodyHtml(C, lock) {\n    if (!Array.isArray(shopState.cat)) {\n      return `<p class=\"jp-none\">${shopState.loading ? 'Đang tải danh mục kỳ trân chư thiên…' : 'Nhấp vào \"Đổi kỳ trân\" ở trên để tải danh mục cửa hàng.'}</p>`;\n    }\n    const pts = Math.max(0, Number(C.Điểm_vạn_giới) || 0);\n    const kinds = [...new Set(shopState.cat.map((x) => x && (x.Phân_loại || x.Chủng_loại || x.Điểm_rơi || 'khác')).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-CN'));\n    const workCounts = new Map();\n    for (const x of shopState.cat) {\n      if (!x) continue;\n      const w = x.Xuất_xứ || '斗罗';\n      workCounts.set(w, (workCounts.get(w) || 0) + 1);\n    }\n    const works = [...workCounts.entries()].sort((a, b) => (a[0] === '斗罗' ? -1 : b[0] === '斗罗' ? 1 : b[1] - a[1]));\n    const matched = filteredCatalog();\n    const shown = matched.slice(0, shopState.limit);\n    const detailItem = shopState.detail ? shopState.cat.find((x) => x && x.Tên === shopState.detail) : null;\n    const tierTabs = [\n      ['all', 'Tất cả'],\n      ...RANK.map((t) => [t, `${t} · ${RATES[t] * MULT}`]),\n      ['souvenir', 'Trứng phục sinh kỷ niệm · 1'],\n    ];\n    return `<div class=\"ga-sh-buy\">\n      <div class=\"ga-sh-tiers\">\n        ${tierTabs.map(([k, lb]) => `<button type=\"button\" class=\"jp-chip${shopState.tier === k ? ' on' : ''}\" ${RANK.includes(k) ? `data-tier=\"${k}\"` : ''} data-shop-tier=\"${k}\">${U.esc(lb)}</button>`).join('')}\n      </div>\n      <div class=\"ga-sh-flt\">\n        <select data-shop-kind aria-label=\"Lọc theo chủng loại\">\n          <option value=\"all\">Tất cả chủng loại</option>\n          ${kinds.map((k) => `<option value=\"${U.esc(k)}\" ${shopState.kind === k ? 'selected' : ''}>${U.esc(k)}</option>`).join('')}\n        </select>\n        <select data-shop-work aria-label=\"Lọc theo xuất xứ tác phẩm\">\n          <option value=\"all\">Tất cả xuất xứ (${works.length} bộ)</option>\n          ${works.map(([w, cnt]) => `<option value=\"${U.esc(w)}\" ${shopState.work === w ? 'selected' : ''}>${U.esc(w === '斗罗' ? 'Đấu La' : w)} (${cnt})</option>`).join('')}\n        </select>\n        <input type=\"search\" data-shop-q value=\"${U.esc(shopState.q)}\" placeholder=\"Tìm tên / tác phẩm / hiệu quả / hạn chế…\" aria-label=\"Tìm kiếm cửa hàng Vạn giới\"/>\n      </div>\n      ${detailItem ? (() => {\n        const dp = priceOfItem(detailItem);\n        const ds = isSouvenirItem(detailItem);\n        const dk = detailItem.Phân_loại || detailItem.Chủng_loại || detailItem.Điểm_rơi || 'Kỳ trân';\n        return `<div class=\"ga-sh-dtl\" data-tier=\"${U.esc(detailItem.Phẩm_giai || 'Bạch')}\">\n          <div class=\"ga-sh-dtl-h\">\n            <span class=\"jp-rw-t\">${U.esc(ds ? 'Kỷ niệm' : (detailItem.Phẩm_giai || 'Bạch'))}</span>\n            <b>${U.esc(detailItem.Tên)}</b>\n            <em>${U.esc((detailItem.Xuất_xứ || '斗罗') === '斗罗' ? 'Đấu La' : detailItem.Xuất_xứ)} · ${U.esc(dk)} → ${U.esc(String(detailItem.Điểm_rơi || 'Hành_trang').replace(/_/g, ' '))}</em>\n            <button type=\"button\" class=\"jp-tone-btn\" data-shop-dtl-close>Đóng chi tiết</button>\n          </div>\n          <p>${U.esc(detailItem.Mô_tả_gốc || detailItem.Ghi_chú || 'Tạm thời không có thuyết minh')}</p>\n          ${detailItem.Hạn_chế ? `<p class=\"lim\">Hạn chế:${U.esc(detailItem.Hạn_chế)}</p>` : ''}\n          ${ds ? '<p class=\"lim\">Vật phẩm kỷ niệm thú vị (không vào bể quay thẻ thông thường, đổi và chuyển hoá thu hồi đều cố định là 1 điểm Vạn giới)</p>' : ''}\n          <div class=\"ga-sh-dtl-f\">\n            <span>Giá đổi: <b>${dp}</b> điểm Vạn giới (hiện tại ${pts} điểm)</span>\n            <button type=\"button\" class=\"jp-btn pri\" data-shop-buy=\"${U.esc(detailItem.Tên)}\" ${lock || pts < dp ? 'disabled' : ''}>${pts < dp ? `Điểm không đủ (thiếu ${dp - pts} điểm)` : `Đổi ngay · -${dp} điểm`}</button>\n          </div>\n        </div>`;\n      })() : ''}\n      ${shown.length ? `<div class=\"ga-sh-grid\">\n        ${shown.map((x) => {\n          const p = priceOfItem(x);\n          const souv = isSouvenirItem(x);\n          const kd = x.Phân_loại || x.Chủng_loại || x.Điểm_rơi || 'Kỳ trân';\n          const rawDesc = x.Mô_tả_gốc || x.Ghi_chú || '';\n          return `<article class=\"ga-sh-it${shopState.detail === x.Tên ? ' sel' : ''}\" data-tier=\"${U.esc(x.Phẩm_giai || 'Bạch')}\" data-shop-inspect=\"${U.esc(x.Tên)}\">\n            <div class=\"ga-sh-it-h\">\n              <span class=\"jp-rw-t\">${U.esc(souv ? 'Kỷ niệm' : x.Phẩm_giai || 'Bạch')}</span>\n              <b>${U.esc(x.Tên)}</b>\n              <span class=\"pr\">${p}<small>điểm</small></span>\n            </div>\n            <div class=\"ga-sh-it-m\"><span>${U.esc((x.Xuất_xứ || '斗罗') === '斗罗' ? 'Đấu La' : x.Xuất_xứ)}</span><span>${U.esc(kd)} → ${U.esc(String(x.Điểm_rơi || 'Hành_trang').replace(/_/g, ' '))}</span></div>\n            <p>${U.esc(rawDesc)}</p>\n            ${x.Hạn_chế ? `<p class=\"lim\">Hạn:${U.esc(x.Hạn_chế)}</p>` : ''}\n            <div class=\"ga-sh-it-f\">\n              <button type=\"button\" class=\"jp-tone-btn\" data-shop-inspect=\"${U.esc(x.Tên)}\">Chi tiết</button>\n              <button type=\"button\" class=\"jp-tone-btn buy\" data-shop-buy=\"${U.esc(x.Tên)}\" ${lock || pts < p ? 'disabled' : ''}>Đổi</button>\n            </div>\n          </article>`;\n        }).join('')}\n      </div>` : '<p class=\"jp-none\">Không có kỳ trân phù hợp với điều kiện lọc, hãy thử đổi từ khoá lọc khác.</p>'}\n      <div class=\"ga-sh-more\">\n        <span>Khớp tổng cộng ${matched.length} món kỳ trân (đã hiển thị ${shown.length} món)</span>\n        ${matched.length > shown.length ? `<button type=\"button\" class=\"jp-tone-btn\" data-shop-more>Tiếp tục tải (còn lại ${matched.length - shown.length} món)</button>` : ''}\n      </div>\n    </div>`;\n  }\n\n  function shopSellBodyHtml(G, lock) {\n    const choices = shopChoicesOf(G);\n    pruneConvertSel(choices);\n    let selCnt = 0, selPts = 0;\n    for (const c of choices) {\n      const take = shopState.sel.get(c.index) || 0;\n      if (take > 0) { selCnt += take; selPts += take * c.unitPts; }\n    }\n    const tierStats = RANK.map((t) => {\n      const rows = choices.filter((c) => !c.souvenir && c.grade === t);\n      if (!rows.length) return null;\n      const cnt = rows.reduce((s, c) => s + c.qty, 0);\n      const pts = rows.reduce((s, c) => s + c.qty * c.unitPts, 0);\n      const allOn = rows.every((c) => (shopState.sel.get(c.index) || 0) === c.qty);\n      return { t, cnt, pts, allOn };\n    }).filter(Boolean);\n\n    return `<div class=\"ga-sh-sell\">\n      <p class=\"ga-sh-rate\">Tỷ giá tức thì: Trắng 1 / Vàng 3 / Tím 10 / Đỏ 30 / Kim 100 / Thải 300 điểm (trứng phục sinh kỷ niệm cố định 1 điểm) · Sau khi chuyển hoá điểm Vạn giới sẽ lập tức ghi có, không cần đợi lượt tiếp theo</p>\n      ${choices.length ? `\n        <div class=\"ga-sh-tiers\">\n          ${tierStats.map((g) => `<button type=\"button\" class=\"jp-chip${g.allOn ? ' on' : ''}\" data-tier=\"${g.t}\" data-cv-tier=\"${g.t}\">${g.t} ×${g.cnt}（+${g.pts}）</button>`).join('')}\n          <button type=\"button\" class=\"jp-tone-btn\" data-cv-all=\"1\">Chọn tất cả</button>\n          <button type=\"button\" class=\"jp-tone-btn\" data-cv-all=\"0\">Xoá sạch</button>\n        </div>\n        <div class=\"ga-cv-list\">\n          ${choices.map((c) => {\n            const take = shopState.sel.get(c.index) || 0;\n            return `<div class=\"ga-cv-row${take > 0 ? ' on' : ''}\" data-tier=\"${U.esc(c.grade)}\">\n              <button type=\"button\" class=\"ga-cv-chk\" data-cv-tog=\"${c.index}\" aria-pressed=\"${String(take > 0)}\" ${lock ? 'disabled' : ''}>${take > 0 ? '✓' : ''}</button>\n              <span class=\"jp-rw-t\">${U.esc(c.souvenir ? 'Kỷ niệm' : c.grade)}</span>\n              <b class=\"nm\" data-cv-tog=\"${c.index}\">${U.esc(c.name)}${c.qty > 1 ? ` <small>×${c.qty}</small>` : ''}</b>\n              <span class=\"to\">→ ${U.esc(c.drop)}</span>\n              ${c.qty > 1 ? `<span class=\"ga-cv-qty\">\n                <button type=\"button\" data-cv-step=\"-1\" data-cv-idx=\"${c.index}\" ${lock || take <= 0 ? 'disabled' : ''}>-</button>\n                <b>${take}</b>\n                <button type=\"button\" data-cv-step=\"1\" data-cv-idx=\"${c.index}\" ${lock || take >= c.qty ? 'disabled' : ''}>+</button>\n              </span>` : ''}\n              <span class=\"pts\">+${(take || c.qty) * c.unitPts}<small>điểm</small></span>\n            </div>`;\n          }).join('')}\n        </div>\n        <div class=\"ga-cv-act\">\n          <span>Đã chọn <b>${selCnt}</b> món · Lập tức ghi có <b>+${selPts}</b> điểm Vạn giới</span>\n          <button type=\"button\" class=\"jp-btn pri\" data-cv-submit ${lock || !selCnt ? 'disabled' : ''}>Chuyển hoá ngay thành điểm Vạn giới</button>\n        </div>\n      ` : '<p class=\"jp-none\">Hiện tại trong danh sách Chờ nhập không có phần thưởng có thể chuyển hoá (vật phẩm phẩm giai đã vào hành trang cũng có thể trực tiếp đến thanh trạng thái \"Hành trang → Quản lý hàng loạt\" để bán đổi điểm).</p>'}\n    </div>`;\n  }\n\n  function shopHtml(G, lock) {\n    const C = G['Rút Thăm'];\n    const pts = Math.max(0, Number(C.Điểm_vạn_giới) || 0);\n    const choices = shopChoicesOf(G);\n    pruneConvertSel(choices);\n    const allCnt = choices.reduce((s, c) => s + c.qty, 0);\n    const allPts = choices.reduce((s, c) => s + c.qty * c.unitPts, 0);\n    return `<section class=\"jp-sec ga-shop\" data-part=\"shop\">\n      <h5 class=\"jp-st\">Cửa hàng Vạn giới<em>Điểm tức thì · Đổi bốn nghìn kỳ trân chư thiên</em></h5>\n      <div class=\"ga-sh-bar\">\n        <div class=\"jp-seg\">\n          <button type=\"button\" data-shop-tab=\"buy\" aria-pressed=\"${String(shopState.open && shopState.tab === 'buy')}\">Đổi kỳ trân</button>\n          <button type=\"button\" data-shop-tab=\"sell\" aria-pressed=\"${String(shopState.open && shopState.tab === 'sell')}\">Chờ nhập chuyển hoá${allCnt ? `（${allCnt}món / +${allPts} điểm)` : ''}</button>\n        </div>\n        <span class=\"ga-sh-bal\">Điểm Vạn giới <b data-k=\"shop-pts\">${pts}</b><small>điểm</small></span>\n        ${shopState.open ? '<button type=\"button\" class=\"jp-tone-btn\" data-shop-close>Thu gọn</button>' : ''}\n      </div>\n      ${shopState.open ? (shopState.tab === 'sell' ? shopSellBodyHtml(G, lock) : shopBuyBodyHtml(C, lock)) : ''}\n    </section>`;\n  }\n\n  function altar(C, lock) {\n    let a = 0;\n    const segs = ODDS.map(([t, p]) => {\n      const da = Math.max(p, 1.6) / 100 * Math.PI * 2;\n      const s = `<path class=\"sg\" data-tier=\"${t}\" d=\"${arc(92, a + 0.01, a + da - 0.01)}\" style=\"stroke:${TC[t]}\"/>`;\n      a += da;\n      return s;\n    }).join('');\n    const red = Math.max(0, Math.min(1, (10 - C.Còn_tới_bảo_hiểm_Hồng) / 10));\n    const gold = Math.max(0, Math.min(1, (50 - C.Còn_tới_bảo_hiểm_Kim) / 50));\n    const ringR = 66, ringG = 76;\n    const bonus = C.Chưa_ra_Thải >= 60 ? (C.Chưa_ra_Thải - 59) * 0.5 : 0;\n    const rbPct = Math.min(100, 0.5 + bonus).toFixed(1);\n    return `<section class=\"jp-sec ga-top\" data-part=\"altar\">\n      <div class=\"ga-wheel\">\n        <svg viewBox=\"-110 -110 220 220\" aria-hidden=\"true\">\n          <g class=\"ga-seg\">${segs}</g>\n          <circle r=\"${ringG}\" class=\"tr\"/><path class=\"pg gold\" d=\"${arc(ringG, 0, Math.max(0.001, gold) * Math.PI * 2 - 0.0001)}\"/>\n          <circle r=\"${ringR}\" class=\"tr\"/><path class=\"pg red\" d=\"${arc(ringR, 0, Math.max(0.001, red) * Math.PI * 2 - 0.0001)}\"/>\n          <g class=\"ga-tick\">${Array.from({ length: 60 }, (_, i) => `<path d=\"M0-${i % 5 ? 52 : 50}V-55\" transform=\"rotate(${i * 6})\"/>`).join('')}</g>\n        </svg>\n        <div class=\"ga-core\"><b data-k=\"tk\">${C.Phiếu}</b><span>Tấm Phiếu</span></div>\n      </div>\n      <div class=\"ga-side\">\n        <div class=\"ga-pity\" data-c=\"red\"><i></i><b>${C.Còn_tới_bảo_hiểm_Hồng}</b><span>Lần rút chắc chắn ra bậc Đỏ</span><em style=\"--p:${(red * 100).toFixed(0)}%\"></em></div>\n        <div class=\"ga-pity\" data-c=\"gold\"><i></i><b>${C.Còn_tới_bảo_hiểm_Kim}</b><span>Lần rút chắc chắn ra bậc Vàng</span><em style=\"--p:${(gold * 100).toFixed(0)}%\"></em></div>\n        <div class=\"ga-pity\" data-c=\"rb\"><i></i><b>${C.Chưa_ra_Thải}</b><span>Lần rút Chưa ra Thải · Tỷ lệ Thải ${rbPct}%${C.Chưa_ra_Thải < 60 ? '(Đủ 60 lần rút bắt đầu cộng)' : ''}</span></div>\n        <div class=\"ga-go\">\n          <button type=\"button\" class=\"jp-btn\" data-n=\"1\" ${lock || C.Phiếu < 1 ? 'disabled' : ''}>Rút 1 lần<small>1 Phiếu</small></button>\n          <button type=\"button\" class=\"jp-btn pri\" data-n=\"10\" ${lock || C.Phiếu < 10 ? 'disabled' : ''}>Mười lần liên tiếp<small>10 phiếu</small></button>\n          <button type=\"button\" class=\"jp-btn\" data-n=\"50\" ${lock || C.Phiếu < 50 ? 'disabled' : ''}>Năm mươi lần liên tiếp<small>50 phiếu</small></button>\n        </div>\n        <p class=\"ga-free\">Mỗi ngày bù 1 phiếu miễn phí theo ngày thế giới trôi qua (bế quan một vòng mức trần 60) · Tích luỹ ${C.Tích_luỹ} lượt${C.Trứng_phục_sinh_đã_ra ? ' · Đã gặp trứng phục sinh Gu Gu' : ''}</p>\n      </div>\n    </section>`;\n  }\n\n  function eggHtml(S, C, lock) {\n    if (!C || !C.Trứng_phục_sinh_chờ_chọn) return '<section class=\"jp-sec ga-egg\" data-part=\"egg\" hidden></section>';\n    const greet = (BRIDGE && BRIDGE.data && BRIDGE.data.eggGreet) || 'Lại đang chơi thẻ à? Có nghỉ ngơi đàng hoàng, ăn uống đầy đủ không đấy? Tác giả của thẻ này Gu Gu lén nhìn bạn một cái qua màn hình, tặng bạn một phần quà nhỏ phạm quy chọn một trong bốn!';\n    const souls = S && S.Nhân_vật_chính && S.Nhân_vật_chính.Võ_hồn && typeof S.Nhân_vật_chính.Võ_hồn === 'object' ? Object.keys(S.Nhân_vật_chính.Võ_hồn) : [];\n    if (!eggSel.soul || !souls.includes(eggSel.soul)) eggSel.soul = souls[0] || '';\n    const rbs = BRIDGE && BRIDGE.data && typeof BRIDGE.data.rainbowTraits === 'function' ? BRIDGE.data.rainbowTraits(S) : [];\n    if (!eggSel.luck || !rbs.some((x) => x.Tên === eggSel.luck)) eggSel.luck = (rbs[0] && rbs[0].Tên) || '';\n    const curRb = rbs.find((x) => x.Tên === eggSel.luck) || null;\n\n    const opts = [\n      { k: 'Võ hồn siêu thần', t: 'Võ hồn thăng thẳng lên siêu thần cấp', d: souls.length ? 'Khiến võ hồn chỉ định trực tiếp lột xác thành phẩm chất siêu thần cấp (giữ nguyên hồn hoàn ban đầu)' : 'Ban cho võ hồn bản nguyên siêu thần cấp hoặc lệnh cho huyết mạch hạt nhân tấn thăng thẳng lên siêu thần cấp' },\n      { k: 'Hồn hoàn hung thú 1000000 năm', t: 'Hồn hoàn hung thú 1000000 năm', d: 'Bỏ qua niên hạn chịu đựng thức tỉnh hồn hoàn hung thú 1000000 năm màu chanh kim (kèm bốn hồn kỹ)' },\n      { k: 'Hồn cốt hung thú 1000000 năm', t: 'Hồn cốt hung thú 1000000 năm', d: 'Trực tiếp dung hợp không tổn hao hồn cốt ngoại phụ hoặc bộ vị còn trống hung thú 1000000 năm' },\n      { k: 'Tự chọn khí vận giai thải', t: 'Tự chọn từ điều khí vận giai thải', d: rbs.length ? 'Từ kho mệnh cách giai thải chọn tuỳ ý một điều trực tiếp nhập mệnh' : 'Hiện tại từ điều giai thải đã đầy hoặc tạm thời không có mục để chọn' },\n    ];\n    return `<section class=\"jp-sec ga-egg\" data-part=\"egg\">\n      <div class=\"ga-egg-hd\"><span class=\"ga-egg-tag\">Trứng phục sinh · Tác giả giáng lâm</span><h4>Gu Gu nhìn trộm</h4></div>\n      <p class=\"ga-egg-msg\">\"${U.esc(greet)}」</p>\n      <div class=\"ga-egg-grid\">\n        ${opts.map((o) => `<button type=\"button\" class=\"ga-egg-opt${eggSel.choice === o.k ? ' on' : ''}\" data-egg-choice=\"${U.esc(o.k)}\" ${lock || (o.k === 'Tự chọn khí vận giai thải' && !rbs.length) ? 'disabled' : ''}>\n          <b>${U.esc(o.t)}</b><span>${U.esc(o.d)}</span>\n        </button>`).join('')}\n      </div>\n      ${eggSel.choice === 'Võ hồn siêu thần' && souls.length > 1 ? `<div class=\"ga-egg-sub\"><span>Chọn võ hồn tấn thăng:</span><div class=\"jp-seg\">${souls.map((sn) => `<button type=\"button\" data-egg-soul=\"${U.esc(sn)}\" aria-pressed=\"${String(eggSel.soul === sn)}\">${U.esc(sn)}</button>`).join('')}</div></div>` : ''}\n      ${eggSel.choice === 'Tự chọn khí vận giai thải' && rbs.length ? `<div class=\"ga-egg-sub\"><span>Chọn từ điều giai thải:</span><select class=\"ga-egg-sel\" data-egg-luck>${rbs.map((x) => `<option value=\"${U.esc(x.Tên)}\" ${eggSel.luck === x.Tên ? 'selected' : ''}>${U.esc(x.Tên)}（${U.esc(x.Phân_loại)}）— ${U.esc(x.Giới_thiệu)}</option>`).join('')}</select>${curRb ? `<p class=\"ga-egg-eff\">${U.esc(curRb.Hiệu_quả)}</p>` : ''}</div>` : ''}\n      <div class=\"ga-egg-act\"><button type=\"button\" class=\"jp-btn pri\" data-egg-confirm ${lock ? 'disabled' : ''}>Nhận lấy tấm lòng này của Cu Cu (chọn 1 trong 4 khoá lại)</button></div>\n    </section>`;\n  }\n\n  function cardsHtml(out, flipped) {\n    return out.map((x, i) => `<div class=\"ga-card${flipped ? ' flip' : ''}${x['Trứng phục sinh'] ? ' egg' : ''}\" data-tier=\"${U.esc(x.Phẩm_giai)}\" style=\"--i:${i};--tc:${TC[x.Phẩm_giai] || '#F4F1EA'}\"><div class=\"in\">\n      <div class=\"b\" aria-hidden=\"true\"><i></i></div>\n      <div class=\"f\"><span class=\"t\">${U.esc(x['Trứng phục sinh'] ? '蛋' : x.Phẩm_giai)}</span><b>${U.esc(x.Tên)}</b>${x['Trứng phục sinh'] ? '<em>Trứng phục sinh · Tác giả Gu Gu</em>' : x.Xuất_xứ && x.Xuất_xứ !== '斗罗' ? `<em>Vượt giới · ${U.esc(x.Xuất_xứ)}</em>` : ''}${x.Điểm_rơi === 'Khí_vận' ? '<em class=\"qy\">Từ điều Khí vận</em>' : ''}</div>\n    </div></div>`).join('');\n  }\n\n  function stageHtml(C) {\n    const hit = lastDraw && lastDraw.total === C.Tích_luỹ ? lastDraw : null;\n    if (!hit) {\n      return '<section class=\"jp-sec ga-stage\" data-part=\"stage\" hidden><div class=\"ga-pillars\"></div><div class=\"ga-cards\"></div><p class=\"ga-sum\"></p></section>';\n    }\n    const autoNote = hit.autoCount ? `(Trong đó ${hit.autoCount} món vật tư thường đã trực tiếp vào túi, phần còn lại chuyển vào Chờ nhập)` : '　Đã đưa tất cả vào chờ nhập';\n    return `<section class=\"jp-sec ga-stage done\" data-part=\"stage\" data-best=\"${U.esc(hit.best)}\" data-n=\"${hit.n}\">\n      <div class=\"ga-pillars\"></div>\n      <div class=\"ga-cards\">${cardsHtml(hit.out, true)}</div>\n      <p class=\"ga-sum\">Lần này:${U.esc(hit.tally)}${U.esc(autoNote)}</p>\n    </section>`;\n  }\n\n  function odds() {\n    return `<section class=\"jp-sec ga-odds\"><details><summary class=\"jp-st\">Xác suất và mức sàn<em>Mở ra xem · Chư thiên vạn giới tam thiên kỳ trân</em></summary>\n      <ul class=\"ga-od\">${ODDS.slice().reverse().map(([t, p]) => `<li data-tier=\"${t}\"><i></i><b>${t}</b><span>${p}%</span><em style=\"--w:${(Math.max(p, 0.8) / 38 * 100).toFixed(1)}%\"></em></li>`).join('')}</ul>\n      <p class=\"jp-none\">10 lượt rút chắc chắn ra Đỏ trở lên, 50 lượt rút chắc chắn ra Vàng trở lên; chưa ra Cầu vồng đủ 60 lượt rút thì mỗi lượt rút tỉ lệ Cầu vồng +0.5%. Phần thưởng đã rút trúng sẽ bị giảm mạnh trọng số ưu tiên ra món mới, rút 10 lần liên tiếp được đánh tán theo xuất xứ và điểm rơi, tỉ lệ ra công pháp bị kiềm chế và công pháp trùng tên tự động chuyển sang rút món không phải công pháp cùng phẩm cấp. Bậc Tím trở lên có 10% chuyển thành từ điều khí vận cùng phẩm cấp; công pháp hoặc vật phẩm không muốn trong Chờ nhập có thể nhấn 「Vứt bỏ」 bất cứ lúc nào. Ngoài ra có tỉ lệ cực thấp kích hoạt trứng phục sinh ẩn mỗi ván một lần 「Gugu dòm ngó」.</p>\n    </details></section>`;\n  }\n\n  function recent(C) {\n    const list = Array.isArray(C.Gần_đây) ? C.Gần_đây : [];\n    return `<section class=\"jp-sec\" data-part=\"recent\"><h5 class=\"jp-st\">Hàng ra gần đây<em>Tối đa 50 mục · Đã mở khoá ${Array.isArray(C.Đã_ra) ? C.Đã_ra.length : 0} loại</em></h5>\n      ${list.length ? `<ol class=\"ga-rc\">${list.slice(0, 15).map((r) => `<li data-tier=\"${U.esc(r.Phẩm_giai)}\"><i></i><b>${U.esc(r.Tên)}</b><time>${U.short(r.Ngày)}</time></li>`).join('')}</ol>` : '<p class=\"jp-none\">Chưa từng rút thăm.</p>'}</section>`;\n  }\n\n  function say(G) {\n    const C = G['Rút Thăm'], c = (G.Khẩu_khí && G.Khẩu_khí.Cách_gọi) || 'Ký chủ';\n    if (C.Trứng_phục_sinh_chờ_chọn) return `${c}, đã kích hoạt trứng phục sinh của tác giả \"Ánh nhìn soi mói của Cu Cu\" rồi! Mau lên trên chọn 1 trong 4 để nhận quà nhé.`;\n    if (C.Còn_tới_bảo_hiểm_Hồng <= 3) return `${c}, rút thêm ${C.Còn_tới_bảo_hiểm_Hồng} lần nữa chắc chắn ra Hồng giai.`;\n    return `${c}, hiện có ${C.Phiếu} phiếu rút thăm. Rút đơn, mười lần hay năm mươi lần?`;\n  }\n\n  let busy = false;\n  async function draw(el, S, kit, n) {\n    if (busy) return;\n    const lock = U.disabled(kit);\n    if (lock) { U.toast(el, lock); return; }\n    busy = true;\n    const btns = [...el.querySelectorAll('.ga-go [data-n]')];\n    btns.forEach((b) => { b.disabled = true; });\n    try {\n      const r = await U.act('Rút Thăm', { n }, { deferRefresh: true });\n      if (!r.ok) { U.toast(el, r.why || 'Rút Thăm Thất bại'); busy = false; btns.forEach((b) => { b.disabled = S.Bàn_Tay_Vàng['Rút Thăm'].Phiếu < Number(b.dataset.n); }); return; }\n      const nextS = r.stat || S;\n      const nextG = nextS.Bàn_Tay_Vàng;\n      const out = r.out || [];\n      const best = out.reduce((m, x) => (RANK.indexOf(x.Phẩm_giai) > RANK.indexOf(m) ? x.Phẩm_giai : m), 'Bạch');\n      const tally = RANK.slice().reverse().map((t) => [t, out.filter((x) => x.Phẩm_giai === t).length]).filter(([, k]) => k).map(([t, k]) => `${t}×${k}`).join('  ');\n      lastDraw = { total: nextG['Rút Thăm'].Tích_luỹ, n, best, out, tally, autoCount: r.autoSettledCount || 0 };\n\n      if (U.still(kit)) {\n        busy = false;\n        U.syncBar();\n        return;\n      }\n\n      const st = el.querySelector('.ga-stage');\n      st.hidden = false;\n      st.dataset.best = best;\n      st.dataset.n = String(n);\n      st.classList.remove('go', 'done');\n      void st.offsetWidth;\n      const pil = st.querySelector('.ga-pillars');\n      const cards = st.querySelector('.ga-cards');\n      pil.innerHTML = out.slice(0, 15).map((x, i) => `<i data-tier=\"${U.esc(x.Phẩm_giai)}\" style=\"--i:${i};--tc:${TC[x.Phẩm_giai] || '#F4F1EA'}\"></i>`).join('');\n      cards.innerHTML = cardsHtml(out, false);\n      st.querySelector('.ga-sum').textContent = '';\n      if (st.scrollIntoView) st.scrollIntoView({ block: 'nearest', behavior: 'smooth' });\n      const step = n > 10 ? 45 : n > 1 ? 160 : 0;\n      const lead = n > 10 ? 420 : 720;\n      st.classList.add('go');\n      out.forEach((x, i) => setTimeout(() => {\n        if (!el.isConnected) return;\n        const c = cards.children[i];\n        if (!c) return;\n        c.classList.add('flip');\n        if (RANK.indexOf(x.Phẩm_giai) >= 4 || x['Trứng phục sinh']) {\n          const hRect = el.getBoundingClientRect(), bRect = c.getBoundingClientRect();\n          U.burst(el, bRect.left - hRect.left + bRect.width / 2, bRect.top - hRect.top + bRect.height / 2,\n            x.Phẩm_giai === 'Thải' || x['Trứng phục sinh'] ? ['#FF5A5F', '#FFE45C', '#3FC1F0', '#D96BFF', '#5FD88A'] : ['#F6D877', '#FFF1B8', '#fff'], kit, n > 10 ? 12 : 24, 105);\n          el.classList.remove('ga-flash');\n          void el.offsetWidth;\n          el.classList.add('ga-flash');\n        }\n      }, lead + i * step));\n      setTimeout(() => {\n        busy = false;\n        if (el.isConnected) {\n          const autoNote = r.autoSettledCount ? `(Trong đó ${r.autoSettledCount} món vật tư thường đã trực tiếp vào túi, phần còn lại chuyển vào Chờ nhập)` : '　Đã đưa tất cả vào chờ nhập';\n          st.querySelector('.ga-sum').textContent = `Lần này:${tally}${autoNote}`;\n          U.swap(el, 'altar', altar(nextG['Rút Thăm'], U.disabled(kit)));\n          U.swap(el, 'egg', eggHtml(nextS, nextG['Rút Thăm'], U.disabled(kit)));\n          U.swap(el, 'shop', shopHtml(nextG, U.disabled(kit)));\n          U.swap(el, 'recent', recent(nextG['Rút Thăm']));\n          U.swap(el, 'ledger', U.ledger(nextG, out.length));\n          U.roll(el.querySelector('[data-k=\"tk2\"]'), nextG['Rút Thăm'].Phiếu, kit);\n          U.roll(el.querySelector('[data-k=\"wjpt\"]'), nextG['Rút Thăm'].Điểm_vạn_giới || 0, kit);\n          const call = (nextG.Khẩu_khí && nextG.Khẩu_khí.Cách_gọi) || 'Ký chủ';\n          const line = r.egg\n            ? `${call}, đã rút trúng trứng phục sinh ẩn \"Ánh nhìn soi mói của Cu Cu\" rồi! Mau lên phía trên chọn 1 trong 4 để nhận quà nhé!`\n            : RANK.indexOf(best) >= 4\n              ? `${call}, ra ${best} giai rồi! Tất cả giải thưởng đã thu nhận ổn thoả.`\n              : RANK.indexOf(best) >= 3\n                ? `Ánh đỏ lóe lên,${call}Vận may không tệ.`\n                : `Kết quả đã vào sổ Tất cả, lần sau sẽ tốt hơn.`;\n          U.typeIn(el.querySelector('.jp-say'), line, kit);\n        }\n        U.syncBar();\n      }, lead + Math.max(0, out.length - 1) * step + 520);\n    } catch (e) {\n      busy = false;\n      U.toast(el, 'Rút Thăm phát sinh lỗi:' + ((e && e.message) || e));\n    }\n  }\n\n  async function confirmEgg(el, S, kit) {\n    if (busy) return;\n    const lock = U.disabled(kit);\n    if (lock) { U.toast(el, lock); return; }\n    busy = true;\n    try {\n      const target = eggSel.choice === 'Võ hồn siêu thần' ? eggSel.soul : eggSel.choice === 'Tự chọn khí vận giai thải' ? eggSel.luck : '';\n      const r = await U.act('Chọn trứng phục sinh', { Lựa_chọn: eggSel.choice, Mục_tiêu: target });\n      if (!r || !r.ok) {\n        U.toast(el, (r && r.why) || 'Nhận trứng phục sinh thất bại');\n        return;\n      }\n      U.toast(el, `Đã nhận「${r.Phần_thưởng.Tên}」! Hãy ăn uống đầy đủ và nghỉ ngơi thật tốt nhé`);\n      U.syncBar();\n    } finally {\n      busy = false;\n    }\n  }\n\n  async function ensureShopCatalog(el, S, kit) {\n    if (Array.isArray(shopState.cat) || shopState.loading) return;\n    shopState.loading = true;\n    U.swap(el, 'shop', shopHtml(U.gfOf(S), U.disabled(kit)));\n    try {\n      const cat = BRIDGE && BRIDGE.extra && typeof BRIDGE.extra.catalog === 'function' ? await BRIDGE.extra.catalog() : [];\n      shopState.cat = Array.isArray(cat) ? cat : [];\n    } catch (_) {\n      shopState.cat = [];\n    } finally {\n      shopState.loading = false;\n      if (el.isConnected) U.swap(el, 'shop', shopHtml(U.gfOf(S), U.disabled(kit)));\n    }\n  }\n\n  function page(S, kit) {\n    let curS = S;\n    const G0 = U.gfOf(curS), C0 = G0['Rút Thăm'];\n    const lock = U.disabled(kit);\n    const m = U.motionOf(kit);\n    const el = U.frag(`<div class=\"jp jp-in\" data-sys=\"gacha\" data-motion=\"${m}\">\n      <div class=\"ga-bg\" aria-hidden=\"true\"></div>\n      ${U.lockBanner(lock)}\n      ${U.head(G0, { mark, stats: [{ k: 'tk2', v: C0.Phiếu, u: '张', label: 'Phiếu Rút Thăm' }, { k: 'wjpt', v: C0.Điểm_vạn_giới || 0, u: 'Điểm', label: 'Điểm vạn giới' }] }, kit)}\n      ${eggHtml(curS, C0, lock)}\n      ${altar(C0, lock)}\n      ${stageHtml(C0)}\n      ${shopHtml(G0, lock)}\n      ${odds()}\n      ${recent(C0)}\n      ${U.tasks(G0, curS, kit)}\n      ${U.ledger(G0)}\n      ${U.caveat()}\n    </div>`);\n    [...el.children].forEach((c, i) => c.style.setProperty('--i', String(i)));\n    U.bindToneEditor(el, G0, kit);\n    if (shopState.open && shopState.tab === 'buy' && !Array.isArray(shopState.cat)) {\n      ensureShopCatalog(el, curS, kit);\n    }\n    const rerenderShop = (keepFocusSelector) => {\n      let caret = null;\n      if (keepFocusSelector) {\n        const inp = el.querySelector(keepFocusSelector);\n        if (inp) caret = [inp.selectionStart, inp.selectionEnd];\n      }\n      U.swap(el, 'shop', shopHtml(U.gfOf(curS), U.disabled(kit)));\n      if (keepFocusSelector) {\n        const inp = el.querySelector(keepFocusSelector);\n        if (inp) {\n          inp.focus();\n          if (caret && caret[0] != null) try { inp.setSelectionRange(caret[0], caret[1]); } catch (_) { /* ignore */ }\n        }\n      }\n    };\n    el.addEventListener('click', async (e) => {\n      const G = U.gfOf(curS);\n      const b = e.target.closest('.ga-go [data-n]');\n      if (b && !b.disabled) { draw(el, curS, kit, Number(b.dataset.n)); return; }\n      const ec = e.target.closest('[data-egg-choice]');\n      if (ec && !ec.disabled) {\n        eggSel.choice = ec.dataset.eggChoice;\n        U.swap(el, 'egg', eggHtml(curS, G['Rút Thăm'], U.disabled(kit)));\n        return;\n      }\n      const es = e.target.closest('[data-egg-soul]');\n      if (es) {\n        eggSel.soul = es.dataset.eggSoul;\n        U.swap(el, 'egg', eggHtml(curS, G['Rút Thăm'], U.disabled(kit)));\n        return;\n      }\n      if (e.target.closest('[data-egg-confirm]')) { confirmEgg(el, curS, kit); return; }\n\n      // ── 万界商店交互 ──\n      const tabBtn = e.target.closest('[data-shop-tab]');\n      if (tabBtn) {\n        const nextTab = tabBtn.dataset.shopTab;\n        if (shopState.open && shopState.tab === nextTab) {\n          shopState.open = false;\n        } else {\n          shopState.open = true;\n          shopState.tab = nextTab;\n        }\n        rerenderShop();\n        if (shopState.open && shopState.tab === 'buy') ensureShopCatalog(el, curS, kit);\n        return;\n      }\n      if (e.target.closest('[data-shop-close]')) {\n        shopState.open = false;\n        rerenderShop();\n        return;\n      }\n      const tierBtn = e.target.closest('[data-shop-tier]');\n      if (tierBtn) {\n        shopState.tier = tierBtn.dataset.shopTier;\n        shopState.limit = 48;\n        rerenderShop();\n        return;\n      }\n      if (e.target.closest('[data-shop-more]')) {\n        shopState.limit += 60;\n        rerenderShop();\n        return;\n      }\n      if (e.target.closest('[data-shop-dtl-close]')) {\n        shopState.detail = '';\n        rerenderShop();\n        return;\n      }\n      const buyBtn = e.target.closest('[data-shop-buy]');\n      if (buyBtn && !buyBtn.disabled) {\n        e.stopPropagation();\n        if (busy) return;\n        const lk = U.disabled(kit);\n        if (lk) { U.toast(el, lk); return; }\n        busy = true;\n        buyBtn.disabled = true;\n        try {\n          const r = await U.act('Mua tại cửa hàng', { name: buyBtn.dataset.shopBuy }, { deferRefresh: true });\n          if (!r || !r.ok) {\n            U.toast(el, (r && r.why) || 'Đổi thất bại');\n            buyBtn.disabled = false;\n            return;\n          }\n          if (r.stat) curS = r.stat;\n          const nextG = U.gfOf(curS);\n          U.roll(el.querySelector('[data-k=\"wjpt\"]'), nextG['Rút Thăm'].Điểm_vạn_giới || 0, kit);\n          rerenderShop();\n          U.swap(el, 'ledger', U.ledger(nextG, 1));\n          U.toast(el, r.message || `Đã đổi \"${buyBtn.dataset.shopBuy}」`);\n          U.syncBar();\n        } finally {\n          busy = false;\n        }\n        return;\n      }\n      const inspectEl = e.target.closest('[data-shop-inspect]');\n      if (inspectEl && !e.target.closest('button:not([data-shop-inspect])')) {\n        const nm = inspectEl.dataset.shopInspect;\n        shopState.detail = shopState.detail === nm ? '' : nm;\n        rerenderShop();\n        return;\n      }\n      const cvTier = e.target.closest('[data-cv-tier]');\n      if (cvTier) {\n        const t = cvTier.dataset.cvTier;\n        const rows = shopChoicesOf(G).filter((c) => !c.souvenir && c.grade === t);\n        const allOn = rows.length && rows.every((c) => (shopState.sel.get(c.index) || 0) === c.qty);\n        for (const c of rows) {\n          if (allOn) shopState.sel.delete(c.index);\n          else shopState.sel.set(c.index, c.qty);\n        }\n        rerenderShop();\n        return;\n      }\n      const cvAll = e.target.closest('[data-cv-all]');\n      if (cvAll) {\n        if (cvAll.dataset.cvAll === '1') {\n          for (const c of shopChoicesOf(G)) shopState.sel.set(c.index, c.qty);\n        } else {\n          shopState.sel.clear();\n        }\n        rerenderShop();\n        return;\n      }\n      const cvStep = e.target.closest('[data-cv-step]');\n      if (cvStep && !cvStep.disabled) {\n        const idx = Number(cvStep.dataset.cvIdx);\n        const delta = Number(cvStep.dataset.cvStep);\n        const row = shopChoicesOf(G).find((c) => c.index === idx);\n        if (row) {\n          const nextQty = Math.max(0, Math.min(row.qty, (shopState.sel.get(idx) || 0) + delta));\n          if (nextQty > 0) shopState.sel.set(idx, nextQty);\n          else shopState.sel.delete(idx);\n          rerenderShop();\n        }\n        return;\n      }\n      const cvTog = e.target.closest('[data-cv-tog]');\n      if (cvTog && !cvTog.disabled) {\n        const idx = Number(cvTog.dataset.cvTog);\n        const row = shopChoicesOf(G).find((c) => c.index === idx);\n        if (row) {\n          if ((shopState.sel.get(idx) || 0) > 0) shopState.sel.delete(idx);\n          else shopState.sel.set(idx, row.qty);\n          rerenderShop();\n        }\n        return;\n      }\n      const cvSub = e.target.closest('[data-cv-submit]');\n      if (cvSub && !cvSub.disabled) {\n        if (busy) return;\n        const lk = U.disabled(kit);\n        if (lk) { U.toast(el, lk); return; }\n        const choices = shopChoicesOf(G);\n        const amounts = choices\n          .map((c) => ({ idx: c.index, Tên: c.name, qty: shopState.sel.get(c.index) || 0 }))\n          .filter((x) => x.qty > 0);\n        if (!amounts.length) return;\n        busy = true;\n        cvSub.disabled = true;\n        try {\n          const r = await U.act('Chuyển hoá phần thưởng', { amounts }, { deferRefresh: true });\n          if (!r || !r.ok) {\n            U.toast(el, (r && r.why) || 'Chuyển hoá thất bại');\n            cvSub.disabled = false;\n            return;\n          }\n          shopState.sel.clear();\n          if (r.stat) curS = r.stat;\n          const nextG = U.gfOf(curS);\n          U.roll(el.querySelector('[data-k=\"wjpt\"]'), nextG['Rút Thăm'].Điểm_vạn_giới || 0, kit);\n          rerenderShop();\n          U.swap(el, 'ledger', U.ledger(nextG));\n          U.toast(el, r.message || `Đã nhận +${r.points} Điểm Vạn giới`);\n          U.syncBar();\n        } finally {\n          busy = false;\n        }\n      }\n    });\n    el.addEventListener('change', (e) => {\n      const sel = e.target.closest('[data-egg-luck]');\n      if (sel) {\n        eggSel.luck = sel.value;\n        U.swap(el, 'egg', eggHtml(curS, U.gfOf(curS)['Rút Thăm'], U.disabled(kit)));\n        return;\n      }\n      const kSel = e.target.closest('[data-shop-kind]');\n      if (kSel) { shopState.kind = kSel.value; shopState.limit = 48; rerenderShop(); return; }\n      const wSel = e.target.closest('[data-shop-work]');\n      if (wSel) { shopState.work = wSel.value; shopState.limit = 48; rerenderShop(); }\n    });\n    el.addEventListener('input', (e) => {\n      const qInp = e.target.closest('[data-shop-q]');\n      if (qInp) {\n        shopState.q = qInp.value;\n        shopState.limit = 48;\n        rerenderShop('[data-shop-q]');\n      }\n    });\n    setTimeout(() => U.typeIn(el.querySelector('.jp-say'), say(G0), kit), 160);\n    return el;\n  }\n\n  function dock(S, kit) {\n    const C = S.Bàn_Tay_Vàng && S.Bàn_Tay_Vàng['Rút Thăm'];\n    if (!C) return null;\n    if (C.Trứng_phục_sinh_chờ_chọn) {\n      return U.dockMark('gacha', iconPath, `Trứng phục sinh<i class=\"dot\"></i>`, 'hot',\n        'Kích hoạt trứng phục sinh ẩn \"Gu Gu nhìn trộm\"! Nhấn mở chọn một trong bốn để nhận', kit, INFO.Tab);\n    }\n    return U.dockMark('gacha', iconPath, `${C.Phiếu}<small>Phiếu</small>`, C.Phiếu ? '' : 'dim',\n      `Rút Thăm · ${C.Phiếu} Tấm Phiếu · Còn tới bảo hiểm Hồng ${C.Còn_tới_bảo_hiểm_Hồng} · Còn tới bảo hiểm Kim ${C.Còn_tới_bảo_hiểm_Kim}`, kit, INFO.Tab);\n  }\n\n  const pageCss = `\n#dl-root .jp[data-sys=\"gacha\"]{background:radial-gradient(60% 45% at 50% 0%,rgba(255,179,65,.13),transparent 65%),radial-gradient(50% 40% at 100% 60%,rgba(217,107,255,.08),transparent 70%),linear-gradient(180deg,#120c1a,#07050b)}\n#dl-root .ga-bg{position:absolute;left:0;right:0;top:0;height:3px;z-index:2;background:linear-gradient(90deg,#F4F1EA 0 16.6%,#F2D46B 0 33.3%,#C3A2F2 0 50%,#F0565E 0 66.6%,#F6D877 0 83.3%,transparent 0),conic-gradient(from var(--qa,0deg),#FF5A5F,#FFE45C,#3FC1F0,#D96BFF,#FF5A5F);animation:qyHue 4s linear infinite}\n#dl-root .ga-mk{transform-origin:0 0;animation:jpSpin 10s linear infinite}\n#dl-root .ga-top{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:center}\n#dl-root .ga-wheel{position:relative;aspect-ratio:1}\n#dl-root .ga-wheel svg{width:100%;height:100%;overflow:visible}\n#dl-root .ga-seg{transform-origin:0 0;animation:jpSpin 40s linear infinite}\n#dl-root .ga-seg .sg{fill:none;stroke-width:9;filter:drop-shadow(0 0 4px currentColor)}\n#dl-root .ga-seg .sg[data-tier=\"Thải\"]{stroke:#fff!important;animation:gaRb 2s linear infinite}\n@keyframes gaRb{0%{stroke:#FF5A5F}33%{stroke:#FFE45C}66%{stroke:#3FC1F0}100%{stroke:#D96BFF}}\n#dl-root .ga-wheel .tr{fill:none;stroke:rgba(255,255,255,.06);stroke-width:6}\n#dl-root .ga-wheel .pg{fill:none;stroke-width:6;stroke-linecap:butt}\n#dl-root .ga-wheel .pg.red{stroke:#F0565E;filter:drop-shadow(0 0 6px #F0565E);animation:gaCharge 1.8s ease-in-out infinite}\n#dl-root .ga-wheel .pg.gold{stroke:#F6D877;filter:drop-shadow(0 0 6px #F6D877);animation:gaCharge 2.4s ease-in-out infinite}\n@keyframes gaCharge{50%{filter:drop-shadow(0 0 12px currentColor) brightness(1.4)}}\n#dl-root .ga-tick{stroke:rgba(255,179,65,.4);stroke-width:1}\n#dl-root .ga-core{position:absolute;inset:0;display:grid;place-content:center;text-align:center}\n#dl-root .ga-core b{font:800 44px/1 var(--mono);color:#fff;text-shadow:0 0 20px rgba(255,179,65,.7)}\n#dl-root .ga-core span{font:600 11px/1.8 var(--mono);letter-spacing:.3em;color:#FFB341}\n#dl-root .ga-pity{position:relative;display:grid;grid-template-columns:12px auto minmax(0,1fr);gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05)}\n#dl-root .ga-pity i{width:10px;height:10px;align-self:center;border-radius:50%;border:2px solid}\n#dl-root .ga-pity[data-c=\"red\"] i{border-color:#F0565E;box-shadow:0 0 8px #F0565E}\n#dl-root .ga-pity[data-c=\"gold\"] i{border-color:#F6D877;box-shadow:0 0 8px #F6D877}\n#dl-root .ga-pity[data-c=\"rb\"] i{border-color:#fff;animation:gaRbB 2s linear infinite}\n@keyframes gaRbB{0%{border-color:#FF5A5F}33%{border-color:#FFE45C}66%{border-color:#3FC1F0}100%{border-color:#D96BFF}}\n#dl-root .ga-pity b{font:800 22px/1 var(--mono);color:#fff}\n#dl-root .ga-pity span{font-size:12px;color:var(--tx2)}\n#dl-root .ga-pity em{position:absolute;left:0;bottom:-1px;height:1px;width:var(--p);background:currentColor}\n#dl-root .ga-pity[data-c=\"red\"] em{color:#F0565E}#dl-root .ga-pity[data-c=\"gold\"] em{color:#F6D877}\n#dl-root .ga-go{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}\n#dl-root .jp .ga-go .jp-btn{min-height:50px;padding:6px 20px;font-size:15px;flex-direction:column;gap:3px}\n#dl-root .jp .ga-go .jp-btn small{font:600 10px/1 var(--mono);letter-spacing:.1em;opacity:.75}\n#dl-root .jp .ga-go .jp-btn.pri{background:linear-gradient(100deg,#FFD27A,#FFB341 50%,#FF8A3D);color:#1a0d02;box-shadow:0 0 22px rgba(255,179,65,.5)}\n#dl-root .ga-free{margin-top:8px;font:500 11px/1.4 var(--mono);color:var(--tx3)}\n#dl-root .ga-egg{background:radial-gradient(80% 120% at 0% 0%,rgba(255,228,92,.18),transparent 60%),radial-gradient(80% 120% at 100% 100%,rgba(217,107,255,.16),transparent 60%),rgba(20,14,28,.92);border-top:2px solid #FFE45C;border-bottom:1px solid rgba(255,228,92,.4)}\n#dl-root .ga-egg-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}\n#dl-root .ga-egg-tag{padding:2px 8px;font:800 10.5px/1.4 var(--mono);color:#1a0d02;background:linear-gradient(90deg,#FFE45C,#FFB341,#FF7AD9)}\n#dl-root .ga-egg-hd h4{font:900 19px/1.2 var(--serif);letter-spacing:.16em;color:#FFF4B8;text-shadow:0 0 14px rgba(255,228,92,.55)}\n#dl-root .ga-egg-msg{padding:10px 12px;font:13.5px/1.7 var(--serif);color:#F7EFE0;background:rgba(0,0,0,.35);border-left:3px solid #FFE45C}\n#dl-root .ga-egg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}\n#dl-root .jp .ga-egg-opt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px;text-align:left;border:1px solid rgba(255,228,92,.28);background:rgba(255,255,255,.03);transition:border-color .2s,background .2s}\n#dl-root .jp .ga-egg-opt b{font:800 14px/1.3 var(--serif);color:#FFE45C}\n#dl-root .jp .ga-egg-opt span{font-size:12px;line-height:1.45;color:var(--tx2)}\n#dl-root .jp .ga-egg-opt.on{border-color:#FFE45C;background:rgba(255,228,92,.14);box-shadow:0 0 16px rgba(255,228,92,.22)}\n#dl-root .jp .ga-egg-opt[disabled]{opacity:.38;cursor:not-allowed}\n#dl-root .ga-egg-sub{margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--tx2)}\n#dl-root .ga-egg-sel{width:100%;padding:7px 10px;font:13px/1.4 var(--sans);color:var(--tx);background:#09070f;border:1px solid rgba(255,228,92,.45)}\n#dl-root .ga-egg-eff{padding:6px 10px;font-size:12px;color:#FFF4B8;background:rgba(255,228,92,.07);border-left:2px solid #FFE45C}\n#dl-root .ga-egg-act{margin-top:12px;display:flex;justify-content:flex-end}\n#dl-root .ga-stage{position:relative;min-height:190px;overflow:hidden;background:radial-gradient(70% 90% at 50% 100%,rgba(255,179,65,.12),transparent 70%)}\n#dl-root .ga-stage[data-best=\"金\"]{background:radial-gradient(70% 90% at 50% 100%,rgba(246,216,119,.28),transparent 70%)}\n#dl-root .ga-stage[data-best=\"彩\"]{background:radial-gradient(70% 90% at 50% 100%,rgba(108,123,255,.3),transparent 70%)}\n#dl-root .ga-pillars{position:absolute;left:20px;right:20px;bottom:0;top:0;display:flex;justify-content:center;gap:4%;pointer-events:none}\n#dl-root .ga-pillars i{flex:0 1 26px;height:100%;background:linear-gradient(0deg,var(--tc),color-mix(in srgb,var(--tc) 30%,transparent) 50%,transparent);filter:blur(5px);opacity:0;transform-origin:50% 100%;transform:scaleY(0)}\n#dl-root .ga-pillars i[data-tier=\"Thải\"]{background:linear-gradient(0deg,#FF5A5F,#FFE45C 25%,#3FC1F0 50%,#D96BFF 75%,transparent)}\n#dl-root .ga-stage.go .ga-pillars i{animation:gaPillar 1.6s calc(var(--i) * 60ms) cubic-bezier(.2,.7,.2,1) forwards}\n@keyframes gaPillar{0%{opacity:0;transform:scaleY(0)}40%{opacity:1;transform:scaleY(1)}100%{opacity:.18;transform:scaleY(1)}}\n#dl-root .ga-pillars i[data-tier=\"Bạch\"],#dl-root .ga-pillars i[data-tier=\"Hoàng\"]{flex-basis:14px}\n#dl-root .ga-cards{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;perspective:900px}\n#dl-root .ga-stage[data-n=\"1\"] .ga-cards{grid-template-columns:minmax(0,220px);justify-content:center}\n#dl-root .ga-card{height:118px}\n#dl-root .ga-card .in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.7,.2,1)}\n#dl-root .ga-card.flip .in{transform:rotateY(180deg)}\n#dl-root .ga-card .b,#dl-root .ga-card .f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}\n#dl-root .ga-card .b{display:grid;place-items:center;background:repeating-linear-gradient(45deg,#2a1a08 0 6px,#1a1006 6px 12px);border:1px solid rgba(255,179,65,.45)}\n#dl-root .ga-card .b i{width:28px;height:28px;border:2px solid #FFB341;transform:rotate(45deg);box-shadow:0 0 10px rgba(255,179,65,.6)}\n#dl-root .ga-card .f{transform:rotateY(180deg);display:flex;flex-direction:column;justify-content:flex-end;gap:3px;padding:10px;border:1px solid color-mix(in srgb,var(--tc) 55%,transparent);background:linear-gradient(0deg,color-mix(in srgb,var(--tc) 30%,#0b0810),#0b0810 85%);overflow:hidden}\n#dl-root .ga-card .f::before{content:\"\";position:absolute;left:0;right:0;top:0;height:3px;background:var(--tc);box-shadow:0 0 12px var(--tc)}\n#dl-root .ga-card[data-tier=\"Thải\"] .f::before,#dl-root .ga-card.egg .f::before{background:linear-gradient(90deg,#FF5A5F,#FFE45C,#5FD88A,#3FC1F0,#D96BFF)}\n#dl-root .ga-card[data-tier=\"Kim\"] .f::after,#dl-root .ga-card[data-tier=\"Thải\"] .f::after,#dl-root .ga-card.egg .f::after{content:\"\";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,241,184,.35) 50%,transparent 60%);background-size:250% 100%;animation:qyShine 2.4s cubic-bezier(.2,.7,.2,1) infinite}\n#dl-root .ga-card .t{position:absolute;right:8px;top:8px;font:900 22px/1 var(--serif);color:var(--tc);text-shadow:0 0 10px var(--tc)}\n#dl-root .ga-card .f b{position:relative;font:700 13px/1.35 var(--serif);color:#fff}\n#dl-root .ga-card .f em{position:relative;font:600 10px/1.3 var(--mono);font-style:normal;color:#D96BFF}\n#dl-root .ga-card .f em.qy{color:#E9D9A6}\n#dl-root .ga-sum{margin-top:12px;text-align:center;font:600 12.5px/1.4 var(--mono);color:#FFB341;letter-spacing:.06em;min-height:1.4em}\n#dl-root .jp.ga-flash::after{content:\"\";position:absolute;inset:0;z-index:40;background:radial-gradient(circle,rgba(255,240,200,.5),transparent 70%);pointer-events:none;animation:gaFlash .6s ease-out forwards}\n@keyframes gaFlash{from{opacity:1}to{opacity:0}}\n#dl-root .ga-odds summary{cursor:pointer;list-style:none}#dl-root .ga-odds summary::-webkit-details-marker{display:none}\n#dl-root .ga-odds summary::-webkit-details-marker{display:none}\n#dl-root .ga-od{display:grid;gap:4px;margin:0 0 10px;padding:0;list-style:none}\n#dl-root .ga-od li{display:grid;grid-template-columns:10px 44px 50px minmax(0,1fr);gap:10px;align-items:center;font-size:12px}\n#dl-root .ga-od li i{width:8px;height:8px;background:var(--c1);transform:rotate(45deg)}\n#dl-root .ga-od li b{color:var(--c1);font-family:var(--serif)}#dl-root .ga-od li span{font-family:var(--mono);color:var(--tx2)}\n#dl-root .ga-od li em{height:4px;width:var(--w);background:var(--c1);box-shadow:0 0 6px var(--c1)}\n#dl-root .ga-rc{display:grid;gap:3px;margin:0;padding:0;list-style:none}\n#dl-root .ga-rc li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:12.5px}\n#dl-root .ga-rc i{width:8px;height:8px;background:var(--c1);transform:rotate(45deg);box-shadow:0 0 6px var(--c1)}\n#dl-root .ga-rc b{font-weight:500;color:var(--tx);white-space:normal}#dl-root .ga-rc time{font:500 11px var(--mono);color:var(--tx3)}\n#dl-root .ga-sh-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}\n#dl-root .ga-sh-bal{margin-left:auto;font:600 11.5px/1.4 var(--mono);color:var(--tx2)}\n#dl-root .ga-sh-bal b{font-size:16px;color:var(--s1);margin:0 2px;font-variant-numeric:tabular-nums}\n#dl-root .ga-sh-buy,#dl-root .ga-sh-sell{margin-top:12px;display:flex;flex-direction:column;gap:10px}\n#dl-root .ga-sh-tiers{display:flex;flex-wrap:wrap;gap:6px;align-items:center}\n#dl-root .ga-sh-tiers .jp-chip{cursor:pointer;transition:background .18s,border-color .18s,color .18s}\n#dl-root .ga-sh-tiers .jp-chip.on{color:#0b0c10;background:var(--c1,var(--s1));border-color:var(--c1,var(--s1));font-weight:800}\n#dl-root .ga-sh-flt{display:grid;grid-template-columns:140px 180px minmax(0,1fr);gap:8px}\n#dl-root .ga-sh-flt select,#dl-root .ga-sh-flt input{width:100%;padding:6px 10px;font:12.5px/1.4 var(--sans);color:var(--tx);background:#07060d;border:1px solid var(--ln2);border-radius:0;outline:none}\n#dl-root .ga-sh-flt select:focus,#dl-root .ga-sh-flt input:focus{border-color:var(--s1)}\n#dl-root .ga-sh-dtl{padding:12px 14px;border:1px solid color-mix(in srgb,var(--c1,var(--s1)) 55%,transparent);background:linear-gradient(100deg,color-mix(in srgb,var(--c1,var(--s1)) 14%,transparent),rgba(0,0,0,.45))}\n#dl-root .ga-sh-dtl-h{display:flex;align-items:center;flex-wrap:wrap;gap:8px}\n#dl-root .ga-sh-dtl-h b{font:800 15px/1.35 var(--serif);color:#fff}\n#dl-root .ga-sh-dtl-h em{font:600 11px/1.4 var(--mono);font-style:normal;color:var(--tx2)}\n#dl-root .ga-sh-dtl-h button{margin-left:auto}\n#dl-root .ga-sh-dtl p{margin-top:6px;font-size:12.5px;line-height:1.65;color:var(--tx)}\n#dl-root .ga-sh-dtl p.lim{color:var(--warn);font-size:12px}\n#dl-root .ga-sh-dtl-f{margin-top:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;font:600 12px/1.4 var(--mono);color:var(--tx2)}\n#dl-root .ga-sh-dtl-f b{color:var(--s1);font-size:15px}\n#dl-root .ga-sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;max-height:460px;overflow-y:auto;padding-right:2px}\n#dl-root .ga-sh-it{display:flex;flex-direction:column;gap:5px;padding:9px 11px;border:1px solid color-mix(in srgb,var(--c1,#888) 28%,transparent);background:linear-gradient(105deg,color-mix(in srgb,var(--c1,#888) 10%,transparent),transparent 70%),rgba(0,0,0,.28);cursor:pointer;transition:border-color .18s,background .18s}\n#dl-root .ga-sh-it:hover,#dl-root .ga-sh-it.sel{border-color:color-mix(in srgb,var(--c1,var(--s1)) 70%,transparent);background:linear-gradient(105deg,color-mix(in srgb,var(--c1,#888) 18%,transparent),rgba(0,0,0,.38))}\n#dl-root .ga-sh-it-h{display:flex;align-items:center;gap:6px}\n#dl-root .ga-sh-it-h b{font:700 13.5px/1.3 var(--serif);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}\n#dl-root .ga-sh-it-h .pr{flex:none;font:800 12.5px/1 var(--mono);color:var(--s1)}\n#dl-root .ga-sh-it-h .pr small{font-size:10px;color:var(--tx3);margin-left:1px}\n#dl-root .ga-sh-it-m{display:flex;justify-content:space-between;gap:6px;font:600 10.5px/1.3 var(--mono);color:var(--tx3)}\n#dl-root .ga-sh-it p{font-size:12px;line-height:1.5;color:var(--tx2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}\n#dl-root .ga-sh-it p.lim{color:var(--warn);font-size:11px;-webkit-line-clamp:1}\n#dl-root .ga-sh-it-f{margin-top:auto;padding-top:4px;display:flex;justify-content:flex-end;gap:6px}\n#dl-root .jp .ga-sh-it-f .buy:not([disabled]){color:#140c02;background:var(--s1);border-color:var(--s1)}\n#dl-root .ga-sh-more{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font:500 11.5px/1.4 var(--mono);color:var(--tx3)}\n#dl-root .ga-sh-rate{font:500 11.5px/1.5 var(--mono);color:var(--tx2);padding:7px 10px;background:rgba(255,179,65,.06);border-left:2px solid var(--s1)}\n#dl-root .ga-cv-list{display:grid;gap:5px;max-height:320px;overflow-y:auto}\n#dl-root .ga-cv-row{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--ln);background:rgba(255,255,255,.02)}\n#dl-root .ga-cv-row.on{border-color:color-mix(in srgb,var(--c1,var(--s1)) 60%,transparent);background:color-mix(in srgb,var(--c1,var(--s1)) 9%,rgba(0,0,0,.25))}\n#dl-root .ga-cv-chk{width:18px;height:18px;flex:none;display:grid;place-items:center;border:1px solid var(--ln2);font:800 11px/1 var(--mono);color:#120c02;background:transparent}\n#dl-root .ga-cv-row.on .ga-cv-chk{background:var(--s1);border-color:var(--s1)}\n#dl-root .ga-cv-row .nm{flex:1;min-width:0;font:600 13px/1.35 var(--serif);color:#fff;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n#dl-root .ga-cv-row .nm small{font-family:var(--mono);color:var(--s1)}\n#dl-root .ga-cv-row .to{font:500 11px/1 var(--mono);color:var(--tx3);flex:none}\n#dl-root .ga-cv-qty{display:inline-flex;align-items:center;gap:4px;font:700 11.5px/1 var(--mono)}\n#dl-root .ga-cv-qty button{width:20px;height:20px;border:1px solid var(--ln2);color:var(--s1);display:grid;place-items:center}\n#dl-root .ga-cv-row .pts{flex:none;min-width:52px;text-align:right;font:800 12px/1 var(--mono);color:var(--s1)}\n#dl-root .ga-cv-row .pts small{font-size:10px;color:var(--tx3);margin-left:1px}\n#dl-root .ga-cv-act{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-top:6px;border-top:1px solid var(--ln);font:600 12px/1.4 var(--mono);color:var(--tx2)}\n#dl-root .ga-cv-act b{color:var(--s1)}\n@container jp (max-width:560px){\n  #dl-root .ga-top{grid-template-columns:150px minmax(0,1fr);gap:14px}\n  #dl-root .ga-core b{font-size:30px}\n  #dl-root .ga-pity span{font-size:11px}\n  #dl-root .ga-go{grid-column:1/-1}#dl-root .jp .ga-go .jp-btn{flex:1}\n  #dl-root .ga-egg-grid{grid-template-columns:1fr}\n  #dl-root .ga-cards{grid-template-columns:repeat(2,minmax(0,1fr))}\n  #dl-root .ga-card{height:88px}\n  #dl-root .ga-sh-flt{grid-template-columns:1fr}\n  #dl-root .ga-sh-bal{margin-left:0;width:100%}\n}\n@container jp (max-width:400px){#dl-root .ga-top{grid-template-columns:1fr}#dl-root .ga-wheel{max-width:200px;margin:0 auto;width:100%}}\n#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-seg,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-bg,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-mk,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-wheel .pg,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-pity[data-c=\"rb\"] i,#dl-root:is([data-motion=\"reduced\"],[data-motion=\"off\"]) .ga-card .f::after{animation:none!important}\n`;\n\n  return {\n    css: U.CSS + pageCss,\n    blocks: { Hệ_thống: U.systemBlock },\n    bar: { tab: INFO.Tab, iconPath, when: U.mine, page, dock },\n  };\n}\n\nreturn DLGF_PAGE_抽奖(GF, INFO, BRIDGE, DLGF_SHARED(GF, INFO, BRIDGE));";
 /* 斗罗金手指·<类型>（酒馆助手脚本，模块方式加载）
  * build.py 在本段之前注入：
  *   import registerMvuSchema、GF（本金手指类型名）、共用/规则.js、共用/气运.js（+按需 气运词条库.js）、

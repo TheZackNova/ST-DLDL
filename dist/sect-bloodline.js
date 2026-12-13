@@ -1,4 +1,4 @@
-// 斗罗远程正文 sect-bloodline.js 3.4.4
+// 斗罗远程正文 sect-bloodline.js 3.4.5
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -2255,7 +2255,7 @@ function guardGodSoul(p, who) {
   for (const [n, w] of entriesOf(p && p.Võ_hồn)) {
     if (!w || (w.Phẩm_chất !== 'Thần_cấp' && w.Phẩm_chất !== 'siêu thần cấp')) continue;
     const way = (w.Thức_tỉnh && w.Thức_tỉnh.Cách_thức) || '';
-    if (/^(?:开局设定|[Tt]hiết lập khởi đầu)/u.test(way)) continue;
+    if (/^(?:开局设定|[Tt]hiết lập (?:khởi đầu|mở màn))/u.test(way)) continue;
     const cap = GOD_SOUL_EXCEPT[n] || (/^(?:金纹|银纹)蓝银(?:草|皇)$|^(?:七彩|九彩)?龙神(?:血脉)?$|^(?:Kim|Ngân) Văn Lam Ngân (?:Thảo|Hoàng)$|^(?:(?:Thất|Cửu) Thải )?Long Thần(?: (?:bảy|chín) màu)?$|^Huyết mạch Long Thần(?: (?:bảy|chín) màu)?$/u.test(n) ? 'siêu thần cấp' : null);
     if (cap) {
       if (QUALITY_ORDER.indexOf(w.Phẩm_chất) > QUALITY_ORDER.indexOf(cap)) { w.Phẩm_chất = cap; sbcNote(`${who}·${n}: tối đa ${cap}, đã sửa lại thành ${cap}.`); }
