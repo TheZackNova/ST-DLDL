@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-wanjieluntan.js 3.5.2
+// 斗罗远程正文 gf-wanjieluntan.js 3.5.3
 // ── boot.js ──
 // Đoạn khởi động chính thức của cổng mở rộng Bàn Tay Vàng (chép nguyên văn từ hướng dẫn tạo mod).
 import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
@@ -681,9 +681,9 @@ return { LEVEL_CAP, TEXT, RESULT_KEYS, capItem, salvageJson, parseResult, buildS
 })();
 
 // ── host.js ──
-const { SETTINGS_KEY, INJECT_ID, setEnv, replyProcessed, DEFAULT_SETTINGS, loadSettings, saveSettings, callAI, listModels, act, autoTick, bindAct, bindAddonAct, runAct, onRound, syncInject } = (() => {
+const { SETTINGS_KEY, INJECT_ID, setEnv, chatKey, turnNow, replyProcessed, DEFAULT_SETTINGS, loadSettings, saveSettings, callAI, listModels, act, autoTick, bindAct, bindAddonAct, runAct, bindAuto, onRound, syncInject } = (() => {
 // Nối máy chủ của Vạn Giới Diễn Đàn: hành động người chơi, gọi AI (API riêng hoặc của SillyTavern),
-// tự xử lý theo tầng khi trang rảnh, chèn tóm tắt diễn đàn vào prompt chính văn.
+// tự xử lý theo lượt chơi khi trang rảnh, chèn tóm tắt diễn đàn vào prompt chính văn.
 
 const SETTINGS_KEY = 'Diễn đàn · cài đặt';
 const INJECT_ID = 'dl-gf-forum';
@@ -703,12 +703,30 @@ const ENV = {
     return false;
   },
   setTimeout: (fn, ms) => setTimeout(fn, ms),
+  chatId: () => { try { const c = HOSTWIN().SillyTavern.getContext(); return String((c.getCurrentChatId ? c.getCurrentChatId() : c.chatId) || ''); } catch (_) { return ''; } },
+  // Một lượt = người chơi nhập (một hay nhiều tin liền) + AI trả lời, cùng cách đếm với điện thoại.
+  // Sửa tin, vuốt, model khác viết lại chính văn hay cập nhật biến đều không làm tăng số lượt. ai = câu trả lời đã có.
+  turns: () => {
+    let chat = null;
+    try { chat = HOSTWIN().SillyTavern.getContext().chat; } catch (_) { return null; }
+    if (!Array.isArray(chat)) return null;
+    let turn = 0, waiting = false;
+    for (const m of chat) {
+      const kind = m && m.extra && m.extra.type;
+      if (!m || kind === 'narrator' || kind === 'comment') continue;
+      if (m.is_user) waiting = true; else if (waiting) { turn += 1; waiting = false; }
+    }
+    return { turn, ai: !waiting };
+  },
   // nội dung tin cuối nếu là của AI; tin của người chơi / không đọc được thì null
   lastReply: () => {
     try { const c = HOSTWIN().SillyTavern.getContext().chat; const m = c[c.length - 1]; return m && !m.is_user ? String(m.mes || '') : null; } catch (_) { return null; }
   },
 };
 function setEnv(o) { Object.assign(ENV, o); }
+const chatKey = () => ENV.chatId();
+/** Số lượt chơi hiện tại, hoặc undefined khi chưa đọc được chat. */
+function turnNow() { const t = ENV.turns(); return t ? t.turn : undefined; }
 /** Lượt cập nhật biến này có phải của một câu trả lời AI đã kèm khối cập nhật không. MVU còn chạy cả khi người chơi gửi tin. */
 function replyProcessed() { return /<UpdateVariable\b/i.test(ENV.lastReply() || ''); }
 
@@ -773,6 +791,7 @@ function takeFromBag(stat, list) {
   }
 }
 
+const MOVED = 'Đã chuyển sang chat khác khi AI đang trả lời, kết quả bị bỏ.';
 let processing = false;
 /** Hành động của người chơi (cổng mở rộng gọi với helpers của thẻ). */
 async function act(action, payload, helpers) {
@@ -799,7 +818,7 @@ async function act(action, payload, helpers) {
     return { ok: true };
   }
   if (action === 'Huỷ việc') { helpers.updateGf({ Diễn_đàn: cancel(F, p.mã) }); return { ok: true }; }
-  if (action === 'Đặt mốc') { helpers.updateGf({ Diễn_đàn: { ...F, Tầng_xử_lý: Number(p.floor) } }); return { ok: true }; }
+  if (action === 'Đặt mốc') { helpers.updateGf({ Diễn_đàn: { ...F, Lượt_xử_lý: Number(p.lượt) } }); return { ok: true }; }
   if (action === 'Sửa hồ sơ') {
     const s = (v, n) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : '');
     helpers.updateGf({ Diễn_đàn: { ...F, Tên_diễn_đàn: s(p.Tên_diễn_đàn, 60) || F.Tên_diễn_đàn, ID: s(p.ID, 40) || F.ID } });
@@ -816,8 +835,10 @@ async function act(action, payload, helpers) {
     if (free < cost) return { ok: false, why: `Không đủ điểm: yêu cầu cửa hàng cần ${cost} điểm, còn dùng được ${Math.max(0, free)}.` };
     if (processing) return { ok: false, why: 'Đang xử lý, chờ lượt này xong.' };
     processing = true;
+    const chat = ENV.chatId();
     try {
       const pr = parseResult(await callAI(buildShopPrompt(F, helpers.stat, request), cfg, helpers));
+      if (ENV.chatId() !== chat) return { ok: false, why: MOVED };
       if (!pr.ok) return { ok: false, why: pr.why };
       const R = restock(F, pr.data, request, cfg);
       if (!R.ok) return R;
@@ -830,14 +851,17 @@ async function act(action, payload, helpers) {
   if (action !== 'Xử lý') return { ok: false, why: `Thao tác không rõ: ${action}` };
   if (processing) return { ok: false, why: 'Đang xử lý, chờ lượt này xong.' };
   processing = true;
+  const chat = ENV.chatId();
   try {
     const text = await callAI(buildPrompt(F, helpers.stat, G.Khẩu_khí, cfg), cfg, helpers);
+    if (ENV.chatId() !== chat) return { ok: false, why: MOVED };
     const pr = parseResult(text);
     if (!pr.ok) return { ok: false, why: pr.why };
     const S = settle(F, helpers.stat, pr.data, helpers.today(), cfg);
     takeFromBag(helpers.stat, S.removeFromBag);
     for (const r of S.rewards) helpers.addPendingReward(r);
-    helpers.updateGf({ Diễn_đàn: { ...S.F2, Tầng_xử_lý: p.floor != null ? Number(p.floor) : F.Tầng_xử_lý } });
+    helpers.updateGf({ Diễn_đàn: { ...S.F2, Lượt_xử_lý: p.lượt != null ? Number(p.lượt) : F.Lượt_xử_lý } });
+    round += 1; wait = null; // lần hẹn tự động đang chờ (nếu có) không cần chạy nữa
     syncInject(helpers.stat);
     return { ok: true, summary: S.summary, rewards: S.rewards.length };
   } catch (e) {
@@ -847,24 +871,32 @@ async function act(action, payload, helpers) {
   }
 }
 
-let wait = null;
+let wait = null, round = 0, tried = '';
 /**
- * Tự xử lý theo tầng. F = khối Diễn_đàn hiện tại, run(floor) chạy act('Xử lý', { floor }).
- * Trả: 'off' | 'reset' (chưa có mốc / tầng bị xoá: đặt mốc lại) | 'wait' | 'pending' | 'scheduled'.
+ * Tự xử lý theo lượt chơi. F = khối Diễn_đàn hiện tại, run(lượt) chạy act('Xử lý', { lượt }).
+ * Mỗi lượt chỉ thử một lần (AI lỗi thì đợi lượt sau), và không chạy khi tin của người chơi còn chờ trả lời.
+ * Trả: 'off' | 'reset' (chưa có mốc / lượt bị xoá: đặt mốc lại) | 'wait' | 'pending' | 'tried' | 'scheduled'.
  */
-function autoTick(floor, F, cfg, run) {
+function autoTick(turn, F, cfg, run) {
   const n = Number(cfg && cfg.mỗi_n_tầng) || 0;
   if (n <= 0) return 'off';
-  const last = Number(F && F.Tầng_xử_lý);
-  if (!Number.isFinite(last) || last < 0 || last > floor) return 'reset';
-  if (floor - last < n) return 'wait';
+  const last = Number(F && F.Lượt_xử_lý);
+  if (!Number.isFinite(last) || last < 0 || last > turn) return 'reset';
+  if (turn - last < n) return 'wait';
   if (wait) return 'pending';
+  const chat = ENV.chatId(), mine = round;
+  if (tried === chat + '|' + turn) return 'tried';
   let calm = 0;
   const tick = () => {
+    if (round !== mine) return; // đã xử lý bằng tay trong lúc chờ
     wait = null;
-    calm = ENV.busy() ? 0 : calm + 1;
+    if (ENV.chatId() !== chat) return;
+    const t = ENV.turns();
+    calm = ENV.busy() || (t && !t.ai) ? 0 : calm + 1;
     if (calm < 2) { wait = ENV.setTimeout(tick, 1000); return; }
-    run(floor);
+    const at = t ? t.turn : turn;
+    tried = chat + '|' + at;
+    run(at);
   };
   wait = ENV.setTimeout(tick, 1500);
   return 'scheduled';
@@ -882,10 +914,9 @@ function runAct(action, payload) {
   if (fn) return fn(action, payload);
   return Promise.resolve({ ok: false, why: mode === 'gf' ? 'Thanh trạng thái chưa sẵn sàng, mở thanh trạng thái một lần rồi thử lại.' : 'Chat này chưa bật Vạn Giới Diễn Đàn.' });
 }
-ENV.floor = () => {
-  try { if (typeof getLastMessageId === 'function') return getLastMessageId(); } catch (_) { /* cũ */ }
-  try { const c = HOSTWIN().SillyTavern.getContext(); return c.chat.length - 1; } catch (_) { return -1; }
-};
+let onAuto = () => {};
+/** Giao diện nhận kết quả của lần xử lý tự động (để báo khi AI lỗi). */
+function bindAuto(fn) { onAuto = fn; }
 
 /** Sau mỗi lượt cập nhật biến (def.onUpdated): chèn prompt, đặt mốc hoặc hẹn xử lý tự động. */
 function onRound(stat) {
@@ -893,10 +924,10 @@ function onRound(stat) {
   const s = slotOf(stat);
   if (!s || !actFor(s.mode)) return;
   const G = s.G;
-  const floor = Number(ENV.floor());
-  if (!Number.isFinite(floor) || floor < 0) return;
-  const st = autoTick(floor, G.Diễn_đàn || {}, loadSettings(), (f) => runAct('Xử lý', { floor: f }));
-  if (st === 'reset') runAct('Đặt mốc', { floor });
+  const now = ENV.turns();
+  if (!now || !now.ai) return; // biến cũng cập nhật khi người chơi vừa gửi tin: chưa phải một lượt xong
+  const st = autoTick(now.turn, G.Diễn_đàn || {}, loadSettings(), async (lượt) => onAuto(await runAct('Xử lý', { lượt })));
+  if (st === 'reset') runAct('Đặt mốc', { lượt: now.turn });
 }
 
 let injected = false;
@@ -924,11 +955,11 @@ function syncInject(stat) {
     injected = true;
   } catch (e) { console.warn('[Vạn Giới Diễn Đàn] chèn prompt thất bại', e && e.message); }
 }
-return { SETTINGS_KEY, INJECT_ID, setEnv, replyProcessed, DEFAULT_SETTINGS, loadSettings, saveSettings, callAI, listModels, act, autoTick, bindAct, bindAddonAct, runAct, onRound, syncInject };
+return { SETTINGS_KEY, INJECT_ID, setEnv, chatKey, turnNow, replyProcessed, DEFAULT_SETTINGS, loadSettings, saveSettings, callAI, listModels, act, autoTick, bindAct, bindAddonAct, runAct, bindAuto, onRound, syncInject };
 })();
 
 // ── ui.js ──
-const { TABS, itemsAvailable, waitingItems, enableHtml, windowHtml, currentStat, readStat, ensureStat, noteStat, quickProcess, placeFab, mountWindow, openWindow, startUi, page } = (() => {
+const { TABS, itemsAvailable, waitingItems, enableHtml, windowHtml, currentStat, keepDraft, fillDrafts, readStat, ensureStat, noteStat, quickProcess, placeFab, mountWindow, openWindow, startUi, page } = (() => {
 // Giao diện Vạn Giới Diễn Đàn: cửa sổ nổi (nút nổi, kéo được, vừa khung nhìn điện thoại) và tab trên thanh trạng thái.
 // windowHtml / itemsAvailable là hàm thuần (test Node); phần DOM chỉ dựng khung và chuyển nút bấm thành act().
 
@@ -994,8 +1025,8 @@ function queueTab(F, ui) {
     if (j.Loại === 'treo đồ') return `${esc(d.Vật_phẩm)} ×${d.Số_lượng || 1} · muốn đổi ${esc(d.Muốn_đổi || 'tuỳ')}`;
     return esc(tr ? tr.Vật_phẩm : d.Mã_treo);
   };
-  return `<p class="dlf-note">Các việc dưới đây được xử lý cùng lúc ở lần gọi AI kế tiếp (tự động sau mỗi ${ui.cfg && ui.cfg.mỗi_n_tầng != null ? ui.cfg.mỗi_n_tầng : 3} tầng, hoặc bấm Xử lý nhanh).</p>
-    <ul class="dlf-queue">${q.map((j) => `<li><b>${esc(JOB_LABEL[j.Loại] || j.Loại)}</b> ${desc(j)} <button type="button" class="dlf-link" data-act="cancel" data-id="${esc(j.Mã)}">Huỷ</button></li>`).join('') || '<li class="dlf-empty">Không có việc chờ.</li>'}</ul>
+  return `<p class="dlf-note">Các việc dưới đây được xử lý cùng lúc ở lần gọi AI kế tiếp (tự động sau mỗi ${ui.cfg && ui.cfg.mỗi_n_tầng != null ? ui.cfg.mỗi_n_tầng : 3} lượt chơi, hoặc bấm Xử lý nhanh). AI lỗi thì việc vẫn nằm đây; bấm Sửa để đưa nội dung về lại ô nhập.</p>
+    <ul class="dlf-queue">${q.map((j) => `<li><b>${esc(JOB_LABEL[j.Loại] || j.Loại)}</b> ${desc(j)} ${j.Loại === 'trả lời' || j.Loại === 'đăng bài' ? `<button type="button" class="dlf-link" data-act="edit" data-id="${esc(j.Mã)}">Sửa</button> ` : ''}<button type="button" class="dlf-link" data-act="cancel" data-id="${esc(j.Mã)}">Huỷ</button></li>`).join('') || '<li class="dlf-empty">Không có việc chờ.</li>'}</ul>
     <button type="button" class="dlf-btn pri" data-act="quick"${ui.busy ? ' disabled' : ''}>${ui.busy ? 'Đang xử lý…' : '⚡ Xử lý nhanh'}</button>`;
 }
 
@@ -1068,7 +1099,7 @@ function settingsTab(cfg) {
     <label>Key <input data-f="key" type="password" autocomplete="off" placeholder="${c.key ? 'Đã lưu (để trống nếu không đổi)' : 'sk-…'}"></label>
     <label>Model <input data-f="model" value="${esc(c.model || '')}"></label>
     <div class="dlf-row"><button type="button" class="dlf-btn" data-act="models">Lấy danh sách model</button><div data-slot="models" style="flex:1 1 160px;min-width:0"></div></div>
-    <label>Tự xử lý sau mỗi <input data-f="every" type="number" min="0" value="${c.mỗi_n_tầng != null ? c.mỗi_n_tầng : 3}"> tầng (0 = tắt)</label>
+    <label>Tự xử lý sau mỗi <input data-f="every" type="number" min="0" value="${c.mỗi_n_tầng != null ? c.mỗi_n_tầng : 3}"> lượt (một lượt = bạn nhập + AI trả lời; 0 = tắt)</label>
     <button type="button" class="dlf-btn pri" data-act="save">Lưu cài đặt</button></div>`;
 }
 
@@ -1089,6 +1120,16 @@ let STAT = null;
 const UI = { tab: 'Bài đăng', post: null, compose: false, busy: false, msg: '' };
 const forumOf = (s) => { const x = slotOf(s); return x ? x.G.Diễn_đàn || {} : null; };
 const currentStat = () => STAT;
+
+// Chữ đang gõ ở các ô gửi đi. Cửa sổ vẽ lại sau mỗi lượt cập nhật biến và sau mỗi thao tác, nên giá trị được giữ ở đây
+// (theo chat, riêng ô trả lời theo từng bài) và chỉ bỏ khi gửi thành công: AI lỗi, thao tác bị từ chối thì chữ còn nguyên.
+const KEEP = ['reply', 'att', 'att-n', 'title', 'body', 'need', 'bounty', 'trade', 'trade-n', 'want', 'shopreq'];
+const drafts = new Map();
+const draftKey = (f) => [chatKey(), f, /^(reply|att)/.test(f) ? UI.post || '' : ''].join('|');
+function keepDraft(f, value) { if (KEEP.includes(f)) drafts.set(draftKey(f), String(value == null ? '' : value)); }
+function fillDrafts(panel) {
+  for (const el of panel.querySelectorAll('[data-f]')) { const v = drafts.get(draftKey(el.dataset.f)); if (v !== undefined) el.value = v; }
+}
 /** Biến tầng mới nhất có diễn đàn (ô Bàn Tay Vàng hoặc khối bật kèm); không có thì biến tầng mới nhất (để bật); chưa có gì thì null. */
 function readStat() {
   let first = null;
@@ -1117,15 +1158,26 @@ function noteStat(stat) {
   render();
 }
 
+/** runAct không bao giờ ném lỗi: ngoại lệ thành { ok: false, why }. */
+async function tryAct(action, payload) {
+  try { return (await runAct(action, payload)) || { ok: false }; } catch (e) { return { ok: false, why: 'Lỗi: ' + ((e && e.message) || e) }; }
+}
+function failMsg(r) {
+  const n = ((forumOf(STAT) || {}).Chờ_xử_lý || []).length;
+  const why = ((r && r.why) || 'Xử lý thất bại').replace(/[.\s]+$/, '') + '.';
+  return why + (n ? ` ${n} việc vẫn còn trong hàng chờ, bấm Xử lý nhanh để gửi lại.` : '');
+}
+bindAuto((r) => { if (r && r.stat) STAT = r.stat; if (r && !r.ok) UI.msg = 'Tự xử lý chưa xong: ' + failMsg(r); render(); });
+
 /** Xử lý nhanh: một lần mỗi lúc. */
 async function quickProcess() {
   if (UI.busy) return { ok: false, why: 'Đang xử lý' };
   UI.busy = true; render();
   try {
-    const floor = (() => { try { return typeof getLastMessageId === 'function' ? getLastMessageId() : undefined; } catch (_) { return undefined; } })();
-    const r = await runAct('Xử lý', floor != null ? { floor } : {});
-    if (r && r.stat) STAT = r.stat;
-    UI.msg = r && r.ok ? 'Đã xử lý xong.' : (r && r.why) || 'Xử lý thất bại.';
+    const lượt = turnNow();
+    const r = await tryAct('Xử lý', lượt != null ? { lượt } : {});
+    if (r.stat) STAT = r.stat;
+    UI.msg = r.ok ? 'Đã xử lý xong.' : failMsg(r);
     return r;
   } finally { UI.busy = false; render(); }
 }
@@ -1138,13 +1190,20 @@ function render() {
   root.dataset.on = F ? '1' : '0';
   const panel = root.querySelector('.dlf-panel');
   if (!panel || panel.hidden) return;
+  const at = panel.ownerDocument.activeElement, typing = at && panel.contains(at) && at.dataset ? at.dataset.f : '';
+  let caret = null; try { caret = typing ? [at.selectionStart, at.selectionEnd] : null; } catch (_) { /* ô số */ }
   panel.innerHTML = F ? windowHtml(F, STAT, UI, loadSettings()) : enableHtml(STAT, UI);
+  fillDrafts(panel);
+  const back = typing && panel.querySelector(`[data-f="${typing}"]`);
+  if (back) { back.focus({ preventScroll: true }); try { if (caret && caret[0] != null) back.setSelectionRange(...caret); } catch (_) { /* ô số */ } }
 }
 const val = (sel) => { const el = root.querySelector(`[data-f="${sel}"]`); return el ? el.value : ''; };
-async function doAct(action, payload) {
-  const r = await runAct(action, payload);
-  if (r && r.stat) STAT = r.stat;
-  UI.msg = r && r.ok ? '' : (r && r.why) || 'Thao tác thất bại.';
+async function doAct(action, payload, ...sent) { // sent: các ô đã gửi đi, chỉ xoá khi thao tác thành công
+  const keys = sent.map((f) => draftKey(f)); // người chơi có thể mở bài khác trong lúc chờ
+  const r = await tryAct(action, payload);
+  if (r.stat) STAT = r.stat;
+  if (r.ok) keys.forEach((k) => drafts.delete(k));
+  UI.msg = r.ok ? '' : r.why || 'Thao tác thất bại.';
   render();
   return r;
 }
@@ -1160,9 +1219,9 @@ async function onClick(e) {
   if (a === 'back') { UI.post = null; render(); return; }
   if (a === 'compose') { UI.compose = !UI.compose; render(); return; }
   if (a === 'quick') { quickProcess(); return; }
-  if (a === 'reply') { const at = item('att'); await doAct('Thêm việc', { loại: 'trả lời', dữ_liệu: { Mã_bài: id, Nội_dung: val('reply'), ...(at ? { Kèm: at } : {}) } }); return; }
-  if (a === 'post') { if ((await doAct('Thêm việc', { loại: 'đăng bài', dữ_liệu: { Tiêu_đề: val('title'), Nội_dung: val('body'), Cần: val('need'), Thưởng: Number(val('bounty')) || 0 } })).ok) { UI.compose = false; render(); } return; }
-  if (a === 'list') { const it = item('trade'); await doAct('Thêm việc', { loại: 'treo đồ', dữ_liệu: { Vật_phẩm: it && it.Tên, Số_lượng: it ? it.Số_lượng : 1, Muốn_đổi: val('want') } }); return; }
+  if (a === 'reply') { const at = item('att'); await doAct('Thêm việc', { loại: 'trả lời', dữ_liệu: { Mã_bài: id, Nội_dung: val('reply'), ...(at ? { Kèm: at } : {}) } }, 'reply', 'att', 'att-n'); return; }
+  if (a === 'post') { if ((await doAct('Thêm việc', { loại: 'đăng bài', dữ_liệu: { Tiêu_đề: val('title'), Nội_dung: val('body'), Cần: val('need'), Thưởng: Number(val('bounty')) || 0 } }, 'title', 'body', 'need', 'bounty')).ok) { UI.compose = false; render(); } return; }
+  if (a === 'list') { const it = item('trade'); await doAct('Thêm việc', { loại: 'treo đồ', dữ_liệu: { Vật_phẩm: it && it.Tên, Số_lượng: it ? it.Số_lượng : 1, Muốn_đổi: val('want') } }, 'trade', 'trade-n', 'want'); return; }
   if (a === 'unlist') { await doAct('Thêm việc', { loại: 'gỡ đồ', dữ_liệu: { Mã_treo: id } }); return; }
   if (a === 'accept') { const r = await doAct('Thêm việc', { loại: 'nhận đổi', dữ_liệu: { Mã_treo: id, Mã_lời_chào: b.dataset.o } });
     if (r && r.ok) { UI.msg = `Đã nhận ${(r.names || []).join(', ')}: xem tab Vật phẩm, đồ sẽ hiển hoá trong chính văn lượt sau.`; render(); }
@@ -1195,18 +1254,33 @@ async function onClick(e) {
   if (a === 'shopreq') {
     if (UI.shopBusy) return;
     const request = val('shopreq').trim();
+    const key = draftKey('shopreq');
     UI.shopBusy = true; UI.msg = 'Đang gọi AI nhập hàng…'; render();
-    let r;
-    try { r = await runAct('Nhập hàng', { Nội_dung: request }); } finally { UI.shopBusy = false; }
-    if (r && r.stat) STAT = r.stat;
-    UI.msg = r && r.ok ? 'Cửa hàng đã bày hàng mới.' : (r && r.why) || 'Nhập hàng thất bại.';
+    const r = await tryAct('Nhập hàng', { Nội_dung: request });
+    UI.shopBusy = false;
+    if (r.stat) STAT = r.stat;
+    if (r.ok && (drafts.get(key) || '').trim() === request) drafts.delete(key); // đã gõ yêu cầu khác trong lúc chờ thì giữ
+    UI.msg = r.ok ? 'Cửa hàng đã bày hàng mới.' : r.why || 'Nhập hàng thất bại.';
     render();
-    if (!(r && r.ok)) { const box = root.querySelector('[data-f="shopreq"]'); if (box) box.value = request; }
     return;
   }
   if (a === 'buy') { const r = await doAct('Thêm việc', { loại: 'mua', dữ_liệu: { Mã_hàng: id } });
     if (r && r.ok) { UI.msg = `Đã nhận ${(r.names || []).join(', ')}: xem tab Vật phẩm, đồ sẽ hiển hoá trong chính văn lượt sau.`; render(); }
     return; }
+  if (a === 'edit') {
+    const F = forumOf(STAT) || {}, j = (F.Chờ_xử_lý || []).find((x) => x.Mã === id);
+    if (!j) return;
+    const d = j.Dữ_liệu || {}, k = d.Kèm || {};
+    const r = await doAct('Huỷ việc', { mã: id });
+    if (!r.ok) return;
+    UI.tab = 'Bài đăng';
+    if (j.Loại === 'trả lời') {
+      UI.post = d.Mã_bài; keepDraft('reply', d.Nội_dung); keepDraft('att', k.Tên); keepDraft('att-n', k.Số_lượng || 1);
+    } else {
+      UI.post = null; UI.compose = true; keepDraft('title', d.Tiêu_đề); keepDraft('body', d.Nội_dung); keepDraft('need', d.Cần); keepDraft('bounty', d.Thưởng || 0);
+    }
+    render(); return;
+  }
   if (a === 'cancel') { await doAct('Huỷ việc', { mã: id }); return; }
   if (a === 'profile') { await doAct('Sửa hồ sơ', { Tên_diễn_đàn: val('fname'), ID: val('fid') }); return; }
   if (a === 'models') {
@@ -1289,6 +1363,8 @@ function mountWindow() {
   });
   fab.addEventListener('click', () => { if (fabMoved) { fabMoved = false; return; } panel.hidden = !panel.hidden; if (!panel.hidden) ensureStat(true); render(); fit(win); });
   panel.addEventListener('change', (e) => { const s = e.target.closest('[data-f="model-pick"]'); if (s && s.value) { const m = root.querySelector('[data-f="model"]'); if (m) m.value = s.value; } });
+  const typed = (e) => { const f = e.target && e.target.dataset && e.target.dataset.f; if (f) keepDraft(f, e.target.value); };
+  panel.addEventListener('input', typed); panel.addEventListener('change', typed);
   panel.addEventListener('click', onClick);
   drag(win, panel, panel, (r) => { try { win.localStorage.setItem(POS_KEY, JSON.stringify({ x: r.left, y: r.top })); } catch (_) { /* riêng tư */ } });
   root.addEventListener('keydown', (e) => { if (e.key === 'Escape') panel.hidden = true; });
@@ -1359,7 +1435,7 @@ function page({ INFO, shared, act }) {
     },
   };
 }
-return { TABS, itemsAvailable, waitingItems, enableHtml, windowHtml, currentStat, readStat, ensureStat, noteStat, quickProcess, placeFab, mountWindow, openWindow, startUi, page };
+return { TABS, itemsAvailable, waitingItems, enableHtml, windowHtml, currentStat, keepDraft, fillDrafts, readStat, ensureStat, noteStat, quickProcess, placeFab, mountWindow, openWindow, startUi, page };
 })();
 
 // ── def.js ──
@@ -1405,7 +1481,7 @@ function forumSchema(z, K) {
     Tên_diễn_đàn: K.str(GF_ID, 60), ID: K.str('Khách vãng lai', 40),
     Điểm: K.int(START, 0, 999999), Tốt: K.int(0, 0, 99999), Xấu: K.int(0, 0, 99999),
     Bài_đăng: K.list(post, LIMITS.Bài_đăng), Trao_đổi: K.list(trade, LIMITS.Trao_đổi), Cửa_hàng: K.list(ware, LIMITS.Cửa_hàng),
-    Chờ_xử_lý: K.list(job, LIMITS.Chờ_xử_lý), Số_lần_xử_lý: K.int(0, 0, 999999), Tầng_xử_lý: K.int(-1, -1, 9999999),
+    Chờ_xử_lý: K.list(job, LIMITS.Chờ_xử_lý), Số_lần_xử_lý: K.int(0, 0, 999999), Lượt_xử_lý: K.int(-1, -1, 9999999),
     Tóm_tắt_gần: K.strList(LIMITS.Tóm_tắt_gần, 200), Hàng_về: K.list(stash, 20),
   }));
 }
@@ -1445,7 +1521,7 @@ const def = {
       Diễn_đàn: {
         Tên_diễn_đàn: pick(own.Tên_diễn_đàn, 60) || GF_ID, ID: pick(own.ID, 40) || heroName(draft),
         Điểm: START, Tốt: 0, Xấu: 0, Bài_đăng: posts, Trao_đổi: [], Cửa_hàng: [], Chờ_xử_lý: [],
-        Số_lần_xử_lý: 0, Tầng_xử_lý: -1, Tóm_tắt_gần: [], Hàng_về: [],
+        Số_lần_xử_lý: 0, Lượt_xử_lý: -1, Tóm_tắt_gần: [], Hàng_về: [],
       },
     };
   },
