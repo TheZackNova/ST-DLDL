@@ -1,22 +1,22 @@
 {
  "名": "Vũ trụ Đấu La",
- "Phiên bản sách": "c45a53f02de8",
- "Nhãn": "3.5.5",
+ "Phiên bản sách": "084842b4439e",
+ "Nhãn": "3.7.0",
  "条数": 1566,
- "字节": 36441688,
- "传输字节": 9775612,
+ "字节": 36449523,
+ "传输字节": 9776950,
  "分片": [
   {
    "文件": "part-01.json.gz",
    "条数": 145,
-   "字节": 4952300,
-   "h53": "19bc97029efbda"
+   "字节": 4959558,
+   "h53": "05555d1e1a2fae"
   },
   {
    "文件": "part-02.json.gz",
    "条数": 78,
-   "字节": 4988581,
-   "h53": "19cc1c01c4a0ae"
+   "字节": 4988397,
+   "h53": "14127ff16d162c"
   },
   {
    "文件": "part-03.json.gz",
@@ -45,14 +45,14 @@
   {
    "文件": "part-07.json.gz",
    "条数": 338,
-   "字节": 4995902,
-   "h53": "1a220199fb6c15"
+   "字节": 4995920,
+   "h53": "1c54b2301d3d38"
   },
   {
    "文件": "part-08.json.gz",
    "条数": 337,
-   "字节": 1554866,
-   "h53": "0f54f3a37ac6cc"
+   "字节": 1555609,
+   "h53": "1f22a81c663d82"
   }
  ],
  "Bản gốc đã biết": {
@@ -70,7 +70,8 @@
    "11179a619345a1",
    "06a72e5a273608",
    "1df97e5e0181a0",
-   "18fe7eb433a062"
+   "18fe7eb433a062",
+   "0bd0b17d00099c"
   ],
   "[mvu_update] Định dạng xuất biến": [
    "1d8d0c60412b08",
@@ -86,7 +87,8 @@
    "131d2e89dcee73",
    "1a79ab8dd10296",
    "130cf86c3a487b",
-   "0b88a2283d14d5"
+   "0b88a2283d14d5",
+   "02e50c70bdb528"
   ],
   "Hệ thống sức mạnh Đấu La": [
    "0b3d387ef827fc",
@@ -95,12 +97,14 @@
    "1244f66bc0a454",
    "088427d9e14cd7",
    "0e63d9d4f9378b",
-   "0f64521cbddd24"
+   "0f64521cbddd24",
+   "1750bc04078cec"
   ],
   "Định dạng chính văn": [
    "0a39531099f5f6",
    "0663e5bfb9ddef",
-   "0250926bb3b511"
+   "0250926bb3b511",
+   "167b5f02319c6a"
   ],
   "Hướng dẫn nguyên tác: mở đầu": [
    "08155235056504"
@@ -430,13 +434,15 @@
    "1de6129b2302e3"
   ],
   "Tiền sử Tuyệt Thế Đường Môn · Màn 9: Rạn nứt giữa tông môn và gia tộc": [
-   "14b27751f855d0"
+   "14b27751f855d0",
+   "1868275b25c242"
   ],
   "Tiền sử Tuyệt Thế Đường Môn · Màn 10: Mẹ con nhà nghèo và hoàng kiếp": [
    "1ac07c892d22e4"
   ],
   "Tiền sử Tuyệt Thế Đường Môn · Màn 11: Cô nhi mỗi người tìm đường sống": [
-   "116ea4f5412fd4"
+   "116ea4f5412fd4",
+   "078c55bf559a38"
   ],
   "Thiếu niên Linh Mâu · Màn 1: Thiếu niên rời phủ vào Đường Môn": [
    "00eed659a2502e"
@@ -463,7 +469,8 @@
    "0eb22137712a91"
   ],
   "Tân sinh Sử Lai Khắc · Màn 8: Hồn đạo thành khí và kỳ nghỉ": [
-   "0b0accb08f182c"
+   "0b0accb08f182c",
+   "0b225d757925d7"
   ],
   "Chuyến đi Cực Bắc · Màn 1: Băng Đế đổi cốt, thành song hồn": [
    "18c6890e65be61"
@@ -667,7 +674,8 @@
    "12170699ad9e2e"
   ],
   "Đại hội Minh Đô · Màn 11: Bối Bối trở về thử giới, chia hai giải": [
-   "02e35c0dd87064"
+   "02e35c0dd87064",
+   "03f8eacda6cd90"
   ],
   "Đại hội Minh Đô · Màn 12: Kiêu Dương mượn mặt trời, thắng lôi đài": [
    "1391f742cf7c34"
@@ -682,16 +690,20 @@
    "167edd1af08ad3"
   ],
   "Đại hội Minh Đô · Màn 16: Lui tà hội minh, cung biến nổi lên": [
-   "071720a7730034"
+   "071720a7730034",
+   "1407297c5c15b0"
   ],
   "Đại hội Minh Đô · Màn 17: Phân thần dự giải, ngầm lẻn vào kho": [
-   "1816049b9ac662"
+   "1816049b9ac662",
+   "148563b9114909"
   ],
   "Đại hội Minh Đô · Màn 18: Lấy kim trộm kho, vừa kịp thành giáp": [
-   "0d7297d0f75169"
+   "0d7297d0f75169",
+   "165b45fc16aa3d"
   ],
   "Đại hội Minh Đô · Màn 19: Tai bạo đoạt quán quân, rời Tây Sơn": [
-   "1f5ee2256e4bca"
+   "1f5ee2256e4bca",
+   "18513afaa48269"
   ],
   "Càn Khôn Vấn Tình · Màn 1: Hồ khoá hỏi tình, mổ xẻ niệm cũ": [
    "1b9eed9651db7d"
@@ -3781,60 +3793,76 @@
   ],
   "Hạt nhân tự sự·Tố Giảm Cầu Không·Thiết lập": [
    "11207425ddea02",
-   "097a1e19ddb151"
+   "097a1e19ddb151",
+   "0f932afc5e5b3d"
   ],
   "Hạt nhân tự sự·Tố Giảm Cầu Không·Thẩm tra": [
    "08c7d2a7a2c2f2"
   ],
   "[mvu_update]Hạt nhân tự sự·Tố Giảm Cầu Không·Quy tắc cập nhật biến": [
-   "07dcc961038f14"
+   "07dcc961038f14",
+   "05a0b9852ac738"
   ],
   "Hạt nhân tự sự·Chư Thần Vây Xem·Thiết lập": [
-   "171686adb51a3d"
+   "171686adb51a3d",
+   "1146b50c113dce"
   ],
   "Hạt nhân tự sự·Chư Thần Vây Xem·Thẩm tra": [
-   "1cc24840a2367e"
+   "1cc24840a2367e",
+   "05142091b4851e"
   ],
   "[mvu_update]Hạt nhân tự sự·Chư Thần Vây Xem·Quy tắc cập nhật biến": [
-   "012f3305b49b2d"
+   "012f3305b49b2d",
+   "07b0adf785fb82"
   ],
   "Hạt nhân tự sự·Y Quan Tu La·Thiết lập": [
-   "0a9c88217f90cd"
+   "0a9c88217f90cd",
+   "06a2789c3551dc"
   ],
   "Hạt nhân tự sự·Y Quan Tu La·Thẩm tra": [
-   "193d0e643e2e9e"
+   "193d0e643e2e9e",
+   "1ffe1ac60b7e58"
   ],
   "[mvu_update]Hạt nhân tự sự·Y Quan Tu La·Quy tắc cập nhật biến": [
-   "0cf238e4b869cb"
+   "0cf238e4b869cb",
+   "0c59664352ab68"
   ],
   "Hạt nhân tự sự·Chư Thiên Liệp Trường·Thiết lập": [
-   "1c16372054f6a8"
+   "1c16372054f6a8",
+   "1af78f1593e2ea"
   ],
   "Hạt nhân tự sự·Chư Thiên Liệp Trường·Thẩm tra": [
    "19dfa485c153a2",
    "0c4e2eb03995c2",
-   "11e24190a08255"
+   "11e24190a08255",
+   "1e4644d3882932"
   ],
   "[mvu_update]Hạt nhân tự sự·Chư Thiên Liệp Trường·Quy tắc cập nhật biến": [
-   "1483a3d247a5ae"
+   "1483a3d247a5ae",
+   "0eab7b787a69e1"
   ],
   "Bàn Tay Vàng·Mô Phỏng Tương Lai·Thiết lập": [
    "1e231bf3d2da04",
-   "0e664f801ca679"
+   "0e664f801ca679",
+   "11450ef857507b"
   ],
   "[mvu_update]Bàn Tay Vàng·Mô Phỏng Tương Lai·Quy tắc cập nhật biến": [
-   "16a011469d5bbb"
+   "16a011469d5bbb",
+   "12dbc34a48a6d7"
   ],
   "Bàn Tay Vàng·Thâm Lam Cộng Điểm·Thiết lập": [
    "190518da33f3a5",
-   "0274d82d05004a"
+   "0274d82d05004a",
+   "01341e42178331"
   ],
   "[mvu_update]Bàn Tay Vàng·Thâm Lam Cộng Điểm·Quy tắc cập nhật biến": [
-   "11ffca84d79aad"
+   "11ffca84d79aad",
+   "13429e4ff92598"
   ],
   "Bàn Tay Vàng·Chư Thiên Đánh Thuê·Thiết lập": [
    "15d7f7d08dd6e7",
-   "1ae69dadd94120"
+   "1ae69dadd94120",
+   "05a4cc04aa12bd"
   ],
   "[mvu_update]Bàn Tay Vàng·Chư Thiên Đánh Thuê·Quy tắc cập nhật biến": [
    "12130f2e650941",
@@ -3843,32 +3871,38 @@
   "Bàn Tay Vàng·Điểm Danh Ký Tên·Thiết lập": [
    "036a0ade3c7f67",
    "1936155c7c472b",
-   "1b1a8b134dc1f6"
+   "1b1a8b134dc1f6",
+   "1f4ea0d926cb53"
   ],
   "[mvu_update]Bàn Tay Vàng·Điểm Danh Ký Tên·Quy tắc cập nhật biến": [
    "058674cfabe2dd",
-   "1f10de5e123713"
+   "1f10de5e123713",
+   "0a5dff0e2b2db4"
   ],
   "Bàn Tay Vàng·Rút Thăm·Thiết lập": [
    "0d3915493e6737",
    "063d77a1c84560",
-   "1e3b11cc736444"
+   "1e3b11cc736444",
+   "0dae0f5495a1d7"
   ],
   "[mvu_update]Bàn Tay Vàng·Rút Thăm·Quy tắc cập nhật biến": [
    "08ce49e6b20a53",
-   "18c68564543e42"
+   "18c68564543e42",
+   "02d7ed26283773"
   ],
   "Bàn Tay Vàng·Nhóm Chat Xuyên Thời Đại·Thiết lập": [
    "0056b5aa3258bd",
    "1661a96531e449",
    "0a12d27c607b44",
    "188c64fb9d1a7a",
-   "0909ff12215680"
+   "0909ff12215680",
+   "1ef7c11938d561"
   ],
   "[mvu_update]Bàn Tay Vàng·Nhóm Chat Xuyên Thời Đại·Quy tắc cập nhật biến": [
    "1fe7a12ea1374d",
    "065c001c9f623e",
-   "1319cbdb03c144"
+   "1319cbdb03c144",
+   "0bce4e6812c2cc"
   ],
   "Tra nhanh tông môn": [
    "01a53359d86e36"
@@ -4126,13 +4160,16 @@
    "0f8f67f0cbc4ca"
   ],
   "Thế giới quan · Đấu La 3 · Sử Lai Khắc Thành": [
-   "0e2a95894505a7"
+   "0e2a95894505a7",
+   "101ede7eeee590"
   ],
   "Thế giới quan · Đấu La 3 · Minh Đô": [
-   "14e4552ce088b1"
+   "14e4552ce088b1",
+   "071398e00db6b6"
   ],
   "Thế giới quan · Đấu La 3 · Thiên Đấu Thành": [
-   "149b1364e0af41"
+   "149b1364e0af41",
+   "096ea0d6019d33"
   ],
   "Thế giới quan · Đấu La 3 · Tinh La Đại Lục": [
    "14e44c73cc39a5"
@@ -4165,7 +4202,8 @@
    "034c61c7c9ef24"
   ],
   "Thế giới quan · Đấu La 3 · Truyền Linh Tháp": [
-   "1ba40856a2729e"
+   "1ba40856a2729e",
+   "0ed4be608278e7"
   ],
   "Thế giới quan · Đấu La 3 · Học viện Sử Lai Khắc": [
    "16c7f6f2a8b70a"
@@ -4174,7 +4212,8 @@
    "13b446b45ea0b4"
   ],
   "Thế giới quan · Đấu La 3 · Hiệp hội Thợ rèn": [
-   "1ef271b23fe872"
+   "1ef271b23fe872",
+   "14f2514a2f2d23"
   ],
   "Thế giới quan · Đấu La 3 · Bát Đại Quân đoàn Liên bang": [
    "18b44eabe9de4a"
@@ -4195,7 +4234,8 @@
    "116939cb160ed4"
   ],
   "Thế giới quan · Đấu La 3 · Gia tộc Thiên Cổ": [
-   "10fb42ed1a9cb9"
+   "10fb42ed1a9cb9",
+   "035d416577040d"
   ],
   "Thế giới quan · Đấu La 3 · Gia tộc Nguyên Ân": [
    "1dfbd2926eb3f8"
@@ -4325,7 +4365,8 @@
    "1a72a5868af33e",
    "1d9f2d89867f62",
    "0399c30681299e",
-   "123d7173e53b9b"
+   "123d7173e53b9b",
+   "02040e760aa95b"
   ],
   "[mvu_update]Bàn Tay Vàng·Vạn Giới Diễn Đàn·Quy tắc cập nhật biến": [
    "0b3d8e97615e7e",
@@ -4335,7 +4376,8 @@
   ],
   "Tiện ích·Vạn Giới Diễn Đàn·Thiết lập": [
    "0e670acd713abb",
-   "0a73e43b419035"
+   "0a73e43b419035",
+   "1849da3406bfec"
   ],
   "[mvu_update]Tiện ích·Vạn Giới Diễn Đàn·Quy tắc cập nhật biến": [
    "1db4342eea2c43",
@@ -4819,13 +4861,16 @@
    "0055aa249633fa"
   ],
   "[mvu_update]Hạt nhân tự sự·Tiền Trần Hồi Hưởng·Quy tắc cập nhật biến": [
-   "1148c34c799feb"
+   "1148c34c799feb",
+   "11fc3d82d79ac9"
   ],
   "Hạt nhân tự sự·Tiền Trần Hồi Hưởng·Thẩm tra": [
-   "079bd556e65bc2"
+   "079bd556e65bc2",
+   "0d9a6d52385cba"
   ],
   "Hạt nhân tự sự·Tiền Trần Hồi Hưởng·Thiết lập": [
-   "1877e8bb08d610"
+   "1877e8bb08d610",
+   "1afc869e002c81"
   ]
  }
 }
