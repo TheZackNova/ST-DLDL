@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-than-cap-lua-chon.js 4.1.7
+// 斗罗远程正文 gf-than-cap-lua-chon.js 4.1.8
 import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
 
 const W = (() => { try { return window.parent && window.parent !== window && window.parent.document ? window.parent : window; } catch { return window; } })();
