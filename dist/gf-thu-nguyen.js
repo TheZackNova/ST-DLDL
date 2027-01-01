@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-thu-nguyen.js 4.1.5
+// 斗罗远程正文 gf-thu-nguyen.js 4.1.6
 import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
 
 const W = (() => { try { return window.parent && window.parent !== window && window.parent.document ? window.parent : window; } catch { return window; } })();
@@ -859,7 +859,10 @@ registerDLExt('gf', {
 
     function appendPart(host, part) {
       if (!part) return;
-      if (typeof part === 'string') host.appendChild(shared.frag(part));
+      if (typeof part === 'string') {
+        const box = shared.frag('<div>' + part + '</div>');
+        while (box.firstChild) host.appendChild(box.firstChild);
+      }
       else if (part.nodeType) host.appendChild(part);
     }
 
