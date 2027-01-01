@@ -1,4 +1,4 @@
-// 斗罗远程正文 core-qianchenhuixiang.js 4.1.2
+// 斗罗远程正文 core-qianchenhuixiang.js 4.1.3
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -174,7 +174,7 @@ function normalizePastEcho(raw, opts) {
 
   const roster = [];
   const addRoster = (v) => {
-    const nm = typeof v === 'string' ? v.trim().slice(0, 30) : '';
+    const nm = typeof v === 'string' ? v.trim().slice(0, 90) : '';
     if (!nm || isHero(nm)) return;
     if (!roster.some((x) => isSameCanonPerson(x, nm, part))) roster.push(nm);
   };
@@ -184,8 +184,8 @@ function normalizePastEcho(raw, opts) {
   const rawKarmas = Array.isArray(src.Nhân_quả_tiền_kiếp) ? src.Nhân_quả_tiền_kiếp : [];
   for (const item of rawKarmas) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
-    const who = typeof item.Nhân_vật === 'string' ? item.Nhân_vật.trim().slice(0, 30) : '';
-    const tagRaw = typeof item.Tính_chất === 'string' ? item.Tính_chất.trim().slice(0, 20) : '';
+    const who = typeof item.Nhân_vật === 'string' ? item.Nhân_vật.trim().slice(0, 90) : '';
+    const tagRaw = typeof item.Tính_chất === 'string' ? item.Tính_chất.trim().slice(0, 60) : '';
     const tag = tagRaw || 'khúc mắc kiếp cũ';
     const text = typeof item.Khúc_mắc === 'string' ? item.Khúc_mắc.trim() : '';
     if (o.keepDraftRows) {
@@ -399,15 +399,15 @@ const CORE_DEF = (() => {
         Tổng_cương_tiền_kiếp: k.str(''),
         Ẩn_tình_chưa_biết: bool(),
         Nhân_quả_tiền_kiếp: k.list({
-          Nhân_vật: k.str('', 30),
-          Tính_chất: k.str('khúc mắc kiếp cũ', 20),
+          Nhân_vật: k.str('', 90),
+          Tính_chất: k.str('khúc mắc kiếp cũ', 60),
           Khúc_mắc: k.str(''),
           Nguồn: k.pick(来源表, 'thiết lập khởi đầu'),
         }, 66),
         Hồi_hưởng: k.int(15), Mức_hồi_hưởng: k.derived(),
         Động_minh: k.int(0), Mức_động_minh: k.derived(),
         Động_hướng_cố_nhân: k.list({
-          Nhân_vật: k.str('', 30),
+          Nhân_vật: k.str('', 90),
           Chấp_niệm_tiền_kiếp: k.str('', 80),
           Mưu_đồ_kiếp_này: k.str(''),
           Tư_thái: k.pick(Bảng_tư_thái, 'thăm dò tiếp cận'),

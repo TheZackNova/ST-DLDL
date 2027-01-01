@@ -1,4 +1,4 @@
-// 斗罗远程正文 workshop.js 4.1.2
+// 斗罗远程正文 workshop.js 4.1.3
 // 斗罗创意工坊卡内入口：由 创意工坊/site/entry/build.mjs 生成，源码在 entry/src、shared 和 变量系统/源码/开局/存档.js，别手改。连接 https://douluo.730107129.xyz
 (() => {
 'use strict';
@@ -817,7 +817,27 @@ function normalizeSoul(raw) {
   return { Tên_gói, Võ_hồn };
 }
 
+/** Bản Việt: gói khí vận / võ hồn của trang Xưởng dùng tên trường tiếng Trung -> tên trường và giá trị lựa chọn của thẻ; gói đã là tiếng Việt thì giữ nguyên. */
+const __wsMap = JSON.parse(decodeURIComponent('%7B%22k%22%3A%7B%22%E5%8C%85%E5%90%8D%22%3A%22T%C3%AAn_g%C3%B3i%22%2C%22%E8%AF%8D%E6%9D%A1%22%3A%22T%E1%BB%AB_%C4%91i%E1%BB%81u%22%2C%22%E6%AD%A6%E9%AD%82%22%3A%22V%C3%B5_h%E1%BB%93n%22%2C%22%E5%90%8D%E7%A7%B0%22%3A%22T%C3%AAn%22%2C%22%E5%93%81%E9%98%B6%22%3A%22Ph%E1%BA%A9m_giai%22%2C%22%E7%B1%BB%E5%88%AB%22%3A%22Ph%C3%A2n_lo%E1%BA%A1i%22%2C%22%E9%80%82%E7%94%A8%22%3A%22%C3%81p_d%E1%BB%A5ng%22%2C%22%E7%AE%80%E4%BB%8B%22%3A%22Gi%E1%BB%9Bi_thi%E1%BB%87u%22%2C%22%E6%95%88%E6%9E%9C%22%3A%22Hi%E1%BB%87u_qu%E1%BA%A3%22%2C%22%E4%BB%A3%E4%BB%B7%22%3A%22C%C3%A1i_gi%C3%A1%22%2C%22%E6%99%8B%E9%98%B6%22%3A%22T%E1%BA%A5n_giai%22%2C%22%E5%8C%96%E8%A7%A3%22%3A%22Ho%C3%A1_gi%E1%BA%A3i%22%2C%22%E6%AD%BB%E5%8A%AB%22%3A%22T%E1%BB%AD_ki%E1%BA%BFp%22%2C%22%E4%BA%92%E6%96%A5%22%3A%22Lo%E1%BA%A1i_tr%E1%BB%AB%22%2C%22%E9%A3%8E%E5%91%B3%22%3A%22Phong_v%E1%BB%8B%22%2C%22%E6%9D%A1%E4%BB%B6%22%3A%22%C4%90i%E1%BB%81u_ki%E1%BB%87n%22%2C%22%E6%99%8B%E9%98%B6%E5%90%8E%E5%90%8D%E7%A7%B0%22%3A%22T%C3%AAn_sau_t%E1%BA%A5n_giai%22%2C%22%E6%99%8B%E9%98%B6%E5%90%8E%E6%95%88%E6%9E%9C%22%3A%22Hi%E1%BB%87u_qu%E1%BA%A3_sau_t%E1%BA%A5n_giai%22%2C%22%E9%A2%84%E8%AD%A6%22%3A%22C%E1%BA%A3nh_b%C3%A1o%22%2C%22%E6%9C%9F%E9%99%90%E8%A7%84%E5%88%99%22%3A%22Quy_t%E1%BA%AFc_k%E1%BB%B3_h%E1%BA%A1n%22%2C%22%E7%B1%BB%E5%9E%8B%22%3A%22Lo%E1%BA%A1i%22%2C%22%E5%80%BC%22%3A%22Gi%C3%A1_tr%E1%BB%8B%22%2C%22%E5%BD%A2%E6%80%81%22%3A%22H%C3%ACnh_th%C3%A1i%22%2C%22%E5%93%81%E8%B4%A8%22%3A%22Ph%E1%BA%A9m_ch%E1%BA%A5t%22%2C%22%E7%B3%BB%E5%88%AB%22%3A%22H%E1%BB%87%22%2C%22%E5%B1%9E%E6%80%A7%22%3A%22Thu%E1%BB%99c_t%C3%ADnh%22%2C%22%E6%A0%87%E7%AD%BE%22%3A%22Nh%C3%A3n%22%2C%22%E6%9E%81%E8%87%B4%22%3A%22C%E1%BB%B1c_tr%C3%AD%22%7D%2C%22v%22%3A%7B%22Ph%E1%BA%A9m_giai%22%3A%7B%22%E5%BD%A9%22%3A%22Th%E1%BA%A3i%22%2C%22%E9%87%91%22%3A%22Kim%22%2C%22%E7%BA%A2%22%3A%22H%E1%BB%93ng%22%2C%22%E7%B4%AB%22%3A%22T%E1%BB%AD%22%2C%22%E9%BB%84%22%3A%22Ho%C3%A0ng%22%2C%22%E7%99%BD%22%3A%22B%E1%BA%A1ch%22%2C%22%E5%8E%84%22%3A%22%C3%81ch%22%2C%22%E7%BB%9D%22%3A%22Tuy%E1%BB%87t%22%7D%2C%22Ph%C3%A2n_lo%E1%BA%A1i%22%3A%7B%22%E5%91%BD%E6%A0%BC%22%3A%22m%E1%BB%87nh%20c%C3%A1ch%22%2C%22%E4%BD%93%E8%B4%A8%22%3A%22th%E1%BB%83%20ch%E1%BA%A5t%22%2C%22%E8%A1%80%E8%84%89%22%3A%22Huy%E1%BA%BFt_m%E1%BA%A1ch%22%2C%22%E6%9C%BA%E7%BC%98%22%3A%22c%C6%A1%20duy%C3%AAn%22%2C%22%E5%BF%83%E6%80%A7%22%3A%22t%C3%A2m%20t%C3%ADnh%22%7D%2C%22%C3%81p_d%E1%BB%A5ng%22%3A%7B%22%E9%80%9A%E7%94%A8%22%3A%22th%C3%B4ng%20d%E1%BB%A5ng%22%2C%22%E4%BA%BA%E7%B1%BB%E9%AD%82%E5%B8%88%22%3A%22H%E1%BB%93n%20S%C6%B0%20nh%C3%A2n%20lo%E1%BA%A1i%22%2C%22%E9%AD%82%E5%85%BD%22%3A%22h%E1%BB%93n%20th%C3%BA%22%2C%22%E7%A5%9E%E7%A5%87%22%3A%22Th%E1%BA%A7n_linh%22%7D%2C%22Lo%E1%BA%A1i%22%3A%7B%22%E5%B9%B4%E9%BE%84%22%3A%22Tu%E1%BB%95i%22%2C%22%E5%BC%80%E5%B1%80%E5%90%8E%22%3A%22Sau%20khi%20kh%E1%BB%9Fi%20%C4%91%E1%BA%A7u%22%7D%2C%22H%C3%ACnh_th%C3%A1i%22%3A%7B%22%E5%99%A8%E6%AD%A6%E9%AD%82%22%3A%22kh%C3%AD%20v%C3%B5%20h%E1%BB%93n%22%2C%22%E5%85%BD%E6%AD%A6%E9%AD%82%22%3A%22th%C3%BA%20v%C3%B5%20h%E1%BB%93n%22%2C%22%E6%A4%8D%E7%89%A9%E6%AD%A6%E9%AD%82%22%3A%22th%E1%BB%B1c%20v%E1%BA%ADt%20v%C3%B5%20h%E1%BB%93n%22%2C%22%E5%85%83%E7%B4%A0%E6%AD%A6%E9%AD%82%22%3A%22nguy%C3%AAn%20t%E1%BB%91%20v%C3%B5%20h%E1%BB%93n%22%2C%22%E6%9C%AC%E4%BD%93%E6%AD%A6%E9%AD%82%22%3A%22b%E1%BA%A3n%20th%E1%BB%83%20v%C3%B5%20h%E1%BB%93n%22%2C%22%E7%A5%9E%E8%B5%90%E6%AD%A6%E9%AD%82%22%3A%22th%E1%BA%A7n%20ban%20v%C3%B5%20h%E1%BB%93n%22%7D%2C%22Ph%E1%BA%A9m_ch%E1%BA%A5t%22%3A%7B%22%E5%BA%9F%22%3A%22ph%E1%BA%BF%22%2C%22%E6%99%AE%E9%80%9A%22%3A%22b%C3%ACnh%20th%C6%B0%E1%BB%9Dng%22%2C%22%E4%BC%98%E7%A7%80%22%3A%22%C6%B0u%20t%C3%BA%22%2C%22%E9%A1%B6%E7%BA%A7%22%3A%22%C4%91%E1%BB%89nh%20c%E1%BA%A5p%22%2C%22%E7%A5%9E%E7%BA%A7%22%3A%22Th%E1%BA%A7n_c%E1%BA%A5p%22%2C%22%E8%B6%85%E7%A5%9E%E7%BA%A7%22%3A%22si%C3%AAu%20th%E1%BA%A7n%20c%E1%BA%A5p%22%7D%2C%22H%E1%BB%87%22%3A%7B%22%E5%BC%BA%E6%94%BB%22%3A%22c%C6%B0%E1%BB%9Dng%20c%C3%B4ng%22%2C%22%E6%95%8F%E6%94%BB%22%3A%22m%E1%BA%ABn%20c%C3%B4ng%22%2C%22%E9%98%B2%E5%BE%A1%22%3A%22ph%C3%B2ng%20ng%E1%BB%B1%22%2C%22%E6%8E%A7%E5%88%B6%22%3A%22kh%E1%BB%91ng%20ch%E1%BA%BF%22%2C%22%E8%BE%85%E5%8A%A9%22%3A%22ph%E1%BB%A5%20tr%E1%BB%A3%22%2C%22%E6%B2%BB%E7%96%97%22%3A%22tr%E1%BB%8B%20li%E1%BB%87u%22%2C%22%E9%A3%9F%E7%89%A9%22%3A%22th%E1%BB%B1c%20ph%E1%BA%A9m%22%2C%22%E7%B2%BE%E7%A5%9E%22%3A%22Tinh_th%E1%BA%A7n%22%7D%2C%22%E9%A2%98%E6%9D%90%22%3A%7B%22%E6%96%97%E7%BD%97%E5%8E%9F%E8%91%97%22%3A%22%C4%90%E1%BA%A5u%20La%20nguy%C3%AAn%20t%C3%A1c%22%2C%22%E4%B8%9C%E6%96%B9%E7%A5%9E%E8%AF%9D%E4%BB%99%E4%BE%A0%22%3A%22Th%E1%BA%A7n%20tho%E1%BA%A1i%20ti%C3%AAn%20hi%E1%BB%87p%20ph%C6%B0%C6%A1ng%20%C4%90%C3%B4ng%22%2C%22%E8%A5%BF%E6%96%B9%E7%A5%9E%E8%AF%9D%E5%A5%87%E5%B9%BB%22%3A%22Th%E1%BA%A7n%20tho%E1%BA%A1i%20k%E1%BB%B3%20%E1%BA%A3o%20ph%C6%B0%C6%A1ng%20T%C3%A2y%22%2C%22%E5%8A%A8%E6%BC%AB%E6%B8%B8%E6%88%8F%22%3A%22Anime%20game%22%2C%22%E7%BD%91%E6%96%87%E8%AF%B8%E5%A4%A9%22%3A%22Ch%C6%B0%20thi%C3%AAn%20v%C4%83n%20m%E1%BA%A1ng%22%2C%22%E4%B8%87%E7%89%A9%E6%97%A5%E5%B8%B8%22%3A%22V%E1%BA%A1n%20v%E1%BA%ADt%20th%C6%B0%E1%BB%9Dng%20nh%E1%BA%ADt%22%7D%2C%22Thu%E1%BB%99c_t%C3%ADnh%22%3A%7B%22%E9%87%91%22%3A%22Kim%22%2C%22%E6%9C%A8%22%3A%22M%E1%BB%99c%22%2C%22%E6%B0%B4%22%3A%22Thu%E1%BB%B7%22%2C%22%E7%81%AB%22%3A%22H%E1%BB%8Fa%22%2C%22%E5%9C%9F%22%3A%22Th%E1%BB%95%22%2C%22%E5%86%B0%22%3A%22B%C4%83ng%22%2C%22%E9%A3%8E%22%3A%22Phong%22%2C%22%E9%9B%B7%E7%94%B5%22%3A%22L%C3%B4i%20%C4%91i%E1%BB%87n%22%2C%22%E5%85%89%E6%98%8E%22%3A%22Quang%20minh%22%2C%22%E9%BB%91%E6%9A%97%22%3A%22H%E1%BA%AFc%20%C3%A1m%22%2C%22%E7%A5%9E%E5%9C%A3%22%3A%22Th%E1%BA%A7n%20th%C3%A1nh%22%2C%22%E9%82%AA%E6%81%B6%22%3A%22T%C3%A0%20%C3%A1c%22%2C%22%E6%AF%81%E7%81%AD%22%3A%22Hu%E1%BB%B7%20di%E1%BB%87t%22%2C%22%E7%94%9F%E5%91%BD%22%3A%22Sinh%20m%E1%BB%87nh%22%2C%22%E6%AD%BB%E4%BA%A1%22%3A%22T%E1%BB%AD%20vong%22%2C%22%E7%A9%BA%E9%97%B4%22%3A%22Kh%C3%B4ng%20gian%22%2C%22%E6%97%B6%E9%97%B4%22%3A%22Th%E1%BB%9Di%20gian%22%2C%22%E7%B2%BE%E7%A5%9E%22%3A%22Tinh_th%E1%BA%A7n%22%2C%22%E5%8A%9B%E9%87%8F%22%3A%22S%E1%BB%A9c%20m%E1%BA%A1nh%22%2C%22%E6%AF%92%22%3A%22%C4%90%E1%BB%99c%22%7D%2C%22Nh%C3%A3n%22%3A%7B%22%E5%8F%98%E5%BC%82%22%3A%22bi%E1%BA%BFn%20d%E1%BB%8B%22%2C%22%E9%82%AA%22%3A%22T%C3%A0%22%2C%22%E7%B2%BE%E7%A5%9E%E5%B1%9E%E6%80%A7%22%3A%22Thu%E1%BB%99c%20t%C3%ADnh%20tinh%20th%E1%BA%A7n%22%2C%22%E4%BA%8C%E6%AC%A1%E8%A7%89%E9%86%92%22%3A%22Th%E1%BB%A9c%20t%E1%BB%89nh%20l%E1%BA%A7n%20hai%22%7D%7D%7D'));
+const __wsVal = (m, s) => {
+  if (Object.hasOwn(m, s)) return m[s];
+  const star = s.endsWith('*'), t = s.slice(0, -1);
+  return t && Object.hasOwn(m, t) ? m[t] + (star ? '*' : '') : s;
+};
+function __wsVi(x, field) {
+  const m = field && Object.hasOwn(__wsMap.v, field) ? __wsMap.v[field] : null;
+  if (typeof x === 'string') return m ? __wsVal(m, x.trim()) : x;
+  if (Array.isArray(x)) return x.map((y) => __wsVi(y, field));
+  if (!x || typeof x !== 'object') return x;
+  const out = {};
+  for (const [k, v] of Object.entries(x)) {
+    const n = Object.hasOwn(__wsMap.k, k) ? __wsMap.k[k] : k;
+    out[n] = __wsVi(v, m && n === __wsMap.k[String.fromCharCode(0x540d, 0x79f0)] ? field : n);
+  }
+  return out;
+}
 function normalizePart(kind, data) {
+  if (kind === 'luck' || kind === 'soul') data = __wsVi(data);
   switch (kind) {
     case 'entry':
       return normalizeEntry(data);
@@ -4055,9 +4075,9 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
         throw err;
       }
       const v4Hash = await sha256Hex(hashInput(p.kind, data));
-      const hashOk = v4Hash === p.hash || (p.kind === 'script' && (await sha256Hex(legacyScriptHashInput(data))) === p.hash);
+      const hashOk = v4Hash === p.hash || (await sha256Hex(hashInput(p.kind, raw.get(p.id).data))) === p.hash || (p.kind === 'script' && (await sha256Hex(legacyScriptHashInput(data))) === p.hash);
       if (!hashOk) throw new EntryError(`「${p.name}» có nội dung không khớp mã kiểm tra, đã dừng nhập, không thay đổi gì`, 'bad-payload');
-      if (p.kind === 'script') p.hash = v4Hash;
+      p.hash = v4Hash;
       if (p.kind === 'avatar') {
         // 头像的身份和图片也要对得上：图片按内容哈希核对
         if (`${data.全名}|${data['Biến thể']}` !== p.key) throw new EntryError(`Avatar «${p.name}» có tên nhân vật không khớp, đã dừng nhập`, 'bad-payload');
