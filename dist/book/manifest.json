@@ -1,10 +1,10 @@
 {
  "名": "Vũ trụ Đấu La",
- "Phiên bản sách": "09cbbacae77b",
- "Nhãn": "4.1.11",
- "条数": 1570,
- "字节": 36506903,
- "传输字节": 9793211,
+ "Phiên bản sách": "f46f7c0c5262",
+ "Nhãn": "4.1.12",
+ "条数": 1571,
+ "字节": 36512348,
+ "传输字节": 9794783,
  "分片": [
   {
    "文件": "part-01.json.gz",
@@ -50,9 +50,9 @@
   },
   {
    "文件": "part-08.json.gz",
-   "条数": 342,
-   "字节": 1616450,
-   "h53": "191e0bc0d88228"
+   "条数": 343,
+   "字节": 1621895,
+   "h53": "0da1359e8e88f9"
   }
  ],
  "Bản gốc đã biết": {
@@ -4901,6 +4901,9 @@
   ],
   "[mvu_update]Bàn Tay Vàng·Thần Cấp Lựa Chọn·Quy tắc cập nhật biến": [
    "0a955b2dd1237f"
+  ],
+  "[mvu_plot]Nhắc việc bắt buộc mỗi lượt": [
+   "1aef32a1c80c36"
   ]
  },
  "已知原版元数据": {
@@ -29973,6 +29976,19 @@
     "position": 0,
     "depth": 4,
     "order": 9997,
+    "probability": 100,
+    "useProbability": true
+   }
+  ],
+  "[mvu_plot]Nhắc việc bắt buộc mỗi lượt": [
+   {
+    "keys": [],
+    "keysecondary": [],
+    "constant": true,
+    "selective": true,
+    "position": 4,
+    "depth": 0,
+    "order": 9999,
     "probability": 100,
     "useProbability": true
    }
