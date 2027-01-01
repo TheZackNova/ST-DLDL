@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-thu-nguyen.js 4.1.10
+// 斗罗远程正文 gf-thu-nguyen.js 4.1.11
 import { registerMvuSchema } from 'https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js';
 
 const W = (() => { try { return window.parent && window.parent !== window && window.parent.document ? window.parent : window; } catch { return window; } })();
@@ -932,7 +932,7 @@ registerDLExt('gf', {
                 <input type="checkbox" data-act="toggle-ai" ${useAIMode ? 'checked' : ''} ${locked ? 'disabled' : ''}/>
                 <span>AI tự nghĩ nhân vật</span>
               </label>
-              <button type="button" class="al-btn" data-act="summon" ${locked || busy || pts < 10 ? 'disabled' : ''}>
+              <button type="button" class="al-btn" data-act="summon" ${locked || pts < 10 ? 'disabled' : ''}>
                 ${pts >= 10 ? '✦ Mở triệu hoán (10 điểm)' : 'Chưa đủ điểm (thiếu ' + (10 - pts) + ')'}
               </button>
             </div>
@@ -952,7 +952,7 @@ registerDLExt('gf', {
                 <label style="grid-column:1/-1;">Mô tả võ hồn chính<input data-cf="Mô_tả_võ_hồn_chính" placeholder="Hình thái và đặc điểm"/></label>
                 <label style="grid-column:1/-1;">Mô tả võ hồn phụ<input data-cf="Mô_tả_võ_hồn_phụ" placeholder="Bỏ trống nếu không có võ hồn phụ"/></label>
               </div>
-              <button type="button" class="al-btn" style="margin-top:8px;" data-act="custom-summon" ${locked || busy || pts < 20 ? 'disabled' : ''}>
+              <button type="button" class="al-btn" style="margin-top:8px;" data-act="custom-summon" ${locked || pts < 20 ? 'disabled' : ''}>
                 ${pts >= 20 ? '✦ Xác nhận định chế (20 điểm)' : 'Chưa đủ điểm (cần 20, đang có ' + pts + ')'}
               </button>
             </div>`;
@@ -976,7 +976,7 @@ registerDLExt('gf', {
                     <div class="al-c-meta">${esc(c.Định_vị)}</div>
                     <div class="al-c-desc" style="margin-top:4px;">${esc(c.Mô_tả_võ_hồn_chính || '')}</div>
                   </div>
-                  <button type="button" class="al-btn" style="width:100%;padding:6px 10px;font-size:12px;" data-act="pick" data-idx="${i}" ${locked || busy ? 'disabled' : ''}>Chọn anh linh này →</button>
+                  <button type="button" class="al-btn" style="width:100%;padding:6px 10px;font-size:12px;" data-act="pick" data-idx="${i}" ${locked ? 'disabled' : ''}>Chọn anh linh này →</button>
                 </div>
               `).join('')}
             </div>`;
@@ -986,18 +986,18 @@ registerDLExt('gf', {
               <div style="font-size:12px;color:#bae6fd;">
                 Đã chọn: <b style="color:#fff;">${esc(picked.Tên)}</b> (${esc(picked.Xuất_xứ)} · ${esc(picked.Võ_hồn_chính)}${picked.Võ_hồn_phụ ? ' / ' + esc(picked.Võ_hồn_phụ) : ''})
               </div>
-              <button type="button" class="al-btn ghost" data-act="back" ${locked || busy ? 'disabled' : ''}>← Chọn lại</button>
+              <button type="button" class="al-btn ghost" data-act="back" ${locked ? 'disabled' : ''}>← Chọn lại</button>
             </div>
             <div style="font-size:12px;color:#cbd5e1;margin-bottom:6px;">◈ Chọn giới tính khi giáng lâm:</div>
             <div class="al-gender" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
               ${['chưa định', 'nam', 'nữ'].map((g) => `
-                <button type="button" class="al-btn ghost" data-act="pick-gender" data-g="${g}" ${locked || busy ? 'disabled' : ''}>${(pickedGender || picked.Giới_tính || 'chưa định') === g ? '●' : '○'} ${g}</button>
+                <button type="button" class="al-btn ghost" data-act="pick-gender" data-g="${g}" ${locked ? 'disabled' : ''}>${(pickedGender || picked.Giới_tính || 'chưa định') === g ? '●' : '○'} ${g}</button>
               `).join('')}
             </div>
             <div style="font-size:12px;color:#cbd5e1;">◈ Chọn tuổi ban đầu và tu vi tương ứng:</div>
             <div class="al-ages">
               ${AGE_MODES.map((m) => `
-                <button type="button" class="al-age-btn" data-act="age" data-age="${m.age}" ${locked || busy ? 'disabled' : ''}>
+                <button type="button" class="al-age-btn" data-act="age" data-age="${m.age}" ${locked ? 'disabled' : ''}>
                   <div class="al-age-y">${m.age} tuổi</div>
                   <div class="al-age-lv">${esc(m.rank)} · cấp ${m.min === m.max ? m.min : m.min + '~' + m.max}</div>
                   <div class="al-age-sub">${esc(m.ring)}</div>
@@ -1043,15 +1043,15 @@ registerDLExt('gf', {
                     <div class="al-r-soul">${esc(r.Võ_hồn_chính)}${r.Võ_hồn_phụ ? ' + ' + esc(r.Võ_hồn_phụ) : ''}</div>
                     <div style="font-size:11px;color:#94a3b8;margin-top:2px;">${esc(r.Mô_tả_võ_hồn_chính || '')}${r.Võ_hồn_phụ && r.Mô_tả_võ_hồn_phụ ? ' · ' + esc(r.Mô_tả_võ_hồn_phụ) : ''}</div>
                     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
-                      <button type="button" class="al-btn ghost" data-act="gender" data-idx="${i}" ${locked || busy ? 'disabled' : ''}>⚧ Đổi giới tính</button>
-                      <button type="button" class="al-btn ghost" data-act="edit-soul" data-idx="${i}" ${locked || busy ? 'disabled' : ''}>✎ Sửa võ hồn</button>
+                      <button type="button" class="al-btn ghost" data-act="gender" data-idx="${i}" ${locked ? 'disabled' : ''}>⚧ Đổi giới tính</button>
+                      <button type="button" class="al-btn ghost" data-act="edit-soul" data-idx="${i}" ${locked ? 'disabled' : ''}>✎ Sửa võ hồn</button>
                     </div>
                     <div class="al-edit">
                       <label>Võ hồn chính<input data-es="Võ_hồn_chính" value="${esc(r.Võ_hồn_chính)}"/></label>
                       <label>Võ hồn phụ<input data-es="Võ_hồn_phụ" value="${esc(r.Võ_hồn_phụ || '')}" placeholder="Bỏ trống = một võ hồn"/></label>
                       <label style="grid-column:1/-1;">Mô tả võ hồn chính<input data-es="Mô_tả_võ_hồn_chính" value="${esc(r.Mô_tả_võ_hồn_chính || '')}"/></label>
                       <label style="grid-column:1/-1;">Mô tả võ hồn phụ<input data-es="Mô_tả_võ_hồn_phụ" value="${esc(r.Mô_tả_võ_hồn_phụ || '')}" placeholder="Bỏ trống nếu không có"/></label>
-                      <button type="button" class="al-btn" style="grid-column:1/-1;" data-act="save-soul" data-idx="${i}" ${locked || busy ? 'disabled' : ''}>Lưu võ hồn (10 điểm)</button>
+                      <button type="button" class="al-btn" style="grid-column:1/-1;" data-act="save-soul" data-idx="${i}" ${locked ? 'disabled' : ''}>Lưu võ hồn (10 điểm)</button>
                     </div>
                   </div>
                 `).join('')}
@@ -1087,7 +1087,7 @@ registerDLExt('gf', {
             if (locked || busy) return;
             busy = true;
             try {
-              const res = await act(actionName, payload);
+              const res = await act(actionName, payload, { deferRefresh: true });
               busy = false;
               if (!res || !res.ok) {
                 if (shared.toast) shared.toast(root, (res && res.why) || 'Thao tác thất bại');
