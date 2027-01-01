@@ -1,10 +1,10 @@
 {
  "名": "Vũ trụ Đấu La",
- "Phiên bản sách": "62f0e86da8e3",
- "Nhãn": "4.1.6",
- "条数": 1568,
- "字节": 36465236,
- "传输字节": 9780482,
+ "Phiên bản sách": "96ea62202153",
+ "Nhãn": "4.1.7",
+ "条数": 1570,
+ "字节": 36485696,
+ "传输字节": 9785597,
  "分片": [
   {
    "文件": "part-01.json.gz",
@@ -50,9 +50,9 @@
   },
   {
    "文件": "part-08.json.gz",
-   "条数": 339,
-   "字节": 1567452,
-   "h53": "07e3c9159e2be5"
+   "条数": 341,
+   "字节": 1587912,
+   "h53": "0c9d1bdc61250a"
   }
  ],
  "Bản gốc đã biết": {
@@ -4890,6 +4890,12 @@
   ],
   "[mvu_update]Bàn Tay Vàng·Thứ Nguyên Triệu Hoán·Quy tắc cập nhật biến": [
    "0d8c0983f0beb4"
+  ],
+  "Bàn Tay Vàng·Thần Cấp Lựa Chọn·Thiết lập": [
+   "12006380947118"
+  ],
+  "[mvu_update]Bàn Tay Vàng·Thần Cấp Lựa Chọn·Quy tắc cập nhật biến": [
+   "0a955b2dd1237f"
   ]
  },
  "已知原版元数据": {
@@ -29928,6 +29934,32 @@
    }
   ],
   "[mvu_update]Bàn Tay Vàng·Thứ Nguyên Triệu Hoán·Quy tắc cập nhật biến": [
+   {
+    "keys": [],
+    "keysecondary": [],
+    "constant": true,
+    "selective": true,
+    "position": 0,
+    "depth": 4,
+    "order": 9997,
+    "probability": 100,
+    "useProbability": true
+   }
+  ],
+  "Bàn Tay Vàng·Thần Cấp Lựa Chọn·Thiết lập": [
+   {
+    "keys": [],
+    "keysecondary": [],
+    "constant": true,
+    "selective": true,
+    "position": 0,
+    "depth": 4,
+    "order": 9991,
+    "probability": 100,
+    "useProbability": true
+   }
+  ],
+  "[mvu_update]Bàn Tay Vàng·Thần Cấp Lựa Chọn·Quy tắc cập nhật biến": [
    {
     "keys": [],
     "keysecondary": [],

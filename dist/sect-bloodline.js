@@ -1,4 +1,4 @@
-// 斗罗远程正文 sect-bloodline.js 4.1.6
+// 斗罗远程正文 sect-bloodline.js 4.1.7
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -2856,7 +2856,7 @@ function admitProject(S, w, cp, partHint) {
   const bag = isInd ? S.Sản_nghiệp : S.Kiến_trúc;
   const cur = bag[w.Đối_tượng];
   if (w.Chủng_loại === 'xây mới' && cur) return `「${w.Đối_tượng}" đã có rồi, muốn nâng cấp xin hãy mở công trình nâng cấp`;
-  if (w.Chủng_loại !== 'xây mới' && !cur) return `Trong tông môn không có "${w.Đối_tượng}」`;
+  if (w.Chủng_loại !== 'xây mới' && !cur) return `Trong tông môn không có "${w.Đối_tượng}"`;
   w.Cấp_mục_tiêu = w.Chủng_loại === 'xây mới' ? 1 : w.Chủng_loại === 'nâng cấp' ? cur.Cấp + 1 : cur.Cấp;
   if (w.Chủng_loại === 'tu sửa' && cur.Trạng_thái !== 'hư hại' && cur.Trạng_thái !== 'bị chiếm' && cur.Trạng_thái !== 'đóng cửa') return `「${w.Đối_tượng}" không bị hư hại, không cần tu sửa`;
   if (!t) return null;
@@ -2866,7 +2866,7 @@ function admitProject(S, w, cp, partHint) {
   if (w.Cấp_mục_tiêu > (t['Cấp cao nhất'] || 9)) return `「${w.Đối_tượng}" đã đạt cao nhất ${t['Cấp cao nhất']} cấp`;
   const pre = t.前置;
   if (pre && pre.Kiến_trúc) { const f = S.Kiến_trúc[pre.Kiến_trúc]; if (!f || f.Cấp < (pre.Cấp || 1) || f.Trạng_thái !== 'vận hành') return `Chưa đáp ứng điều kiện tiên quyết: phải có trước 「${pre.Kiến_trúc}」 cấp ${pre.Cấp || 1}`; }
-  if (pre && pre.Vị_giai && rankNo(S.Vị_giai) < rankNo(pre.Vị_giai)) return `Chưa đáp ứng điều kiện tiên quyết: Vị giai phải đạt đến "${pre.Vị_giai}」`;
+  if (pre && pre.Vị_giai && rankNo(S.Vị_giai) < rankNo(pre.Vị_giai)) return `Chưa đáp ứng điều kiện tiên quyết: Vị giai phải đạt đến "${pre.Vị_giai}"`;
   const lv = tplLevel(t, w.Cấp_mục_tiêu) || {};
   const rate = w.Chủng_loại === 'tu sửa' ? REPAIR_RATE : 1;
   w.Thời_gian_thi_công = Math.max(1, Math.ceil((lv.Thời_gian_thi_công || 30) * rate));
