@@ -1,4 +1,4 @@
-// 斗罗远程正文 zod.js 4.1.3
+// 斗罗远程正文 zod.js 4.1.4
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -16297,7 +16297,7 @@ function DLGF_SHARED(GF, INFO, BRIDGE) {
     const cross = r.Xuất_xứ && r.Xuất_xứ !== '斗罗';
     const qty = Number(r.Số_lượng) > 1 ? ` ×${Math.round(Number(r.Số_lượng))}` : '';
     const canDrop = !!(opts && opts.canDrop && r.Trạng_thái === 'Chờ_nhập');
-    const dropLabel = r.Điểm_rơi === 'Công_pháp' ? 'Không học/Bỏ' : '舍弃';
+    const dropLabel = r.Điểm_rơi === 'Công_pháp' ? 'Không học/Bỏ' : 'Bỏ';
     return `<article class="jp-rw ${cls}"${r.Phẩm_giai ? ` data-tier="${esc(r.Phẩm_giai)}"` : ''}>
       <div class="jp-rw-h">${r.Phẩm_giai ? `<span class="jp-rw-t">${esc(r.Phẩm_giai)}</span>` : ''}<b>${esc(r.Tên)}${esc(qty)}</b>${cross ? `<span class="jp-rw-x">${r['Trứng phục sinh'] ? 'Trứng phục sinh · ' : 'Xuyên giới · '}${esc(r.Xuất_xứ)}</span>` : ''}</div>
       ${r.Ghi_chú ? `<p>${esc(r.Ghi_chú)}</p>` : ''}
@@ -16330,7 +16330,7 @@ function DLGF_SHARED(GF, INFO, BRIDGE) {
   }
 
   function dockMark(sys, iconPath, inner, k, title, kit, tab) {
-    const el = frag(`<button type="button" class="jp-dk" data-sys="${esc(sys)}" data-k="${esc(k || '')}" title="${esc(title || '')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" aria-hidden="true">${iconPath}</svg>${inner}</button>`);
+    const el = frag(`<button type="button" class="jp-dk" data-sys="${esc(sys)}" data-k="${esc(k || '')}" title="${esc(title || '')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" aria-hidden="true">${/^\s*</.test(iconPath) ? iconPath : `<path d='${esc(iconPath)}'/>`}</svg>${inner}</button>`);
     if (kit && typeof kit.open === 'function' && tab) el.addEventListener('click', () => kit.open(tab));
     return el;
   }
@@ -16514,7 +16514,7 @@ ${INFO && INFO.key && !SYS_KEY[GF] && Array.isArray(INFO.Màu_sắc) ? `:is(.jp,
 #dl-root .jp-rw-h b{font:700 14.5px/1.35 var(--serif);color:#fff;flex:1 1 8em;min-width:0;overflow-wrap:anywhere}
 #dl-root .jp-rw-t{flex:none;padding:1px 5px;font:800 10.5px/1.4 var(--mono);color:#0b0c10;background:var(--c1,#888)}
 #dl-root :is([data-tier="Thải"],[data-tier="Kỷ niệm"]) .jp-rw-t,#dl-root .jp-rw-t:is([data-tier="Thải"],[data-tier="Kỷ niệm"]){background:var(--rb);color:#0b0c10}
-#dl-root .jp-rw-x{margin-left:auto;flex:none;padding:1px 6px;font:700 10.5px/1.4 var(--mono);letter-spacing:.08em;color:var(--s3);border:1px solid color-mix(in srgb,var(--s3) 55%,transparent);text-shadow:0 0 6px var(--s3)}
+#dl-root .jp-rw-x{margin-left:auto;flex:0 1 auto;min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;padding:1px 6px;font:700 10.5px/1.4 var(--mono);letter-spacing:.08em;color:var(--s3);border:1px solid color-mix(in srgb,var(--s3) 55%,transparent);text-shadow:0 0 6px var(--s3)}
 #dl-root .jp-rw p{margin-top:4px;color:var(--tx2);font-size:12px}
 #dl-root .jp-rw-f{display:flex;align-items:center;gap:10px;margin-top:7px;font:600 10.5px/1 var(--mono);color:var(--tx3);letter-spacing:.06em;flex-wrap:wrap}
 #dl-root .jp-rw-f .to{color:var(--tx)}#dl-root .jp-rw-f .to::before{content:"→ ";color:var(--c1,#888)}

@@ -1,10 +1,10 @@
 {
  "名": "Vũ trụ Đấu La",
- "Phiên bản sách": "2e0807c2c392",
- "Nhãn": "4.1.3",
- "条数": 1566,
- "字节": 36452464,
- "传输字节": 9777090,
+ "Phiên bản sách": "62f0e86da8e3",
+ "Nhãn": "4.1.4",
+ "条数": 1568,
+ "字节": 36465236,
+ "传输字节": 9780482,
  "分片": [
   {
    "文件": "part-01.json.gz",
@@ -50,9 +50,9 @@
   },
   {
    "文件": "part-08.json.gz",
-   "条数": 337,
-   "字节": 1554680,
-   "h53": "1cd0150a0dbaa1"
+   "条数": 339,
+   "字节": 1567452,
+   "h53": "0749d23cea0f26"
   }
  ],
  "Bản gốc đã biết": {
@@ -4884,6 +4884,12 @@
   "Hạt nhân tự sự·Tiền Trần Hồi Hưởng·Thiết lập": [
    "1877e8bb08d610",
    "1afc869e002c81"
+  ],
+  "Bàn Tay Vàng·Thứ Nguyên Triệu Hoán·Thiết lập": [
+   "0f0d6ba79949fe"
+  ],
+  "[mvu_update]Bàn Tay Vàng·Thứ Nguyên Triệu Hoán·Quy tắc cập nhật biến": [
+   "0d8c0983f0beb4"
   ]
  },
  "已知原版元数据": {
@@ -29904,6 +29910,32 @@
     "position": 0,
     "depth": 4,
     "order": 9990,
+    "probability": 100,
+    "useProbability": true
+   }
+  ],
+  "Bàn Tay Vàng·Thứ Nguyên Triệu Hoán·Thiết lập": [
+   {
+    "keys": [],
+    "keysecondary": [],
+    "constant": true,
+    "selective": true,
+    "position": 0,
+    "depth": 4,
+    "order": 9991,
+    "probability": 100,
+    "useProbability": true
+   }
+  ],
+  "[mvu_update]Bàn Tay Vàng·Thứ Nguyên Triệu Hoán·Quy tắc cập nhật biến": [
+   {
+    "keys": [],
+    "keysecondary": [],
+    "constant": true,
+    "selective": true,
+    "position": 0,
+    "depth": 4,
+    "order": 9997,
     "probability": 100,
     "useProbability": true
    }
