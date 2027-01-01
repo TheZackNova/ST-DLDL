@@ -1,4 +1,4 @@
-// 斗罗远程正文 story-window.js 4.1.1
+// 斗罗远程正文 story-window.js 4.1.2
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -2837,7 +2837,7 @@ function parseActText(text) { const __ACTLBL = { 'Bối cảnh': 'Cảnh', 'Cả
   return out;
 }
 
-const DL_BOOK = {"repo": "TheZackNova/ST-DLDL", "major": 4, "min": "4.1.1", "cdns": ["https://testingcf.jsdelivr.net/gh/", "https://cdn.jsdelivr.net/gh/", "https://fastly.jsdelivr.net/gh/"], "channels": ["https://testingcf.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://cdn.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://fastly.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://raw.githubusercontent.com/TheZackNova/ST-DLDL/main/channels.json"], "wait": 4000};
+const DL_BOOK = {"repo": "TheZackNova/ST-DLDL", "major": 4, "min": "4.1.2", "cdns": ["https://testingcf.jsdelivr.net/gh/", "https://cdn.jsdelivr.net/gh/", "https://fastly.jsdelivr.net/gh/"], "channels": ["https://testingcf.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://cdn.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://fastly.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://raw.githubusercontent.com/TheZackNova/ST-DLDL/main/channels.json"], "wait": 4000};
 /* 斗罗世界书：远程安装与更新（设计见 变量系统/远程世界书/设计.md）
  * 卡里可以不带世界书（轻量版），开局页或剧情窗口面板从 jsDelivr 下载整本，按酒馆自己“导入卡内世界书”的三步写进去：
  *   convertCharacterBook → saveWorldInfo(名, 数据, true) → updateWorldInfoList（都在 SillyTavern.getContext() 里）。
@@ -2951,7 +2951,7 @@ function bookState({ has, exists, hasDouluo, data, manifest, error }) {
     return false;
   })(stamp.Nhãn, manifest.Nhãn))) return { Trạng_thái: 'Mới nhất', 可开局: true, 文字: `Worldbook ${label}, đã là mới nhất.`, 动作: null, 戳: stamp };
   return {
-    Trạng_thái: 'Có phiên bản mới', 可开局: true, 戳: stamp, 动作: '更新',
+    Trạng_thái: 'Có phiên bản mới', 可开局: true, 戳: stamp, 动作: 'Cập nhật',
     文字: stamp ? `Worldbook có bản mới ${manifest.Nhãn}(Hiện tại là ${label}): Cập nhật sẽ giữ lại các mục bạn đã sửa.` : `Worldbook có bản mới ${manifest.Nhãn} (quyển hiện tại không có dấu phiên bản, được nhập từ thẻ cũ): cập nhật sẽ giữ các mục không nhận ra.`,
   };
 }
@@ -3341,8 +3341,8 @@ function bookFlow(deps) {
 /** 报告写成一句话 */
 function bookReportText(r) {
   if (!r) return '';
-  if (r.安装) return `Worldbook ${r.Nhãn || ''} Đã cài xong: ${r.安装} 条。`;
-  const bits = [`更新 ${r.更新} mục`, r['Thêm mới'] ? `新增 ${r['Thêm mới']} mục` : '', r.Xoá ? `Xoá các mục bản gốc đã bỏ ${r.Xoá} mục` : '', r.保留.length ? `Giữ lại các mục bạn đã sửa ${r.保留.length} mục` : ''].filter(Boolean);
+  if (r.安装) return `Worldbook ${r.Nhãn || ''} đã cài xong: ${r.安装} mục.`;
+  const bits = [`cập nhật ${r.更新} mục`, r['Thêm mới'] ? `thêm ${r['Thêm mới']} mục` : '', r.Xoá ? `Xoá các mục bản gốc đã bỏ ${r.Xoá} mục` : '', r.保留.length ? `Giữ lại các mục bạn đã sửa ${r.保留.length} mục` : ''].filter(Boolean);
   return `Worldbook đã cập nhật lên ${r.Nhãn || 'bản mới'}：${bits.join('，')}。`;
 }
 

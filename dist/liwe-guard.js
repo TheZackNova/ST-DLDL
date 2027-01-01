@@ -1,4 +1,4 @@
-// 斗罗远程正文 liwe-guard.js 4.1.1
+// 斗罗远程正文 liwe-guard.js 4.1.2
 // Vô hiệu hoá thẻ <...> mà LLM viết bên trong khối suy diễn <liwe>...</liwe>.
 // Nguồn API đã đối chiếu: SillyTavern 1.19.1, Tavern Helper (JS-Slash-Runner) 4.13.2.
 
