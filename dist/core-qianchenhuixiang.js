@@ -1,4 +1,4 @@
-// 斗罗远程正文 core-qianchenhuixiang.js 3.7.1
+// 斗罗远程正文 core-qianchenhuixiang.js 4.1.1
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -7,9 +7,16 @@ function __vnDate(t) {
     .replace(/([\u5e74\u6708\u65e5])\s*\u0111\u1ebfn\s*(?=\u524d?\d)/gu, '$1\u81f3');
 }
 // 斗罗核心·前尘回响：由 源码/build.py 生成，勿手改。结构见 源码/叙事核心/核心/前尘回响.js，主页面代码见 源码/叙事核心/页面/，接线见 源码/叙事核心/入口.js。
-import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
+// __DL_INLINE_MVU_ZOD_START__
+const registerMvuSchema = (() => {
+function _dlToDotPath(path){const out=[];for(const seg of path||[]){const k=typeof seg==="object"&&seg!==null&&"key"in seg?seg.key:seg;if(typeof k==="number"){if(out.length)out[out.length-1]+=`[${k}]`;else out.push(`[${k}]`);}else if(typeof k==="symbol"){out.push(`[${JSON.stringify(String(k))}]`);}else if(/^[A-Za-z_$][\w$]*$/.test(String(k))){out.push(String(k));}else{const q=`[${JSON.stringify(String(k))}]`;if(out.length)out[out.length-1]+=q;else out.push(q);}}return out.join(".");}
+function _dlKlona(x){if(typeof x!=="object"||x===null)return x;if(Array.isArray(x)){const a=new Array(x.length);for(let i=0;i<x.length;i+=1)a[i]=_dlKlona(x[i]);return a;}if(x instanceof Date)return new Date(x.getTime());if(x instanceof RegExp)return new RegExp(x.source,x.flags);if(x instanceof Map){const m=new Map();x.forEach((v,k)=>m.set(_dlKlona(k),_dlKlona(v)));return m;}if(x instanceof Set){const s=new Set();x.forEach((v)=>s.add(_dlKlona(v)));return s;}const o={};for(const k of Object.keys(x))o[k]=_dlKlona(x[k]);return o;}
+const t=_dlToDotPath;const e=_dlKlona;const r=z;function s(s){const a=()=>{const t='function'==typeof s?s():s,e=t instanceof r.z.ZodObject?r.z.looseObject(t.shape):t;return'function'==typeof registerVariableSchema&&registerVariableSchema(r.z.object({stat_data:e}),{type:'message'}),e};a(),eventOn('mag_variable_initialized',(t,e)=>{const s=a();try{const a=s.safeParse(_.get(t,'stat_data',{}),{reportInput:!0});if(a.success)return void(t.stat_data={...t.stat_data,...a.data});n('error',r.z.prettifyError(a.error),`Khởi tạo biến của mở đầu '${e+1}' thất bại`)}catch(t){const r=t;n('error',r.stack?r.stack:r.name+': '+r.message,`第 ${e+1} lời mở đầu: khởi tạo biến thất bại`)}});eventOn('mag_command_parsed_for_zod',(r,s,c,u)=>{const l=a(),p=Boolean($('#mvu_notification_error').prop('checked')),f=(t,e)=>{const r=`Cập nhật biến bị lỗi, có thể phải sinh lại: ${e.full_match}`;u?u(`${r}\n${t}`):p&&n('warn',t,r)},g=(e,r,s)=>{let n='';try{const r=l.safeParse(e,{reportInput:!0});if(r.success)return r.data;a=r.error,n=_([...a.issues]).sortBy(t=>t.path?.length??0).flatMap(e=>{const r=[`✖ ${e.message}`];return e.path?.length&&r.push(`  → Đường dẫn: ${t(e.path)}`),void 0!==e.input&&r.push(`  → Đầu vào: ${JSON.stringify(e.input)}`),r}).join('\n')}catch(t){const e=t;n=e.stack?e.stack:e.name+': '+e.message}var a;return s&&f(n,r),null},d=t=>('string'==typeof t&&(t=_.toPath(t)),t.some(t=>t.startsWith('_'))),m=(t,r)=>{switch(r.type){case'set':{3===r.args.length&&r.args.splice(1,1);const e=o(r.args[0]);return d(e)?null:(e?_.set(t,e,i(r.args[1])):t=i(r.args[1]),g(t,r,!0))}case'add':{const e=o(r.args[0]);if(!e||d(e))return null;const s=_.get(t,e),n=typeof s;if('number'!==n)return f([`✖ Không thể cộng trừ trên kiểu không phải số '${n}'`,`  → Đường dẫn: ${e}`,`  → Giá trị cũ: ${JSON.stringify(s)}`].join('\n'),r),null;const a=i(r.args[1]);return _.update(t,e,t=>t+Number(a)),g(t,r,!0)}case'insert':{const s=o(r.args[0]);if(d(s))return null;const n=i(r.args[1]),a=i(r.args.at(-1)),c=(t,e)=>{const o=''===s?t:_.get(t,s),i=_.isArray(o);return 2===r.args.length?i?o.push(a):_.assign(o,a):i?o.splice('-'===n?o.length:n,0,a):o[String(n)]=a,g(t,r,e)},u=''===s?t:_.get(t,s),l=_.isNil(u);if(!l&&!_.isArray(u)&&!_.isPlainObject(u))return null;if(!l)return c(t,!0);const p=_(e(t)),f=c(p.set(s,{}).value(),!1);return f||c(p.set(s,[]).value(),!0)}case'delete':{const e=r.args.map(o).join('.'),s=_.toPath(e);if(d(s))return null;const n=_.dropRight(s),a=_.get(t,n);return _.isArray(a)?_.pullAt(a,Number(_(s).last())):_.unset(t,s),g(t,r,!0)}}return null},h=[];s.forEach((t,s)=>{let n=e(r.stat_data);if('move'===t.type){const e=o(t.args[0]);if(!_.has(n,e))return void f(`Đường dẫn nguồn cần chuyển không tồn tại: ${e}`,t);const r=_.get(n,e),s=o(t.args[1]);n=m(n,{...t,type:'delete',args:[e]}),n=m(n,{...t,type:'set',args:[s,r]})}else n=m(n,t);const a='delete'===t.type?[_.toPath(t.args.map(o).join('.'))]:'move'===t.type?[_.toPath(o(t.args[0]))]:[],i=null!==n&&a.some(t=>_.has(r.stat_data,t)&&!_.has(n,t));null===n||!i&&_.isEqual(n,_.pick(r.stat_data,Object.keys(n)))||(a.forEach(t=>{_.has(n,t)||_.unset(r.stat_data,t)}),r.stat_data={...r.stat_data,...n},h.push(s))}),_.pullAt(s,h)}),eventOn('mag_command_parsed_ended_for_zod',(t,e)=>{e.length=0}),eventOn('mag_variable_update_ended_for_zod',t=>{_.set(t,'schema','Không dùng tới, bỏ qua'),_.unset(t,'display_data'),_.unset(t,'delta_data')}),console.info('Đăng ký cấu trúc biến thành công')}function n(t,e,r){toastr['warn'===t?'warning':'error'](e.replaceAll('\n','<br>'),'[MVU zod]'+r,{escapeHtml:!1}),console[t](`${r}\n${e}`)}function a(t){return t.replace(/^[\\"'` ]*(.*?)[\\"'` ]*$/,'$1')}function o(t){return a(t).replace(/^(?:stat_data|status_current_variables)\./,'')}function i(t){if('string'!=typeof t)return t;const e=function(t){const e=t.trim();if('true'===e)return!0;if('false'===e)return!1;if('null'===e)return null;if('undefined'===e)return;try{return JSON.parse(e)}catch(t){if(e.startsWith('{')&&e.endsWith('}')||e.startsWith('[')&&e.endsWith(']'))try{const t=new Function(`return ${e};`)();if(_.isObject(t)||Array.isArray(t))return t}catch(t){}}try{return YAML.parse(e)}catch(t){}return a(t)}(t);return e instanceof Date?e.toISOString():Array.isArray(e)?e.map(t=>t instanceof Date?t.toISOString():t):e}return s;
+})();
+// __DL_INLINE_MVU_ZOD_END__
 
 const CORE = "Tiền Trần Hồi Hưởng";
+// [AUTO-GENERATED BY build.py — DO NOT EDIT MANUALLY]
 /* 六部原著人物分档名册：由 源码/build.py 从 人设/人物总表_*.tsv 自动生成，勿手改。 */
 const CANON_ROSTER = {"部":{"Đấu La 1":[{"名":"Đường Tam","档":"S","族":"nhân loại","别":["Tam ca","Tiểu Tam","Đường Ngân"]},{"名":"Tiểu Vũ","档":"S","族":"hồn thú","别":["Linh hồn Tiểu Vũ"]},{"名":"Ngọc Tiểu Cương","档":"S","族":"nhân loại","别":["Đại Sư","Tiểu Cương"]},{"名":"Ninh Vinh Vinh","档":"A","族":"nhân loại","别":["Vinh Vinh"]},{"名":"Mã Hồng Tuấn","档":"A","族":"nhân loại","别":["Mập","Hồng Tuấn"]},{"名":"Áo Tư Tạp","档":"A","族":"nhân loại","别":["Tiểu Áo"]},{"名":"Đái Mộc Bạch","档":"A","族":"nhân loại","别":["Mộc Bạch"]},{"名":"Chu Trúc Thanh","档":"A","族":"nhân loại","别":["Trúc Thanh"]},{"名":"Phất Lan Đức","档":"A","族":"nhân loại","别":["Viện trưởng"]},{"名":"Đường Hạo","档":"A","族":"nhân loại","别":["Hạo Thiên Đấu La"]},{"名":"Liễu Nhị Long","档":"A","族":"nhân loại","别":["Nhị Long"]},{"名":"Bỉ Bỉ Đông","档":"A","族":"nhân loại","别":["Giáo hoàng"]},{"名":"Thiên Nhận Tuyết","档":"A","族":"nhân loại","别":["Tuyết Thanh Hà"]},{"名":"Độc Cô Bác","档":"A","族":"nhân loại","别":["Độc Đấu La"]},{"名":"Ninh Phong Trí","档":"A","族":"nhân loại"},{"名":"Bạch Trầm Hương","档":"A","族":"nhân loại","别":["Trầm Hương"]},{"名":"Thiên Đạo Lưu","档":"A","族":"nhân loại","别":["Đại cung phụng"]},{"名":"Hồ Liệt Na","档":"A","族":"nhân loại","别":["Na Na"]},{"名":"A Ngân","档":"A","族":"hồn thú","别":["Lam Ngân Hoàng"]},{"名":"Triệu Vô Cực","档":"B","族":"nhân loại","别":["Bất Động Minh Vương"]},{"名":"Ba Tái Tây","档":"B","族":"nhân loại","别":["Hải Thần Đấu La"]},{"名":"Đường Thần","档":"B","族":"nhân loại","别":["Sát Lục Chi Vương"]},{"名":"Trần Tâm","档":"B","族":"nhân loại","别":["Kiếm Đấu La","Kiếm Trần Tâm"]},{"名":"Cổ Dung","档":"B","族":"nhân loại","别":["Cốt Đấu La","Cốt Đầu gia gia"]},{"名":"Thái Thản","档":"B","族":"nhân loại","别":["Đại Lực Thần"]},{"名":"Tuyết Băng","档":"B","族":"nhân loại","别":["Tứ hoàng tử"]},{"名":"Dương Vô Địch","档":"B","族":"nhân loại"},{"名":"Đường Khiếu","档":"B","族":"nhân loại"},{"名":"Thái Long","档":"B","族":"nhân loại"},{"名":"Tiểu Bạch","档":"B","族":"hồn thú"},{"名":"Bạch Hạc","档":"B","族":"nhân loại"},{"名":"Hỏa Vũ","档":"B","族":"nhân loại"},{"名":"Phong Tiếu Thiên","档":"B","族":"nhân loại"},{"名":"Ngưu Cao","档":"B","族":"nhân loại"},{"名":"Cát Tường","档":"B","族":"nhân loại"},{"名":"Nhị Minh","档":"B","族":"hồn thú","别":["Thái Thản Cự Viên"]},{"名":"Đại Minh","档":"B","族":"hồn thú","别":["Thiên Thanh Ngưu Mãng"]},{"名":"Lâu Cao","档":"B","族":"nhân loại"},{"名":"Tuyết Dạ Đại Đế","档":"B","族":"nhân loại","别":["Tuyết Dạ"]},{"名":"Hỏa Vô Song","档":"B","族":"nhân loại"},{"名":"Tà Nguyệt","档":"B","族":"nhân loại"},{"名":"焱","档":"B","族":"nhân loại"},{"名":"Qua Long","档":"B","族":"nhân loại"},{"名":"Kim Ngạc","档":"B","族":"nhân loại","别":["Kim Ngạc Đấu La"]},{"名":"Nguyệt Quan","档":"B","族":"nhân loại","别":["Cúc Đấu La"]},{"名":"Quỷ Mị","档":"B","族":"nhân loại","别":["Quỷ Đấu La"]},{"名":"Thiên Tầm Tật","档":"B","族":"nhân loại"},{"名":"Thâm Hải Ma Kình Vương","档":"B","族":"hồn thú"},{"名":"Hải Thần","档":"B","族":"Thần_linh","别":["Ba Tắc Đông"]},{"名":"Tu La Thần","档":"B","族":"Thần_linh"},{"名":"Thiên Sứ Thần","档":"C","族":"Thần_linh"},{"名":"Hoàng Viễn","档":"C","族":"nhân loại","别":["Độc Lang"]},{"名":"Kinh Linh","档":"C","族":"nhân loại"},{"名":"Giáng Châu","档":"C","族":"nhân loại"},{"名":"Tần Minh","档":"C","族":"nhân loại"},{"名":"Tử Trân Châu","档":"C","族":"nhân loại"},{"名":"Đường Nguyệt Hoa","档":"C","族":"nhân loại"},{"名":"Tát Lạp Tư","档":"C","族":"nhân loại"},{"名":"Lão Kiệt Khắc","档":"C","族":"nhân loại"},{"名":"Hải Mã Đấu La","档":"C","族":"nhân loại"},{"名":"Hải Nữ Đấu La","档":"C","族":"nhân loại"},{"名":"Thái Nặc","档":"C","族":"nhân loại","别":["Đại Lực Vương"]},{"名":"Xà Long","档":"C","族":"nhân loại","别":["Xà Mâu Đấu La"]},{"名":"Thứ Huyết","档":"C","族":"nhân loại","别":["Thứ Đồn Đấu La"]},{"名":"Tuyết Tinh thân vương","档":"C","族":"nhân loại","别":["Tuyết Tinh"]},{"名":"Vương Thánh","档":"C","族":"nhân loại"},{"名":"Ngọc Thiên Hằng","档":"C","族":"nhân loại"},{"名":"Độc Cô Nhạn","档":"C","族":"nhân loại"},{"名":"Diệp Linh Linh","档":"C","族":"nhân loại"},{"名":"Thuỷ Băng Nhi","档":"C","族":"nhân loại"},{"名":"Triều Thiên Hương","档":"C","族":"nhân loại","别":["Xà Bà"]},{"名":"Mạnh Y Nhiên","档":"C","族":"nhân loại"},{"名":"Hô Diên Chấn","档":"C","族":"nhân loại"},{"名":"Ám Ma Tà Thần Hổ","档":"C","族":"hồn thú"},{"名":"Nhân Diện Ma Chu","档":"C","族":"hồn thú"},{"名":"Tư Long","档":"C","族":"nhân loại"},{"名":"Bất Lạc","档":"C","族":"nhân loại"},{"名":"Thời Niên","档":"C","族":"nhân loại"},{"名":"Ngọc La Miện","档":"C","族":"nhân loại"},{"名":"Đái Duy Tư","档":"C","族":"nhân loại"},{"名":"Chu Trúc Vân","档":"C","族":"nhân loại"},{"名":"Tố Vân Đào","档":"C","族":"nhân loại"}],"Đấu La 2":[{"名":"Hoắc Vũ Hạo","档":"S","族":"nhân loại","别":["Vũ Hạo","Đái Vũ Hạo","Đường Ngũ","Đường Đông"]},{"名":"Vương Đông Nhi","档":"S","族":"nhân loại","别":["Vương Đông","Đông Nhi","Đường Vũ Đồng","Vũ Đồng"]},{"名":"Bối Bối","档":"S","族":"nhân loại"},{"名":"Từ Tam Thạch","档":"S","族":"nhân loại","别":["Tam Thạch"]},{"名":"Hoà Thái Đầu","档":"S","族":"nhân loại","别":["Thái Đầu","Đường Tứ","Từ Hoà"]},{"名":"Huyền lão","档":"S","族":"nhân loại","别":["Huyền Tử"]},{"名":"Tiêu Tiêu","档":"A","族":"nhân loại"},{"名":"Quất Tử","档":"A","族":"nhân loại","别":["橘"]},{"名":"Vương Thu Nhi","档":"A","族":"hồn thú","别":["Thu Nhi","Tam Nhãn Kim Nghê"]},{"名":"Giang Nam Nam","档":"A","族":"nhân loại","别":["Nam Nam"]},{"名":"Vương Ngôn","档":"A","族":"nhân loại"},{"名":"Thiên Mộng Băng Tằm","档":"A","族":"hồn thú","别":["Thiên Mộng"]},{"名":"Tuyết Đế","档":"A","族":"hồn thú","别":["Tuyết Nữ","Tiểu Tuyết Nữ","Băng Thiên Tuyết Nữ"]},{"名":"Băng Đế","档":"A","族":"hồn thú","别":["Băng Bích Đế Hoàng Hạt"]},{"名":"Mã Tiểu Đào","档":"A","族":"nhân loại"},{"名":"Ngôn Thiếu Triết","档":"A","族":"nhân loại"},{"名":"Nam Thu Thu","档":"A","族":"nhân loại"},{"名":"Hiên Tử Văn","档":"A","族":"nhân loại"},{"名":"Từ Thiên Nhiên","档":"A","族":"nhân loại"},{"名":"Quý Tuyệt Trần","档":"A","族":"nhân loại"},{"名":"Diệp Cốt Y","档":"A","族":"nhân loại"},{"名":"Đái Hạo","档":"A","族":"nhân loại"},{"名":"Mục Ân","档":"A","族":"nhân loại","别":["Mục lão"]},{"名":"Đường Nhã","档":"A","族":"nhân loại"},{"名":"Trương Lạc Huyên","档":"A","族":"nhân loại"},{"名":"Đái Thược Hành","档":"A","族":"nhân loại"},{"名":"Phàm Vũ","档":"A","族":"nhân loại"},{"名":"Đế Thiên","档":"A","族":"hồn thú"},{"名":"Hứa Cửu Cửu","档":"A","族":"nhân loại","别":["Cửu Cửu công chúa"]},{"名":"Lăng Lạc Thần","档":"B","族":"nhân loại"},{"名":"Tiên Lâm Nhi","档":"B","族":"nhân loại"},{"名":"Trịnh Chiến","档":"B","族":"nhân loại"},{"名":"Kinh Tử Yên","档":"B","族":"nhân loại"},{"名":"Chu Y","档":"B","族":"nhân loại"},{"名":"Long Tiêu Dao","档":"B","族":"nhân loại"},{"名":"Kính Hồng Trần","档":"B","族":"nhân loại"},{"名":"Chung Ly Ô","档":"B","族":"nhân loại","别":["国师"]},{"名":"Đái Hoa Bân","档":"B","族":"nhân loại","别":["Hoa Bân"]},{"名":"Tiếu Hồng Trần","档":"B","族":"nhân loại"},{"名":"Diệp Tịch Thuỷ","档":"B","族":"nhân loại"},{"名":"Tiểu Bạch","档":"B","族":"hồn thú"},{"名":"Tiền Đa Đa","档":"B","族":"nhân loại"},{"名":"Mộng Hồng Trần","档":"B","族":"nhân loại"},{"名":"Thái Mị Nhi","档":"B","族":"nhân loại"},{"名":"Hàn Nhược Nhược","档":"B","族":"nhân loại"},{"名":"Kha Kha","档":"B","族":"nhân loại"},{"名":"Đái Lạc Lê","档":"B","族":"nhân loại"},{"名":"Y Lai Khắc Tư","档":"B","族":"Thần_linh","别":["Tử Linh Thánh Pháp Thần","Lão nhân màu xám"]},{"名":"Tống lão","档":"B","族":"nhân loại"},{"名":"Nam Cung Oản","档":"B","族":"nhân loại"},{"名":"Hứa Gia Vĩ","档":"B","族":"nhân loại","别":["Tinh La hoàng đế"]},{"名":"Duy Na","档":"B","族":"nhân loại"},{"名":"Na Na","档":"B","族":"nhân loại"},{"名":"Độc Bất Tử","档":"B","族":"nhân loại"},{"名":"Đỗ Duy Luân","档":"B","族":"nhân loại"},{"名":"Nam Thuỷ Thuỷ","档":"B","族":"nhân loại"},{"名":"Bích Cơ","档":"B","族":"hồn thú"},{"名":"Chu Lộ","档":"B","族":"nhân loại"},{"名":"Lệ Nhã","档":"B","族":"nhân loại"},{"名":"Tam trưởng lão","档":"B","族":"nhân loại"},{"名":"Hoàng Tân Tự","档":"B","族":"nhân loại","别":["Thiên Sát Đấu La"]},{"名":"Ngưu Thiên","档":"B","族":"nhân loại"},{"名":"Lâm Giai Nghị","档":"B","族":"nhân loại"},{"名":"Thái Thản","档":"B","族":"nhân loại"},{"名":"Mặc Hiên","档":"B","族":"nhân loại"},{"名":"Mã Như Long","档":"B","族":"nhân loại"},{"名":"Chung Ly Nhân","档":"C","族":"nhân loại","别":["Ba anh em Chung Ly"]},{"名":"Hạ Hiên Thần","档":"B","族":"nhân loại"},{"名":"Chung Ly Thiên","档":"C","族":"nhân loại","别":["Ba anh em Chung Ly"]},{"名":"Chung Ly Địa","档":"C","族":"nhân loại","别":["Ba anh em Chung Ly"]},{"名":"Hứa Vân","档":"B","族":"nhân loại"},{"名":"Từ Vân Hãn","档":"B","族":"nhân loại"},{"名":"Khổng Đức Minh","档":"B","族":"nhân loại"},{"名":"Hải công chúa","档":"C","族":"nhân loại"},{"名":"Thần An","档":"C","族":"nhân loại"},{"名":"Vu Phong","档":"C","族":"nhân loại"},{"名":"Ninh Thiên","档":"C","族":"nhân loại"},{"名":"Cao Đại Lâu","档":"C","族":"nhân loại"},{"名":"Hoắc Vân Nhi","档":"B","族":"nhân loại","别":["Mẹ của Hoắc Vũ Hạo","Hoắc Vân"]},{"名":"Xích Vương","档":"C","族":"hồn thú"},{"名":"Dung Niệm Băng","档":"C","族":"nhân loại"},{"名":"Đường Tam","档":"B","族":"Thần_linh"},{"名":"Diệp Vũ Lâm","档":"C","族":"nhân loại"},{"名":"Phượng Lăng","档":"C","族":"nhân loại"},{"名":"Lệ Tinh","档":"C","族":"nhân loại"},{"名":"Tuyết Linh Huân","档":"C","族":"nhân loại"},{"名":"Thanh Nhã","档":"C","族":"nhân loại"},{"名":"Thời Hưng","档":"C","族":"nhân loại"},{"名":"Trần Tử Phong","档":"C","族":"nhân loại"},{"名":"Hùng Quân","档":"C","族":"hồn thú"},{"名":"Đái Mộc Bạch","档":"C","族":"nhân loại"},{"名":"Trương Bằng","档":"C","族":"nhân loại"},{"名":"Công Dương Mặc","档":"C","族":"nhân loại"},{"名":"Nhị Bạch","档":"C","族":"hồn thú"},{"名":"Vạn Yêu Vương","档":"C","族":"hồn thú"},{"名":"Hoàng Kim Đồi Mồi","档":"C","族":"hồn thú"},{"名":"Tây Tây","档":"C","族":"nhân loại"},{"名":"Sở Khuynh Thiên","档":"C","族":"nhân loại"},{"名":"Chu Trúc Thanh","档":"C","族":"nhân loại"},{"名":"Trang lão","档":"C","族":"nhân loại"},{"名":"U U","档":"C","族":"nhân loại"},{"名":"Diệp Vô Tình","档":"C","族":"nhân loại"},{"名":"Long Ngạo Thiên","档":"C","族":"nhân loại"},{"名":"Phong Lăng","档":"C","族":"nhân loại"},{"名":"Vương Dịch Hành","档":"C","族":"nhân loại"},{"名":"Lý Vĩnh Nguyệt","档":"C","族":"nhân loại"},{"名":"Mộc Cận","档":"C","族":"nhân loại"},{"名":"Tào Cẩn Hiên","档":"C","族":"nhân loại"},{"名":"Cung Trường Long","档":"C","族":"nhân loại"},{"名":"Diêu Hạo Hiên","档":"C","族":"nhân loại"},{"名":"Chu Tư Trần","档":"C","族":"nhân loại"},{"名":"Ngũ Minh","档":"C","族":"nhân loại"},{"名":"Hoàng Chinh","档":"C","族":"nhân loại"},{"名":"Tà Huyễn Nguyệt","档":"C","族":"nhân loại"},{"名":"Lâm Huệ Quần","档":"C","族":"nhân loại","别":["Lâm lão"]},{"名":"Vu Vũ","档":"C","族":"nhân loại"},{"名":"Thôi Nhã Khiết","档":"C","族":"nhân loại"},{"名":"An Lãnh Dạ","档":"C","族":"nhân loại"},{"名":"Thượng Quan Tàn","档":"C","族":"nhân loại"},{"名":"Mặc Khắc","档":"C","族":"nhân loại"},{"名":"米迦","档":"C","族":"nhân loại"},{"名":"Vương Thiếu Kiệt","档":"C","族":"nhân loại"},{"名":"Ngọc Thiên Long","档":"C","族":"nhân loại"},{"名":"Mạn Y","档":"C","族":"nhân loại"},{"名":"Thẩm Sách","档":"C","族":"nhân loại"},{"名":"Mộ Tuyết","档":"C","族":"nhân loại"},{"名":"Từ Thiên Nguyên","档":"C","族":"nhân loại"},{"名":"Dạ Hiểu Thắng","档":"C","族":"nhân loại"},{"名":"A Thái","档":"C","族":"hồn thú","别":["Thái Thản Tuyết Ma Vương"]}],"Thần giới":[{"名":"Đường Tam","档":"S","族":"Thần_linh","别":["Hải Thần","Tu La Thần","Tam ca"]},{"名":"Tiểu Vũ","档":"S","族":"Thần_linh","别":["Tiểu Vũ tỷ"]},{"名":"Hoắc Vũ Hạo","档":"S","族":"Thần_linh","别":["Tình Tự Chi Thần","Đái Vũ Hạo","Vũ Hạo"]},{"名":"Đường Vũ Đồng","档":"S","族":"Thần_linh","别":["Điệp Thần","Vũ Đồng","Tiểu Ma Nữ"]},{"名":"Hủy Diệt Chi Thần","档":"S","族":"Thần_linh","别":["Tiểu Tử","Huỷ diệt"]},{"名":"Sinh Mệnh Nữ Thần","档":"S","族":"Thần_linh","别":["Tiểu Lục"]},{"名":"Dung Niệm Băng","档":"A","族":"Thần_linh","别":["Băng Hỏa Ma Trù","Tiền nhiệm Tình Tự Chi Thần","Niệm Băng"]},{"名":"Thiện Lương Chi Thần","档":"A","族":"Thần_linh","别":["Thiện Lương Chi Thần đời thứ hai"]},{"名":"Tà Ác Chi Thần","档":"A","族":"Thần_linh","别":["Tà Ác Chi Thần đời thứ hai"]},{"名":"Phá Hoại Thần","档":"A","族":"Thần_linh","别":["Cánh tay phải Huỷ Diệt"]},{"名":"Kim Long Vương","档":"A","族":"Thần_linh","别":["Bán thân Long Thần"]},{"名":"Đái Mộc Bạch","档":"A","族":"Thần_linh","别":["Chiến Thần","Mộc Bạch"]},{"名":"Chu Trúc Thanh","档":"A","族":"Thần_linh","别":["Tốc Độ Chi Thần","Trúc Thanh"]},{"名":"Áo Tư Tạp","档":"A","族":"Thần_linh","别":["Thực Thần","Tiểu Áo"]},{"名":"Ninh Vinh Vinh","档":"A","族":"Thần_linh","别":["Cửu Thải Thần Nữ","Vinh Vinh"]},{"名":"Mã Hồng Tuấn","档":"A","族":"Thần_linh","别":["Phượng Hoàng Chi Thần","Hồng Tuấn"]},{"名":"Tham Lam Chi Thần","档":"B","族":"Thần_linh","别":["Đứng đầu nguyên tội"]},{"名":"Ngạo Mạn Chi Thần","档":"B","族":"Thần_linh"},{"名":"Đố Kỵ Chi Thần","档":"B","族":"Thần_linh","别":["Đố Kỵ Chi Thần"]},{"名":"Sắc Dục Chi Thần","档":"B","族":"Thần_linh"},{"名":"Tham Thực Chi Thần","档":"B","族":"Thần_linh"},{"名":"Lãn Đọa Chi Thần","档":"B","族":"Thần_linh"},{"名":"Phẫn Nộ Chi Thần","档":"B","族":"Thần_linh"},{"名":"Hỏa Thần","档":"B","族":"Thần_linh"},{"名":"Thủy Thần","档":"B","族":"Thần_linh"},{"名":"Quang Thần","档":"B","族":"Thần_linh","别":["Quang Minh Chi Thần"]},{"名":"Hắc Ám Chi Thần","档":"B","族":"Thần_linh"},{"名":"Thổ Thần","档":"B","族":"Thần_linh"},{"名":"Phong Thần","档":"B","族":"Thần_linh"},{"名":"Không Gian Chi Thần","档":"B","族":"Thần_linh"},{"名":"Đái Hạo","档":"C","族":"Thần_linh","别":["Bạch Hổ công tước"]},{"名":"Đường Vũ Lân","档":"C","族":"Thần_linh","别":["Tiểu Vũ Lân"]},{"名":"Tuyết Đế","档":"C","族":"Thần_linh","别":["Băng Thiên Tuyết Nữ"]},{"名":"Băng Đế","档":"C","族":"Thần_linh","别":["Băng Bích Đế Hoàng Hạt"]},{"名":"Nê Đàm Quái","档":"C","族":"Thần_linh"},{"名":"Lôi Long","档":"C","族":"Thần_linh"},{"名":"Ngân Long Vương","档":"C","族":"Thần_linh","别":["Cổ Nguyệt Na"]}],"Anh hùng truyện":[{"名":"Đường Tam","档":"S","族":"Thần_linh","别":["Hải Thần","Tu La Thần","Tam ca"]},{"名":"Hoắc Vũ Hạo","档":"S","族":"Thần_linh","别":["Tình Tự Chi Thần","Đái Vũ Hạo","Vũ Hạo","Vĩnh Hằng Chi Nhãn"]},{"名":"Trường Cung Uy","档":"S","族":"Thần_linh","别":["Quang Minh Thần Vương","Trường Cung","Quang Chi Tử"]},{"名":"Diệp Âm Trúc","档":"S","族":"Thần_linh","别":["Cầm Đế","Âm Trúc"]},{"名":"Hải Long","档":"S","族":"Thần_linh","别":["Tiên Đế"]},{"名":"Lôi Tường","档":"S","族":"Thần_linh","别":["Cuồng Thần"]},{"名":"A Ngốc","档":"S","族":"Thần_linh","别":["Tử Thần","Mạn Đa Ân"]},{"名":"Thiên Ngân","档":"S","族":"Thần_linh","别":["Thiên Đế","Không Tốc Tinh Ngân"]},{"名":"Dung Niệm Băng","档":"S","族":"Thần_linh","别":["Băng Hỏa Ma Trù","Niệm Băng"]},{"名":"Cơ Động","档":"S","族":"Thần_linh","别":["Tà Ác Chi Thần","Tà Ác Chi Thần đời thứ hai"]},{"名":"Liệt Diễm","档":"S","族":"Thần_linh","别":["Thiện Lương Chi Thần","Thiện Lương Chi Thần đời thứ hai","Trần Tư Toàn"]},{"名":"Chu Duy Thanh","档":"S","族":"Thần_linh","别":["Đại Lực Thần","Duy Thanh","Phá Hoại Thần"]},{"名":"Tiểu Vũ","档":"A","族":"Thần_linh","别":["Tiểu Vũ tỷ"]},{"名":"Đường Vũ Đồng","档":"A","族":"Thần_linh","别":["Điệp Thần","Vũ Đồng"]},{"名":"Tử Đế","档":"A","族":"Thần_linh","别":["Tử","Tử Tinh Bỉ Mông"]},{"名":"Huyền Nguyệt","档":"A","族":"Thần_linh","别":["Nguyệt Nguyệt"]},{"名":"Minh Vương","档":"B","族":"Thần_linh","别":["Hades"]},{"名":"Mộc Tử Mặc","档":"B","族":"Thần_linh","别":["Mộc Tử"]},{"名":"Tô Lạp","档":"B","族":"Thần_linh"},{"名":"Thiên Cầm","档":"B","族":"Thần_linh"},{"名":"Mộng Vân","档":"B","族":"Thần_linh"},{"名":"影","档":"B","族":"Thần_linh"},{"名":"Mặc Nguyệt","档":"B","族":"Thần_linh"},{"名":"Tử Yên","档":"B","族":"Thần_linh"},{"名":"Bách Hợp","档":"B","族":"Thần_linh"},{"名":"Phượng Nữ","档":"B","族":"Thần_linh"},{"名":"Miêu Miêu","档":"B","族":"Thần_linh","别":["Hy Vân"]},{"名":"Phiêu Miểu","档":"C","族":"Thần_linh","别":["Phiêu Miểu","Phiêu Miểu Tiên Tôn","Phiêu Miểu Đạo Tôn"]},{"名":"Tử Tuyết","档":"C","族":"Thần_linh","别":["Tiểu Tuyết"]},{"名":"An Nhã","档":"C","族":"Thần_linh"},{"名":"Hương Loan","档":"C","族":"Thần_linh"},{"名":"Hải Dương","档":"C","族":"Thần_linh"},{"名":"Thượng Quan Băng Nhi","档":"C","族":"Thần_linh"},{"名":"Thượng Quan Phỉ Nhi","档":"C","族":"Thần_linh"},{"名":"Thượng Quan Tuyết Nhi","档":"C","族":"Thần_linh"},{"名":"Thiên Nhi","档":"C","族":"Thần_linh"},{"名":"Tạp Áo","档":"C","族":"Thần_linh"},{"名":"Thiên Hương","档":"C","族":"Thần_linh"},{"名":"Lạc Nhu","档":"C","族":"Thần_linh"},{"名":"Đái Mộc Bạch","档":"C","族":"Thần_linh","别":["Mộc Bạch","Chiến Thần"]},{"名":"Chu Trúc Thanh","档":"C","族":"Thần_linh","别":["Trúc Thanh","Tốc Độ Chi Thần"]},{"名":"Áo Tư Tạp","档":"C","族":"Thần_linh","别":["Tiểu Áo","Thực Thần"]},{"名":"Ninh Vinh Vinh","档":"C","族":"Thần_linh","别":["Vinh Vinh","Cửu Thải Thần Nữ"]},{"名":"Mã Hồng Tuấn","档":"C","族":"Thần_linh","别":["Hồng Tuấn","Phượng Hoàng Chi Thần"]},{"名":"Thất Đại Nguyên Tội Thần","档":"C","族":"Thần_linh","别":["Nguyên Tội Thần","Tham Lam Chi Thần","Ngạo Mạn Chi Thần","Đố Kỵ Chi Thần","Sắc Dục Chi Thần","Tham Thực Chi Thần","Lãn Đọa Chi Thần","Phẫn Nộ Chi Thần"]},{"名":"Phong Thần","档":"C","族":"Thần_linh"},{"名":"Quang Thần","档":"C","族":"Thần_linh","别":["Quang Minh Chi Thần"]},{"名":"Hắc Ám Chi Thần","档":"C","族":"Thần_linh"},{"名":"Không Gian Chi Thần","档":"C","族":"Thần_linh"},{"名":"Tuyết Đế","档":"C","族":"Thần_linh","别":["Tuyết Nữ","Băng Thiên Tuyết Nữ"]},{"名":"Đường Vũ Lân","档":"C","族":"Thần_linh","别":["Vũ Lân","Lân Lân"]},{"名":"Đường Tư Nhiên","档":"C","族":"Thần_linh"},{"名":"Lang Nguyệt","档":"C","族":"Thần_linh"}],"Đấu La 3":[{"名":"Đường Vũ Lân","档":"S","族":"nhân loại","别":["Vũ Lân","Ngọc Long Nguyệt"]},{"名":"Cổ Nguyệt Na","档":"S","族":"hồn thú","别":["Cổ Nguyệt","Na Nhi","Ngân Long Vương"]},{"名":"Tạ Giải","档":"S","族":"nhân loại"},{"名":"Hứa Tiểu Ngôn","档":"S","族":"nhân loại","别":["Tiểu Ngôn"]},{"名":"Vũ Trường Không","档":"S","族":"nhân loại","别":["cha Vũ"]},{"名":"Nguyên Ân Dạ Huy","档":"S","族":"nhân loại","别":["Dạ Huy","Nguyên Ân"]},{"名":"Từ Lạp Trí","档":"A","族":"nhân loại"},{"名":"Nhã Lỵ","档":"A","族":"nhân loại","别":["Thánh Linh Đấu La"]},{"名":"Diệp Tinh Lan","档":"A","族":"nhân loại","别":["Tinh Lan"]},{"名":"Nhạc Chính Vũ","档":"A","族":"nhân loại"},{"名":"Tang Hâm","档":"A","族":"nhân loại"},{"名":"A Như Hằng","档":"A","族":"nhân loại"},{"名":"Long Dạ Nguyệt","档":"A","族":"nhân loại"},{"名":"Thiên Cổ Đông Phong","档":"A","族":"nhân loại"},{"名":"Tào Đức Trí","档":"A","族":"nhân loại","别":["Huyết Nhất"]},{"名":"Trần Tân Kiệt","档":"A","族":"nhân loại"},{"名":"Tư Mã Kim Trì","档":"A","族":"nhân loại"},{"名":"Long Vũ Tuyết","档":"A","族":"nhân loại"},{"名":"Thẩm Dập","档":"A","族":"nhân loại"},{"名":"Chấn Hoa","档":"A","族":"nhân loại"},{"名":"Đái Vân Nhi","档":"A","族":"nhân loại","别":["Bạch Thất"]},{"名":"Long Dược","档":"A","族":"nhân loại"},{"名":"Thái Nguyệt Nhi","档":"A","族":"nhân loại"},{"名":"Đái Thiên Linh","档":"A","族":"nhân loại"},{"名":"Thâm Uyên Thánh Quân","档":"A","族":"nhân loại"},{"名":"Ma Hoàng","档":"A","族":"hồn thú"},{"名":"Ân Từ","档":"B","族":"nhân loại"},{"名":"Lăng Tử Thần","档":"B","族":"nhân loại"},{"名":"Hồ Kiệt","档":"B","族":"nhân loại"},{"名":"Thiên Cổ Trượng Đình","档":"B","族":"nhân loại"},{"名":"Mục Dã","档":"B","族":"nhân loại"},{"名":"Nguyên Ân Chấn Thiên","档":"B","族":"nhân loại"},{"名":"Mộ Thần","档":"B","族":"nhân loại"},{"名":"Trương Huyễn Vân","档":"B","族":"nhân loại"},{"名":"Đái Nguyệt Viêm","档":"B","族":"nhân loại"},{"名":"Đường Tam","档":"B","族":"Thần_linh","别":["老唐"]},{"名":"Nhị Minh","档":"B","族":"hồn thú","别":["A Thái"]},{"名":"Mặc Lam","档":"B","族":"nhân loại"},{"名":"Dư Quan Chí","档":"B","族":"nhân loại"},{"名":"Quan Nguyệt","档":"B","族":"nhân loại"},{"名":"Vân Minh","档":"B","族":"nhân loại"},{"名":"Kim Ngữ","档":"B","族":"nhân loại","别":["Kim Quang"]},{"名":"Vũ Ti Đoá","档":"B","族":"nhân loại"},{"名":"Khỉ La Uất Kim Hương","档":"B","族":"nhân loại","别":["绮罗"]},{"名":"Nguyên Ân Thiên Đãng","档":"B","族":"nhân loại","别":["Thiên Đãng"]},{"名":"Đồng Vũ","档":"B","族":"nhân loại"},{"名":"Mộ Hi","档":"B","族":"nhân loại"},{"名":"Lạc Quế Tinh","档":"B","族":"nhân loại"},{"名":"Vương Kim Tỉ","档":"B","族":"nhân loại"},{"名":"Trọc Thế","档":"B","族":"nhân loại"},{"名":"Phong Vô Vũ","档":"B","族":"nhân loại"},{"名":"Đường Tư Nhiên","档":"B","族":"nhân loại"},{"名":"Lãnh Dao Thù","档":"B","族":"nhân loại"},{"名":"Lam Phật Tử","档":"B","族":"hồn thú"},{"名":"Giang Ngũ Nguyệt","档":"B","族":"nhân loại"},{"名":"Trương Dương Tử","档":"B","族":"nhân loại"},{"名":"Long Hằng Húc","档":"B","族":"nhân loại"},{"名":"Mang Thiên","档":"B","族":"nhân loại"},{"名":"Lam Mộc Tử","档":"B","族":"nhân loại"},{"名":"Lang Nguyệt","档":"B","族":"nhân loại"},{"名":"Hạt giống Sinh Mệnh","档":"B","族":"nhân loại","别":["Sinh Mệnh Cổ Thụ"]},{"名":"Dương Niệm Hạ","档":"B","族":"nhân loại"},{"名":"Đường Âm Mộng","档":"B","族":"nhân loại"},{"名":"Thiên Cổ Điệt Đình","档":"B","族":"nhân loại","别":["Thiên Cổ Điệt Đình"]},{"名":"Quỷ Đế","档":"B","族":"nhân loại"},{"名":"Cáp Lạc Tát","档":"B","族":"nhân loại"},{"名":"Bá Vương Long","档":"B","族":"nhân loại","别":["Hồn linh Bá Vương Long","Hồn linh Bá Vương Long bất khuất"]},{"名":"Thẩm Tinh","档":"B","族":"nhân loại"},{"名":"Đế Thiên","档":"B","族":"hồn thú"},{"名":"Trịnh Di Nhiên","档":"B","族":"nhân loại"},{"名":"Đổng Tử An","档":"B","族":"nhân loại"},{"名":"Hắc Đế","档":"B","族":"nhân loại"},{"名":"Đại Minh","档":"B","族":"hồn thú"},{"名":"Từ Du Trình","档":"C","族":"nhân loại"},{"名":"Lôi Minh Diêm Ngục Đằng","档":"C","族":"hồn thú"},{"名":"Thẩm Nguyệt","档":"C","族":"nhân loại"},{"名":"Lâm Dục Hàm","档":"C","族":"nhân loại"},{"名":"Lý Vân Triết","档":"C","族":"nhân loại"},{"名":"Hắc Nhất","档":"C","族":"nhân loại"},{"名":"Hứa Mễ Nhi","档":"C","族":"nhân loại"},{"名":"Sầm Nhạc","档":"C","族":"nhân loại"},{"名":"Chu Trường Khê","档":"C","族":"nhân loại"},{"名":"Thiên Cổ Thanh Phong","档":"C","族":"nhân loại"},{"名":"Trường Cung Diễn","档":"C","族":"nhân loại"},{"名":"Huyết Nhị","档":"C","族":"nhân loại"},{"名":"Phương Nhi","档":"C","族":"nhân loại"},{"名":"Trương Qua Dương","档":"C","族":"nhân loại"},{"名":"Lăng Vũ Nguyệt","档":"C","族":"nhân loại"},{"名":"Vân Tiểu","档":"C","族":"nhân loại"},{"名":"Mã Sơn","档":"C","族":"nhân loại"},{"名":"Quách Trấn Phong","档":"C","族":"nhân loại"},{"名":"Quách Tiêu Nhứ","档":"C","族":"nhân loại"},{"名":"Huyết Tam","档":"C","族":"nhân loại"},{"名":"Tô Mộc","档":"C","族":"nhân loại"},{"名":"Thạch Mộng San","档":"C","族":"nhân loại"},{"名":"Hùng Quân","档":"C","族":"hồn thú"},{"名":"Linh Đế","档":"C","族":"nhân loại"},{"名":"Lý lão","档":"C","族":"nhân loại","别":["Thầy Lý"]},{"名":"Ác Mộng lão ma","档":"C","族":"nhân loại"},{"名":"Y Tử Trần","档":"C","族":"nhân loại"},{"名":"Long Thiên Võ","档":"C","族":"nhân loại"},{"名":"A Nhĩ Ba","档":"C","族":"nhân loại"},{"名":"Tham Lam lão ma","档":"C","族":"nhân loại"},{"名":"Huyết Bát","档":"C","族":"nhân loại"},{"名":"Huyết Cửu","档":"C","族":"nhân loại"},{"名":"Phá Diệt lão ma","档":"C","族":"nhân loại"},{"名":"Trí Đế","档":"C","族":"nhân loại"},{"名":"Lãnh Vũ Lai","档":"C","族":"nhân loại"},{"名":"Hoàng Chính Dương","档":"C","族":"nhân loại"},{"名":"Trần Trạch Vũ","档":"C","族":"nhân loại"},{"名":"郁朕","档":"C","族":"nhân loại"},{"名":"Hùng Hiểu Linh","档":"C","族":"nhân loại"},{"名":"Giang Thất Nguyệt","档":"C","族":"nhân loại"},{"名":"Âu Dương Tử Hinh","档":"C","族":"nhân loại"},{"名":"Tiểu Hồng","档":"C","族":"nhân loại"},{"名":"Na Na Lỵ","档":"C","族":"nhân loại"},{"名":"Lư Vũ Tinh","档":"C","族":"nhân loại"},{"名":"Lăng Vô Tà","档":"C","族":"nhân loại"},{"名":"Vân Thiên Hằng","档":"C","族":"nhân loại"}],"Đấu La 4":[{"名":"Lam Hiên Vũ","档":"S","族":"nhân loại","别":["蓝","轩","Hiên Vũ","Đường Hiên Vũ"]},{"名":"Bạch Tú Tú","档":"S","族":"hồn thú","别":["秀","Tú Tú","Đống Thiên Thu","Thiên Thu"]},{"名":"Tiền Lỗi","档":"S","族":"nhân loại","别":["Tiền"]},{"名":"Lưu Phong","档":"S","族":"nhân loại","别":["刘"]},{"名":"Cổ Nguyệt Na","档":"S","族":"hồn thú","别":["Na Na"]},{"名":"Đường Vũ Lân","档":"S","族":"nhân loại","别":["Đường Lạc"]},{"名":"Đường Vũ Cách","档":"A","族":"nhân loại","别":["Vũ Cách","雨"]},{"名":"Lam Mộng Cầm","档":"A","族":"nhân loại","别":["Mộng Cầm"]},{"名":"Nguyên Ân Huy Huy","档":"A","族":"nhân loại","别":["Huy Huy","辉"]},{"名":"Tiêu Khải","档":"A","族":"nhân loại"},{"名":"Anh Lạc Hồng","档":"A","族":"nhân loại"},{"名":"Nam Trừng","档":"A","族":"nhân loại"},{"名":"Uông Thiên Vũ","档":"A","族":"nhân loại"},{"名":"Đường Chấn Hoa","档":"A","族":"nhân loại"},{"名":"Chung Chí Xương","档":"A","族":"nhân loại"},{"名":"Thụ lão","档":"A","族":"nhân loại"},{"名":"Lam Tiêu","档":"A","族":"nhân loại"},{"名":"Băng Thiên Lương","档":"A","族":"nhân loại"},{"名":"Lăng Tử Thần","档":"A","族":"nhân loại","别":["阁主","Các chủ Hải Thần Các"]},{"名":"Hoàng Nguyên Lãng","档":"A","族":"nhân loại","别":["Nguyên Lãng"]},{"名":"Quý Hồng Bân","档":"A","族":"nhân loại"},{"名":"Giang Vĩ Cường","档":"B","族":"nhân loại","别":["Thiên Long thủ toạ"]},{"名":"Đinh Trác Hàm","档":"B","族":"nhân loại"},{"名":"Thâm Hồng Chi Mẫu","档":"A","族":"nhân loại"},{"名":"Diệp Linh Đồng","档":"B","族":"nhân loại"},{"名":"Thiên Mã thủ toạ","档":"B","族":"nhân loại"},{"名":"La Lan","档":"B","族":"nhân loại"},{"名":"Vũ Thiên","档":"B","族":"nhân loại"},{"名":"Đường Miểu","档":"B","族":"nhân loại"},{"名":"Hoàng Đạo Kỳ","档":"B","族":"nhân loại"},{"名":"Lâm Đông Huy","档":"B","族":"nhân loại"},{"名":"Nhạc Khanh Linh","档":"B","族":"nhân loại"},{"名":"Long Thiên Dưỡng","档":"B","族":"nhân loại","别":["Thiên Dưỡng"]},{"名":"Nhị Minh","档":"B","族":"hồn thú"},{"名":"Ngân Thiên Phàm","档":"B","族":"nhân loại","别":["Phó viện trưởng lùn béo"]},{"名":"Y Tử Trần","档":"B","族":"nhân loại","别":["Y lão"]},{"名":"Đặng Bác","档":"B","族":"nhân loại"},{"名":"Thiên Hoà thủ tướng","档":"B","族":"nhân loại"},{"名":"Mục Trọng Thiên","档":"B","族":"nhân loại"},{"名":"Đường Tam","档":"B","族":"Thần_linh"},{"名":"Đế Thiên","档":"B","族":"hồn thú"},{"名":"Lăng Y Y","档":"B","族":"nhân loại"},{"名":"Bạch Lăng","档":"B","族":"nhân loại"},{"名":"Gia Lâm","档":"B","族":"nhân loại"},{"名":"Đường Nguyệt","档":"B","族":"nhân loại","别":["Đồng Nguyệt"]},{"名":"Lý Mộng Long","档":"B","族":"nhân loại"},{"名":"Trương Sở Giai","档":"B","族":"nhân loại"},{"名":"Hoàng Lương Vĩ","档":"B","族":"nhân loại"},{"名":"Bích Cơ","档":"B","族":"hồn thú"},{"名":"Mộng Phi","档":"B","族":"nhân loại"},{"名":"Nguyên Ân Quang Quân","档":"B","族":"nhân loại"},{"名":"Lý Tĩnh Di","档":"B","族":"nhân loại"},{"名":"Nhan Tinh Hà","档":"B","族":"nhân loại"},{"名":"Lữ Thiên Tầm","档":"B","族":"nhân loại"},{"名":"Ma Hậu","档":"B","族":"hồn thú"},{"名":"Vũ Mộc Thần","档":"B","族":"nhân loại"},{"名":"Bát Tý Thần Ma Vương","档":"B","族":"Thần_linh"},{"名":"Lam Ba","档":"B","族":"nhân loại"},{"名":"Long Thần","档":"B","族":"nhân loại"},{"名":"Trịnh Long Giang","档":"B","族":"nhân loại"},{"名":"Tư Mã Tiên","档":"B","族":"nhân loại"},{"名":"Đại Minh","档":"B","族":"hồn thú"},{"名":"Tầm Bảo Thú","档":"B","族":"Thần_linh","别":["Tiểu Bảo","A Bảo","Kim Bàn Tử"]},{"名":"Lâm Mạch Hoa","档":"B","族":"nhân loại"},{"名":"An Bội Cửu","档":"B","族":"nhân loại"},{"名":"Nhan Nhược Đình","档":"B","族":"nhân loại"},{"名":"Hầu Đỉnh Trung","档":"C","族":"nhân loại"},{"名":"Từ Ngôn Mạc","档":"C","族":"nhân loại"},{"名":"Diệp Phong","档":"C","族":"nhân loại"},{"名":"Tề Thiên Long","档":"C","族":"nhân loại"},{"名":"Kinh Cức Long","档":"C","族":"hồn thú"},{"名":"Tiểu Vũ","档":"C","族":"Thần_linh"},{"名":"Nguyên Ân Phong Vũ","档":"C","族":"nhân loại"},{"名":"Kim Tường","档":"C","族":"nhân loại"},{"名":"Thường Kiếm Dật","档":"C","族":"nhân loại"},{"名":"Đường Vũ Đồng","档":"C","族":"Thần_linh"},{"名":"Lương Phác","档":"C","族":"nhân loại"},{"名":"Thiên Hoà Hoàng","档":"C","族":"nhân loại"},{"名":"Thâm Hồng Thần Vương","档":"C","族":"Thần_linh"},{"名":"Thiên Cổ Thanh Phong","档":"C","族":"nhân loại"},{"名":"Lôi Quân Trạch","档":"C","族":"nhân loại"},{"名":"La Á Nguyên","档":"C","族":"nhân loại"},{"名":"Hình Hạo Thiên","档":"C","族":"Thần_linh"},{"名":"Đái Vũ Hạo","档":"C","族":"Thần_linh"},{"名":"Sam Uý","档":"C","族":"nhân loại"},{"名":"Thu Vũ Hinh","档":"C","族":"nhân loại"},{"名":"Trần Vũ Chúc","档":"C","族":"nhân loại"},{"名":"Nghiêm Trình","档":"C","族":"nhân loại"},{"名":"Trường Cung Uy","档":"C","族":"Thần_linh"},{"名":"Đường Hi Mộng","档":"C","族":"nhân loại"},{"名":"Vân Diễm","档":"C","族":"nhân loại"},{"名":"Gia Vũ","档":"C","族":"nhân loại"},{"名":"Lý Tư Minh","档":"C","族":"nhân loại"},{"名":"Lý Tư Kỳ","档":"C","族":"nhân loại"},{"名":"Diêu Lý Lâm","档":"C","族":"nhân loại"},{"名":"Thân Tuấn Kiệt","档":"C","族":"nhân loại"},{"名":"Lưu Quế Đinh","档":"C","族":"nhân loại"},{"名":"Thích Duệ Hiên","档":"C","族":"nhân loại"},{"名":"Đường Không Không","档":"C","族":"hồn thú","别":["Không Chi Trùng","Tiểu Lãn Trùng"]},{"名":"Long Triều Dương","档":"C","族":"nhân loại"},{"名":"Quách Tử Phong","档":"C","族":"nhân loại"},{"名":"Tào Nhất Bạc","档":"C","族":"nhân loại"},{"名":"Âm Dương Hỗn Độn Điểu","档":"C","族":"hồn thú"},{"名":"Dư Dĩnh Hân","档":"C","族":"nhân loại"},{"名":"Tần Trường An","档":"C","族":"nhân loại"},{"名":"Lương Thục Thi","档":"C","族":"nhân loại"},{"名":"Trương Thần Vũ","档":"C","族":"nhân loại"},{"名":"Lý Hãn","档":"C","族":"nhân loại"},{"名":"Lý Bân","档":"C","族":"nhân loại"},{"名":"Dương Anh Minh","档":"C","族":"nhân loại"},{"名":"Lâm Thiên Đãi","档":"C","族":"nhân loại"},{"名":"Bạch Lăng Sương","档":"C","族":"nhân loại"},{"名":"Lam Hồ Điệp","档":"C","族":"hồn thú"},{"名":"Trương Lương Duệ Hiểu","档":"C","族":"nhân loại"},{"名":"Diệp Âm Trúc","档":"C","族":"Thần_linh"},{"名":"Lam Băng","档":"C","族":"nhân loại"},{"名":"Tinh Toàn","档":"C","族":"nhân loại"},{"名":"Chiêm Kinh","档":"C","族":"nhân loại"},{"名":"Diêm Khải Luân","档":"C","族":"nhân loại"},{"名":"Dung Ngọc Huyễn","档":"C","族":"nhân loại"},{"名":"Hoa Lâm Hàn","档":"C","族":"nhân loại"},{"名":"Trương Trạch Khải","档":"C","族":"nhân loại"},{"名":"Dương Huy","档":"C","族":"nhân loại"},{"名":"Kim Ni","档":"C","族":"hồn thú"},{"名":"Đặng Hú Đồng","档":"C","族":"nhân loại"},{"名":"Lưu Tấn Nghị","档":"C","族":"nhân loại"},{"名":"Vân Liệu","档":"C","族":"nhân loại"}]}};
 
@@ -217,16 +224,17 @@ function normalizePastEcho(raw, opts) {
 const isPlainObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 
 /** 登记给 registerMvuSchema 的整份结构。coreSchema 是本核心 叙事核心 那一块的 zod 结构 */
-function coreRootSchema(z, core, coreSchema, live) {
+function coreRootSchema(z, core, coreSchema, live, isDestroyed) {
   return z.any().transform((input) => {
     let now = null;
     try { now = live(); } catch (_) { now = null; }
     const base = isPlainObj(now) ? now : {};
+    if (typeof isDestroyed === 'function' && isDestroyed()) return { ...base };
     const c = isPlainObj(input) && isPlainObj(input.Hạt_nhân_tự_sự) ? input.Hạt_nhân_tự_sự : null;
     if (!c || c.Hạt_nhân !== core) return { ...base };
     // 这条命令没碰 叙事核心：原样交回，不认领。否则当前的 叙事核心 还没整理过时（旧存档少了后来加的字段、手改过变量），
     // 解析结果和它不一样，会把核心脚本先登记时轮到的主线命令也认领走，主线命令就丢了
-    if (isPlainObj(now) && JSON.stringify(c) === JSON.stringify(now.Hạt_nhân_tự_sự)) return { ...base };
+    if (isPlainObj(now) && (c === now.Hạt_nhân_tự_sự || JSON.stringify(c) === JSON.stringify(now.Hạt_nhân_tự_sự))) return { ...base };
     const r = coreSchema.safeParse(c);
     // 解析不了（结构自己有 catch，正常到不了这里）就当这条命令没发生
     return r.success ? { ...base, Hạt_nhân_tự_sự: r.data } : { ...base };
@@ -234,18 +242,20 @@ function coreRootSchema(z, core, coreSchema, live) {
 }
 
 /** 一轮变量更新结束后的把关：核心不能被改走、删掉；结局写下后不能撤；本核心的那一块再整理一遍（补默认值、去掉数组里的空洞）。
+ *  externalRepair=true 时放行玩家/故事神谕手动修档（不做撤回，仅按结构重算派生档位）。
  *  返回 null 表示不用动；否则返回 { value: 新的 叙事核心, note: 说明 } */
-function guardCore(core, coreSchema, after, before) {
+function guardCore(core, coreSchema, after, before, opts) {
+  const externalRepair = !!(opts && opts.externalRepair);
   const was = isPlainObj(before) && isPlainObj(before.Hạt_nhân_tự_sự) && before.Hạt_nhân_tự_sự.Hạt_nhân === core;
   const cur = isPlainObj(after) && isPlainObj(after.Hạt_nhân_tự_sự) ? after.Hạt_nhân_tự_sự : null;
   const is = !!cur && cur.Hạt_nhân === core;
-  if (was && !is) return { value: JSON.parse(JSON.stringify(before.Hạt_nhân_tự_sự)), note: cur ? `Hạt nhân tự sự.Hạt nhân bị đổi thành “${cur.Hạt_nhân}”, đã thu hồi` : 'Hạt nhân tự sự bị xóa, đã thu hồi' };
+  if (!externalRepair && was && !is) return { value: JSON.parse(JSON.stringify(before.Hạt_nhân_tự_sự)), note: cur ? `Hạt nhân tự sự.Hạt nhân bị đổi thành “${cur.Hạt_nhân}”, đã thu hồi` : 'Hạt nhân tự sự bị xóa, đã thu hồi' };
   if (!is) return null;
   let clean = dropHoles(cur);
   const endedBefore = was && isEnded(before.Hạt_nhân_tự_sự.Kết_cục);
-  if (endedBefore && !isEnded(clean.Kết_cục)) clean = { ...clean, Kết_cục: JSON.parse(JSON.stringify(before.Hạt_nhân_tự_sự.Kết_cục)) };
+  if (!externalRepair && endedBefore && !isEnded(clean.Kết_cục)) clean = { ...clean, Kết_cục: JSON.parse(JSON.stringify(before.Hạt_nhân_tự_sự.Kết_cục)) };
   const r = coreSchema.safeParse(clean);
-  if (!r.success) return was ? { value: JSON.parse(JSON.stringify(before.Hạt_nhân_tự_sự)), note: 'Hạt nhân tự sự bị viết hỏng, đã thu hồi về trước lượt này' } : null;
+  if (!r.success) return (!externalRepair && was) ? { value: JSON.parse(JSON.stringify(before.Hạt_nhân_tự_sự)), note: 'Hạt nhân tự sự bị viết hỏng, đã thu hồi về trước lượt này' } : null;
   return JSON.stringify(r.data) === JSON.stringify(cur) ? null : { value: r.data, note: '' };
 }
 
@@ -285,9 +295,10 @@ function coreKit(z) {
   }, z.array(z.object(shape)));
   /** 派生字段占位：先置空，finish 里重算（占位是为了固定键的先后） */
   const derived = () => pre(() => null, z.any());
-  /** 结局：平时 null；写成对象且有死因（或明写 已终结: true）才算数 */
+  /** 结局：平时 null；显式设 已终结: false 清空结局（不再被旧死因锁回）；写成对象且有死因（或明写 已终结: true）才算数 */
   const ending = () => pre((v) => {
     if (!isPlainObj(v)) return null;
+    if (v.Đã_kết_thúc === false || v.Đã_kết_thúc === 'false') return null;
     const said = v.Đã_kết_thúc === true || v.Đã_kết_thúc === 'true';
     return said || (v.Nguyên_nhân_chết != null && String(v.Nguyên_nhân_chết).trim()) ? { ...v, Đã_kết_thúc: true } : null;
   }, z.object({ Đã_kết_thúc: z.literal(true), Nguyên_nhân_chết: str(), Hung_thủ: str(), Ngày: str() }).nullable()).catch(null);
@@ -528,13 +539,18 @@ const CORE_PAGE = "/* 叙事核心 · 主页面代码的共用部分\n * 页面�
  * html 上的 data-dlc-ended 写最早登记、仍在的那一份的名字（核心名，或“气运”）。
  * 用法：const lock = createEndingLock(主页面 window, 锁主名, 提示用的脚本名)；lock.set(结局 | null)；lock.attach(listen) 接上按键、点击、生成兜底；lock.detach()。 */
 const LOCK_ATTR = 'data-dlc-ended';
-const LOCK_BTNS = ['#send_but', '#mes_continue', '#mes_impersonate', '#option_regenerate', '#option_continue', '#option_impersonate', '#chat .last_mes .swipe_right'];
-const LOCK_TIP = 'Cục này đã kết thúc. Muốn làm lại, hãy xoá tầng kết cục đó trước.';
+const SLASH_ATTR = 'data-dlc-slash';
+const LOCK_BTNS_ALWAYS = ['#mes_continue', '#mes_impersonate', '#option_regenerate', '#option_continue', '#option_impersonate', '#chat .last_mes .swipe_right'];
+const LOCK_BTNS = ['#send_but', ...LOCK_BTNS_ALWAYS];
+const LOCK_TIP = 'Ván này đã kết thúc. Muốn chơi lại thì xoá tầng kết cục trước (vẫn nhập được / lệnh gạch chéo).';
 const LOCK_STYLE = 'dl-end-lock';
 
 function createEndingLock(W, owner, label) {
   const D = W.document;
   let mine = null; // 锁着时是 { 死因 }
+  let checkEnded = null;
+  let pollTimer = 0;
+  let mainGenArm = null;
   const table = () => {
     const m = W.__DL_END_LOCK__;
     if (m && typeof m.get === 'function' && typeof m.set === 'function') return m;
@@ -542,7 +558,29 @@ function createEndingLock(W, owner, label) {
   };
   const ctx = () => { try { return W.SillyTavern && W.SillyTavern.getContext ? W.SillyTavern.getContext() : null; } catch (_) { return null; } };
 
+  function stopPoll() {
+    if (pollTimer) {
+      try { W.clearInterval(pollTimer); } catch (_) { /* ignore */ }
+      pollTimer = 0;
+    }
+  }
+  function startPoll() {
+    if (pollTimer || !checkEnded || typeof W.setInterval !== 'function') return;
+    pollTimer = W.setInterval(syncFromHost, 1400);
+  }
+  function syncFromHost() {
+    if (!mine || !checkEnded) return false;
+    try {
+      if (!checkEnded()) {
+        set(null);
+        return true;
+      }
+    } catch (_) { /* ignore */ }
+    return false;
+  }
+
   // 页面跟着锁主表走：有锁主就锁（属性写最早那一份），一个都没有就复原
+  // 不给 #send_textarea 硬设 readOnly（避免手机端软键盘弹不出、无法输入 /del 等斜杠命令）
   function paint() {
     const m = table(), root = D.documentElement, ta = D.getElementById('send_textarea');
     const first = m.size ? m.keys().next().value : null;
@@ -550,20 +588,42 @@ function createEndingLock(W, owner, label) {
       if (root.getAttribute(LOCK_ATTR) !== first) root.setAttribute(LOCK_ATTR, first);
       let st = D.getElementById(LOCK_STYLE);
       if (!st) { st = D.createElement('style'); st.id = LOCK_STYLE; D.head.appendChild(st); }
-      const css = `html[${LOCK_ATTR}] :is(${LOCK_BTNS.join(',')}){display:none !important}`;
+      const css = `html[${LOCK_ATTR}] :is(${LOCK_BTNS_ALWAYS.join(',')}){display:none !important}html[${LOCK_ATTR}]:not([${SLASH_ATTR}="1"]) #send_but{display:none !important}`;
       if (st.textContent !== css) st.textContent = css;
-      if (ta && !('dlcPlaceholder' in ta.dataset)) { ta.dataset.dlcPlaceholder = ta.placeholder || ''; ta.placeholder = LOCK_TIP; ta.readOnly = true; }
+      if (ta) {
+        if (!('dlcPlaceholder' in ta.dataset)) {
+          ta.dataset.dlcPlaceholder = ta.placeholder || '';
+          ta.dataset.dlcReadOnly = ta.readOnly ? '1' : '0';
+          ta.placeholder = LOCK_TIP;
+        }
+        if (isSlashInput(ta)) root.setAttribute(SLASH_ATTR, '1');
+        else root.removeAttribute(SLASH_ATTR);
+      }
       return;
     }
     root.removeAttribute(LOCK_ATTR);
+    root.removeAttribute(SLASH_ATTR);
     const st = D.getElementById(LOCK_STYLE);
     if (st) st.remove();
-    if (ta && 'dlcPlaceholder' in ta.dataset) { ta.placeholder = ta.dataset.dlcPlaceholder; delete ta.dataset.dlcPlaceholder; ta.readOnly = false; }
+    if (ta && 'dlcPlaceholder' in ta.dataset) {
+      ta.placeholder = ta.dataset.dlcPlaceholder;
+      delete ta.dataset.dlcPlaceholder;
+      ta.readOnly = ta.dataset.dlcReadOnly === '1';
+      delete ta.dataset.dlcReadOnly;
+      delete ta.dataset.dlcSlash;
+    }
   }
   function set(ending) {
     const m = table();
-    if (ending) { mine = { Nguyên_nhân_chết: ending.Nguyên_nhân_chết || '' }; m.set(owner, mine); }
-    else { mine = null; m.delete(owner); }
+    if (ending) {
+      mine = { Nguyên_nhân_chết: ending.Nguyên_nhân_chết || '' };
+      m.set(owner, mine);
+      startPoll();
+    } else {
+      mine = null;
+      m.delete(owner);
+      stopPoll();
+    }
     paint();
   }
   function note() {
@@ -572,38 +632,108 @@ function createEndingLock(W, owner, label) {
       if (W.toastr && W.toastr.warning) W.toastr.warning(`Ván này đã kết thúc${why}, trò chuyện sẽ không tiếp tục tiến triển nữa. Muốn làm lại, hãy xoá tầng kết cục đó trước.`, label, { preventDuplicates: true, timeOut: 6000 });
     } catch (_) { /* 没有 toastr */ }
   }
-  function blockKeys(e) {
-    if (!mine || e.key !== 'Enter' || e.isComposing) return;
+  function isSendArea(el, ta) {
+    if (!el) return false;
+    if (ta && el === ta) return true;
+    return !!(el.closest && el.closest('#send_form'));
+  }
+  function isSlashInput(ta) {
+    return !!(ta && /^\s*\//u.test(String(ta.value || '')));
+  }
+  function syncSlashMode(e) {
+    if (!mine) return;
+    if (syncFromHost()) return;
     const ta = D.getElementById('send_textarea');
+    if (!ta || (e && e.target && e.target !== ta && !isSendArea(e.target, ta))) return;
+    const root = D.documentElement;
+    if (isSlashInput(ta)) {
+      root.setAttribute(SLASH_ATTR, '1');
+      if (ta.readOnly) { ta.readOnly = false; ta.dataset.dlcSlash = '1'; }
+    } else {
+      root.removeAttribute(SLASH_ATTR);
+    }
+  }
+  function onSendFocus(e) {
+    if (!mine) return;
+    const ta = D.getElementById('send_textarea');
+    if (!isSendArea(e && e.target, ta)) return;
+    if (syncFromHost()) return;
+    syncSlashMode(e);
+  }
+  function blockKeys(e) {
+    if (!mine || e.isComposing) return;
+    const ta = D.getElementById('send_textarea');
+    const inSend = isSendArea(D.activeElement, ta) || isSendArea(e.target, ta);
+    if (inSend && syncFromHost()) return;
+    if (e.key !== 'Enter') return;
+    if (!inSend) return; // 仅拦截主聊天发送区快捷键，绝不劫持小手机/天机/世界书/第三方弹窗的 Ctrl+Enter
     if (e.ctrlKey && D.querySelector('#chat .mes_edit_done, #chat .mes_reasoning_edit_done')) {
       const btn = D.querySelector('#chat .mes_edit_done, #chat .mes_reasoning_edit_done');
       if (btn && btn.offsetParent) return; // 正在改某一层：Ctrl+Enter 是确认修改，放行
     }
+    if (isSlashInput(ta)) return; // 以 / 开头的酒馆斜杠命令放行执行
     if (e.ctrlKey || e.altKey || (D.activeElement === ta && !e.shiftKey)) { e.preventDefault(); e.stopImmediatePropagation(); note(); }
   }
   function blockClicks(e) {
     if (!mine || !e.target || !e.target.closest) return;
-    if (e.target.closest(LOCK_BTNS.join(','))) { e.preventDefault(); e.stopImmediatePropagation(); note(); }
+    const ta = D.getElementById('send_textarea');
+    if (isSendArea(e.target, ta) && syncFromHost()) return;
+    if (e.target.closest('#send_but') && isSlashInput(ta)) return;
+    if (e.target.closest(LOCK_BTNS.join(','))) {
+      if (syncFromHost()) return;
+      e.preventDefault(); e.stopImmediatePropagation(); note();
+    }
   }
-  // 生成前兜底：isEnded() 现查最新一层（锁表可能还没跟上刚发生的变化）
+  // 生成前兜底：仅拦截经两段握手确认的真实主聊天生成（不误伤小手机/天机后台 generateRaw）；并现查最新一层变量
   const stopper = (isEnded) => (type, _opt, dry) => {
-    if (dry || type === 'quiet' || !isEnded()) return;
+    const armed = mainGenArm && Date.now() - mainGenArm.at <= 5000;
+    mainGenArm = null;
+    if (dry || type === 'quiet' || !armed) return;
+    if (!isEnded()) {
+      if (mine) set(null);
+      return;
+    }
     try { const c = ctx(); if (c && typeof c.stopGeneration === 'function') c.stopGeneration(); } catch (e) { console.warn(`[${label}] Không dừng được lượt tạo này`, e); }
     note();
   };
   let attached = false;
-  // listen(事件名, 处理函数)：调用方自己的监听（随脚本收走）；isEnded 给生成兜底用
+  // listen(事件名, 处理函数)：调用方自己的监听（随脚本收走）；isEnded 给生成兜底和手改解除自检用
   function attach(listen, isEnded) {
-    listen((window.tavern_events || W.tavern_events || {}).GENERATION_AFTER_COMMANDS || 'GENERATION_AFTER_COMMANDS', stopper(isEnded));
+    checkEnded = typeof isEnded === 'function' ? isEnded : null;
+    const evs = window.tavern_events || W.tavern_events || {};
+    listen(evs.GENERATION_STARTED || 'generation_started', (type, _opt, dry) => {
+      if (dry || type === 'quiet') return;
+      mainGenArm = { at: Date.now() };
+    });
+    listen(evs.GENERATION_STOPPED || 'generation_stopped', () => { mainGenArm = null; });
+    listen(evs.GENERATION_ENDED || 'generation_ended', () => { mainGenArm = null; });
+    listen(evs.CHAT_CHANGED || 'chat_id_changed', () => { mainGenArm = null; });
+    listen(evs.GENERATION_AFTER_COMMANDS || 'GENERATION_AFTER_COMMANDS', stopper(isEnded));
     W.addEventListener('keydown', blockKeys, true);
+    D.addEventListener('input', syncSlashMode, true);
+    D.addEventListener('blur', syncSlashMode, true);
+    D.addEventListener('focusin', onSendFocus, true);
+    D.addEventListener('pointerdown', onSendFocus, true);
     D.addEventListener('click', blockClicks, true);
     attached = true;
+    if (mine) startPoll();
   }
   function detach() {
-    if (attached) { W.removeEventListener('keydown', blockKeys, true); D.removeEventListener('click', blockClicks, true); attached = false; }
+    stopPoll();
+    mainGenArm = null;
+    checkEnded = null;
+    if (attached) {
+      W.removeEventListener('keydown', blockKeys, true);
+      D.removeEventListener('input', syncSlashMode, true);
+      D.removeEventListener('blur', syncSlashMode, true);
+      D.removeEventListener('focusin', onSendFocus, true);
+      D.removeEventListener('pointerdown', onSendFocus, true);
+      D.removeEventListener('click', blockClicks, true);
+      attached = false;
+    }
     try { set(null); } catch (_) { /* 主页面已关 */ }
   }
-  return { set, attach, detach, locked: () => !!mine };
+  return { set, attach, detach, sync: syncFromHost, locked: () => !!mine };
 }
 
 /* 斗罗核心·<核心>（酒馆助手脚本，模块方式加载）
@@ -634,7 +764,8 @@ const on = (key, fn) => listen((window.tavern_events || W.tavern_events || {})[k
 // ───────── 变量结构 ─────────
 const coreSchema = CORE_DEF.schema(z);
 let liveVars = null; // mvu_zod 处理这一批命令时的“当前变量”（见 结构.js）
-const rootSchema = coreRootSchema(z, CORE, coreSchema, () => (liveVars && liveVars.stat_data) || null);
+let destroyed = false;
+const rootSchema = coreRootSchema(z, CORE, coreSchema, () => (liveVars && liveVars.stat_data) || null, () => destroyed);
 function registerSchema() {
   // 变量管理器与故事神谕的统一校验结构留给斗罗ZOD（ADR 0019）：本 iframe 彻底屏蔽 registerVariableSchema，并把子结构登记到主窗口供斗罗ZOD合并
   try {
@@ -653,18 +784,27 @@ function registerSchema() {
   eventOn('mag_variable_initialized', () => { liveVars = null; });
   eventOn('mag_command_parsed_for_zod', () => { liveVars = null; });
 }
+function isExternalRepairTurn(vars) {
+  try { return typeof W.__DL_IS_EXTERNAL_REPAIR__ === 'function' && W.__DL_IS_EXTERNAL_REPAIR__(vars) === true; } catch (_) { return false; }
+}
 function guard(vars, before) {
+  if (destroyed) return;
   const after = vars && vars.stat_data;
   if (!after || typeof after !== 'object') return;
-  const r = guardCore(CORE, coreSchema, after, before && before.stat_data);
+  const beforeStat = before && before.stat_data;
+  const was = !!(beforeStat && beforeStat.Hạt_nhân_tự_sự && beforeStat.Hạt_nhân_tự_sự.Hạt_nhân === CORE);
+  const is = !!(after.Hạt_nhân_tự_sự && after.Hạt_nhân_tự_sự.Hạt_nhân === CORE);
+  if (!was && !is) return;
+  const externalRepair = isExternalRepairTurn(vars);
+  const r = guardCore(CORE, coreSchema, after, beforeStat, { externalRepair });
   if (r) {
     after.Hạt_nhân_tự_sự = r.value;
     if (r.note) console.warn(`[${NAME}] ${r.note}`);
   }
-  if (typeof CORE_DEF.onUpdated === 'function' && after.Hạt_nhân_tự_sự && after.Hạt_nhân_tự_sự.Hạt_nhân === CORE) {
+  if (!externalRepair && typeof CORE_DEF.onUpdated === 'function' && after.Hạt_nhân_tự_sự && after.Hạt_nhân_tự_sự.Hạt_nhân === CORE) {
     const keep = JSON.parse(JSON.stringify(after.Hạt_nhân_tự_sự));
     try {
-      CORE_DEF.onUpdated(after, before && before.stat_data);
+      CORE_DEF.onUpdated(after, beforeStat);
       // onUpdated 改了数值（开局校准、冻结、跨部折算）后再过一遍结构，档位跟着重算
       const r2 = coreSchema.safeParse(after.Hạt_nhân_tự_sự);
       after.Hạt_nhân_tự_sự = r2.success ? r2.data : keep;
@@ -672,7 +812,7 @@ function guard(vars, before) {
   }
 }
 
-// ───────── 当前聊天是不是本核心 ─────────
+// ───────── 当前聊天是不是本核心（惰性求值：开局记录已明确命中或排除时不再扫 latestStat） ─────────
 const ctx = () => { try { return W.SillyTavern && W.SillyTavern.getContext ? W.SillyTavern.getContext() : null; } catch (_) { return null; } };
 function openingRecord() {
   try { const v = getVariables({ type: 'chat' }); const r = v && v[OPENING_KEY]; return r && typeof r === 'object' ? r : null; } catch (_) { return null; }
@@ -684,7 +824,17 @@ function latestStat() {
   }
   return null;
 }
-const active = () => chatCore(openingRecord(), latestStat()) === CORE;
+function currentCore() {
+  const rec = openingRecord();
+  if (rec) {
+    for (const c of [rec.Hạt_nhân_tự_sự, rec.草稿 && rec.草稿.Hạt_nhân_tự_sự]) {
+      if (c === NO_CORE) return null;
+      if (isValidCoreId(c)) return c;
+    }
+  }
+  return chatCore(rec, latestStat());
+}
+const active = () => currentCore() === CORE;
 
 // ───────── 主页面：块标签、状态栏页签 ─────────
 let mounted = null;
@@ -749,7 +899,6 @@ function refresh() {
 }
 
 // ───────── 启动与收尾 ─────────
-let destroyed = false;
 function destroy() {
   if (destroyed) return;
   destroyed = true;
@@ -762,7 +911,7 @@ function destroy() {
 }
 function start() {
   try { if (W[GLOBAL] && typeof W[GLOBAL].destroy === 'function') W[GLOBAL].destroy(); } catch (_) { /* 旧实例已失效 */ }
-  W[GLOBAL] = { destroy, refresh, status: () => ({ Hạt_nhân: CORE, Phiên_hiện_tại: chatCore(openingRecord(), latestStat()), Đang_hiển_thị: !!mounted }) };
+  W[GLOBAL] = { destroy, refresh, status: () => ({ Hạt_nhân: CORE, Phiên_hiện_tại: currentCore(), Đang_hiển_thị: !!mounted }) };
   registerSchema();
   for (const k of Object.keys(EVENTS)) on(k, refresh);
   // 结局锁的接线单独兜住：这里出错不能连累变量结构和显示

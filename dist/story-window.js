@@ -1,4 +1,4 @@
-// 斗罗远程正文 story-window.js 3.7.1
+// 斗罗远程正文 story-window.js 4.1.1
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -44,31 +44,76 @@ function __cnNumberZh(n) {
   return cnSmall(wan) + ' vạn' + (rest ? (rest < 1000 ? '零' : '') + cnSmall(rest) : '');
 }
 
-// “3.2万”“十万年”“32000”“二十万” → 数字；认不出返回 null
+// “3.2万”“十万年”“32000”“二十万”“+10”“两万五”“1万5千”“＋２５％” → 数字；认不出返回 null
 const CN_VAL = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
 function parseCnInt(s) {
-  let total = 0, section = 0, num = 0, seen = false;
+  let sign = 1;
+  if (s.startsWith('-')) { sign = -1; s = s.slice(1); }
+  if (!s) return null;
+  let total = 0, section = 0, num = 0, seen = false, lastUnit = 0, sawZero = false;
   for (const ch of s) {
-    if (ch in CN_VAL) { num = CN_VAL[ch]; seen = true; }
-    else if (ch === '十' || ch === '百' || ch === '千') {
+    if (ch in CN_VAL) {
+      if (CN_VAL[ch] === 0) { sawZero = true; lastUnit = 0; }
+      num = CN_VAL[ch];
+      seen = true;
+    } else if (ch === '十' || ch === '百' || ch === '千') {
       const m = ch === '十' ? 10 : ch === '百' ? 100 : 1000;
-      section += (num || (ch === '十' ? 1 : 0)) * m; num = 0; seen = true;
+      section += (num || (ch === '十' ? 1 : 0)) * m;
+      num = 0;
+      seen = true;
+      lastUnit = m;
+      sawZero = false;
     } else if (ch === '万' || ch === '亿') {
       const m = ch === '万' ? 1e4 : 1e8;
-      total += (section + num) * m; section = 0; num = 0; seen = true;
+      total += (section + num) * m;
+      section = 0;
+      num = 0;
+      seen = true;
+      lastUnit = m;
+      sawZero = false;
     } else return null;
   }
-  return seen ? total + section + num : null;
+  if (!seen) return null;
+  // 中文口语缩位：如“两万五”→25000、“三千二”→3200、“二百五”→250（若中间显式带“零”如“两万零五”则不补权）
+  const tail = (!sawZero && num > 0 && lastUnit >= 100) ? num * (lastUnit / 10) : num;
+  return sign * (total + section + tail);
 }
 function parseAmount(v) {
   if (isNum(v)) return v;
   if (typeof v !== 'string') return null;
-  const s = v.replace(/[\s,，]/g, '').replace(/^(-?\d{1,3})((?:\.\d{3})+)(?=\D|$)/u, (a, b, c) => b + c.replace(/\./g, '')).replace(/(?:字斗铠|年|级|点|字|%|％|chữđấukhải|năm|cấp|điểm|chữ)$/u, '').replace(/^(?:约|khoảng|cấp)/u, '');
+  // 全角数字与常用符号先归半角
+  const norm = v
+    .replace(/[０-９]/gu, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[＋]/gu, '+')
+    .replace(/[－—–]/gu, '-')
+    .replace(/[．]/gu, '.')
+    .replace(/(\d),(\d{1,2})(?=\D|$)/gu, '$1.$2')
+    .replace(/[\s,，]/gu, '');
+  let s = norm
+    .replace(/(\d)(vạn|nghìn|ngàn|triệu|ức|trăm)/giu, (a, b, u) => b + { vạn: '万', nghìn: '千', ngàn: '千', triệu: '百万', ức: '亿', trăm: '百' }[u.toLowerCase()])
+    .replace(/^((?:大约|约|近|逾|khoảng|chừng|gần|hơn|cấp)*[+~～≈-]?\d{1,3})((?:\.\d{3})+)(?=\D|$)/u, (a, b, c) => b + c.replace(/\./g, ''))
+    .replace(/^[+~～≈]+/u, '')
+    .replace(/^(?:大约|约|近|逾|khoảng|chừng|gần|hơn|cấp)+/u, '')
+    .replace(/[+]+$/u, '')
+    .replace(/(?:字斗铠|年|级|点|字|%|％|枚|个|件|颗|株|块|条|张|次|余|多|左右|chữđấukhải|năm|cấp|điểm|chữ|viên|cái|chiếc|món|khối|cây|tấm|lần)+$/u, '')
+    .replace(/[+]+$/u, '');
   if (!s) return null;
-  let m = s.match(/^(-?\d+(?:\.\d+)?)(万|亿)?$/u);
-  if (m) return Number(m[1]) * (m[2] === '万' ? 1e4 : m[2] === '亿' ? 1e8 : 1);
-  m = s.match(/^(-?\d+(?:\.\d+)?)万(\d+)$/u);
-  if (m) return Number(m[1]) * 1e4 + Number(m[2]);
+  let m = s.match(/^([+-]?\d+(?:\.\d+)?)(十万|百万|千万|万|千|百|亿)?$/u);
+  if (m) {
+    const mult = { 百: 1e2, 千: 1e3, 万: 1e4, 十万: 1e5, 百万: 1e6, 千万: 1e7, 亿: 1e8 }[m[2]] || 1;
+    return Number(m[1]) * mult;
+  }
+  // 数汉混写：“1万5千”→15000、“1万5000”→15000、“1万5”→15000、“1万05”→10005
+  m = s.match(/^([+-]?\d+(?:\.\d+)?)万(\d+)(千|百|十)?$/u);
+  if (m) {
+    const base = Number(m[1]);
+    const sign = base < 0 || m[1].startsWith('-') ? -1 : 1;
+    const subUnit = { 千: 1e3, 百: 1e2, 十: 10 }[m[3]] || 0;
+    const sub = subUnit
+      ? Number(m[2]) * subUnit
+      : (m[2].length === 1 && !m[2].startsWith('0') ? Number(m[2]) * 1e3 : Number(m[2]));
+    return base * 1e4 + sign * sub;
+  }
   return parseCnInt(s);
 }
 
@@ -1471,8 +1516,14 @@ function calcPersonPower(p, part) {
 function applyActiveFusions(root, part) {
   if (!root || !root.Nhân_vật_chính) return;
   const allPeople = { [root.Nhân_vật_chính.Họ_tên || 'Nhân_vật_chính']: root.Nhân_vật_chính, ...(root.Nhân_vật || {}) };
+  // 先快照参与各方融合前的原始实战战力，避免双方同标「施展中」时后者叠加前者已放大战力导致二次放大
+  const preCombat = new Map();
+  for (const p of Object.values(allPeople)) {
+    if (p && p.Chiến_lực && isNum(p.Chiến_lực.Thực_chiến)) preCombat.set(p, p.Chiến_lực.Thực_chiến);
+  }
   const applyOne = (who) => {
     if (!who || !who.Chiến_lực) return;
+    const selfPre = preCombat.has(who) ? preCombat.get(who) : who.Chiến_lực.Thực_chiến;
     for (const [fn, fu] of entriesOf(who.Kỹ_năng_dung_hợp)) {
       if (!fu || fu.Trạng_thái !== 'đang thi triển') continue;
       const tier = inferFusionTier(fn, fu.Phẩm_cấp, fu.Hiệu_quả);
@@ -1482,13 +1533,13 @@ function applyActiveFusions(root, part) {
       const partners = Array.isArray(fu.Cộng_sự) ? fu.Cộng_sự : [];
       for (const pn of partners) {
         const partner = allPeople[pn];
-        if (partner && partner !== who && partner.Chiến_lực) partnerSum += partner.Chiến_lực.Thực_chiến;
+        if (partner && partner !== who && preCombat.has(partner)) partnerSum += preCombat.get(partner);
       }
       const fused = partnerSum > 0
-        ? Math.round((who.Chiến_lực.Thực_chiến + partnerSum) * mul)
-        : Math.round(who.Chiến_lực.Thực_chiến * (1 + (mul - 1) * 0.72));
+        ? Math.round((selfPre + partnerSum) * mul)
+        : Math.round(selfPre * (1 + (mul - 1) * 0.72));
       const shownMul = partnerSum > 0 ? mul : (1 + (mul - 1) * 0.72);
-      if (fused > who.Chiến_lực.Thực_chiến) {
+      if (fused > selfPre) {
         who.Chiến_lực.Thực_chiến = fused;
         who.Chiến_lực.Văn_bản_thực_chiến = fmtPower(fused);
         who.Chiến_lực.Bậc_quy_đổi = realmLvOfPower(fused);
@@ -2419,6 +2470,7 @@ const PART_TITLE = Object.freeze({ 'Đấu La 1': 'Đấu La Đại Lục', 'Đ�
 const PART_CN = Object.freeze({ 'Đấu La 1': 'Đệ Nhất Bộ', 'Đấu La 2': 'Đệ Nhị Bộ', 'Thần giới': 'Ngoại truyện Thần giới', 'Anh hùng truyện': 'Ngoại truyện Anh hùng', 'Đấu La 3': 'Đệ Tam Bộ', 'Đấu La 4': 'Đệ Tứ Bộ' });
 const INDEX_ENTRY = Object.freeze({ 'Đấu La 1': 'Đấu La 1 · Mục lục cốt truyện', 'Đấu La 2': 'Đấu La 2 · Mục lục cốt truyện', 'Thần giới': 'Thần giới · Mục lục cốt truyện', 'Anh hùng truyện': 'Anh hùng truyện · Mục lục cốt truyện', 'Đấu La 3': 'Đấu La 3 · Mục lục cốt truyện', 'Đấu La 4': 'Đấu La 4 · Mục lục cốt truyện' });
 const WINDOW_MAX = 4;
+const WINDOW_DEFAULT = 2;
 
 const bookOf = (index, part) => ((index && index.部) || []).find((b) => b.名 === part) || null;
 
@@ -2511,7 +2563,15 @@ function locateAnchor(index, stat, storyText) {
   const T = stat && stat.Thời_không;
   const G = stat && stat.Hướng_dẫn_nguyên_tác;
   const pin = G && typeof G.Khoá_màn === 'string' && G.Khoá_màn.trim() ? G.Khoá_màn.trim() : '';
-  if (pin && pin !== 'giữa các màn') {
+  const key = T && typeof T.Ngày_thế_giới === 'string' && /\d+年\d{1,2}月\d{1,2}日$/u.test(T.Ngày_thế_giới.replace(/\s/g, '')) ? dateKey(T.Ngày_thế_giới) : null;
+  if (pin === 'giữa các màn') {
+    const hint = T ? { Bộ_hiện_tại: T.Bộ_hiện_tại, Màn: G && G.Màn, Tầng_thời_không: T.Tầng_thời_không, Khoá_màn: 'giữa các màn' } : null;
+    const part = (T && PARTS.includes(T.Bộ_hiện_tại) ? T.Bộ_hiện_tại : null) || (key != null ? contentPart(index, key, hint) : null);
+    if (!part) return null;
+    // 手动锁入「幕间」时不再按外界日期强行找回旧幕锚点，保留当前部与篇章索引、关闭全部幕条目
+    return { 部: part, 锚点: { 名: 'giữa các màn', 部: part, 'giữa các màn': true }, 来自: 'Biến', Khoá_màn: 'giữa các màn' };
+  }
+  if (pin) {
     const a = findAct(index, pin);
     if (a) return { 部: a.部, 锚点: a, 来自: 'Biến', Khoá_màn: pin };
   }
@@ -2519,7 +2579,6 @@ function locateAnchor(index, stat, storyText) {
     const a = findAct(index, T.Màn_hiện_tại);
     if (a) return { 部: a.部, 锚点: a, 来自: 'Biến', ...(pin ? { Khoá_màn: pin } : {}) };
   }
-  const key = T && typeof T.Ngày_thế_giới === 'string' && /\d+年\d{1,2}月\d{1,2}日$/u.test(T.Ngày_thế_giới.replace(/\s/g, '')) ? dateKey(T.Ngày_thế_giới) : null;
   if (key != null) {
     // 部按日期现算（与 ZOD 同一规则），同时保留神界《唐门英雄传》支线与手动锁幕的粘性识别
     const hint = T ? { Bộ_hiện_tại: T.Bộ_hiện_tại, Màn: G && G.Màn, Tầng_thời_không: T.Tầng_thời_không, ...(pin ? { Khoá_màn: pin } : {}) } : null;
@@ -2527,19 +2586,14 @@ function locateAnchor(index, stat, storyText) {
     const a = anchorByDate(index, part, key);
     if (a) return { 部: part, 锚点: a, 来自: 'Ngày', ...(pin ? { Khoá_màn: pin } : {}) };
   }
-  if (pin === 'giữa các màn') {
-    const part = T && PARTS.includes(T.Bộ_hiện_tại) ? T.Bộ_hiện_tại : null;
-    const acts = part ? orderedActs(index, part) : [];
-    if (acts[0]) return { 部: part, 锚点: acts[0], 来自: 'Ngày', Khoá_màn: 'giữa các màn' };
-    return null;
-  }
   const s = storyAct(index, storyText);
   if (s) return { 部: s.部, 锚点: s, 来自: 'story' };
   return null;
 }
 
-/** 剧情窗口：锚点 + 真实时间顺序里后面 n 幕；n 取 0–4 */
-function windowActs(index, part, anchorName, n = WINDOW_MAX) {
+/** 剧情窗口：锚点 + 真实时间顺序里后面 n 幕；n 取 0–4（默认 WINDOW_DEFAULT=2）；手动幕间不开启具体幕条目 */
+function windowActs(index, part, anchorName, n = WINDOW_DEFAULT) {
+  if (!anchorName || anchorName === 'giữa các màn') return [];
   const list = orderedActs(index, part);
   const i = list.findIndex((a) => a.名 === anchorName);
   if (i < 0) return [];
@@ -2575,13 +2629,54 @@ function windowPlan(index, entries, plan) {
 }
 
 // ── 人物条目（“姓名·斗N / ·神界 / ·英雄”）与人物总览条目（“斗N人物总览 / 神界人物总览 / 英雄人物总览”）：只开当前部的 ──
-const PERSON_ENTRY = /\s*·\s*(斗[1-4]|神界|英雄|Đấu La [1-4]|Thần giới|Anh hùng truyện)$/u;
+const PERSON_ENTRY = /^(.+?)\s*·\s*(斗[1-4]|神界|英雄|Đấu La [1-4]|Thần [Gg]iới|Anh [Hh]ùng [Tt]ruyện)$/u;
 const PERSON_INDEX = /^(斗[1-4]|神界|英雄|Đấu La [1-4]|Thần giới|Anh hùng truyện)(?:人物总览| · Tổng quan nhân vật)$/u;
+const EXTRA_CANON_PEOPLE = new Set(['Chung Ly tam lão · Đấu La 2']);
+let _canonRosterRef = null;
+let _canonRosterByPart = null;
+function _getCanonRosterByPart() {
+  let roster = null;
+  if (typeof CANON_ROSTER !== 'undefined' && CANON_ROSTER && CANON_ROSTER.部) roster = CANON_ROSTER;
+  else if (typeof window !== 'undefined') {
+    try {
+      roster = window.__DL_CANON_ROSTER__ || (window.parent && window.parent !== window && window.parent.__DL_CANON_ROSTER__) || null;
+    } catch (_) { roster = null; }
+  }
+  if (!roster || !roster.部) return null;
+  if (roster === _canonRosterRef && _canonRosterByPart) return _canonRosterByPart;
+  const map = new Map();
+  for (const [part, list] of Object.entries(roster.部)) {
+    const s = new Set();
+    for (const it of (Array.isArray(list) ? list : [])) {
+      if (!it) continue;
+      if (it.名) s.add(String(it.名).trim());
+      if (Array.isArray(it.别)) for (const a of it.别) if (a) s.add(String(a).trim());
+    }
+    map.set(part, s);
+  }
+  _canonRosterRef = roster;
+  _canonRosterByPart = map;
+  return map;
+}
+function isOfficialPersonEntry(name, part, knownNames) {
+  const s = String(name || '');
+  if (PERSON_INDEX.test(s)) return true;
+  const m = s.match(PERSON_ENTRY);
+  if (!m) return false;
+  if (EXTRA_CANON_PEOPLE.has(s)) return true;
+  const hasKnown = knownNames && typeof knownNames.has === 'function' && knownNames.size > 0;
+  if (hasKnown && knownNames.has(s)) return true;
+  const byPart = _getCanonRosterByPart();
+  const hasRoster = !!(byPart && byPart.has(part));
+  if (hasRoster && byPart.get(part).has(m[1])) return true;
+  // 若已有名册或官方已知条目集，未命中的“<名>·<部>”视为玩家自建人物条目，不越权强关
+  return !(hasKnown || hasRoster);
+}
 /** 条目名属于哪一部的人物类条目；不是人物类条目返回 null */
 function personPartOf(name) {
   const s = String(name || '');
   const m = s.match(PERSON_INDEX) || s.match(PERSON_ENTRY);
-  return m ? m[1] : null;
+  return m ? m[m.length - 1] : null;
 }
 /** 人物条目跟哪一部走：窗口锚点由当前幕或外界日期定出来时用它的部（与 ZOD 的当前部同一规则）→ 变量 时空.当前部 → <story> 推出来的部；
  *  都没有返回 null（不动世界书） */
@@ -2592,16 +2687,23 @@ function personPart(stat, plan) {
   return plan && PARTS.includes(plan.部) ? plan.部 : null;
 }
 /**
- * 人物条目开关：当前部的全开，其余部的全关。不受剧情窗口“自动”开关影响（设计决定：人设始终跟当前部走）。
+ * 人物条目开关：当前部的原著人物全开，其余部的原著人物全关；玩家自建且不在官方名册中的跨部条目若已启用则尊重原样不越权强关。
+ * 不受剧情窗口“自动”开关影响（设计决定：人设始终跟当前部走）。
  * @returns { 改动: [{uid,name,enabled}], 开着: 条目数 }
  */
-function personPlan(entries, part) {
+function personPlan(entries, part, opts) {
   const 改动 = [];
   let 开着 = 0;
   if (!PARTS.includes(part)) return { 改动, 开着 };
+  const knownNames = opts && opts.knownNames ? opts.knownNames : null;
   for (const e of entries || []) {
     const p = personPartOf(e && e.name);
     if (!p) continue;
+    const official = isOfficialPersonEntry(e.name, p, knownNames);
+    if (!official) {
+      if (e.enabled && p === part) 开着 += 1;
+      continue;
+    }
     const on = p === part;
     if (on) 开着 += 1;
     if (Boolean(e.enabled) !== on) 改动.push({ uid: e.uid, name: e.name, enabled: on });
@@ -2674,8 +2776,8 @@ function worldPlan(entries, part, place) {
     const on = p === 'thông dụng' || p === part;
     const m = e.name.match(WORLD_ENTRY);
     let type = null;
-    if (m[2] && m[2] !== 'Tổng cương' && e.strategy && (e.strategy.type === 'constant' || e.strategy.type === 'selective')) {
-      const here = on && at !== '' && worldIsRegion(e) && worldKeys(e).some((k) => at.includes(k));
+    if (m[2] && m[2] !== 'Tổng cương' && worldIsRegion(e) && e.strategy && (e.strategy.type === 'constant' || e.strategy.type === 'selective')) {
+      const here = on && at !== '' && worldKeys(e).some((k) => at.includes(k));
       const want = here ? 'constant' : 'selective';
       if (here) 常驻.push(e.name);
       if (e.strategy.type !== want) type = want;
@@ -2713,10 +2815,11 @@ function undoEntryChanges(entries, changes) {
 }
 
 /** 一步到位：从变量/正文算出窗口计划 */
-function planWindow(index, stat, storyText, n = WINDOW_MAX) {
+function planWindow(index, stat, storyText, n = WINDOW_DEFAULT) {
   const at = locateAnchor(index, stat, storyText);
   if (!at) return null;
-  return { ...at, Màn: windowActs(index, at.部, at.锚点.名, n).map((a) => a.名), 索引: indexEntries(at.部) };
+  const acts = at.Khoá_màn === 'giữa các màn' ? [] : windowActs(index, at.部, at.锚点 && at.锚点.名, n).map((a) => a.名);
+  return { ...at, Màn: acts, 索引: indexEntries(at.部) };
 }
 
 // ── 幕条目正文拆事件（开局页显示事件详情用） ──
@@ -2734,7 +2837,7 @@ function parseActText(text) { const __ACTLBL = { 'Bối cảnh': 'Cảnh', 'Cả
   return out;
 }
 
-const DL_BOOK = {"repo": "TheZackNova/ST-DLDL", "major": 3, "min": "3.7.1", "cdns": ["https://testingcf.jsdelivr.net/gh/", "https://cdn.jsdelivr.net/gh/", "https://fastly.jsdelivr.net/gh/"], "channels": ["https://testingcf.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://cdn.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://fastly.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://raw.githubusercontent.com/TheZackNova/ST-DLDL/main/channels.json"], "wait": 4000};
+const DL_BOOK = {"repo": "TheZackNova/ST-DLDL", "major": 4, "min": "4.1.1", "cdns": ["https://testingcf.jsdelivr.net/gh/", "https://cdn.jsdelivr.net/gh/", "https://fastly.jsdelivr.net/gh/"], "channels": ["https://testingcf.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://cdn.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://fastly.jsdelivr.net/gh/TheZackNova/ST-DLDL@main/channels.json", "https://raw.githubusercontent.com/TheZackNova/ST-DLDL/main/channels.json"], "wait": 4000};
 /* 斗罗世界书：远程安装与更新（设计见 变量系统/远程世界书/设计.md）
  * 卡里可以不带世界书（轻量版），开局页或剧情窗口面板从 jsDelivr 下载整本，按酒馆自己“导入卡内世界书”的三步写进去：
  *   convertCharacterBook → saveWorldInfo(名, 数据, true) → updateWorldInfoList（都在 SillyTavern.getContext() 里）。
@@ -2746,6 +2849,8 @@ const DL_BOOK = {"repo": "TheZackNova/ST-DLDL", "major": 3, "min": "3.7.1", "cdn
 const BOOK_NAME = 'Vũ trụ Đấu La';
 const BOOK_STAMP = 'Phiên bản worldbook Đấu La';
 const BOOK_BUSY = '__DL_BOOK_BUSY__';
+const BOOK_LEASE_TTL = 60000;
+const isBookLeaseBusy = (v, ttl = BOOK_LEASE_TTL) => v === true || !!(v && typeof v === 'object' && Number.isFinite(v.at) && (Date.now() - v.at) < ttl);
 
 /** 53 位内容哈希（cyrb53，逐个 UTF-16 码元），14 位十六进制。
  * 不用 SHA-256：酒馆用局域网 http 打开时没有 crypto.subtle。Python 侧 远程/远程.py 的 h53 是同一份算法（测试里对过）。 */
@@ -2781,12 +2886,57 @@ function stampOf(data) {
 
 const mb = (bytes) => (Number(bytes) > 0 ? Math.max(0.1, Math.round(Number(bytes) / 1048576 * 10) / 10) : null);
 
+/** 判断整本世界书数据里是否已含斗罗条目（有版本戳或关键斗罗条目名） */
+function hasDouluoEntries(data) {
+  if (stampOf(data)) return true;
+  const list = byUid(bookEntries(data));
+  if (!list.length) return false;
+  const markers = new Set(['Hiển thị biến', '[initvar] Khởi tạo biến', '[mvu_update] Quy tắc cập nhật biến', 'Hệ thống sức mạnh Đấu La', 'Định dạng chính văn']);
+  return list.some((e) => {
+    const c = String(e.comment || '');
+    return markers.has(c) || /^(?:斗[1-4]|神界|英雄|Đấu La [1-4]|Thần [Gg]iới|Anh [Hh]ùng [Tt]ruyện)\s*·/u.test(c);
+  });
+}
+
+/** 提取条目的触发/位置元数据（供 planBookUpdate 识别玩家手工改过的配置） */
+function entryMeta(e) {
+  const src = e && typeof e === 'object' ? e : {};
+  const rawKeys = Array.isArray(src.key) ? src.key : (Array.isArray(src.keys) ? src.keys : []);
+  const rawSec = Array.isArray(src.keysecondary) ? src.keysecondary : (Array.isArray(src.secondary_keys) ? src.secondary_keys : []);
+  const keys = rawKeys.map((x) => String(x == null ? '' : x));
+  const keysecondary = rawSec.map((x) => String(x == null ? '' : x));
+  return {
+    keys,
+    keysecondary,
+    constant: Boolean(src.constant),
+    selective: src.selective === undefined ? true : Boolean(src.selective),
+    position: src.position == null ? 0 : src.position,
+    depth: src.depth == null ? 4 : Number(src.depth),
+    order: src.order == null ? 100 : Number(src.order),
+    useProbability: src.useProbability === undefined ? true : Boolean(src.useProbability),
+    probability: src.probability == null ? 100 : Number(src.probability),
+  };
+}
+
 /** 书的状态：没装 / 最新 / 有新版 / 查不到。
- * has：主世界书名字在、文件也在（酒馆助手只看卡上写的名字，不管文件在不在）；manifest：仓库里的清单，没拿到是 null。 */
-function bookState({ has, data, manifest, error }) {
-  const stamp = has ? stampOf(data) : null;
+ * has：主世界书已绑定且文件在；exists：酒馆里是否已存在同名书（即便当前角色未绑定）；hasDouluo：该同名书是否含斗罗条目；manifest：仓库清单。 */
+function bookState({ has, exists, hasDouluo, data, manifest, error }) {
+  const stamp = (has || exists) ? stampOf(data) : null;
   const size = manifest ? mb(manifest.传输字节 || manifest.字节) : null;
   if (!has) {
+    if (exists) {
+      return manifest
+        ? {
+            Trạng_thái: 'chưa cài', 可开局: false, 存在同名书: true, 含斗罗条目: !!hasDouluo, 戳: stamp, 动作: 'Gắn và đồng bộ',
+            文字: hasDouluo
+              ? `SillyTavern đã có worldbook “${BOOK_NAME}” nhưng chưa gắn với nhân vật này: bấm để gắn lại và đồng bộ phần thay đổi (giữ các entry bạn đã sửa).`
+              : `SillyTavern đã có worldbook trùng tên “${BOOK_NAME}” nhưng chưa gắn với nhân vật này: bấm để đọc và gộp thêm entry Đấu La (không đè các entry khác của bạn).`,
+          }
+        : {
+            Trạng_thái: 'chưa cài', 可开局: false, 存在同名书: true, 含斗罗条目: !!hasDouluo, 戳: stamp, 动作: 'thử lại',
+            文字: `SillyTavern đã có worldbook trùng tên “${BOOK_NAME}” (chưa gắn với nhân vật này), nhưng không kết nối được nơi tải${error ? `（${error}）` : ''}. Kiểm tra mạng rồi thử lại, hoặc tự gắn worldbook đó trong SillyTavern.`,
+          };
+    }
     return manifest
       ? { Trạng_thái: 'chưa cài', 可开局: false, 文字: `Worldbook chưa cài${size ? `(Tải xuống khoảng ${size} MB）` : ''}: Cài xong mới có thể khởi đầu.`, 动作: 'Tải xuống và cài đặt' }
       : { Trạng_thái: 'chưa cài', 可开局: false, 文字: `Worldbook chưa cài, cũng không kết nối được địa chỉ tải về${error ? `（${error}）` : ''}. Kiểm tra mạng rồi thử lại, hoặc dùng bản thẻ đầy đủ (worldbook nhúng sẵn).`, 动作: 'thử lại' };
@@ -2807,14 +2957,95 @@ function bookState({ has, data, manifest, error }) {
 }
 
 /** 已有的书按新版更新（都是酒馆格式的 entries：uid → 条目）。
- * known：{ 条目名: [原版正文 h53, …] }，历次正式版本里出现过的正文；force：要强行用新版覆盖的条目名。
+ * known：{ 条目名: [原版正文 h53 或 { h53, meta? }, …] }，历次正式版本里出现过的正文；
+ * force：要强行用新版覆盖的条目名；knownMeta（可选）：{ 条目名: 基准元数据对象或数组 }，用于识别玩家是否手工改过 keys/constant/selective/position/depth/order。
  * 规则（设计 §3.4）：按条目名配对，同名多条按 uid 先后配；
- *   没动过（正文在 known 里）或在 force 里 → 换成新版整条，保留 uid、开关（disable）和显示顺序；改过 → 不动，记进“保留”；
- *   新版多出来的 → 新增，uid 接在最后；新版没有了、而且没动过的原版 → 删；玩家和工坊自己加的 → 不动；版本戳总是换新。 */
-function planBookUpdate(cur, next, known, force) {
+ *   没动过（正文在 known 里）或在 force 里 → 换成新版整条，保留 uid、开关（disable）和显示顺序；若玩家仅手工改过触发/位置元数据（与基准原版元数据不同）且非 force，则保留玩家改过的触发/位置字段；
+ *   正文改过 → 整条不动，记进“保留”；
+ *   新版多出来的 → 新增，uid 接在最后；新版没有了、而且没动过（含未改元数据）的原版 → 删；玩家和工坊自己加的 → 不动；版本戳总是换新。 */
+function planBookUpdate(cur, next, known, force, knownMeta) {
   const K = known && typeof known === 'object' ? known : {};
+  const KM = knownMeta && typeof knownMeta === 'object' ? knownMeta : {};
   const F = new Set(force || []);
-  const isOrig = (e) => Array.isArray(K[e.comment]) && K[e.comment].includes(h53(e.content == null ? '' : e.content));
+  const normKeyArr = (v) => (Array.isArray(v) ? v.map((x) => String(x == null ? '' : x)) : []);
+  const hashesOf = (name) => {
+    const arr = K[name];
+    if (!Array.isArray(arr)) return [];
+    return arr.map((x) => (typeof x === 'string' ? x : (x && typeof x.h53 === 'string' ? x.h53 : ''))).filter(Boolean);
+  };
+  const metasOf = (name) => {
+    const out = [];
+    const pushMeta = (m) => { if (m && typeof m === 'object' && !Array.isArray(m)) out.push(m); };
+    const km = KM[name];
+    if (Array.isArray(km)) km.forEach(pushMeta);
+    else pushMeta(km);
+    const arr = K[name];
+    if (Array.isArray(arr)) {
+      for (const x of arr) {
+        if (x && typeof x === 'object') pushMeta(x.meta || (x.keys || x.key || x.constant !== undefined || x.selective !== undefined || x.position !== undefined || x.depth !== undefined || x.order !== undefined ? x : null));
+      }
+    }
+    return out;
+  };
+  const isOrigContent = (e) => hashesOf(e.comment).includes(h53(e.content == null ? '' : e.content));
+  const fieldVal = (obj, f) => {
+    if (!obj || typeof obj !== 'object') return undefined;
+    if (f === 'keys') {
+      if (Array.isArray(obj.key)) return normKeyArr(obj.key);
+      if (Array.isArray(obj.keys)) return normKeyArr(obj.keys);
+      return undefined;
+    }
+    if (f === 'keysecondary') {
+      if (Array.isArray(obj.keysecondary)) return normKeyArr(obj.keysecondary);
+      if (Array.isArray(obj.secondary_keys)) return normKeyArr(obj.secondary_keys);
+      return undefined;
+    }
+    if (f === 'constant' || f === 'selective' || f === 'useProbability') return obj[f] === undefined ? undefined : Boolean(obj[f]);
+    if (f === 'depth' || f === 'order' || f === 'probability') return obj[f] === undefined || obj[f] === null ? undefined : Number(obj[f]);
+    if (f === 'position') return obj.position === undefined || obj.position === null ? undefined : obj.position;
+    return undefined;
+  };
+  const eqField = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const META_FIELDS = ['keys', 'keysecondary', 'constant', 'selective', 'position', 'depth', 'order', 'probability', 'useProbability'];
+  const customMetaFields = (c, n) => {
+    const bases = metasOf(c.comment);
+    if (!bases.length) {
+      // 线上旧清单尚无 已知原版元数据 时，更新已存在条目默认保留玩家现存触发/位置元数据（仅更新正文）
+      if (!n) return [];
+      return META_FIELDS.filter((f) => fieldVal(c, f) !== undefined);
+    }
+    const custom = [];
+    for (const f of META_FIELDS) {
+      const cv = fieldVal(c, f);
+      if (cv === undefined) continue;
+      const baseVals = bases.map((b) => fieldVal(b, f)).filter((v) => v !== undefined);
+      if (!baseVals.length) continue;
+      const matchesBase = baseVals.some((bv) => eqField(cv, bv));
+      const nv = n ? fieldVal(n, f) : undefined;
+      const matchesNext = nv !== undefined && eqField(cv, nv);
+      if (!matchesBase && !matchesNext) custom.push(f);
+    }
+    return custom;
+  };
+  const isOrig = (e) => isOrigContent(e) && customMetaFields(e, null).length === 0;
+  const applyCustomMeta = (target, c, fields) => {
+    for (const f of fields) {
+      if (f === 'keys') {
+        const kv = fieldVal(c, 'keys');
+        if (Array.isArray(target.key) || Array.isArray(c.key)) target.key = kv.slice();
+        if (Array.isArray(target.keys) || (!Array.isArray(target.key) && Array.isArray(c.keys))) target.keys = kv.slice();
+      } else if (f === 'keysecondary') {
+        const kv = fieldVal(c, 'keysecondary');
+        if (Array.isArray(target.keysecondary) || Array.isArray(c.keysecondary)) target.keysecondary = kv.slice();
+        if (Array.isArray(target.secondary_keys) || (!Array.isArray(target.keysecondary) && Array.isArray(c.secondary_keys))) target.secondary_keys = kv.slice();
+      } else if (f in c) {
+        target[f] = c[f];
+        if (target.extensions && typeof target.extensions === 'object' && !Array.isArray(target.extensions) && (f === 'position' || f === 'depth' || f === 'probability' || f === 'useProbability') && f in target.extensions) {
+          target.extensions[f] = c[f];
+        }
+      }
+    }
+  };
   const curList = byUid(cur || {});
   const pool = new Map();
   for (const e of curList) {
@@ -2839,9 +3070,18 @@ function planBookUpdate(cur, next, known, force) {
       nextUid += 1;
       out[uid] = { ...n, uid, displayIndex: uid };
       Báo_cáo['Thêm mới'] += 1;
-    } else if (k === BOOK_STAMP || isOrig(c) || F.has(k)) {
+    } else if (k === BOOK_STAMP || isOrigContent(c) || F.has(k)) {
       const e = { ...n, uid: c.uid, displayIndex: c.displayIndex == null ? n.displayIndex : c.displayIndex };
-      if (k !== BOOK_STAMP) e.disable = c.disable;
+      if (c.extensions && typeof c.extensions === 'object' && !Array.isArray(c.extensions)) {
+        e.extensions = { ...c.extensions, ...(e.extensions && typeof e.extensions === 'object' && !Array.isArray(e.extensions) ? e.extensions : {}) };
+      }
+      if (k !== BOOK_STAMP) {
+        e.disable = c.disable;
+        if (!F.has(k)) {
+          const customF = customMetaFields(c, n);
+          if (customF.length) applyCustomMeta(e, c, customF);
+        }
+      }
       out[c.uid] = e;
       if (same(c, e)) Báo_cáo.不变 += 1;
       else Báo_cáo.更新 += 1;
@@ -2904,8 +3144,11 @@ async function __dlBookText(W, r) {
 function bookFlow(deps) {
   const { W, cfg } = deps;
   const HEAD_WAIT = (cfg && cfg.headWait) || 15000;
+  const BODY_WAIT = (cfg && cfg.bodyWait) || Math.max(HEAD_WAIT, 45000);
+  const owner = (deps && deps.owner) || 'book';
   let memoManifest = null; // { ver, promise }
   let memoEntries = null; // { 书版本, list }
+  let lastKnownNames = null;
 
   async function version(overrideVer) {
     if (overrideVer && /^\d+\.\d+\.\d+$/.test(overrideVer)) return overrideVer;
@@ -2915,21 +3158,32 @@ function bookFlow(deps) {
     } catch (_) { /* 解析器出错就用保底版本 */ }
     return cfg.min;
   }
-  /** 按镜像顺序取一个文件，check 不过（错误页、断了、旧缓存）就换下一个镜像；只等响应头，正文下载不设上限 */
+  /** 按镜像顺序取一个文件，check 不过（错误页、断了、旧缓存）就换下一个镜像；响应头与正文读取均受超时保护 */
   async function getChecked(path, ver, check) {
     const errors = [];
     for (const cdn of cfg.cdns) {
       const url = cdn + cfg.repo + '@' + ver + '/dist/book/' + path;
       const ac = new W.AbortController();
-      const t = W.setTimeout(() => ac.abort(), HEAD_WAIT);
+      let t = W.setTimeout(() => ac.abort(), HEAD_WAIT);
       try {
         const r = await W.fetch(url, { signal: ac.signal });
-        W.clearTimeout(t);
         if (!r.ok) throw new Error('HTTP ' + r.status);
-        return check(await __dlBookText(W, r));
-      } catch (e) {
         W.clearTimeout(t);
+        t = W.setTimeout(() => ac.abort(), BODY_WAIT);
+        const text = await Promise.race([
+          __dlBookText(W, r),
+          new Promise((_, rej) => {
+            if (ac.signal && typeof ac.signal.addEventListener === 'function') {
+              if (ac.signal.aborted) rej(Object.assign(new Error('tải nội dung quá giờ'), { name: 'AbortError' }));
+              else ac.signal.addEventListener('abort', () => rej(Object.assign(new Error('tải nội dung quá giờ'), { name: 'AbortError' })), { once: true });
+            }
+          }),
+        ]);
+        return check(text);
+      } catch (e) {
         errors.push(cdn.replace(/^https:\/\/|\/gh\/$/g, '') + ' ' + (e && e.name === 'AbortError' ? 'quá giờ' : (e && e.message) || e));
+      } finally {
+        W.clearTimeout(t);
       }
     }
     throw new Error(errors.join('；'));
@@ -2937,7 +3191,10 @@ function bookFlow(deps) {
   async function manifest(overrideVer) {
     const ver = await version(overrideVer);
     if (memoManifest && memoManifest.ver === ver) return memoManifest.promise;
-    const promise = getChecked('manifest.json', ver, (t) => checkManifest(JSON.parse(t)));
+    const promise = getChecked('manifest.json', ver, (t) => checkManifest(JSON.parse(t))).then((m) => {
+      if (m && m['Bản gốc đã biết'] && typeof m['Bản gốc đã biết'] === 'object') lastKnownNames = new Set(Object.keys(m['Bản gốc đã biết']));
+      return m;
+    });
     memoManifest = { ver, promise };
     promise.catch(() => { if (memoManifest && memoManifest.promise === promise) memoManifest = null; });
     return promise;
@@ -2972,48 +3229,113 @@ function bookFlow(deps) {
     const names = th('getWorldbookNames')() || [];
     const cb = th('getCharWorldbookNames')('current') || {};
     const primary = cb.primary || null;
-    return { names, primary, additional: Array.isArray(cb.additional) ? cb.additional : [], target: primary || BOOK_NAME, has: !!(primary && names.includes(primary)) };
+    const target = primary || BOOK_NAME;
+    const bound = !!(primary && names.includes(primary));
+    const exists = names.includes(target);
+    return {
+      names,
+      primary,
+      additional: Array.isArray(cb.additional) ? cb.additional : [],
+      target,
+      bound,
+      exists,
+      has: bound,
+    };
   }
   async function status() {
     const w = where();
-    const data = w.has ? await st().loadWorldInfo(w.target) : null;
+    let data = null;
+    if (w.bound || w.exists) {
+      try { data = await st().loadWorldInfo(w.target); } catch (_) { data = null; }
+    }
+    const hasDouluo = hasDouluoEntries(data);
     let m = null, error = '';
     try { m = await manifest(); } catch (e) { error = (e && e.message) || String(e); }
-    return { ...bookState({ has: w.has, data, manifest: m, error }), 书名: w.target, 清单: m };
+    return {
+      ...bookState({ has: w.bound, exists: w.exists, hasDouluo, data, manifest: m, error }),
+      书名: w.target,
+      'Đã ràng buộc': w.bound,
+      存在同名书: w.exists,
+      含斗罗条目: hasDouluo,
+      清单: m,
+    };
   }
   async function write(fn) {
     if (deps.generating && deps.generating()) throw new Error('AI đang sinh, đợi dừng hẳn rồi hãy cài worldbook.');
-    if (W[BOOK_BUSY]) throw new Error('Worldbook đang được ghi, chờ một lát rồi thử lại.');
-    W[BOOK_BUSY] = true;
-    try { return await fn(); } finally { W[BOOK_BUSY] = false; }
+    if (isBookLeaseBusy(W[BOOK_BUSY])) throw new Error('Worldbook đang được ghi, chờ một lát rồi thử lại.');
+    W[BOOK_BUSY] = { owner, at: Date.now() };
+    try { return await fn(); } finally {
+      if (!W[BOOK_BUSY] || W[BOOK_BUSY] === true || W[BOOK_BUSY].owner === owner) W[BOOK_BUSY] = false;
+    }
   }
-  /** 没书时装整本；有书时更新。force：要强行用新版覆盖的条目名；overrideVer：整卡热更新时显式指定的目标版本 */
-  async function apply(progress = () => {}, force = null, overrideVer = null) {
-    const c = st();
+  async function verifyPersisted(c, name, wantVer) {
+    if (typeof W.fetch !== 'function' || !c || typeof c.getRequestHeaders !== 'function') return;
+    const ac = typeof W.AbortController === 'function' ? new W.AbortController() : null;
+    const t = ac ? W.setTimeout(() => ac.abort(), 10000) : 0;
+    try {
+      const r = await W.fetch('/api/worldinfo/get', {
+        method: 'POST',
+        headers: c.getRequestHeaders(),
+        body: JSON.stringify({ name }),
+        cache: 'no-cache',
+        ...(ac ? { signal: ac.signal } : {}),
+      });
+      if (!r || !r.ok) throw new Error(`Đọc lại file đã lưu thất bại (HTTP ${r ? r.status : 'unknown'}）`);
+      const disk = await r.json();
+      const got = stampOf(disk);
+      if (wantVer && (!got || got['Phiên bản sách'] !== wantVer)) {
+        throw new Error(`Worldbook «${name}” ghi xong nhưng không thấy trên đĩa (SillyTavern có thể lưu lỗi), xem log của SillyTavern rồi thử lại`);
+      }
+    } finally {
+      if (t) W.clearTimeout(t);
+    }
+  }
+  async function prepare(progress = () => {}, overrideVer = null) {
+    st();
     const m = await manifest(overrideVer);
     const list = await download(m, progress, overrideVer);
+    return { m, list };
+  }
+  async function writePrepared(prepared, progress = () => {}, force = null) {
+    const c = st();
+    const { m, list } = prepared;
     progress({ 步: 'ghi vào' });
     return write(async () => {
       const w = where();
       const next = c.convertCharacterBook({ name: w.target, entries: JSON.parse(JSON.stringify(list)) });
       delete next.originalData; // 酒馆只在编辑器同步关键词时可选地用它，留着世界书文件就多存一份原文
       let Báo_cáo;
-      if (!w.has) {
+      if (!w.exists) {
         await c.saveWorldInfo(w.target, next, true);
         Báo_cáo = { 安装: Object.keys(next.entries).length };
       } else {
-        const cur = JSON.parse(JSON.stringify((await c.loadWorldInfo(w.target)) || {}));
-        const plan = planBookUpdate(bookEntries(cur), next.entries, m['Bản gốc đã biết'], force);
+        let loaded;
+        try {
+          loaded = await c.loadWorldInfo(w.target);
+        } catch (e) {
+          throw new Error(`SillyTavern đã có worldbook trùng tên “${w.target}” nhưng đọc thất bại, đã dừng ghi để khỏi đè entry của bạn: ${(e && e.message) || e}`);
+        }
+        if (!loaded || typeof loaded !== 'object' || !loaded.entries || typeof loaded.entries !== 'object') {
+          throw new Error(`SillyTavern đã có worldbook trùng tên “${w.target}” nhưng không đọc được nội dung, đã dừng ghi để khỏi đè entry của bạn.`);
+        }
+        const cur = JSON.parse(JSON.stringify(loaded));
+        const plan = planBookUpdate(bookEntries(cur), next.entries, m['Bản gốc đã biết'], force, m.已知原版元数据);
         delete cur.originalData;
         await c.saveWorldInfo(w.target, { ...cur, entries: plan.entries }, true);
         Báo_cáo = plan.Báo_cáo;
       }
+      await verifyPersisted(c, w.target, m['Phiên bản sách']);
       await c.updateWorldInfoList();
       if (!w.primary) await th('rebindCharWorldbooks')('current', { primary: w.target, additional: w.additional });
       return { 书名: w.target, Nhãn: m.Nhãn, ...Báo_cáo };
     });
   }
-  return { status, apply, manifest, version };
+  /** 没书时装整本；有书（含未绑定但酒馆里已存在同名书）时读取后走增量保护更新，读取失败绝不直接覆写。force：要强行用新版覆盖的条目名；overrideVer：整卡热更新时显式指定的目标版本 */
+  async function apply(progress = () => {}, force = null, overrideVer = null) {
+    const prepared = await prepare(progress, overrideVer);
+    return writePrepared(prepared, progress, force);
+  }
+  return { status, apply, prepare, writePrepared, manifest, version, where, knownNames: () => lastKnownNames };
 }
 
 /** 报告写成一句话 */
@@ -3045,7 +3367,9 @@ function bookReportText(r) {
   const GLOBAL = '__DL_WINDOW__';
   const BUTTON = 'Cửa sổ cốt truyện';
   const KEY_AUTO = 'Cửa sổ cốt truyện tự động', KEY_N = 'Mấy màn sau cửa sổ cốt truyện', KEY_HINT = 'Nhắc nhở khi di chuyển cửa sổ';
-  const START_WAIT = 8000, START_GRACE = 3000;
+  const START_WAIT = 8000, START_GRACE = 3000, TASK_WAIT = 12000;
+  const LEASE_TTL = 60000;
+  const isLeaseBusy = (v, ttl = LEASE_TTL) => v === true || !!(v && typeof v === 'object' && Number.isFinite(v.at) && (Date.now() - v.at) < ttl);
   const SKIP_TAIL = new Set(['regenerate', 'swipe']);
   const W = (() => { try { if (window.parent && window.parent !== window && window.parent.document) return window.parent; } catch (_) { /* 跨域时退回本窗口 */ } return window; })();
   const D = W.document;
@@ -3078,6 +3402,7 @@ function bookReportText(r) {
     (level === 'warning' ? console.warn : console.info)(`[${NAME}]`, text);
     try { W.toastr && W.toastr[level] && W.toastr[level](text, '', { timeOut: level === 'warning' ? 8000 : 3500 }); } catch (_) { /* 没有 toastr */ }
   }
+  const WINDOW_DEF = typeof WINDOW_DEFAULT === 'number' ? WINDOW_DEFAULT : 2;
   function settings() {
     let v = {};
     try { v = need('getVariables')({ type: 'script' }) || {}; } catch (_) { v = {}; }
@@ -3085,7 +3410,7 @@ function bookReportText(r) {
     const n = Math.round(Number(v[KEY_N]));
     return {
       auto: !off(v[KEY_AUTO]),
-      n: v[KEY_N] !== '' && v[KEY_N] != null && Number.isFinite(n) ? Math.min(WINDOW_MAX, Math.max(0, n)) : WINDOW_MAX,
+      n: v[KEY_N] !== '' && v[KEY_N] != null && Number.isFinite(n) ? Math.min(WINDOW_MAX, Math.max(0, n)) : WINDOW_DEF,
       hint: v[KEY_HINT] != null && !off(v[KEY_HINT]),
     };
   }
@@ -3121,17 +3446,119 @@ function bookReportText(r) {
     return { stat, story };
   }
 
+  // ───────── 无损世界书读写（优先 ST 原生 loadWorldInfo + /api/worldinfo/edit，零损保留 extensions 与他书待存队列） ─────────
+  function rawEntryToView(e) {
+    if (!e || typeof e !== 'object') return null;
+    const rawKeys = Array.isArray(e.key) ? e.key : (Array.isArray(e.keys) ? e.keys : []);
+    const keys = rawKeys.map((x) => String(x == null ? '' : x));
+    const type = e.constant ? 'constant' : (e.vectorized ? 'vectorized' : 'selective');
+    return {
+      uid: e.uid,
+      name: String(e.comment == null ? '' : e.comment),
+      enabled: !e.disable,
+      content: String(e.content == null ? '' : e.content),
+      strategy: { type, keys },
+    };
+  }
+  function hasNativeBookIO() {
+    const c = ctx();
+    return !!(c && typeof c.loadWorldInfo === 'function' && (typeof c.saveWorldInfo === 'function' || (typeof W.fetch === 'function' && typeof c.getRequestHeaders === 'function')));
+  }
+  async function readBookEntries(bookName) {
+    if (hasNativeBookIO()) {
+      const raw = await ctx().loadWorldInfo(bookName);
+      if (raw && raw.entries && typeof raw.entries === 'object') {
+        return Object.values(raw.entries).map(rawEntryToView).filter(Boolean);
+      }
+      return [];
+    }
+    return await need('getWorldbook')(bookName);
+  }
+  async function saveRawBookLossless(bookName, changes) {
+    const c = ctx();
+    const raw = await c.loadWorldInfo(bookName);
+    if (!raw || !raw.entries || typeof raw.entries !== 'object') throw new Error(`Worldbook «${bookName}” không đọc được`);
+    const map = new Map((changes || []).map((x) => [String(x.uid), x]));
+    if (!map.size) return;
+    const next = JSON.parse(JSON.stringify(raw));
+    const applyTo = (bag) => {
+      for (const [k, ent] of Object.entries(bag || {})) {
+        if (!ent || typeof ent !== 'object') continue;
+        const ch = map.get(String(ent.uid != null ? ent.uid : k));
+        if (!ch) continue;
+        ent.disable = !ch.enabled;
+        if (ch.type === 'constant') { ent.constant = true; }
+        else if (ch.type === 'selective') { ent.constant = false; ent.selective = true; }
+      }
+    };
+    applyTo(next.entries);
+    if (typeof W.fetch === 'function' && typeof c.getRequestHeaders === 'function') {
+      // 直写 /api/worldinfo/edit 避免调用 saveWorldInfo -> cancelDebounce(saveWorldDebounced) 取消玩家刚在其他书改的防抖保存
+      const ac = typeof W.AbortController === 'function' ? new W.AbortController() : null;
+      const t = ac ? W.setTimeout(() => ac.abort(), 10000) : 0;
+      try {
+        const res = await W.fetch('/api/worldinfo/edit', {
+          method: 'POST',
+          headers: c.getRequestHeaders(),
+          body: JSON.stringify({ name: bookName, data: next }),
+          ...(ac ? { signal: ac.signal } : {}),
+        });
+        if (!res || !res.ok) throw new Error(`Worldbook «${bookName}” lưu thất bại (HTTP ${res ? res.status : 'unknown'}）`);
+      } finally {
+        if (t) W.clearTimeout(t);
+      }
+      // 同步更新宿主内存缓存对象（loadWorldInfo 直接返回 worldInfoCache 中的同一对象引用）
+      applyTo(raw.entries);
+      try {
+        if (c.eventSource && typeof c.eventSource.emit === 'function' && c.eventTypes && c.eventTypes.WORLDINFO_UPDATED) {
+          await c.eventSource.emit(c.eventTypes.WORLDINFO_UPDATED, bookName, raw);
+        }
+      } catch (_) { /* 通知失败不影响已落盘数据 */ }
+      return;
+    }
+    await c.saveWorldInfo(bookName, next, true);
+  }
+  async function writeBookChanges(bookName, changes) {
+    if (!changes || !changes.length) return;
+    if (hasNativeBookIO()) {
+      await saveRawBookLossless(bookName, changes);
+      return;
+    }
+    await need('updateWorldbookWith')(bookName, (list) => applyEntryChanges(list, changes), { render: 'debounced' });
+  }
+
   // ───────── 同步 ─────────
   const status = { book: null, plan: null, wp: null, open: null, note: '', busy: false, people: null, core: null, gf: null, bookInfo: null, bookKept: null };
-  const books = bookFlow({ W, cfg: DL_BOOK, ctx, api, generating: () => generating });
+  let generating = false, startedAt = 0, timer = 0;
+  const isGen = () => { const v = D.body && D.body.dataset && D.body.dataset.generating; return v === undefined ? null : v === 'true'; };
+  const busy = () => {
+    if (!generating) return false;
+    if (Date.now() - startedAt < START_GRACE) return true;
+    if (isGen() !== true) { generating = false; return false; }
+    return true;
+  };
+  const books = bookFlow({ W, cfg: DL_BOOK, ctx, api, generating: busy, owner: 'window' });
   const OPENING_KEY = 'Mở đầu Đấu La'; // 开局脚本写的开局记录（聊天变量）
   function openingRecord() {
     try { const v = need('getVariables')({ type: 'chat' }); const r = v && v[OPENING_KEY]; return r && typeof r === 'object' ? r : null; } catch (_) { return null; }
   }
   let chain = Promise.resolve();
   let destroyed = false;
-  const run = (task) => {
-    const next = chain.then(() => (destroyed ? undefined : task())).catch((e) => {
+  const run = (task, timeoutMs = TASK_WAIT) => {
+    const exec = async () => {
+      if (destroyed) return undefined;
+      if (!(timeoutMs > 0)) return await task();
+      let tid = 0;
+      try {
+        return await Promise.race([
+          Promise.resolve().then(() => task()),
+          new Promise((_, rej) => { tid = W.setTimeout(() => rej(new Error(`Đồng bộ quá giờ (>${Math.round(timeoutMs / 1000)}s), bỏ qua lượt này và nhả hàng chờ`)), timeoutMs); }),
+        ]);
+      } finally {
+        if (tid) W.clearTimeout(tid);
+      }
+    };
+    const next = chain.then(exec).catch((e) => {
       console.warn(`[${NAME}]`, e);
       status.note = `Đã xảy ra lỗi: ${(e && e.message) || e}`;
       return undefined;
@@ -3153,9 +3580,9 @@ function bookReportText(r) {
     status.plan = planWindow(ACT_INDEX, stat, story, settings().n);
     const part = personPart(stat, status.plan);
     if (!status.book) { status.wp = null; status.open = []; status.people = null; status.world = null; status.core = null; status.gf = null; status.sect = null; status.expr = null; return null; }
-    const entries = await need('getWorldbook')(status.book);
+    const entries = await readBookEntries(status.book);
     status.wp = status.plan ? windowPlan(ACT_INDEX, entries, status.plan) : null;
-    status.people = part ? { 部: part, ...personPlan(entries, part) } : null;
+    status.people = part ? { 部: part, ...personPlan(entries, part, { knownNames: books.knownNames ? books.knownNames() : null }) } : null;
     const place = stat && stat.Thời_không && typeof stat.Thời_không.Địa_điểm === 'string' ? stat.Thời_không.Địa_điểm : '';
     status.world = part ? { 部: part, Địa_điểm: place, ...worldPlan(entries, part, place) } : null;
     const rec = openingRecord();
@@ -3168,13 +3595,52 @@ function bookReportText(r) {
     status.open = entries.filter((e) => e.enabled && (isActName(e.name) || Object.values(INDEX_ENTRY).includes(e.name))).map((e) => e.name);
     return entries;
   }
+  // 附加世界书只管理创意工坊已登记条目（含扩展核心/金手指），绝不误改玩家在附加世界书里自建的同名或 ·斗1 等条目
+  function workshopManagedNamesByBook() {
+    const map = new Map();
+    const add = (bookName, entryName) => {
+      const b = String(bookName || '').trim(), n = String(entryName || '').trim();
+      if (!b || !n) return;
+      if (!map.has(b)) map.set(b, new Set());
+      map.get(b).add(n);
+    };
+    try {
+      const gv = api('getVariables') ? api('getVariables')({ type: 'global' }) : null;
+      const ws = gv && gv.dl_workshop;
+      const recs = ws && Array.isArray(ws.records) ? ws.records : [];
+      for (const r of recs) {
+        if (!r || typeof r !== 'object') continue;
+        const items = Array.isArray(r.items) ? r.items : [];
+        for (const it of items) {
+          if (!it || typeof it !== 'object') continue;
+          if (it.kind === 'entry' || it.kind === 'worldbook' || it.book) {
+            add(it.book || it.worldbook || r.book, it.name || it.comment);
+          }
+        }
+      }
+    } catch (_) { /* 读取失败时退回仅按扩展注册名过滤 */ }
+    return map;
+  }
+  function extRegisteredEntryNames() {
+    const names = new Set();
+    try {
+      const ext = W.__DL_EXT__;
+      if (ext && ext.cores && typeof ext.cores.keys === 'function') {
+        for (const id of ext.cores.keys()) for (const n of coreRequiredEntries(id)) names.add(n);
+      }
+      if (ext && ext.gfs && typeof ext.gfs.keys === 'function') {
+        for (const id of ext.gfs.keys()) for (const n of gfRequiredEntries(id)) names.add(n);
+      }
+    } catch (_) { /* ignore */ }
+    return names;
+  }
   let lastAnchor = null;
   async function sync({ skipTail = false, force = false } = {}) {
     const s = settings();
-    if (W[BOOK_BUSY]) return { reason: 'bookBusy' };
+    if (isLeaseBusy(W[BOOK_BUSY])) return { reason: 'bookBusy' };
     const entries = await inspect(skipTail);
     if (!entries) return { reason: 'book' };
-    // 人物、世界观、叙事核心与金手指条目始终跟当前聊天走，不看“自动”开关
+    // 人物、世界观、叙事核心与金手指条目始终跟当前聊天走，不看“自动跟随幕窗”开关
     const people = (status.people ? status.people.改动 : [])
       .concat(status.world ? status.world.改动 : [])
       .concat(status.core ? status.core.改动 : [])
@@ -3187,19 +3653,24 @@ function bookReportText(r) {
     const rec2 = openingRecord();
     const wantCore = status.core ? status.core.Hạt_nhân : chatCore(rec2, null);
     const wantGf = status.gf ? status.gf.Bàn_Tay_Vàng : chatGf(rec2, null);
+    const wsByBook = workshopManagedNamesByBook();
+    const extNames = extRegisteredEntryNames();
     for (const eb of extraBooks()) {
+      const managed = wsByBook.get(eb);
+      if ((!managed || !managed.size) && !extNames.size) continue;
       let eList = null;
-      try { eList = await need('getWorldbook')(eb); } catch (_) { eList = null; }
+      try { eList = await readBookEntries(eb); } catch (_) { eList = null; }
       if (!Array.isArray(eList) || !eList.length) continue;
-      const eDiff = [...corePlan(eList, wantCore).改动, ...gfPlan(eList, wantGf).改动];
+      const scoped = eList.filter((e) => e && e.name && ((managed && managed.has(e.name)) || extNames.has(e.name)));
+      if (!scoped.length) continue;
+      const eDiff = [...corePlan(scoped, wantCore).改动, ...gfPlan(scoped, wantGf).改动];
       if (!eDiff.length) continue;
-      const eSet = new Map(eDiff.map((x) => [x.uid, x.enabled]));
-      await need('updateWorldbookWith')(eb, (list) => list.map((e) => (eSet.has(e.uid) ? { ...e, enabled: eSet.get(e.uid) } : e)), { render: 'debounced' });
+      await writeBookChanges(eb, eDiff);
       extraChanged += eDiff.length;
     }
     if (!changes.length && !extraChanged) return !s.auto && !force ? { reason: 'off' } : !status.plan ? { reason: 'unknown' } : { changed: 0 };
     if (changes.length) {
-      await need('updateWorldbookWith')(status.book, (list) => applyEntryChanges(list, changes), { render: 'debounced' });
+      await writeBookChanges(status.book, changes);
       status.open = applyEntryChanges(entries, changes).filter((e) => e.enabled && (isActName(e.name) || Object.values(INDEX_ENTRY).includes(e.name))).map((e) => e.name);
     }
     if (status.people) status.people = { ...status.people, 改动: [] };
@@ -3211,15 +3682,15 @@ function bookReportText(r) {
     const totalChanged = changes.length + extraChanged;
     if (!windowOn) return { changed: totalChanged, peopleOnly: true };
     status.wp = { ...status.wp, 改动: [] };
-    const anchor = status.plan.锚点.名;
-    if (s.hint && anchor !== lastAnchor) notify(`Cửa sổ cốt truyện: Bắt đầu từ “${anchor}” ${status.plan.Màn.length} màn`);
+    const anchor = (status.plan.锚点 && status.plan.锚点.名) || 'giữa các màn';
+    if (s.hint && anchor !== lastAnchor) notify(status.plan.Khoá_màn === 'giữa các màn' ? 'Cửa sổ cốt truyện: đã khoá ở quãng tự do giữa các màn (đã cất entry màn)' : `Cửa sổ cốt truyện: Bắt đầu từ “${anchor}” ${status.plan.Màn.length} màn`);
     lastAnchor = anchor;
     return { changed: totalChanged };
   }
   const noteOf = (r) => {
     if (!r) return status.note;
-    if (r.reason === 'off') return 'Tự động đã tắt: Mục màn không đổi (mục nhân vật vẫn đi theo bộ hiện tại như thường).';
-    if (r.peopleOnly) return `Tự động đã tắt: Mục Màn không đổi; mục Nhân vật, thế giới quan và Hạt nhân tự sự đã đổi ${r.changed} công tắc.`;
+    if (r.reason === 'off') return 'Đã tắt tự động theo cửa sổ màn: entry màn giữ nguyên (nhân vật, thế giới quan và entry hạt nhân vẫn theo bộ hiện tại).';
+    if (r.peopleOnly) return `Đã tắt tự động theo cửa sổ màn: entry màn giữ nguyên; entry nhân vật, thế giới quan và hạt nhân tự sự đã đổi ${r.changed} công tắc.`;
     if (r.reason === 'book') return 'Worldbook chưa cài (hoặc chưa gắn vào thẻ), không bật tắt mục được: bấm "Tải về và cài đặt" ở trên.';
     if (r.reason === 'bookBusy') return 'Worldbook đang được ghi, lượt này tạm không đụng tới.';
     if (r.reason === 'unknown') return 'Không nhận diện được màn hiện tại: Trong biến không có màn hiện tại và ngày thế giới, phản hồi mới nhất cũng không viết thẻ màn <story>. Sách thế giới không đổi.';
@@ -3334,26 +3805,50 @@ html[data-dl-theme="senlin"] #dlw-panel{--bg:#0F1A15;--bg2:#15231C;--ink:#E6E0CF
     }
     return s;
   }
+  const NOTICE_ID = 'dl-bar-notice';
+  function fallbackInjectActNotice(text) {
+    try {
+      const inject = api('injectPrompts');
+      if (!inject || !text) return;
+      inject([{ id: NOTICE_ID, position: 'in_chat', depth: 1, role: 'system', should_scan: false, content: `【Thao tác người chơi · Thanh trạng thái】
+- ${text}` }]);
+    } catch (_) { /* 无注入接口时略过 */ }
+  }
   async function manualSwitchAct(targetAct, syncDate) {
     if (busy() || (D.documentElement && D.documentElement.hasAttribute('data-dlc-ended'))) {
       status.note = 'AI đang viết hoặc truyện đã kết thúc, tạm thời không đổi màn được.';
+      return;
+    }
+    // 优先经由状态栏统一入口执行（保证 dl-bar-notice 队列、负年份格式化与面板刷新完全一致）
+    if (W.__DL_BAR__ && typeof W.__DL_BAR__.manualSwitchAct === 'function') {
+      const res = await W.__DL_BAR__.manualSwitchAct(targetAct, !!syncDate);
+      if (!res || !res.ok) {
+        status.note = (res && res.error) || 'Chưa đổi được màn thủ công.';
+        return;
+      }
+      const r = await sync({ force: true });
+      status.note = (res.note || (!targetAct ? 'Đã trở lại tự định vị màn theo ngày thế giới.' : targetAct === 'giữa các màn' ? 'Đã chuyển sang quãng tự do giữa các màn.' : `Đã khoá màn ở “${targetAct}”${syncDate ? ' (đã chỉnh ngày thế giới)' : ''}.`)) + ' ' + noteOf(r);
       return;
     }
     const at = latestFloorInfo();
     if (!at) { status.note = 'Tầng mới nhất chưa có biến, không đổi màn thủ công được.'; return; }
     const s = at.data.stat_data;
     s.Hướng_dẫn_nguyên_tác = s.Hướng_dẫn_nguyên_tác && typeof s.Hướng_dẫn_nguyên_tác === 'object' ? s.Hướng_dẫn_nguyên_tác : { Màn: null, Nguồn: 'không', Sự_kiện_hiện_tại: null, Sự_kiện: {} };
+    let noticeText = '';
     if (!targetAct) {
       delete s.Hướng_dẫn_nguyên_tác.Khoá_màn;
+      noticeText = 'Đã bỏ khoá màn, trở lại tự định vị màn theo ngày thế giới.';
     } else if (targetAct === 'giữa các màn') {
       s.Hướng_dẫn_nguyên_tác.Khoá_màn = 'giữa các màn';
       s.Hướng_dẫn_nguyên_tác.Sự_kiện_hiện_tại = null;
+      noticeText = 'Đã chuyển cốt truyện sang quãng tự do giữa các màn (không gắn sự kiện nguyên tác đến hạn).';
     } else {
       const hit = findAct(ACT_INDEX, targetAct);
       if (!hit) { status.note = `Không tìm thấy màn: ${targetAct}`; return; }
       s.Hướng_dẫn_nguyên_tác.Khoá_màn = hit.名;
       s.Hướng_dẫn_nguyên_tác.Sự_kiện_hiện_tại = null;
       if (syncDate && isNum(hit.起)) s.Thời_không.Ngày_thế_giới = fmtDate(hit.起);
+      noticeText = `Đã tự chuyển và khoá cốt truyện ở màn 「${hit.名}」${syncDate ? ` (ngày thế giới đã chỉnh thành ${s.Thời_không.Ngày_thế_giới}）` : ' (giữ nguyên ngày thế giới)'}, hãy triển khai tiếp theo sự kiện của màn này.`;
     }
     let refreshed = false;
     try {
@@ -3363,6 +3858,8 @@ html[data-dl-theme="senlin"] #dlw-panel{--bg:#0F1A15;--bg2:#15231C;--ink:#E6E0CF
     const M = window.Mvu || W.Mvu;
     if (M && typeof M.replaceMvuData === 'function') await M.replaceMvuData(at.data, { type: 'message', message_id: at.floor });
     else await need('replaceVariables')(at.data, { type: 'message', message_id: at.floor });
+    fallbackInjectActNotice(noticeText);
+    try { if (W.__DL_BAR__ && typeof W.__DL_BAR__.refresh === 'function') W.__DL_BAR__.refresh(0); } catch (_) { /* ignore */ }
     const r = await sync({ force: true });
     status.note = (!targetAct ? 'Đã trở lại tự định vị màn theo ngày thế giới.' : targetAct === 'giữa các màn' ? 'Đã chuyển sang quãng tự do giữa các màn.' : `Đã khoá màn ở “${targetAct}”${syncDate ? ' (đã chỉnh ngày thế giới)' : ''}.`) + ' ' + noteOf(r);
   }
@@ -3374,8 +3871,8 @@ html[data-dl-theme="senlin"] #dlw-panel{--bg:#0F1A15;--bg2:#15231C;--ink:#E6E0CF
     const curPart = (plan && plan.部) || (latestStat && latestStat.Thời_không && latestStat.Thời_không.Bộ_hiện_tại) || '';
     const body = el('div', { class: 'body' });
     body.append(
-      el('div', { class: 'row' }, el('span', { class: 'lbl', text: 'Công tắc tự động' }),
-        el('button', { class: 'tg', 'aria-pressed': String(s.auto), onclick: () => act(async () => { await saveSettings({ [KEY_AUTO]: !s.auto }); status.note = !s.auto ? noteOf(await sync()) : 'Tự động đã tắt: Sau đó sẽ không sửa đổi sách thế giới nữa.'; }) }, el('i'), s.auto ? '开' : '关')),
+      el('div', { class: 'row' }, el('span', { class: 'lbl', text: 'Tự động theo cửa sổ màn' }),
+        el('button', { class: 'tg', 'aria-pressed': String(s.auto), onclick: () => act(async () => { await saveSettings({ [KEY_AUTO]: !s.auto }); status.note = !s.auto ? noteOf(await sync()) : 'Đã tắt tự động theo cửa sổ màn: entry màn không tự chuyển nữa (nhân vật/thế giới quan/hạt nhân vẫn theo bộ hiện tại).'; }) }, el('i'), s.auto ? '开' : '关')),
       el('div', { class: 'row' }, el('span', { class: 'lbl', text: 'Mở thêm mấy màn sau điểm neo' }),
         el('div', { class: 'seg', role: 'group' }, [0, 1, 2, 3, 4].map((k) => el('button', { 'aria-pressed': String(k === s.n), onclick: () => act(async () => { await saveSettings({ [KEY_N]: k }); status.note = s.auto ? noteOf(await sync()) : (await inspect(), ''); }) }, String(k))))),
       el('div', { class: 'row' }, el('span', { class: 'lbl', text: 'Nhắc nhở khi di chuyển cửa sổ' }),
@@ -3440,15 +3937,26 @@ html[data-dl-theme="senlin"] #dlw-panel{--bg:#0F1A15;--bg2:#15231C;--ink:#E6E0CF
       el('header', {}, el('b', { text: 'Cửa sổ cốt truyện' }), el('button', { class: 'x', 'aria-label': 'Tắt', title: 'Tắt', onclick: () => togglePanel(false) }, '×')),
       body, el('footer', {}, go));
   }
-  // 世界书：装、更新（force：把“保留”的那些也换成新版）。写完重算一次，按当前部和幕开关条目
-  function bookAct(force) {
-    return act(async () => {
-      const r = await books.apply((x) => { status.note = x.步 === 'tải về' ? `Đang tải worldbook (${x.i + 1}/${x.n}）…` : 'Đang ghi worldbook…'; render(); }, force);
-      status.bookKept = r.保留 && r.保留.length ? r.保留 : null;
-      status.bookInfo = await books.status();
-      const done = noteOf(await sync({ force: true }));
-      status.note = bookReportText(r) + ' ' + done;
-    });
+  // 世界书：远程分片下载在队列外执行（绝不堵死同步队列与每次生成），仅实际写盘与重算入队
+  async function bookAct(force) {
+    if (status.busy) return;
+    status.busy = true; status.note = ''; render();
+    try {
+      const onProg = (x) => { status.note = x.步 === 'tải về' ? `Đang tải worldbook (${x.i + 1}/${x.n}）…` : 'Đang ghi worldbook…'; render(); };
+      const prepared = await books.prepare(onProg);
+      if (destroyed) return;
+      await run(async () => {
+        const r = await books.writePrepared(prepared, onProg, force);
+        status.bookKept = r.保留 && r.保留.length ? r.保留 : null;
+        status.bookInfo = await books.status();
+        const done = noteOf(await sync({ force: true }));
+        status.note = bookReportText(r) + ' ' + done;
+      }, 30000);
+    } catch (e) {
+      status.note = `Đã xảy ra lỗi: ${(e && e.message) || e}`;
+    } finally {
+      status.busy = false; render();
+    }
   }
   function refreshBookInfo() {
     books.status().then((x) => { status.bookInfo = x; render(); }, (e) => { status.bookInfo = { 文字: `Không đọc được trạng thái worldbook: ${(e && e.message) || e}` }; render(); });
@@ -3475,9 +3983,6 @@ html[data-dl-theme="senlin"] #dlw-panel{--bg:#0F1A15;--bg2:#15231C;--ink:#E6E0CF
   }
 
   // ───────── 什么时候算 ─────────
-  let generating = false, startedAt = 0, timer = 0;
-  const isGen = () => { const v = D.body && D.body.dataset && D.body.dataset.generating; return v === undefined ? null : v === 'true'; };
-  const busy = () => generating && (Date.now() - startedAt < START_GRACE || isGen() !== false);
   const cancel = () => { if (timer) { W.clearTimeout(timer); timer = 0; } };
   function schedule(delay = 120) {
     if (destroyed) return;
@@ -3500,6 +4005,7 @@ html[data-dl-theme="senlin"] #dlw-panel{--bg:#0F1A15;--bg2:#15231C;--ink:#E6E0CF
     if (layer) layer.remove();
     const st = D.getElementById('dlw-style');
     if (st) st.remove();
+    try { if (W[BOOK_BUSY] && W[BOOK_BUSY].owner === 'window') W[BOOK_BUSY] = false; } catch (_) { /* ignore */ }
     try { if (W[GLOBAL] && W[GLOBAL].destroy === destroy) delete W[GLOBAL]; } catch (_) { /* 主页面已关 */ }
   }
   function start() {
@@ -3508,14 +4014,24 @@ html[data-dl-theme="senlin"] #dlw-panel{--bg:#0F1A15;--bg2:#15231C;--ink:#E6E0CF
     on('GENERATION_STARTED', onStart);
     on('GENERATION_ENDED', settle);
     on('GENERATION_STOPPED', settle);
-    on('CHAT_CHANGED', () => { lastAnchor = null; settle(); });
+    on('CHAT_CHANGED', () => {
+      lastAnchor = null;
+      pickPian = '';
+      pickAct = '';
+      pickSyncDate = false;
+      settle();
+    });
     for (const k of ['MESSAGE_RECEIVED', 'MESSAGE_SWIPED', 'MESSAGE_EDITED', 'MESSAGE_UPDATED', 'MESSAGE_DELETED']) on(k, () => { if (!busy()) schedule(); });
-    const mvuOn = () => { const m = window.Mvu || W.Mvu; if (m && m.events) listen(m.events.VARIABLE_UPDATE_ENDED, () => { if (!busy()) schedule(); }); };
+    const mvuOn = () => {
+      if (destroyed) return;
+      const m = window.Mvu || W.Mvu;
+      if (m && m.events) listen(m.events.VARIABLE_UPDATE_ENDED, () => { if (!destroyed && !busy()) schedule(); });
+    };
     if (window.Mvu || W.Mvu) mvuOn();
     else { try { const w = api('waitGlobalInitialized'); if (w) Promise.resolve(w('Mvu')).then(mvuOn, () => {}); } catch (_) { /* 没有 MVU 就只靠酒馆事件 */ } }
     try { const ev = api('getButtonEvent'); if (ev) listen(ev(BUTTON), () => togglePanel()); } catch (_) { /* 没有按钮接口 */ }
-    const onWsChange = () => { if (!busy()) schedule(); };
-    for (const evName of ['dl-workshop-changed', 'dl-ext-registry-changed', 'dl-expr-changed', 'dl-avatars-ready']) {
+    const onWsChange = () => { if (!destroyed && !busy()) schedule(); };
+    for (const evName of ['dl-workshop-changed', 'dl-ext-registry-changed', 'dl-expr-changed', 'dl-avatars-ready', 'dl-mvu-settled']) {
       try { W.addEventListener(evName, onWsChange); stops.push(() => W.removeEventListener(evName, onWsChange)); } catch (_) { /* ignore */ }
     }
     schedule(0);

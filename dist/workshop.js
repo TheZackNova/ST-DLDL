@@ -1,4 +1,4 @@
-// 斗罗远程正文 workshop.js 3.7.1
+// 斗罗远程正文 workshop.js 4.1.1
 // 斗罗创意工坊卡内入口：由 创意工坊/site/entry/build.mjs 生成，源码在 entry/src、shared 和 变量系统/源码/开局/存档.js，别手改。连接 https://douluo.730107129.xyz
 (() => {
 'use strict';
@@ -10,8 +10,8 @@ const m_shared_douluo = (() => {
 /** 卡内入口脚本的名字：作品不能替换、停用它，也不能新添同名脚本 */
 const ENTRY_SCRIPT = 'Xưởng sáng tạo Đấu La';
 
-/** 动了这些核心底座脚本，卡的变量、开局、楼层、状态栏、小手机或剧情窗口可能整个坏掉：导入确认里醒目提示 */
-const CORE_SCRIPTS = ['mvu', 'Đấu La ZOD', 'Mở đầu Đấu La', 'Cửa sổ cốt truyện Đấu La', 'Tầng Đấu La', 'Thanh trạng thái Đấu La', 'Điện thoại Đấu La'];
+/** 动了这些核心底座脚本，卡的变量、开局、楼层、状态栏、小手机、宗门血脉或剧情窗口可能整个坏掉：导入确认里醒目提示 */
+const CORE_SCRIPTS = ['mvu', 'Đấu La ZOD', 'Mở đầu Đấu La', 'Cửa sổ cốt truyện Đấu La', 'Tầng Đấu La', 'Thanh trạng thái Đấu La', 'Điện thoại Đấu La', 'Tông môn · Huyết mạch Đấu La'];
 
 /** 原版内置的 8 个叙事核心与保留名 */
 const BUILTIN_CORES = [
@@ -81,6 +81,7 @@ const BUILTIN_LUCK_NAMES = new Set(BUILTIN_LUCK_LIST);
 
 /** 气运词条包常量与枚举（对齐 变量系统/源码/共用/气运.js） */
 const LUCK_FORMAT = '斗罗气运词条包';
+const RESERVED_LUCK_PACK_NAMES = new Set(['Nguyên bản', 'Tất cả']);
 const LUCK_TIERS = ['Thải', 'Kim', 'Hồng', 'Tử', 'Hoàng', 'Bạch', 'Ách', 'Tuyệt'];
 const LUCK_BAD_TIERS = new Set(['Ách', 'Tuyệt']);
 const LUCK_CATEGORIES = ['mệnh cách', 'thể chất', 'Huyết_mạch', 'cơ duyên', 'tâm tính'];
@@ -254,7 +255,7 @@ function soulSummary(data) {
     })),
   };
 }
-return { ENTRY_SCRIPT, CORE_SCRIPTS, BUILTIN_CORES, NO_CORE, RESERVED_CORE_NAMES, BUILTIN_GFS, NO_GF, RESERVED_GF_NAMES, BUILTIN_GF_KEYS, BUILTIN_LUCK_LIST, BUILTIN_LUCK_NAMES, LUCK_FORMAT, LUCK_TIERS, LUCK_BAD_TIERS, LUCK_CATEGORIES, LUCK_TARGETS, LUCK_DEADLINE_TYPES, SOUL_FORMAT, SOUL_FORMAT_CN, SOUL_FORMS, SOUL_QUALITIES, SOUL_SCHOOLS, SOUL_THEMES, SOUL_PRESET_ATTRS, SOUL_PRESET_TAGS, EXT_ID_RE, parseCoreEntryName, parseGfEntryName, isManagedExtEntry, CATEGORIES, categorize, replaceOnly, isCoreScript, isEntryScript, BOOK_STAMP, isBookStamp, avatarKey, SAVE_FORMAT, SAVE_DRAFT_MAX, checkDraft, PART_TITLE, saveSummary, luckSummary, soulSummary };
+return { ENTRY_SCRIPT, CORE_SCRIPTS, BUILTIN_CORES, NO_CORE, RESERVED_CORE_NAMES, BUILTIN_GFS, NO_GF, RESERVED_GF_NAMES, BUILTIN_GF_KEYS, BUILTIN_LUCK_LIST, BUILTIN_LUCK_NAMES, LUCK_FORMAT, RESERVED_LUCK_PACK_NAMES, LUCK_TIERS, LUCK_BAD_TIERS, LUCK_CATEGORIES, LUCK_TARGETS, LUCK_DEADLINE_TYPES, SOUL_FORMAT, SOUL_FORMAT_CN, SOUL_FORMS, SOUL_QUALITIES, SOUL_SCHOOLS, SOUL_THEMES, SOUL_PRESET_ATTRS, SOUL_PRESET_TAGS, EXT_ID_RE, parseCoreEntryName, parseGfEntryName, isManagedExtEntry, CATEGORIES, categorize, replaceOnly, isCoreScript, isEntryScript, BOOK_STAMP, isBookStamp, avatarKey, SAVE_FORMAT, SAVE_DRAFT_MAX, checkDraft, PART_TITLE, saveSummary, luckSummary, soulSummary };
 })();
 
 // shared/parts.js
@@ -270,6 +271,7 @@ const {
   LUCK_DEADLINE_TYPES,
   LUCK_TARGETS,
   LUCK_TIERS,
+  RESERVED_LUCK_PACK_NAMES,
   SOUL_FORMS,
   SOUL_QUALITIES,
   SOUL_SCHOOLS,
@@ -300,7 +302,6 @@ const LIMITS = {
   regexReplace: 20_000_000,
   scriptContent: 100_000_000,
   scriptData: 10_000_000,
-  greeting: 1_000_000,
   luckItems: 100,
   soulItems: 500,
   soulIntro: 500_000,
@@ -530,10 +531,6 @@ function normalizeScript(s) {
   };
 }
 
-function normalizeGreeting(g) {
-  return text(typeof g === 'string' ? g : g?.text, LIMITS.greeting, 'Lời mở đầu');
-}
-
 function normalizeAvatar(a) {
   if (!isObj(a)) throw new PartError('Định dạng avatar không đúng');
   const 全名 = oneLine(a.全名, 40);
@@ -561,6 +558,16 @@ function cleanLuckWord(v, what) {
   return cleaned;
 }
 
+const isEmptySlot = v => {
+  if (v == null) return true;
+  if (typeof v === 'string') return v.trim() === '';
+  if (isObj(v)) {
+    const vals = Object.values(v);
+    return vals.length === 0 || vals.every(x => x == null || (typeof x === 'string' && x.trim() === '') || (Array.isArray(x) && x.length === 0));
+  }
+  return false;
+};
+
 function normalizeLuckItem(raw, idx = 0) {
   const where = `第 ${idx + 1} 条气运词条`;
   if (!isObj(raw)) throw new PartError(`${where}格式不对`);
@@ -569,9 +576,9 @@ function normalizeLuckItem(raw, idx = 0) {
   if (BUILTIN_LUCK_NAMES.has(Tên)) {
     throw new PartError(`${label}与斗罗原版内置的 ${BUILTIN_LUCK_NAMES.size} 条气运词条重名，请换一个名字`);
   }
-  const Phẩm_giai = String(raw.Phẩm_giai ?? '').trim();
+  const Phẩm_giai = String(raw.Phẩm_giai ?? '').trim().replace(/[阶色]$/u, '');
   if (!LUCK_TIERS.includes(Phẩm_giai)) {
-    throw new PartError(`${label}的品阶「${Phẩm_giai || '空'}」不对，只能是：${LUCK_TIERS.join('、')}`);
+    throw new PartError(`${label}的品阶「${String(raw.Phẩm_giai ?? '').trim() || '空'}」不对，只能是：${LUCK_TIERS.join('、')}`);
   }
   const isBad = LUCK_BAD_TIERS.has(Phẩm_giai);
   const isJue = Phẩm_giai === 'Tuyệt';
@@ -582,11 +589,14 @@ function normalizeLuckItem(raw, idx = 0) {
     throw new PartError(`${label}的类别「${Phân_loại || '空'}」不对，只能是：${LUCK_CATEGORIES.join('、')}`);
   }
 
-  if (!Array.isArray(raw.Áp_dụng) || !raw.Áp_dụng.length) {
+  let rawTargets = [];
+  if (Array.isArray(raw.Áp_dụng)) rawTargets = raw.Áp_dụng;
+  else if (typeof raw.Áp_dụng === 'string' && raw.Áp_dụng.trim()) rawTargets = raw.Áp_dụng.split(/[,，、]/u).map(s => s.trim()).filter(Boolean);
+  if (!rawTargets.length) {
     throw new PartError(`${label}必须填写非空的「适用」数组（可选：${LUCK_TARGETS.join('、')}）`);
   }
   const Áp_dụng = [];
-  for (const t of raw.Áp_dụng) {
+  for (const t of rawTargets) {
     const s = String(t ?? '').trim();
     if (!LUCK_TARGETS.includes(s)) {
       throw new PartError(`${label}的适用对象「${s}」不对，只能是：${LUCK_TARGETS.join('、')}`);
@@ -605,7 +615,7 @@ function normalizeLuckItem(raw, idx = 0) {
   }
 
   let Tấn_giai = null;
-  if (raw.Tấn_giai != null) {
+  if (!isEmptySlot(raw.Tấn_giai)) {
     if (isCai || isBad) {
       throw new PartError(`${label}是${Phẩm_giai}阶词条，不能设置「晋阶」（请填 null）`);
     }
@@ -621,15 +631,15 @@ function normalizeLuckItem(raw, idx = 0) {
 
   let Hoá_giải = null;
   if (isBad) {
-    if (!isObj(raw.Hoá_giải)) throw new PartError(`${label}是${Phẩm_giai}阶词条，必须填写「化解: { 条件 }」`);
+    if (isEmptySlot(raw.Hoá_giải) || !isObj(raw.Hoá_giải)) throw new PartError(`${label}是${Phẩm_giai}阶词条，必须填写「化解: { 条件 }」`);
     Hoá_giải = { Điều_kiện: cleanBoundedLine(raw.Hoá_giải.Điều_kiện, 1, 40, `${label}的化解条件`) };
-  } else if (raw.Hoá_giải != null) {
+  } else if (!isEmptySlot(raw.Hoá_giải)) {
     throw new PartError(`${label}是正面词条，不能设置「化解」（请填 null）`);
   }
 
   let Tử_kiếp = null;
   if (isJue) {
-    if (!isObj(raw.Tử_kiếp)) throw new PartError(`${label}是绝阶词条，必须填写完整的「死劫」对象`);
+    if (isEmptySlot(raw.Tử_kiếp) || !isObj(raw.Tử_kiếp)) throw new PartError(`${label}是绝阶词条，必须填写完整的「死劫」对象`);
     const Điều_kiện = cleanBoundedLine(raw.Tử_kiếp.Điều_kiện, 1, 40, `${label}的死劫条件`);
     if (!Array.isArray(raw.Tử_kiếp.Cảnh_báo) || raw.Tử_kiếp.Cảnh_báo.length !== 3) {
       throw new PartError(`${label}的「死劫.预警」必须是恰好 3 段文字的数组：[未显, 将至, 临头]`);
@@ -640,7 +650,7 @@ function normalizeLuckItem(raw, idx = 0) {
       cleanBoundedLine(raw.Tử_kiếp.Cảnh_báo[2], 1, 40, `${label}的死劫预警[2]（临头）`),
     ];
     let Quy_tắc_kỳ_hạn = null;
-    if (raw.Tử_kiếp.Quy_tắc_kỳ_hạn != null) {
+    if (!isEmptySlot(raw.Tử_kiếp.Quy_tắc_kỳ_hạn)) {
       if (!isObj(raw.Tử_kiếp.Quy_tắc_kỳ_hạn)) throw new PartError(`${label}的「死劫.期限规则」必须是对象或 null`);
       const Loại = String(raw.Tử_kiếp.Quy_tắc_kỳ_hạn.Loại ?? '').trim();
       if (!LUCK_DEADLINE_TYPES.includes(Loại)) {
@@ -653,18 +663,19 @@ function normalizeLuckItem(raw, idx = 0) {
       Quy_tắc_kỳ_hạn = { Loại, Giá_trị };
     }
     Tử_kiếp = { Điều_kiện, Cảnh_báo, Quy_tắc_kỳ_hạn };
-  } else if (raw.Tử_kiếp != null) {
+  } else if (!isEmptySlot(raw.Tử_kiếp)) {
     throw new PartError(`${label}不是绝阶词条，不能设置「死劫」（请填 null）`);
   }
 
-  if (raw.Loại_trừ != null && !Array.isArray(raw.Loại_trừ)) {
+  if (raw.Loại_trừ != null && raw.Loại_trừ !== '' && !Array.isArray(raw.Loại_trừ)) {
     throw new PartError(`${label}的「互斥」必须是字符串数组`);
   }
   const rawMutex = Array.isArray(raw.Loại_trừ) ? raw.Loại_trừ : [];
   if (rawMutex.length > 8) throw new PartError(`${label}的「互斥」词条最多填 8 项`);
   const Loại_trừ = [];
   for (const m of rawMutex) {
-    const w = cleanLuckWord(String(m ?? ''), `${label}的互斥词条名`);
+    if (m == null || String(m).trim() === '') continue;
+    const w = cleanLuckWord(String(m), `${label}的互斥词条名`);
     if (w !== Tên && !Loại_trừ.includes(w)) Loại_trừ.push(w);
   }
 
@@ -676,11 +687,14 @@ function normalizeLuckItem(raw, idx = 0) {
 function normalizeLuck(raw) {
   if (!isObj(raw)) throw new PartError('气运词条包格式不对');
   const Tên_gói = cleanBoundedLine(raw.Tên_gói ?? raw.名, 1, 24, '气运词条包的「包名」');
+  if (RESERVED_LUCK_PACK_NAMES.has(Tên_gói)) {
+    throw new PartError(`Tên gói khí vận “${Tên_gói}” là tên dành riêng của hệ thống, hãy đổi tên khác`);
+  }
   if (!Array.isArray(raw.Từ_điều) || !raw.Từ_điều.length) {
     throw new PartError(`气运词条包「${Tên_gói}」里至少要有 1 条词条`);
   }
   if (raw.Từ_điều.length > LIMITS.luckItems) {
-    throw new PartError(`气运词条包「${Tên_gói}」最多放 ${LIMITS.luckItems} 条词条（当前 ${raw.Từ_điều.length} 条）`);
+    throw new PartError(`气运词条包「${Tên_gói}」最多放 ${LIMITS.luckItems} 条词条（当前 ${raw.Từ_điều.length} mục)`);
   }
   const seen = new Set();
   const Từ_điều = raw.Từ_điều.map((item, i) => {
@@ -825,7 +839,7 @@ function normalizePart(kind, data) {
 }
 
 /** 部件显示用的名字 */
-function partName(kind, data, key) {
+function partName(kind, data) {
   if (kind === 'entry') return data.name;
   if (kind === 'regex') return data.script_name;
   if (kind === 'script') return data.name;
@@ -833,17 +847,13 @@ function partName(kind, data, key) {
   if (kind === 'save') return data.名;
   if (kind === 'luck') return data.Tên_gói;
   if (kind === 'soul') return data.Tên_gói;
-  return greetingLabel(key);
-}
-
-function greetingLabel(key) {
-  const i = Number(String(key ?? '').replace(/^g/, ''));
-  return i === 0 ? 'Lời mở đầu chính' : Number.isFinite(i) && i > 0 ? `Lời mở đầu dự phòng ${i}` : 'Lời mở đầu mới';
+  return '';
 }
 
 /**
- * 参与比对的那部分内容。开关状态、id、脚本运行时数据都不算内容：
+ * 参与比对的那部分内容。开关状态、id、export_with 不算内容：
  * 玩家在酒馆里开关一下，不应该被当成「改过」。条目的 addMemo 只管酒馆界面上显不显示标题，也不算。
+ * 脚本的 data 与 info 纳入比对，避免玩家手调脚本配置或说明后卸载时被误删。
  */
 function contentOf(kind, data) {
   if (kind === 'entry') {
@@ -855,10 +865,16 @@ function contentOf(kind, data) {
     return rest;
   }
   if (kind === 'script') {
-    const { id, enabled, data: _data, export_with, info, ...rest } = data;
+    const { id, enabled, export_with, ...rest } = data;
     return rest;
   }
   return data;
+}
+
+/** v4.0.0 之前（3.x 老卡）的脚本哈希内容：额外排除 data 与 info，仅用于跨版本兼容校验与老记录卸载 */
+function legacyScriptContentOf(data) {
+  const { id, enabled, data: _data, export_with, info, ...rest } = data;
+  return rest;
 }
 
 /** 键按字典序排好再序列化，同样的内容永远得到同样的字符串 */
@@ -873,7 +889,12 @@ function stableStringify(value) {
 function hashInput(kind, data) {
   return `${kind}:${stableStringify(contentOf(kind, data))}`;
 }
-return { LOGIC, POSITION, ROLE, KINDS, OPS, KIND_OPS, LIMITS, PartError, oneLine, ENTRY_EXTRA_DEFAULTS, advancedSettingsUsed, normalizeEntry, normalizeRegex, normalizeScript, normalizeGreeting, normalizeAvatar, normalizeSave, normalizeLuckItem, normalizeLuck, normalizeSoulItem, normalizeSoul, normalizePart, partName, greetingLabel, contentOf, stableStringify, hashInput };
+
+/** v4.0.0 之前（3.x 老卡）的脚本哈希规范文本 */
+function legacyScriptHashInput(data) {
+  return `script:${stableStringify(legacyScriptContentOf(data))}`;
+}
+return { LOGIC, POSITION, ROLE, KINDS, OPS, KIND_OPS, LIMITS, PartError, oneLine, ENTRY_EXTRA_DEFAULTS, advancedSettingsUsed, normalizeEntry, normalizeRegex, normalizeScript, normalizeAvatar, normalizeSave, normalizeLuckItem, normalizeLuck, normalizeSoulItem, normalizeSoul, normalizePart, partName, contentOf, legacyScriptContentOf, stableStringify, hashInput, legacyScriptHashInput };
 })();
 
 // shared/codeflags.js
@@ -890,8 +911,8 @@ const REMOTE_PATTERNS = [
   /<link\b[^>]*?\bhref\s*=\s*['"]?(https?:\/\/[^'"\s>]+\.m?js\b[^'"\s>]*)/gi,
 ];
 
-// 先下载、再用 eval / new Function / 动态 import 执行：网址写在别处，只能把代码里出现的网址都算上
-const DYNAMIC_EXEC = /\beval\b|\bFunction\s*\(|\bimport\s*\(\s*[^'"`\s)]/;
+// 先下载、再用 eval / new Function / 动态 import / 动态注入 <script> 执行：网址写在别处，只能把代码里出现的网址都算上
+const DYNAMIC_EXEC = /\beval\b|\bFunction\s*\(|\bimport\s*\(\s*[^'"`\s)]|\bcreateElement(?:NS)?\s*\([^)]*['"`][Ss][Cc][Rr][Ii][Pp][Tt]['"`]\s*\)/;
 const ANY_URL = /['"`](https?:\/\/[^'"`\s]+)['"`]/g;
 
 const CODE_PATTERNS = [
@@ -908,7 +929,6 @@ function textsOf(kind, data) {
   if (kind === 'script') return [data.content];
   if (kind === 'regex') return [data.replace_string];
   if (kind === 'entry') return [data.content];
-  if (kind === 'greeting') return [data];
   return [];
 }
 
@@ -919,6 +939,13 @@ const BUILTIN_RUNTIME_URLS = new Set([
   'https://cdn.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js',
 ]);
 
+// XML/SVG 命名空间常量并非远程代码地址：在 DYNAMIC_EXEC 扫全文网址时忽略，避免 createElementNS 误报
+const XML_NS_URLS = new Set([
+  'http://www.w3.org/2000/svg',
+  'http://www.w3.org/1999/xhtml',
+  'http://www.w3.org/1999/xlink',
+]);
+
 function remoteUrls(text) {
   const urls = new Set();
   for (const re of REMOTE_PATTERNS) {
@@ -926,7 +953,9 @@ function remoteUrls(text) {
     for (const m of text.matchAll(re)) if (!BUILTIN_RUNTIME_URLS.has(m[1])) urls.add(m[1]);
   }
   if (DYNAMIC_EXEC.test(text)) {
-    for (const m of text.matchAll(ANY_URL)) if (!BUILTIN_RUNTIME_URLS.has(m[1])) urls.add(m[1]);
+    for (const m of text.matchAll(ANY_URL)) {
+      if (!BUILTIN_RUNTIME_URLS.has(m[1]) && !XML_NS_URLS.has(m[1])) urls.add(m[1]);
+    }
   }
   return [...urls].slice(0, 30);
 }
@@ -1287,7 +1316,7 @@ function inspectCoreGroup(id, group) {
       ? '核心名须为 1～12 字，且不含“·”、空格或“/”'
       : RESERVED_CORE_NAMES.has(id)
         ? `「${id}」是原版内置核心或保留名，新核心请换个名字（改写原版请选“替换”）`
-        : '1～12 字，未与原版 7 核重名',
+        : `1～12 字，未与原版 ${BUILTIN_CORES.length} 核重名`,
   });
 
   const setCheck = checkEntrySlot(group.entries.get('设定'), `条目「叙事核心·${id}·设定」`, {
@@ -1654,7 +1683,7 @@ function inspectExtensionPack(parts, requestedSections = []) {
       const cnt = p.brief?.count ?? 0;
       checks.push({
         key: 'schema',
-        label: `气运词条包「${packTitle}」${cnt ? `（共 ${cnt} 条）` : ''}`,
+        label: `气运词条包「${packTitle}」${cnt ? `（共 ${cnt} mục)` : ''}`,
         ok: true,
         detail: '已通过天书命盘规范校验',
       });
@@ -1989,6 +2018,99 @@ function builtinSaveSettings(scriptWindow, hostWindow) {
   return null;
 }
 
+const BOOK_BUSY = '__DL_BOOK_BUSY__';
+const LEASE_TTL = 60_000;
+const FETCH_TIMEOUT = 15_000;
+const KNOWN_REGEX_KEYS = new Set([
+  'id', 'scriptName', 'disabled', 'runOnEdit', 'findRegex', 'trimStrings', 'replaceString',
+  'placement', 'substituteRegex', 'minDepth', 'maxDepth', 'markdownOnly', 'promptOnly',
+]);
+const IMPLICIT_WB_KEYS = [
+  'addMemo', 'matchPersonaDescription', 'matchCharacterDescription', 'matchCharacterPersonality',
+  'matchCharacterDepthPrompt', 'matchScenario', 'matchCreatorNotes', 'group', 'groupOverride',
+  'groupWeight', 'caseSensitive', 'matchWholeWords', 'useGroupScoring', 'automationId',
+  'ignoreBudget', 'outletName', 'triggers', 'characterFilter',
+];
+
+const isLeaseBusy = (v, ttl = LEASE_TTL) => v === true || !!(v && typeof v === 'object' && Number.isFinite(v.at) && (Date.now() - v.at) < ttl);
+const cloneJson = v => {
+  try {
+    return JSON.parse(JSON.stringify(v));
+  } catch {
+    return null;
+  }
+};
+const thFingerprint = e =>
+  JSON.stringify(e, (_k, x) => (Object.prototype.toString.call(x) === '[object RegExp]' ? String(x) : x));
+
+function parseRegexKeyStr(input) {
+  if (typeof input !== 'string') return input;
+  const m = input.match(/^\/([\w\W]+?)\/([gimsuy]*)$/);
+  if (!m) return input;
+  let [, pat, flags] = m;
+  if (/(^|[^\\])\//.test(pat)) return input;
+  pat = pat.replace('\\/', '/');
+  try {
+    return new RegExp(pat, flags);
+  } catch {
+    return input;
+  }
+}
+
+/** 兼容旧条目缺少 key/keysecondary 的安全只读转换（当酒馆助手 getWorldbook 因旧数据缺数组抛错时兜底） */
+function fallbackRawEntryToTh(entry) {
+  const keys = Array.isArray(entry.key) ? entry.key : [];
+  const secKeys = Array.isArray(entry.keysecondary) ? entry.keysecondary : [];
+  const posMap = {
+    0: 'before_character_definition',
+    1: 'after_character_definition',
+    2: 'before_author_note',
+    3: 'after_author_note',
+    4: 'at_depth',
+    5: 'before_example_messages',
+    6: 'after_example_messages',
+    7: 'outlet',
+  };
+  const roleMap = { 0: 'system', 1: 'user', 2: 'assistant' };
+  const logicMap = { 0: 'and_any', 1: 'not_all', 2: 'not_any', 3: 'and_all' };
+  const out = {
+    uid: entry.uid,
+    name: entry.comment ?? '',
+    enabled: !entry.disable,
+    strategy: {
+      type: entry.constant ? 'constant' : entry.vectorized ? 'vectorized' : 'selective',
+      keys: keys.map(v => parseRegexKeyStr(String(v ?? ''))),
+      keys_secondary: {
+        logic: logicMap[entry.selectiveLogic] ?? 'and_any',
+        keys: secKeys.map(v => parseRegexKeyStr(String(v ?? ''))),
+      },
+      scan_depth: entry.scanDepth ?? 'same_as_global',
+    },
+    position: {
+      type: posMap[entry.position] ?? 'before_character_definition',
+      role: roleMap[entry.role ?? 0] ?? 'system',
+      depth: entry.depth ?? 4,
+      order: entry.order ?? 100,
+    },
+    content: entry.content ?? '',
+    probability: entry.useProbability === false ? 100 : (entry.probability ?? 100),
+    recursion: {
+      prevent_incoming: Boolean(entry.excludeRecursion),
+      prevent_outgoing: Boolean(entry.preventRecursion),
+      delay_until: typeof entry.delayUntilRecursion === 'number' && entry.delayUntilRecursion > 0 ? entry.delayUntilRecursion : null,
+    },
+    effect: {
+      sticky: typeof entry.sticky === 'number' && entry.sticky > 0 ? entry.sticky : null,
+      cooldown: typeof entry.cooldown === 'number' && entry.cooldown > 0 ? entry.cooldown : null,
+      delay: typeof entry.delay === 'number' && entry.delay > 0 ? entry.delay : null,
+    },
+  };
+  if (entry.extra) out.extra = cloneJson(entry.extra);
+  if (entry.extensions && typeof entry.extensions === 'object') out.extensions = cloneJson(entry.extensions);
+  for (const k of IMPLICIT_WB_KEYS) if (k in entry) out[k] = cloneJson(entry[k]);
+  return out;
+}
+
 /** 酒馆助手 4.11.3 的接口（签名按它自带的 @types 核对过） */
 function createTavern(scriptWindow) {
   const win = resolveHostWindow(scriptWindow);
@@ -2004,24 +2126,114 @@ function createTavern(scriptWindow) {
     if (typeof fn !== 'function') throw new EntryError(`SillyTavern thiếu giao diện ${name}: hãy cập nhật SillyTavern`);
     return fn;
   };
+
+  const acquireBookLease = (owner = 'workshop') => {
+    const cur = win[BOOK_BUSY];
+    if (cur && typeof cur === 'object' && cur.owner === owner && isLeaseBusy(cur)) return { token: cur, nested: true };
+    if (isLeaseBusy(cur)) return null;
+    const token = { owner, at: Date.now() };
+    win[BOOK_BUSY] = token;
+    return { token, nested: false };
+  };
+  const releaseBookLease = lease => {
+    if (!lease || lease.nested || !lease.token) return;
+    const cur = win[BOOK_BUSY];
+    if (cur === lease.token || (cur && typeof cur === 'object' && cur.owner === lease.token.owner && cur.at === lease.token.at)) {
+      win[BOOK_BUSY] = false;
+    }
+  };
+  const withBookLease = async fn => {
+    const lease = acquireBookLease('workshop');
+    if (!lease) throw new EntryError('Worldbook đang được ghi, chờ một chút rồi thử lại', 'book-busy');
+    try {
+      return await fn();
+    } finally {
+      releaseBookLease(lease);
+    }
+  };
+
+  const safeLoadRawBook = async name => {
+    const loader = stContext(win)?.loadWorldInfo;
+    if (typeof loader !== 'function') return null;
+    try {
+      const raw = await loader(name);
+      if (!raw || typeof raw !== 'object') return null;
+      const snap = cloneJson(raw);
+      if (snap?.entries && typeof snap.entries === 'object') {
+        for (const e of Object.values(snap.entries)) {
+          if (!e || typeof e !== 'object') continue;
+          if (!Array.isArray(e.key)) e.key = [];
+          if (!Array.isArray(e.keysecondary)) e.keysecondary = [];
+        }
+      }
+      return snap;
+    } catch {
+      return null;
+    }
+  };
+
   // 酒馆助手改世界书走的是酒馆的延时保存，而且所有世界书共用一个：一秒内接着改另一本，前一本只改了内存、没进文件，刷新就没了。
-  // 所以每改完一本就马上完整存一次（同时取消那次延时保存）
-  const persisted = async (name, result) => {
-    const data = await needSt('loadWorldInfo')(name);
-    if (!data) throw new EntryError(`Worldbook «${name}» không đọc được, chưa lưu được`, 'save-failed');
-    await needSt('saveWorldInfo')(name, data, true);
-    return result;
+  // 同时酒馆助手 replaceWorldbook 会清洗整本所有条目的 extensions、useProbability、selective 与书顶层键：
+  // 这里在 loadWorldInfo 拿回的对象上仅对变更 uid 保留新版，其余未触碰条目与书顶层键 100% 从原快照无损还原，再立即 saveWorldInfo(..., true) 落盘。
+  const persisted = async (name, result, rawBefore = null, patchMeta = null) => {
+    try {
+      const data = await needSt('loadWorldInfo')(name);
+      if (!data) throw new EntryError(`Worldbook «${name}» không đọc được, chưa lưu được`, 'save-failed');
+      if (rawBefore && typeof rawBefore === 'object' && data.entries && typeof data.entries === 'object') {
+        for (const [k, v] of Object.entries(rawBefore)) {
+          if (k === 'entries' || k === 'originalData' || k in data) continue;
+          data[k] = cloneJson(v);
+        }
+        const beforeEntries = rawBefore.entries && typeof rawBefore.entries === 'object' ? rawBefore.entries : {};
+        const untouched = patchMeta?.untouchedUids;
+        const extByUid = patchMeta?.extByUid;
+        for (const [uidKey, curEntry] of Object.entries(data.entries)) {
+          if (!curEntry || typeof curEntry !== 'object') continue;
+          const orig = beforeEntries[uidKey] ?? beforeEntries[curEntry.uid];
+          if (untouched && untouched.has(String(curEntry.uid)) && orig) {
+            data.entries[uidKey] = { ...cloneJson(orig), displayIndex: curEntry.displayIndex ?? orig.displayIndex };
+            continue;
+          }
+          const restoredExt = extByUid?.get(String(curEntry.uid));
+          const mergedExt = {
+            ...(orig?.extensions && typeof orig.extensions === 'object' ? cloneJson(orig.extensions) : {}),
+            ...(restoredExt && typeof restoredExt === 'object' ? cloneJson(restoredExt) : {}),
+          };
+          if (Object.keys(mergedExt).length > 0) curEntry.extensions = mergedExt;
+        }
+      }
+      await needSt('saveWorldInfo')(name, data, true);
+      return result;
+    } catch (err) {
+      const wrapped = err instanceof EntryError ? err : new EntryError(`Worldbook «${name}” ghi xong nhưng lưu thất bại: ${err?.message ?? err}`, 'save-failed');
+      wrapped.afterWrite = true;
+      wrapped.book = name;
+      throw wrapped;
+    }
   };
   const CHAR = { type: 'character' };
-  // 直接调酒馆后端：地址一律传字符串。脚本在 iframe 里，iframe 造的 URL 对象交给外层窗口的 fetch，
-  // 外层用 instanceof URL 认不出它（每个窗口一套内置类）。TauriTavern 的请求转发层因此不接手，
-  // 请求直接打到前端资源上，拿回一张 index.html，导入头像、读备份都会失败。
-  const post = (path, body, init = {}) => win.fetch(new URL(path, win.location.href).href, {
-    method: 'POST',
-    headers: needSt('getRequestHeaders')(),
-    body: JSON.stringify(body),
-    ...init,
-  });
+  // 直接调酒馆后端：地址一律传字符串（兼容 TT 跨窗口 URL 识别），并默认挂 15 秒超时防止网络死挂锁死 busy。
+  const post = async (path, body, init = {}) => {
+    const { timeoutMs = FETCH_TIMEOUT, ...fetchInit } = init;
+    const ac = typeof win.AbortController === 'function' ? new win.AbortController() : null;
+    const setT = typeof win.setTimeout === 'function' ? win.setTimeout.bind(win) : setTimeout;
+    const clrT = typeof win.clearTimeout === 'function' ? win.clearTimeout.bind(win) : clearTimeout;
+    const tid = ac ? setT(() => { try { ac.abort(); } catch {} }, timeoutMs) : 0;
+    try {
+      return await win.fetch(new URL(path, win.location.href).href, {
+        method: 'POST',
+        headers: needSt('getRequestHeaders')(),
+        body: JSON.stringify(body),
+        ...(ac ? { signal: ac.signal } : {}),
+        ...fetchInit,
+      });
+    } catch (err) {
+      if (err?.name === 'AbortError') throw new EntryError(`Giao diện SillyTavern ${path} phản hồi quá giờ (${Math.round(timeoutMs / 1000)} giây)`, 'timeout');
+      throw err;
+    } finally {
+      if (tid) clrT(tid);
+    }
+  };
   // 返回的是网页而不是数据：说明请求没到酒馆的接口（宿主没转发），别当成功
   const isPage = res => /html/i.test(String(res.headers?.get?.('content-type') ?? ''));
   const readJson = async (res, what, code) => {
@@ -2032,10 +2244,78 @@ function createTavern(scriptWindow) {
       throw new EntryError(`${what}：酒馆返回的不是数据（${err?.message ?? err}）`, code);
     }
   };
+
+  const readRawRegexes = () => {
+    const c = stContext(win);
+    const ch = c?.characters?.[c?.characterId];
+    const list = ch?.data?.extensions?.regex_scripts;
+    return Array.isArray(list) ? cloneJson(list) : null;
+  };
+
+  const restoreRawRegexExtras = async (rawBefore, restoreMetaById) => {
+    const c = stContext(win);
+    const ch = c?.characters?.[c?.characterId];
+    const live = ch?.data?.extensions?.regex_scripts;
+    if (!Array.isArray(live) || (!Array.isArray(rawBefore) && !restoreMetaById?.size)) return;
+    const byId = new Map();
+    for (const r of Array.isArray(rawBefore) ? rawBefore : []) {
+      if (r && typeof r === 'object' && r.id) byId.set(r.id, r);
+    }
+    let dirty = false;
+    const patched = live.map(cur => {
+      if (!cur || typeof cur !== 'object') return cur;
+      const orig = byId.get(cur.id);
+      const fromBackup = restoreMetaById?.get(cur.id);
+      const subVal = typeof fromBackup?.substituteRegex === 'number'
+        ? fromBackup.substituteRegex
+        : (typeof orig?.substituteRegex === 'number' ? orig.substituteRegex : 0);
+      let next = cur;
+      if (subVal !== 0 && cur.substituteRegex !== subVal) {
+        next = { ...next, substituteRegex: subVal };
+        dirty = true;
+      }
+      const extraSrc = fromBackup?.extras ?? orig;
+      if (extraSrc && typeof extraSrc === 'object') {
+        for (const [k, v] of Object.entries(extraSrc)) {
+          if (!KNOWN_REGEX_KEYS.has(k) && !(k in next)) {
+            if (next === cur) next = { ...next };
+            next[k] = cloneJson(v);
+            dirty = true;
+          }
+        }
+      }
+      return next;
+    });
+    if (!dirty) return;
+    ch.data.extensions.regex_scripts = patched;
+    if (typeof c?.writeExtensionField === 'function' && c.characterId != null) {
+      try {
+        await c.writeExtensionField(c.characterId, 'regex_scripts', patched);
+        return;
+      } catch {
+        // 退回 merge-attributes
+      }
+    }
+    if (ch.avatar && win.location?.href) {
+      try {
+        await post('/api/characters/merge-attributes', { avatar: ch.avatar, data: { extensions: { regex_scripts: patched } } });
+      } catch {
+        // 忽略宿主不支持该端点
+      }
+    }
+  };
+
+  const saveSettings = async () => {
+    const fn = builtinSaveSettings(scriptWindow, win);
+    if (fn) await fn();
+  };
+
   return {
     win,
     api,
     missing,
+    acquireBookLease,
+    releaseBookLease,
     version: () => ({ st: safe(() => api('getTavernVersion')?.()), th: safe(() => api('getTavernHelperVersion')?.()) }),
     charId: () => need('getCurrentCharacterId')(),
     charName: () => need('getCurrentCharacterName')(),
@@ -2054,14 +2334,106 @@ function createTavern(scriptWindow) {
       return Array.isArray(list) ? list.map(String) : null;
     },
     charBooks: () => need('getCharWorldbookNames')('current'),
-    rebindBooks: books => need('rebindCharWorldbooks')('current', books),
+    rebindBooks: async books => {
+      const payload = { ...(books ?? {}) };
+      // 仅改动附加书时省略未变的 primary，走酒馆助手轻量分支，不触发整表单 editCurrentCharacter() 冲回旧版 character_version
+      try {
+        const cur = need('getCharWorldbookNames')('current') ?? {};
+        if ('primary' in payload && (payload.primary ?? null) === (cur.primary ?? null)) {
+          delete payload.primary;
+        }
+      } catch {
+        // 忽略
+      }
+      await need('rebindCharWorldbooks')('current', payload);
+      await saveSettings();
+    },
     bookNames: () => need('getWorldbookNames')(),
-    getBook: name => need('getWorldbook')(name),
+    getBook: async name => {
+      const raw = await safeLoadRawBook(name);
+      const rawByUid = new Map();
+      if (raw?.entries && typeof raw.entries === 'object') {
+        for (const e of Object.values(raw.entries)) {
+          if (e && typeof e === 'object' && e.uid != null) rawByUid.set(String(e.uid), e);
+        }
+      }
+      let list;
+      try {
+        list = await need('getWorldbook')(name);
+      } catch (err) {
+        // 兼容旧世界书条目缺少 key/keysecondary 导致酒馆助手 .map 崩溃
+        if (raw?.entries && typeof raw.entries === 'object') {
+          list = Object.values(raw.entries)
+            .filter(e => e && typeof e === 'object')
+            .sort((a, b) => Number(a.displayIndex ?? a.uid ?? 0) - Number(b.displayIndex ?? b.uid ?? 0))
+            .map(fallbackRawEntryToTh);
+        } else {
+          throw err;
+        }
+      }
+      if (Array.isArray(list) && rawByUid.size > 0) {
+        for (const item of list) {
+          const orig = rawByUid.get(String(item?.uid));
+          if (orig?.extensions && typeof orig.extensions === 'object' && !item.extensions) {
+            item.extensions = cloneJson(orig.extensions);
+          }
+        }
+      }
+      return list;
+    },
     createBook: name => need('createWorldbook')(name),
     deleteBook: name => need('deleteWorldbook')(name),
-    updateBook: async (name, updater) => persisted(name, await need('updateWorldbookWith')(name, updater, { render: 'debounced' })),
-    addEntries: async (name, entries) => persisted(name, await need('createWorldbookEntries')(name, entries, { render: 'debounced' })),
-    deleteEntries: async (name, predicate) => persisted(name, await need('deleteWorldbookEntries')(name, predicate, { render: 'debounced' })),
+    updateBook: async (name, updater) =>
+      withBookLease(async () => {
+        const rawBefore = await safeLoadRawBook(name);
+        const untouchedUids = new Set();
+        const extByUid = new Map();
+        const wrapped = async entries => {
+          const beforeFp = new Map();
+          for (const e of entries) {
+            if (e && e.uid != null) beforeFp.set(String(e.uid), thFingerprint(e));
+          }
+          const next = await updater(entries);
+          for (const e of Array.isArray(next) ? next : []) {
+            if (!e || e.uid == null) continue;
+            const k = String(e.uid);
+            if (beforeFp.has(k) && beforeFp.get(k) === thFingerprint(e)) untouchedUids.add(k);
+            if (e.extensions && typeof e.extensions === 'object') extByUid.set(k, cloneJson(e.extensions));
+          }
+          return next;
+        };
+        const res = await need('updateWorldbookWith')(name, wrapped, { render: 'debounced' });
+        return persisted(name, res, rawBefore, { untouchedUids, extByUid });
+      }),
+    addEntries: async (name, entries) =>
+      withBookLease(async () => {
+        const rawBefore = await safeLoadRawBook(name);
+        const untouchedUids = new Set(
+          Object.values(rawBefore?.entries ?? {})
+            .filter(e => e && e.uid != null)
+            .map(e => String(e.uid)),
+        );
+        const res = await need('createWorldbookEntries')(name, entries, { render: 'debounced' });
+        const extByUid = new Map();
+        if (Array.isArray(res?.new_entries)) {
+          res.new_entries.forEach((added, idx) => {
+            const ext = entries?.[idx]?.extensions;
+            if (added?.uid != null && ext && typeof ext === 'object') extByUid.set(String(added.uid), cloneJson(ext));
+          });
+        }
+        return persisted(name, res, rawBefore, { untouchedUids, extByUid });
+      }),
+    deleteEntries: async (name, predicate) =>
+      withBookLease(async () => {
+        const rawBefore = await safeLoadRawBook(name);
+        const untouchedUids = new Set(
+          Object.values(rawBefore?.entries ?? {})
+            .filter(e => e && e.uid != null)
+            .map(e => String(e.uid)),
+        );
+        const res = await need('deleteWorldbookEntries')(name, predicate, { render: 'debounced' });
+        return persisted(name, res, rawBefore, { untouchedUids });
+      }),
     /** 直接问酒馆服务器这本书存在文件里的样子（不经过网页里的缓存）→ [{ name, content }] */
     savedEntries: async name => {
       const res = await post('/api/worldinfo/get', { name }, { cache: 'no-cache' });
@@ -2069,10 +2441,55 @@ function createTavern(scriptWindow) {
       const data = await readJson(res, `读世界书「${name}」的存档`, 'save-failed');
       return Object.values(data?.entries ?? {}).map(e => ({ name: String(e?.comment ?? ''), content: String(e?.content ?? '') }));
     },
-    regexes: () => need('getTavernRegexes')(CHAR),
-    updateRegexes: updater => need('updateTavernRegexesWith')(updater, CHAR),
+    /** 绕过缓存读取磁盘上的完整校验字段（含 uid/enabled），用于卸载后二次验盘防 ST 500 假成功删备份 */
+    savedBookEntries: async name => {
+      const res = await post('/api/worldinfo/get', { name }, { cache: 'no-cache' });
+      if (!res.ok) throw new EntryError(`Không đọc được bản lưu của worldbook «${name}» (${res.status}）`, 'save-failed');
+      const data = await readJson(res, `读世界书「${name}」的存档`, 'save-failed');
+      return Object.values(data?.entries ?? {}).map(e => ({
+        uid: e?.uid,
+        name: String(e?.comment ?? ''),
+        content: String(e?.content ?? ''),
+        enabled: !e?.disable,
+      }));
+    },
+    regexes: () => {
+      const list = need('getTavernRegexes')(CHAR);
+      const raw = readRawRegexes();
+      if (Array.isArray(list) && Array.isArray(raw)) {
+        const byId = new Map(raw.filter(r => r && r.id).map(r => [r.id, r]));
+        for (const item of list) {
+          const orig = item?.id ? byId.get(item.id) : null;
+          if (!orig) continue;
+          if (typeof orig.substituteRegex === 'number' && orig.substituteRegex !== 0) item.substituteRegex = orig.substituteRegex;
+        }
+      }
+      return list;
+    },
+    updateRegexes: async updater => {
+      const rawBefore = readRawRegexes();
+      const restoreMetaById = new Map();
+      const wrapped = async list => {
+        const next = await updater(list);
+        for (const r of Array.isArray(next) ? next : []) {
+          if (!r || !r.id) continue;
+          if (typeof r.substituteRegex === 'number' && r.substituteRegex !== 0) {
+            restoreMetaById.set(r.id, { substituteRegex: r.substituteRegex });
+          }
+        }
+        return next;
+      };
+      const res = await need('updateTavernRegexesWith')(wrapped, CHAR);
+      await restoreRawRegexExtras(rawBefore, restoreMetaById);
+      return res;
+    },
     scripts: () => need('getScriptTrees')(CHAR),
-    updateScripts: async updater => need('updateScriptTreesWith')(updater, CHAR),
+    updateScripts: async updater => {
+      const res = await need('updateScriptTreesWith')(updater, CHAR);
+      // 留出微任务与短缓冲让酒馆助手 character.ts 的 watch(settings) 异步 writeExtensionField 发出
+      await new Promise(r => setTimeout(r, 40));
+      return res;
+    },
     /** 存一张图片到酒馆的 user/images/<dir>/<name>.webp（酒馆 1.19 /api/images/upload），返回酒馆里的地址 */
     uploadImage: async (dir, name, base64) => {
       const res = await post('/api/images/upload', { image: base64, format: 'webp', ch_name: dir, filename: name });
@@ -2091,10 +2508,7 @@ function createTavern(scriptWindow) {
     getGlobal: () => need('getVariables')({ type: 'global' }),
     updateGlobal: updater => need('updateVariablesWith')(updater, { type: 'global' }),
     // 导入记录、挂到角色上的单独世界书都存在酒馆设置里，酒馆默认等一秒才存，这期间刷新就丢了：写完马上存一次
-    saveSettings: async () => {
-      const fn = builtinSaveSettings(scriptWindow, win);
-      if (fn) await fn();
-    },
+    saveSettings,
     scriptId: () => safe(() => api('getScriptId')?.()) ?? null,
   };
 }
@@ -2178,13 +2592,21 @@ const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isValidRow = r => isObj(r) && typeof r.Tên_gói === 'string' && Array.isArray(r.Từ_điều);
 
 function readLuckRows(tv) {
-  let raw = null;
+  let raw;
+  let missing = false;
   try {
-    raw = tv.getGlobal()?.[LUCK_KEY] ?? null;
+    const vars = tv.getGlobal();
+    if (vars && Object.prototype.hasOwnProperty.call(vars, LUCK_KEY) && vars[LUCK_KEY] !== undefined) {
+      raw = vars[LUCK_KEY];
+    } else {
+      missing = true;
+    }
   } catch {
     // 全局变量暂不可读时退回本地存储
+    missing = true;
   }
-  if (!Array.isArray(raw) || !raw.length) {
+  // 严禁把明确的空数组 []（已卸载最后一个包）当缺失回退 localStorage
+  if (missing) {
     try {
       const ls = tv.win?.localStorage?.getItem(LUCK_BACKUP);
       const parsed = ls ? JSON.parse(ls) : null;
@@ -2197,19 +2619,25 @@ function readLuckRows(tv) {
   return JSON.parse(JSON.stringify(raw.filter(isValidRow)));
 }
 
-/** fn(旧数组) → 新数组；同步写回全局变量与 localStorage 备份 */
+/** fn(旧数组) → 新数组；同步写回全局变量与 localStorage 备份（清空时写 '[]'，超配额时删旧快照防残留） */
 async function writeLuckRows(tv, fn) {
   let out = [];
   await tv.updateGlobal(vars => {
     const cur = Array.isArray(vars?.[LUCK_KEY]) ? vars[LUCK_KEY].filter(isValidRow) : [];
-    out = fn(JSON.parse(JSON.stringify(cur)));
+    const next = fn(JSON.parse(JSON.stringify(cur)));
+    out = Array.isArray(next) ? next : [];
     return { ...vars, [LUCK_KEY]: out };
   });
   await tv.saveSettings();
   try {
     tv.win?.localStorage?.setItem(LUCK_BACKUP, JSON.stringify(out));
   } catch {
-    // localStorage 不可写时仅保留全局变量
+    // 写入超配额或受限时删掉旧快照，避免卸载/更新后残留旧数据复活
+    try {
+      tv.win?.localStorage?.removeItem?.(LUCK_BACKUP);
+    } catch {
+      // 存储完全不可用时忽略
+    }
   }
   return out;
 }
@@ -2248,13 +2676,21 @@ const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isValidRow = r => isObj(r) && typeof r.Tên_gói === 'string' && Array.isArray(r.Võ_hồn);
 
 function readSoulRows(tv) {
-  let raw = null;
+  let raw;
+  let missing = false;
   try {
-    raw = tv.getGlobal()?.[SOUL_KEY] ?? null;
+    const vars = tv.getGlobal();
+    if (vars && Object.prototype.hasOwnProperty.call(vars, SOUL_KEY) && vars[SOUL_KEY] !== undefined) {
+      raw = vars[SOUL_KEY];
+    } else {
+      missing = true;
+    }
   } catch {
     // 全局变量暂不可读时退回本地存储
+    missing = true;
   }
-  if (!Array.isArray(raw) || !raw.length) {
+  // 严禁把明确的空数组 []（已卸载最后一个武魂包）当缺失回退 localStorage
+  if (missing) {
     try {
       const ls = tv.win?.localStorage?.getItem(SOUL_BACKUP);
       const parsed = ls ? JSON.parse(ls) : null;
@@ -2267,19 +2703,25 @@ function readSoulRows(tv) {
   return JSON.parse(JSON.stringify(raw.filter(isValidRow)));
 }
 
-/** fn(旧数组) → 新数组；同步写回全局变量与 localStorage 备份 */
+/** fn(旧数组) → 新数组；同步写回全局变量与 localStorage 备份（清空时写 '[]'，大包超配额时删旧快照防残留） */
 async function writeSoulRows(tv, fn) {
   let out = [];
   await tv.updateGlobal(vars => {
     const cur = Array.isArray(vars?.[SOUL_KEY]) ? vars[SOUL_KEY].filter(isValidRow) : [];
-    out = fn(JSON.parse(JSON.stringify(cur)));
+    const next = fn(JSON.parse(JSON.stringify(cur)));
+    out = Array.isArray(next) ? next : [];
     return { ...vars, [SOUL_KEY]: out };
   });
   await tv.saveSettings();
   try {
     tv.win?.localStorage?.setItem(SOUL_BACKUP, JSON.stringify(out));
   } catch {
-    // localStorage 不可写时仅保留全局变量
+    // 大武魂包超出 localStorage 配额时删除旧快照，防止下次读出已卸载旧包
+    try {
+      tv.win?.localStorage?.removeItem?.(SOUL_BACKUP);
+    } catch {
+      // 存储完全不可用时忽略
+    }
   }
   return out;
 }
@@ -2314,7 +2756,7 @@ const m_entry_src_saves = (() => {
  * 导出文件 = { 格式: '斗罗开局存档', 版本: 1, 名, 时间, 草稿 }
  * 上限 30 条（含自动那条）。草稿只做形状检查，缺字段由建档页 fillDraft 补默认值。
  */
-const DL_SAVE = Object.freeze({ KEY: 'Bản lưu Đấu La', BACKUP: 'dl-saves-backup:v1', LIMIT: 30, AUTO: 'Lần mở đầu trước', FORMAT: 'Bản lưu khởi đầu Đấu La', NAME_MAX: 40, DRAFT_MAX: 65536 });
+const DL_SAVE = Object.freeze({ KEY: 'Bản lưu Đấu La', BACKUP: 'dl-saves-backup:v1', BACKUP_PREV: 'dl-saves-backup-prev:v1', LIMIT: 30, AUTO: 'Lần mở đầu trước', FORMAT: 'Bản lưu khởi đầu Đấu La', NAME_MAX: 40, DRAFT_MAX: 262144 });
 
 function createSaveStore(io) {
   const K = DL_SAVE;
@@ -2329,7 +2771,7 @@ function createSaveStore(io) {
     if (!plainObj(d)) return 'Bản lưu không có nội dung lập hồ sơ';
     let text;
     try { text = JSON.stringify(d); } catch (_) { return 'Không đọc được nội dung bản lưu'; }
-    if (text.length > K.DRAFT_MAX) return 'Bản lưu quá lớn (vượt 64KB), không giống nội dung lập hồ sơ';
+    if (text.length > K.DRAFT_MAX) return 'Bản lưu quá lớn (hơn 256KB), không giống nội dung lập hồ sơ';
     if (d.部 != null && d.部 !== '' && !/^(斗[1-4]|神界|英雄|Đấu La [1-4]|Thần giới|Anh hùng truyện)$/u.test(String(d.部))) return `“Bộ” trong bản lưu không đúng: ${String(d.部).slice(0, 12)}`;
     return null;
   }
@@ -2342,21 +2784,50 @@ function createSaveStore(io) {
   }
   function newId() { return 's' + now().getTime().toString(36) + Math.random().toString(36).slice(2, 7); }
 
-  // ── 备份 ──
-  function readBackup() {
-    try { const t = io.storage && io.storage.getItem(K.BACKUP); const v = t ? JSON.parse(t) : null; return Array.isArray(v) ? v.map(cleanItem).filter(Boolean) : []; } catch (_) { return []; }
+  // ── 备份（至少保留上一份有效非空备份，防单次写入异常或坏 JSON 冲掉存档） ──
+  function parseBackupKey(key) {
+    try {
+      if (!io.storage) return { ok: false, list: [] };
+      const t = io.storage.getItem(key);
+      if (t == null) return { ok: false, list: [] };
+      const v = JSON.parse(t);
+      if (!Array.isArray(v)) return { ok: false, list: [] };
+      return { ok: true, list: v.map(cleanItem).filter(Boolean) };
+    } catch (_) {
+      return { ok: false, list: [] };
+    }
   }
-  function writeBackup(list) { try { if (io.storage) io.storage.setItem(K.BACKUP, JSON.stringify(list)); } catch (_) { /* 存不下就只靠全局变量 */ } }
+  function readBackup() {
+    const cur = parseBackupKey(K.BACKUP);
+    if (cur.ok) return cur.list;
+    const prev = parseBackupKey(K.BACKUP_PREV);
+    return prev.ok ? prev.list : [];
+  }
+  function writeBackup(list) {
+    if (!io.storage || !Array.isArray(list)) return;
+    try {
+      const nextJson = JSON.stringify(list);
+      const oldRaw = io.storage.getItem(K.BACKUP);
+      if (oldRaw && oldRaw !== nextJson) {
+        const oldParsed = parseBackupKey(K.BACKUP);
+        if (oldParsed.ok && oldParsed.list.length > 0) {
+          try { io.storage.setItem(K.BACKUP_PREV, oldRaw); } catch (_) { /* 存不下上一份时优先写最新 */ }
+        }
+      }
+      io.storage.setItem(K.BACKUP, nextJson);
+    } catch (_) { /* 存不下就只靠全局变量 */ }
+  }
 
   // ── 读 ──
   let lastRestored = 0;
   function readRaw() {
     let vars = null;
-    try { vars = io.getGlobal(); } catch (_) { vars = null; }
-    if (!plainObj(vars)) return { list: readBackup(), fromBackup: true, missing: true };
+    let readErr = false;
+    try { vars = io.getGlobal(); } catch (_) { vars = null; readErr = true; }
+    if (readErr || !plainObj(vars)) return { list: readBackup(), fromBackup: true, missing: true, error: true };
     const v = vars[K.KEY];
-    if (!plainObj(v) || !Array.isArray(v.列表)) return { list: [], missing: true };
-    return { list: v.列表.map(cleanItem).filter(Boolean), missing: false };
+    if (!plainObj(v) || !Array.isArray(v.列表)) return { list: [], missing: true, error: false };
+    return { list: v.列表.map(cleanItem).filter(Boolean), missing: false, error: false };
   }
   const order = (list) => list.slice().sort((a, b) => (b.Tự_động ? 1 : 0) - (a.Tự_động ? 1 : 0) || String(b['Thời gian']).localeCompare(String(a['Thời gian'])));
   /** 同步读出全部存档（自动那条排最前，其余新的在前） */
@@ -2374,25 +2845,32 @@ function createSaveStore(io) {
     if (!r.missing || r.fromBackup) return 0;
     const b = readBackup();
     if (!b.length) return 0;
-    await write(() => b);
+    await write((v) => v);
     lastRestored = b.length;
     return b.length;
   }
 
-  // ── 写：读最新 → 改 → 写回 → 同步备份 ──
+  // ── 写：读最新（全局变量缺失时先合入已有备份，绝不裸覆写）→ 改 → 写回 → 同步备份 ──
   async function write(fn) {
     let result;
+    let committedList = null;
     await io.updateGlobal((vars) => {
       if (!plainObj(vars)) vars = {};
-      const v = plainObj(vars[K.KEY]) && Array.isArray(vars[K.KEY].列表) ? vars[K.KEY].列表.map(cleanItem).filter(Boolean) : [];
-      const next = fn(v);
+      const hasGlobalList = plainObj(vars[K.KEY]) && Array.isArray(vars[K.KEY].列表);
+      const base = hasGlobalList ? vars[K.KEY].列表.map(cleanItem).filter(Boolean) : readBackup();
+      const next = fn(base);
       if (next && next.error) { result = next; return vars; }
       const out = Array.isArray(next) ? next : next.list;
       result = Array.isArray(next) ? { ok: true } : next;
-      vars[K.KEY] = { 版本: 1, 列表: out };
+      committedList = out.map(cleanItem).filter(Boolean);
+      vars[K.KEY] = { 版本: 1, 列表: committedList };
       return vars;
     });
-    if (!result || !result.error) writeBackup(readRaw().list);
+    if ((!result || !result.error) && Array.isArray(committedList)) {
+      const after = readRaw();
+      if (!after.error && !after.missing) writeBackup(after.list);
+      else writeBackup(committedList);
+    }
     return result && result.error ? { ok: false, ...result } : { ok: true, ...(result || {}) };
   }
 
@@ -2516,16 +2994,37 @@ const KEEP_PREFIX = '【Lưu lại khi gỡ】';
 const KIND_LABEL = { entry: 'Entry', regex: 'Regex', script: 'Script' };
 const BACKUP_NAME = /^bk-([a-z0-9]+)/;
 
-const blank = () => ({ v: 1, records: [], lastCheck: 0 });
+const blank = (protectedReason = null) => ({
+  v: 1,
+  records: [],
+  lastCheck: 0,
+  ...(protectedReason ? { readonly: true, error: protectedReason } : {}),
+});
 
+/**
+ * 读取本地导入记录：
+ * - 首次未初始化（全局变量里该键为 undefined / null）：返回可写的空记录；
+ * - 读取抛错、数据结构异常、或来自更高版本（v > 1）：标记为只读受保护态（readonly: true），严禁静默当空白覆盖原有卸载索引。
+ */
 function readState(tv) {
-  let raw = null;
+  let vars;
   try {
-    raw = tv.getGlobal()?.[STATE_KEY] ?? null;
-  } catch {
-    // 读不到就当没有记录
+    vars = tv.getGlobal();
+  } catch (err) {
+    return blank(`Tạm thời không đọc được lịch sử nhập (${err?.message || err}), đã chuyển sang chỉ đọc để khỏi ghi đè bản ghi cũ`);
   }
-  if (!raw || typeof raw !== 'object' || raw.v !== 1 || !Array.isArray(raw.records)) return blank();
+  const raw = vars?.[STATE_KEY];
+  if (raw === undefined || raw === null) return blank();
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    return blank('Lịch sử nhập có cấu trúc bất thường, đã chuyển sang chỉ đọc để khỏi ghi đè bản ghi cũ');
+  }
+  const ver = Number(raw.v);
+  if (Number.isFinite(ver) && ver > 1) {
+    return blank(`Lịch sử nhập trên máy thuộc bản Xưởng mới hơn (v${ver}), script này không ghi được, hãy cập nhật script “Xưởng sáng tạo Đấu La” trước`);
+  }
+  if (raw.v !== 1 || !Array.isArray(raw.records)) {
+    return blank('Không nhận ra định dạng lịch sử nhập, đã chuyển sang chỉ đọc để khỏi ghi đè bản ghi cũ');
+  }
   const copy = JSON.parse(JSON.stringify(raw));
   return {
     v: 1,
@@ -2534,17 +3033,31 @@ function readState(tv) {
   };
 }
 
+function assertWritableState(state) {
+  if (state?.readonly) {
+    throw new EntryError(state.error || 'Lịch sử nhập đang ở chế độ chỉ đọc, đã dừng ghi để khỏi mất thông tin dùng khi gỡ', 'state-protected');
+  }
+}
+
 async function writeState(tv, state) {
-  const value = JSON.parse(JSON.stringify(state));
-  await tv.updateGlobal(vars => ({ ...vars, [STATE_KEY]: value }));
+  assertWritableState(state);
+  const { readonly: _ro, error: _err, ...clean } = state;
+  const value = JSON.parse(JSON.stringify(clean));
+  await tv.updateGlobal(vars => {
+    const existing = vars?.[STATE_KEY];
+    if (existing && typeof existing === 'object' && !Array.isArray(existing) && Number(existing.v) > 1) {
+      throw new EntryError(`Lịch sử nhập trên máy thuộc bản Xưởng mới hơn (v${existing.v}), đã dừng ghi`, 'state-protected');
+    }
+    return { ...vars, [STATE_KEY]: value };
+  });
   await tv.saveSettings();
 }
 
-/** 只改「上次查更新」的时间，不碰记录：查更新不排队，不能拿旧记录盖掉正在进行的导入 */
+/** 只改「上次查更新」的时间，不碰记录：查更新不排队，不能拿旧记录盖掉正在进行的导入，也不触碰高版本记录 */
 function touchLastCheck(tv, time) {
   return tv.updateGlobal(vars => {
     const cur = vars?.[STATE_KEY];
-    return cur && typeof cur === 'object' ? { ...vars, [STATE_KEY]: { ...cur, lastCheck: time } } : vars;
+    return cur && typeof cur === 'object' && !Array.isArray(cur) && cur.v === 1 ? { ...vars, [STATE_KEY]: { ...cur, lastCheck: time } } : vars;
   });
 }
 
@@ -2601,7 +3114,7 @@ async function deleteBackups(tv, ids) {
   const { worldbook } = (await tv.deleteEntries(BACKUP_BOOK, e => ids.has(backupId(e.name)))) ?? {};
   if (Array.isArray(worldbook) && !worldbook.length) await tv.deleteBook(BACKUP_BOOK);
 }
-return { STATE_KEY, BACKUP_BOOK, KEEP_PREFIX, readState, writeState, touchLastCheck, writeBackups, readBackups, deleteBackups };
+return { STATE_KEY, BACKUP_BOOK, KEEP_PREFIX, readState, assertWritableState, writeState, touchLastCheck, writeBackups, readBackups, deleteBackups };
 })();
 
 // entry/src/core.js
@@ -2617,15 +3130,15 @@ const m_entry_src_core = (() => {
 // - 头像不动原版（只是叠在内置图上的登记，见 avatars.js），存档进开局页的存档列表（见 saves.js），都不用备份。
 
 const { analyzeCode } = m_shared_codeflags;
-const { isBookStamp, isCoreScript, isManagedExtEntry } = m_shared_douluo;
-const { KINDS, KIND_OPS, LIMITS, PartError, hashInput, normalizePart, oneLine } = m_shared_parts;
+const { isBookStamp, isCoreScript, isEntryScript, isManagedExtEntry } = m_shared_douluo;
+const { KINDS, KIND_OPS, LIMITS, PartError, hashInput, legacyScriptHashInput, normalizePart, oneLine } = m_shared_parts;
 const { AVATAR_DIR, avatarOwner, bytesOf, readAvatarRows, writeAvatarRows } = m_entry_src_avatars;
 const { EntryError } = m_entry_src_host;
 const { luckClashWithInstalled, readLuckRows, writeLuckRows } = m_entry_src_luck;
 const { readSoulRows, soulClashWithInstalled, writeSoulRows } = m_entry_src_soul;
 const { sha256Bytes, sha256Hex } = m_entry_src_sha256;
-const { BACKUP_BOOK, KEEP_PREFIX, deleteBackups, readBackups, readState, writeBackups, writeState } = m_entry_src_store;
-const ENTRY_VERSION = '1.1.2';
+const { BACKUP_BOOK, KEEP_PREFIX, assertWritableState, deleteBackups, readBackups, readState, writeBackups, writeState } = m_entry_src_store;
+const ENTRY_VERSION = '1.1.3';
 const KIND_LABEL = { entry: '条目', regex: '正则', script: '脚本', luck: 'Từ điều khí vận', soul: '武魂包', avatar: '头像', save: '存档' };
 const OP_LABEL = { add: 'thêm mới', replace: 'thay thế', disable: 'vô hiệu hoá' };
 
@@ -2636,7 +3149,7 @@ const MAX_BATCH = 30;
 // 斗罗卡主世界书里一定有的条目：角色改过名也能认出来
 const TARGET_MARK = 'Hệ thống sức mạnh Đấu La';
 // 轻量版卡：卡上写着主世界书的名字，书要到开局页下载安装（远程世界书）
-const NO_BOOK_NOTE = name => `主世界书「${name}」还没装：先在开局页点“下载并安装”，装好再来导入；这一项会跳过`;
+const NO_BOOK_NOTE = name => `Worldbook chính “${name}” chưa cài: bấm “Tải và cài đặt” ở trang mở đầu trước, cài xong rồi hãy nhập; mục này sẽ bị bỏ qua`;
 const BOOK_VER = /^[0-9a-f]{12}$/;
 const CHANGED = 'Mục này bị thay đổi giữa chừng khi nhập, chưa ghi vào';
 const hexOf = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
@@ -2658,6 +3171,16 @@ function uuid() {
 async function hashOf(kind, obj) {
   try {
     return await sha256Hex(hashInput(kind, normalizePart(kind, obj)));
+  } catch (err) {
+    if (err instanceof PartError) return null;
+    throw err;
+  }
+}
+
+/** v4.0.0 之前（3.x 老卡）的脚本哈希：仅用于兼容导入旧包与干净卸载 3.x 安装记录 */
+async function legacyScriptHashOf(obj) {
+  try {
+    return await sha256Hex(legacyScriptHashInput(normalizePart('script', obj)));
   } catch (err) {
     if (err instanceof PartError) return null;
     throw err;
@@ -2825,6 +3348,7 @@ async function itemHealth(local, it) {
   const live = await liveAt(local, it);
   if (!live) return 'lost';
   if (live.hash === it.hash) return 'ok';
+  if (it.kind === 'script' && (await legacyScriptHashOf(live.obj)) === it.hash) return 'ok';
   const mine = sameName(it.kind, live.obj, it.name) || (it.target?.name != null && sameName(it.kind, live.obj, it.target.name));
   return mine ? 'changed' : 'lost';
 }
@@ -2923,6 +3447,9 @@ async function partState(local, state, work, mineKeys, ownScriptId, p) {
   if (p.kind === 'luck') return luckState(local, work, p);
   if (p.kind === 'soul') return soulState(local, work, p);
   if (p.op === 'add') {
+    if (p.kind === 'script' && (isEntryScript(p.name) || isEntryScript(p.data?.name))) {
+      return { state: 'missing', note: '“Xưởng sáng tạo Đấu La” là script của chính Xưởng, tác phẩm không được thêm script trùng tên, mục này bị bỏ qua' };
+    }
     if (p.kind === 'entry') {
       if (work.wbMode === 'separate') return { state: 'ready' };
       if (!local.primary) return { state: 'missing', note: local.primaryMissing ? NO_BOOK_NOTE(local.primaryMissing) : 'Nhân vật này chưa gắn worldbook chính, entry không có chỗ đặt, sẽ bỏ qua' };
@@ -2933,7 +3460,10 @@ async function partState(local, state, work, mineKeys, ownScriptId, p) {
   const hit = await locate(local, p.kind, p.target);
   if (!hit) return p.kind === 'entry' && local.primaryMissing ? { state: 'missing', note: NO_BOOK_NOTE(local.primaryMissing) } : { state: 'missing' };
   if (p.kind === 'entry' && isBookStamp(hit.obj.name)) return { state: 'missing', note: '这是世界书版本戳：开局页靠它认世界书版本，作品不能替换或停用，会跳过' };
-  if (p.kind === 'script' && ownScriptId && hit.obj.id === ownScriptId) {
+  if (
+    p.kind === 'script' &&
+    ((ownScriptId && hit.obj.id === ownScriptId) || isEntryScript(hit.obj.name) || isEntryScript(p.name) || isEntryScript(p.data?.name) || isEntryScript(p.target?.name))
+  ) {
     return { state: 'missing', note: 'Đây chính là script «Xưởng sáng tạo Đấu La»: để luôn có thể gỡ, nó không thể bị tác phẩm thay thế hay vô hiệu hoá, sẽ bỏ qua' };
   }
   const owner = topOwner(state.records, hit.locKey);
@@ -3028,13 +3558,15 @@ const groupBy = (list, keyOf) => {
   return m;
 };
 
-/** 一组写入：出错时这组还没成功的项都记为失败，不影响别的组 */
+/** 一组写入：出错时这组还没成功的项都记为失败，并记下 writeErr 供后续回读保备份，不影响别的组 */
 async function guard(steps, write) {
+  for (const s of steps) s.writeStarted = true;
   try {
     await write();
   } catch (err) {
     for (const s of steps) {
       s.ok = false;
+      s.writeErr = err;
       s.it.fail ??= `Ghi thất bại: ${err?.message || err}`;
     }
   }
@@ -3101,10 +3633,11 @@ function mergeRestore(lower, upper) {
  */
 async function decide(kind, it, cur, bk) {
   const curHash = cur == null ? null : await hashOf(kind, cur);
+  const matchesRecorded = async () => curHash === it.hash || (kind === 'script' && cur != null && (await legacyScriptHashOf(cur)) === it.hash);
   const label = it.target?.name ?? it.name;
   if (it.restore === 'remove') {
     if (cur == null) return { act: 'keep' };
-    if (curHash === it.hash) return { act: 'remove' };
+    if (await matchesRecorded()) return { act: 'remove' };
     return { act: 'retire', note: `「${it.name}» sau khi cài bạn đã sửa nên không xoá: đã đổi tên thành «${retireName(it.name)}» và tắt đi` };
   }
   if (!bk) return { act: 'keep', note: `「${label}» không tìm thấy bản sao lưu, chưa khôi phục được` };
@@ -3118,7 +3651,7 @@ async function decide(kind, it, cur, bk) {
   if (cur == null) return { act: 'add', value: bk.data, note: `Bản gốc «${label}» trước đó đã bị xoá, đã thêm lại nguyên trạng` };
   if (curHash === (await hashOf(kind, bk.data))) return all ? { act: 'set', value: switchBack() } : { act: 'keep' };
   const value = all ? bk.data : keepSwitch(bk.data, cur);
-  if (curHash === it.hash) return { act: 'set', value };
+  if (await matchesRecorded()) return { act: 'set', value };
   return { act: 'set', value, copy: true, note: `「${label}» sau khi cài bạn đã sửa: bản của bạn được lưu riêng thành «${retireName(nameOf(kind, cur))}» (đã tắt), bản gốc đã khôi phục` };
 }
 
@@ -3127,17 +3660,53 @@ async function decide(kind, it, cur, bk) {
  * changed(kinds)：装卸完通知卡里别的脚本重新读（头像库、开局封面）
  */
 function createCore({ tv, confirm, saves = null, changed = () => {} }) {
-  let busy = false;
+  let activeTask = null; // { token, phase: 'confirm' | 'writing', at }
+  let sessionGen = 0;
+  const BUSY_STALE_MS = 45_000;
+  const isBusyNow = () => {
+    if (!activeTask) return false;
+    if (activeTask.phase === 'writing' && Date.now() - activeTask.at > BUSY_STALE_MS) {
+      activeTask = null;
+      return false;
+    }
+    return true;
+  };
   const exclusive = async fn => {
-    if (busy) throw new EntryError('Lần nhập hoặc gỡ trước chưa xong, xin chờ một lát', 'busy');
-    busy = true;
+    if (isBusyNow()) throw new EntryError('Lần nhập hoặc gỡ trước chưa xong, xin chờ một lát', 'busy');
+    const token = ++sessionGen;
+    const task = { token, phase: 'confirm', at: Date.now() };
+    activeTask = task;
+    const markWriting = () => {
+      if (activeTask === task) {
+        task.phase = 'writing';
+        task.at = Date.now();
+      }
+    };
+    const assertSession = () => {
+      if (activeTask !== task && sessionGen !== token) {
+        throw new EntryError('Thao tác này đã quá giờ hoặc bị đóng, đã dừng các bước ghi còn lại', 'session-expired');
+      }
+    };
     try {
-      return await fn();
+      return await fn({ markWriting, assertSession });
     } finally {
-      busy = false;
+      if (activeTask === task) activeTask = null;
+    }
+  };
+  /** 浮层关闭或超时后释放卡死的 busy 状态（写入中的超期任务交由 sessionGen 拦截，不踩新操作） */
+  const onOverlayClose = () => {
+    if (!activeTask) return;
+    if (activeTask.phase === 'confirm' || Date.now() - activeTask.at > 15_000) {
+      sessionGen += 1;
+      activeTask = null;
     }
   };
   const ownScriptId = () => tv.scriptId();
+  const assertSameChar = (expectedCharId, expectedCharName, action = 'ghi vào') => {
+    if (tv.charId() !== expectedCharId) {
+      throw new EntryError(`SillyTavern đã đổi nhân vật giữa chừng (trước đó là “${expectedCharName || expectedCharId}”), đã dừng thao tác ${action} để khỏi ghi nhầm thẻ`, 'char-changed');
+    }
+  };
 
   async function statesFor(local, state, work, parts) {
     const mine = findRecord(state, work.id, local.charId);
@@ -3185,6 +3754,7 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
 
   const recordRow = r => ({
     workId: r.workId,
+    charId: r.charId,
     title: r.title,
     author: r.author?.name ?? '',
     version: r.version,
@@ -3230,12 +3800,13 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
 
   /** 装它的角色已经被删了的记录：只撤全局里的头像、气运、武魂、存档登记和备份，不碰任何角色（调用方负责排队和确认） */
   async function forgetOrphan(rec, state) {
+    assertWritableState(state);
     const problems = [];
     problems.push(...(await removeAvatars(tv, rec)));
     problems.push(...(await removeLucks(tv, rec)));
     problems.push(...(await removeSouls(tv, rec)));
-    // 存档只按作品记：同一个作品别的角色上还装着，就别删
-    const shared = state.records.some(r => r !== rec && r.workId === rec.workId);
+    // 存档只按作品记：同一个作品别的角色上还装着存档，就别删
+    const shared = state.records.some(r => r !== rec && r.workId === rec.workId && r.items.some(it => it.kind === 'save'));
     if (rec.items.some(it => it.kind === 'save') && saves && !shared) {
       const r = await saves.removeByWork(rec.workId);
       if (!r.ok) problems.push(`Chưa xoá được bản lưu: ${r.error}`);
@@ -3259,6 +3830,7 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
     const local = new Local(tv);
     if (charId !== local.charId) throw new EntryError('Hãy chuyển sang nhân vật đã cài tác phẩm này rồi hãy gỡ', 'other-character');
     const state = readState(tv);
+    assertWritableState(state);
     const idx = state.records.findIndex(r => r.workId === workId && r.charId === charId);
     if (idx < 0) return { problems: [] };
     const rec = state.records[idx];
@@ -3304,51 +3876,95 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
     }
     const backups = await readBackups(tv, new Set(own.map(it => it.backup).filter(Boolean)));
 
-    // 头像、气运、武魂、存档：不动原版，删掉这条记录装的就行
-    problems.push(...(await removeAvatars(tv, rec)));
-    problems.push(...(await removeLucks(tv, rec)));
-    problems.push(...(await removeSouls(tv, rec)));
-    if (rec.items.some(it => it.kind === 'save')) {
-      if (!saves) problems.push('Không tìm thấy chức năng bản lưu mở đầu, bản lưu do tác phẩm này cài chưa được xoá');
-      else {
-        const r = await saves.removeByWork(rec.workId);
-        if (!r.ok) problems.push(`Chưa xoá được bản lưu: ${r.error}`);
-      }
+    // 条目：每本世界书写一次（先写角色侧世界书/正则/脚本；写完每本绕过缓存二次验盘确认磁盘已真正还原/移除，防 HTTP 500 假成功删光备份）
+    const ownEntryGroups = groupBy(own.filter(it => it.kind === 'entry' && it.loc), it => it.loc.book);
+    const needBookLease = ownEntryGroups.size > 0 || Boolean(rec.createdBook && rec.book);
+    const bookLease = needBookLease && typeof tv.acquireBookLease === 'function' ? tv.acquireBookLease('workshop') : null;
+    if (needBookLease && typeof tv.acquireBookLease === 'function' && !bookLease) {
+      throw new EntryError('Worldbook đang được ghi, chờ một chút rồi thử lại', 'book-busy');
     }
+    try {
+      for (const [book, items] of ownEntryGroups) {
+        if (!tv.bookNames().includes(book)) {
+          problems.push(`Worldbook «${book}» đã mất, ${items.length} mục bên trong không thể khôi phục`);
+          continue;
+        }
+        assertSameChar(charId, local.charName, 'Gỡ');
+        const expectations = [];
+        await tv.updateBook(book, async entries => {
+          const drop = new Set();
+          const extra = [];
+          for (const it of items) {
+            const i = entries.findIndex(e => e.uid === it.loc.uid);
+            const cur = i >= 0 ? entries[i] : null;
+            const d = await decide('entry', it, cur, backups.get(it.backup));
+            if (d.note) problems.push(d.note);
+            if (d.act === 'remove') {
+              drop.add(cur);
+              if (cur) expectations.push({ act: 'remove', uid: cur.uid, name: cur.name, content: cur.content });
+            } else if (d.act === 'retire') {
+              const retired = { ...cur, name: retireName(cur.name), enabled: false };
+              entries[i] = retired;
+              expectations.push({ act: 'retire', uid: cur.uid, name: retired.name, content: cur.content });
+            } else if (d.act === 'add') {
+              extra.push({ ...d.value });
+              expectations.push({ act: 'add', name: d.value.name, content: d.value.content });
+            } else if (d.act === 'set') {
+              if (d.copy) extra.push({ ...cur, uid: undefined, name: retireName(cur.name), enabled: false });
+              entries[i] = { ...d.value, uid: cur.uid };
+              expectations.push({ act: 'set', uid: cur.uid, name: d.value.name, content: d.value.content, enabled: d.value.enabled !== false });
+            }
+          }
+          return entries.filter(e => !drop.has(e)).concat(extra);
+        });
 
-    // 条目：每本世界书写一次
-    for (const [book, items] of groupBy(own.filter(it => it.kind === 'entry' && it.loc), it => it.loc.book)) {
-      if (!tv.bookNames().includes(book)) {
-        problems.push(`Worldbook «${book}» đã mất, ${items.length} mục bên trong không thể khôi phục`);
-        continue;
-      }
-      await tv.updateBook(book, async entries => {
-        const drop = new Set();
-        const extra = [];
-        for (const it of items) {
-          const i = entries.findIndex(e => e.uid === it.loc.uid);
-          const cur = i >= 0 ? entries[i] : null;
-          const d = await decide('entry', it, cur, backups.get(it.backup));
-          if (d.note) problems.push(d.note);
-          if (d.act === 'remove') drop.add(cur);
-          else if (d.act === 'retire') entries[i] = { ...cur, name: retireName(cur.name), enabled: false };
-          else if (d.act === 'add') extra.push({ ...d.value });
-          else if (d.act === 'set') {
-            if (d.copy) extra.push({ ...cur, uid: undefined, name: retireName(cur.name), enabled: false });
-            entries[i] = { ...d.value, uid: cur.uid };
+        // 绕过内存缓存直连磁盘核验每项还原是否真正落盘（拦住 ST saveWorldInfo 对 HTTP 500 静默吞错）
+        if (expectations.length) {
+          const diskReader = typeof tv.savedBookEntries === 'function' ? tv.savedBookEntries : tv.savedEntries;
+          if (typeof diskReader === 'function') {
+            let diskRows;
+            try {
+              diskRows = await diskReader(book);
+            } catch (err) {
+              throw new EntryError(`Kiểm tra sau khi gỡ: worldbook “${book}” chưa lưu được xuống đĩa (${err?.message || err}), đã giữ bản ghi nhập và bản sao lưu gốc, hãy thử lại`, 'uninstall-save-failed');
+            }
+            const hasUid = diskRows.some(r => r && r.uid != null);
+            const byUid = hasUid ? new Map(diskRows.map(r => [r.uid, r])) : null;
+            for (const exp of expectations) {
+              let ok = false;
+              if (exp.act === 'remove') {
+                ok = byUid ? !byUid.has(exp.uid) : !diskRows.some(r => r.name === exp.name && r.content === exp.content);
+              } else if (exp.act === 'retire') {
+                const hit = byUid ? byUid.get(exp.uid) : diskRows.find(r => r.name === exp.name && r.content === exp.content);
+                ok = Boolean(hit && hit.name === exp.name && (hit.enabled === undefined || hit.enabled === false));
+              } else if (exp.act === 'set') {
+                const hit = byUid ? byUid.get(exp.uid) : diskRows.find(r => r.name === exp.name && r.content === exp.content);
+                ok = Boolean(hit && hit.name === exp.name && hit.content === exp.content && (hit.enabled === undefined || hit.enabled === exp.enabled));
+              } else if (exp.act === 'add') {
+                ok = diskRows.some(r => r.name === exp.name && r.content === exp.content);
+              }
+              if (!ok) {
+                throw new EntryError(`Worldbook «${book}”: thay đổi khi gỡ chưa lưu được (SillyTavern lưu lỗi), đã giữ bản ghi nhập và bản sao lưu gốc, hãy gỡ lại`, 'uninstall-save-failed');
+              }
+            }
           }
         }
-        return entries.filter(e => !drop.has(e)).concat(extra);
-      });
-    }
+      }
 
-    // 作品自带的独立世界书：空了就解绑并删掉，还有你自己加的或改过的条目就留着
-    if (rec.createdBook && rec.book && !(await dropEmptyBook(tv, rec.book))) {
-      problems.push(`Worldbook «${rec.book}» còn có mục bạn tự thêm hoặc đã sửa, giữ lại không xoá`);
+      // 作品自带的独立世界书：空了就解绑并删掉，还有你自己加的或改过的条目就留着
+      if (rec.createdBook && rec.book) {
+        assertSameChar(charId, local.charName, 'Gỡ');
+        if (!(await dropEmptyBook(tv, rec.book))) {
+          problems.push(`Worldbook «${rec.book}» còn có mục bạn tự thêm hoặc đã sửa, giữ lại không xoá`);
+        }
+      }
+    } finally {
+      tv.releaseBookLease?.(bookLease);
     }
 
     const regexItems = own.filter(it => it.kind === 'regex' && it.loc);
     if (regexItems.length) {
+      assertSameChar(charId, local.charName, 'Gỡ');
       await tv.updateRegexes(async list => {
         const drop = new Set();
         const extra = [];
@@ -3372,6 +3988,7 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
 
     const scriptItems = own.filter(it => it.kind === 'script' && it.loc);
     if (scriptItems.length) {
+      assertSameChar(charId, local.charName, 'Gỡ');
       await tv.updateScripts(async trees => {
         const drop = new Set();
         const extra = [];
@@ -3392,6 +4009,19 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
         const prune = list => list.filter(s => !drop.has(s)).map(t => (t?.type === 'folder' && Array.isArray(t.scripts) ? { ...t, scripts: prune(t.scripts) } : t));
         return prune(trees).concat(extra);
       });
+    }
+
+    // 头像、气运、武魂、存档：不动原版，删掉这条记录装的就行；开局存档按作品共享，别的角色还装着时不能误删
+    problems.push(...(await removeAvatars(tv, rec)));
+    problems.push(...(await removeLucks(tv, rec)));
+    problems.push(...(await removeSouls(tv, rec)));
+    const sharedSave = state.records.some(r => r !== rec && r.workId === rec.workId && r.items.some(it => it.kind === 'save'));
+    if (rec.items.some(it => it.kind === 'save') && !sharedSave) {
+      if (!saves) problems.push('Không tìm thấy chức năng bản lưu mở đầu, bản lưu do tác phẩm này cài chưa được xoá');
+      else {
+        const r = await saves.removeByWork(rec.workId);
+        if (!r.ok) problems.push(`Chưa xoá được bản lưu: ${r.error}`);
+      }
     }
 
     state.records.splice(idx, 1);
@@ -3424,7 +4054,10 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
         if (err instanceof PartError) throw new EntryError(`「${p.name}» định dạng không đúng: ${err.message}`, 'bad-payload');
         throw err;
       }
-      if ((await sha256Hex(hashInput(p.kind, data))) !== p.hash) throw new EntryError(`「${p.name}» có nội dung không khớp mã kiểm tra, đã dừng nhập, không thay đổi gì`, 'bad-payload');
+      const v4Hash = await sha256Hex(hashInput(p.kind, data));
+      const hashOk = v4Hash === p.hash || (p.kind === 'script' && (await sha256Hex(legacyScriptHashInput(data))) === p.hash);
+      if (!hashOk) throw new EntryError(`「${p.name}» có nội dung không khớp mã kiểm tra, đã dừng nhập, không thay đổi gì`, 'bad-payload');
+      if (p.kind === 'script') p.hash = v4Hash;
       if (p.kind === 'avatar') {
         // 头像的身份和图片也要对得上：图片按内容哈希核对
         if (`${data.全名}|${data['Biến thể']}` !== p.key) throw new EntryError(`Avatar «${p.name}» có tên nhân vật không khớp, đã dừng nhập`, 'bad-payload');
@@ -3478,21 +4111,28 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
     return importWork({ payload: pl, selected: sel }, progress);
   }
   async function importWork(input, progress = () => {}) {
-    return exclusive(async () => {
+    return exclusive(async ({ markWriting, assertSession }) => {
       const prep = await prepareImport(input);
       const local = new Local(tv);
-      const { mine, states } = await statesFor(local, readState(tv), prep.work, prep.picked);
+      const initialCharId = local.charId;
+      const initialCharName = local.charName;
+      const state = readState(tv);
+      assertWritableState(state);
+      const { mine, states } = await statesFor(local, state, prep.work, prep.picked);
       const ok = await confirm({
         type: 'import',
         work: prep.work,
-        character: local.charName,
+        character: initialCharName,
         book: bookOf(prep.work, local),
         existing: mine ? { version: mine.version } : null,
         items: importItems(prep.picked, states),
       });
       if (!ok) throw new EntryError('Đã hủy nhập trong SillyTavern', 'cancelled');
+      assertSession();
+      assertSameChar(initialCharId, initialCharName, 'Nhập');
+      markWriting();
       progress('writing');
-      return applyImport(prep, { repair: input?.repair === true });
+      return applyImport(prep, { repair: input?.repair === true, expectedCharId: initialCharId, expectedCharName: initialCharName });
     });
   }
 
@@ -3500,21 +4140,30 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
    * 确认之后真正写酒馆（调用方负责排队）。装过旧版就先撤旧版；repair 见 uninstallRecord；
    * orphans：同一作品装在已删角色上的旧记录，先清掉它们的全局登记，免得存档重复
    */
-  async function applyImport({ work, picked, images }, { repair = false, orphans = [] } = {}) {
+  async function applyImport({ work, picked, images }, { repair = false, orphans = [], expectedCharId = null, expectedCharName = '' } = {}) {
     const problems = [];
+    if (expectedCharId) assertSameChar(expectedCharId, expectedCharName, 'Nhập');
     let local = new Local(tv);
-    let state;
+    const lockedCharId = expectedCharId || local.charId;
+    const lockedCharName = expectedCharName || local.charName;
+    let state = readState(tv);
+    assertWritableState(state);
     for (const rec of orphans) {
       const cur = readState(tv);
+      assertWritableState(cur);
       const same = cur.records.find(r => r.workId === rec.workId && r.charId === rec.charId);
       if (same) problems.push(...(await forgetOrphan(same, cur)));
     }
+    assertSameChar(lockedCharId, lockedCharName, 'Nhập');
     state = readState(tv);
+    assertWritableState(state);
     const mine = findRecord(state, work.id, local.charId);
     if (mine) {
       problems.push(...(await uninstallRecord(mine.workId, mine.charId, { repair })).problems);
+      assertSameChar(lockedCharId, lockedCharName, 'Nhập');
       local = new Local(tv);
       state = readState(tv);
+      assertWritableState(state);
     }
     const { states } = await statesFor(local, state, work, picked);
 
@@ -3571,66 +4220,86 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
     state.records.push(record);
     await writeState(tv, state);
 
-    // 条目：改原版的一次写完，再加新条目
+    // 条目：改原版的一次写完，再加新条目（写主书期间持租约锁防剧情窗口并发互踩）
     const entryMods = steps.filter(s => s.p.kind === 'entry' && s.p.op !== 'add');
-    if (entryMods.length) {
-      await guard(entryMods, () =>
-        tv.updateBook(local.primary, async entries => {
-          for (const s of entryMods) {
-            const i = entries.findIndex(e => e.uid === s.hit.loc.uid);
-            if (i < 0 || (await hashOf('entry', entries[i])) !== s.hit.hash) {
-              s.it.fail = CHANGED;
-              continue;
-            }
-            const cur = entries[i];
-            entries[i] = s.p.op === 'replace' ? keepSwitch({ ...s.p.data, name: cur.name, strategy: s.p.data.strategy && cur.strategy ? { ...s.p.data.strategy, keys: [...new Set([...(cur.strategy.keys || []), ...(s.p.data.strategy.keys || [])])] } : s.p.data.strategy, uid: cur.uid, ...(cur.extra ? { extra: cur.extra } : {}) }, cur) : { ...cur, enabled: false };
-            s.ok = true;
-          }
-          return entries;
-        }),
-      );
-    }
-
     const entryAdds = steps.filter(s => s.p.kind === 'entry' && s.p.op === 'add');
-    if (entryAdds.length) {
-      await guard(entryAdds, async () => {
-        let book = local.primary;
-        if (work.wbMode === 'separate') {
-          book = uniqueBookName(tv.bookNames(), work.bookName || work.title);
-          await tv.createBook(book);
-          record.createdBook = true;
-        }
-        record.book = book;
-        await writeState(tv, state);
-        const { new_entries: added } = await tv.addEntries(
-          book,
-          entryAdds.map(s => s.p.data),
+    let addBookTarget = null;
+    let addBookBeforeUids = null;
+    const impBookLease = (entryMods.length || entryAdds.length) ? (tv.acquireBookLease?.('workshop') ?? null) : null;
+    try {
+      if (entryMods.length) {
+        await guard(entryMods, () =>
+          tv.updateBook(local.primary, async entries => {
+            for (const s of entryMods) {
+              const i = entries.findIndex(e => e.uid === s.hit.loc.uid);
+              if (i < 0 || (await hashOf('entry', entries[i])) !== s.hit.hash) {
+                s.it.fail = CHANGED;
+                continue;
+              }
+              const cur = entries[i];
+              entries[i] = s.p.op === 'replace'
+                ? keepSwitch({ ...s.p.data, name: cur.name, strategy: s.p.data.strategy && cur.strategy ? { ...s.p.data.strategy, keys: [...new Set([...(cur.strategy.keys || []), ...(s.p.data.strategy.keys || [])])] } : s.p.data.strategy, uid: cur.uid, ...(cur.extra ? { extra: cur.extra } : {}), ...(cur.extensions ? { extensions: cur.extensions } : {}) }, cur)
+                : { ...cur, enabled: false };
+              s.ok = true;
+            }
+            return entries;
+          }),
         );
-        entryAdds.forEach((s, k) => {
-          const uid = added?.[k]?.uid;
-          if (uid == null) return;
-          s.it.loc = { book, uid };
-          s.it.locKey = entryKey(book, uid);
-          s.ok = true;
-        });
-      });
-      if (record.createdBook && entryAdds.some(s => s.ok)) {
-        try {
-          const cb = tv.charBooks() ?? {};
-          await tv.rebindBooks({ primary: cb.primary ?? null, additional: [...(cb.additional ?? []).filter(n => n !== record.book), record.book] });
-        } catch (err) {
-          problems.push(`Worldbook mới «${record.book}» chưa gắn được vào nhân vật (${err?.message || err}), hãy tự thêm vào trong cài đặt worldbook của nhân vật`);
-        }
-      } else if (record.createdBook) {
-        await dropEmptyBook(tv, record.book);
-        record.createdBook = false;
       }
+
+      if (entryAdds.length) {
+        await guard(entryAdds, async () => {
+          let book = local.primary;
+          if (work.wbMode === 'separate') {
+            book = uniqueBookName(tv.bookNames(), work.bookName || work.title);
+            await tv.createBook(book);
+            record.createdBook = true;
+            addBookBeforeUids = new Set();
+          } else {
+            addBookBeforeUids = new Set((await local.book(book)).map(e => e.uid));
+          }
+          addBookTarget = book;
+          record.book = book;
+          await writeState(tv, state);
+          const { new_entries: added } = await tv.addEntries(
+            book,
+            entryAdds.map(s => s.p.data),
+          );
+          entryAdds.forEach((s, k) => {
+            const uid = added?.[k]?.uid;
+            if (uid == null) return;
+            s.it.loc = { book, uid };
+            s.it.locKey = entryKey(book, uid);
+            s.ok = true;
+          });
+        });
+        if (record.createdBook && entryAdds.some(s => s.ok)) {
+          try {
+            assertSameChar(lockedCharId, lockedCharName, 'Gắn worldbook riêng');
+            const cb = tv.charBooks() ?? {};
+            await tv.rebindBooks({ primary: cb.primary ?? null, additional: [...(cb.additional ?? []).filter(n => n !== record.book), record.book] });
+          } catch (err) {
+            problems.push(`Worldbook mới «${record.book}» chưa gắn được vào nhân vật (${err?.message || err}), hãy tự thêm vào trong cài đặt worldbook của nhân vật`);
+          }
+        } else if (record.createdBook) {
+          let dropped = false;
+          try {
+            if (tv.charId() === lockedCharId) dropped = await dropEmptyBook(tv, record.book);
+          } catch {
+            dropped = false;
+          }
+          if (dropped) record.createdBook = false;
+        }
+      }
+    } finally {
+      tv.releaseBookLease?.(impBookLease);
     }
 
     const regexSteps = steps.filter(s => s.p.kind === 'regex');
     if (regexSteps.length) {
-      await guard(regexSteps, () =>
-        tv.updateRegexes(async list => {
+      await guard(regexSteps, () => {
+        assertSameChar(lockedCharId, lockedCharName, 'Ghi regex');
+        return tv.updateRegexes(async list => {
           const ids = new Set(list.map(r => r.id));
           for (const s of regexSteps) {
             if (s.p.op === 'add') {
@@ -3651,8 +4320,8 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
             s.ok = true;
           }
           return list;
-        }),
-      );
+        });
+      });
     }
 
     // 头像：图片按哈希存进酒馆（同一张只传一次），再一次性登记
@@ -3760,8 +4429,9 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
 
     const scriptSteps = steps.filter(s => s.p.kind === 'script');
     if (scriptSteps.length) {
-      await guard(scriptSteps, () =>
-        tv.updateScripts(async trees => {
+      await guard(scriptSteps, () => {
+        assertSameChar(lockedCharId, lockedCharName, 'Ghi script');
+        return tv.updateScripts(async trees => {
           const ids = new Set(flatScripts(trees).map(x => x.id));
           for (const s of scriptSteps) {
             if (s.p.op === 'add') {
@@ -3783,52 +4453,147 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
             s.ok = true;
           }
           return trees;
-        }),
-      );
+        });
+      });
     }
 
-    // 读回来核对，记下实际存进去的样子
-    const after = new Local(tv);
+    // 读回来核对，记下实际存进去的样子；若半途写世界书/正则/脚本抛错，先回读实际内容，无法确认未改动时绝不删记录与备份
+    let after = null;
+    try {
+      const cand = new Local(tv);
+      if (cand.charId === local.charId) after = cand;
+    } catch {
+      // 期间切角色或读取失败：按无法确认未改动处理
+    }
     const savedIds = saveSteps.length && saves ? new Set(saves.list().filter(x => x.Nguồn?.作品 === work.id).map(x => x.id)) : new Set();
+    const preserveForBackup = new Set();
+    const matchedAddUids = new Set();
+
     for (const s of steps) {
-      if (!s.ok || s.it.fail) continue;
-      if (s.p.kind === 'avatar' || s.p.kind === 'save' || s.p.kind === 'luck' || s.p.kind === 'soul') {
-        const there =
-          s.p.kind === 'avatar'
-            ? after.avatarRows().some(r => r.key === s.p.key && r.作品 === work.id && r.角色 === local.charId)
-            : s.p.kind === 'luck'
-              ? after.luckRows().some(r => r.key === s.it.loc.key && r.作品 === work.id && r.角色 === local.charId)
-              : s.p.kind === 'soul'
-                ? after.soulRows().some(r => r.key === s.it.loc.key && r.作品 === work.id && r.角色 === local.charId)
-                : savedIds.has(s.it.loc.id);
-        if (there) s.it.done = true;
-        else s.it.fail = 'Sau khi ghi không tìm thấy, có thể ghi chưa thành công';
+      if (s.ok && !s.it.fail) {
+        if (s.p.kind === 'avatar' || s.p.kind === 'save' || s.p.kind === 'luck' || s.p.kind === 'soul') {
+          const there =
+            s.p.kind === 'avatar'
+              ? (after ? after.avatarRows() : readAvatarRows(tv)).some(r => r.key === s.p.key && r.作品 === work.id && r.角色 === local.charId)
+              : s.p.kind === 'luck'
+                ? (after ? after.luckRows() : readLuckRows(tv)).some(r => r.key === s.it.loc.key && r.作品 === work.id && r.角色 === local.charId)
+                : s.p.kind === 'soul'
+                  ? (after ? after.soulRows() : readSoulRows(tv)).some(r => r.key === s.it.loc.key && r.作品 === work.id && r.角色 === local.charId)
+                  : savedIds.has(s.it.loc.id);
+          if (there) s.it.done = true;
+          else s.it.fail = 'Sau khi ghi không tìm thấy, có thể ghi chưa thành công';
+          continue;
+        }
+        let live = null;
+        let readFailed = !after;
+        if (after) {
+          try {
+            live = await liveAt(after, s.it);
+          } catch {
+            readFailed = true;
+          }
+        }
+        if (readFailed) {
+          s.it.fail = 'Ghi xong nhưng đọc lại thất bại, đã giữ bản ghi nhập và bản sao lưu gốc';
+          preserveForBackup.add(s);
+          continue;
+        }
+        if (!live) {
+          s.it.fail = 'Sau khi ghi không tìm thấy, có thể ghi chưa thành công';
+          if (s.it.backup) preserveForBackup.add(s);
+          continue;
+        }
+        s.it.hash = live.hash;
+        s.it.done = true;
         continue;
       }
-      const live = await liveAt(after, s.it);
-      if (!live) {
-        s.it.fail = 'Sau khi ghi không tìm thấy, có thể ghi chưa thành công';
-        continue;
+
+      // 写入抛错（如两步写世界书在 saveWorldInfo 阶段失败）：回读判断实际是否已改动
+      if (s.writeErr && TRACKED.has(s.p.kind)) {
+        if (s.hit) {
+          let live = null;
+          let readFailed = !after;
+          if (after) {
+            try {
+              live = await liveAt(after, s.it);
+            } catch {
+              readFailed = true;
+            }
+          }
+          const sameEnabled = live != null && (live.obj.enabled !== false) === (s.hit.obj.enabled !== false);
+          const confirmedUntouched = !readFailed && live != null && live.hash === s.hit.hash && sameEnabled;
+          if (!confirmedUntouched) {
+            if (live) s.it.hash = live.hash;
+            preserveForBackup.add(s);
+          }
+        } else if (s.p.kind === 'entry' && addBookTarget) {
+          let bookEntries = null;
+          let readFailed = !after;
+          if (after) {
+            try {
+              bookEntries = await after.book(addBookTarget);
+            } catch {
+              readFailed = true;
+            }
+          }
+          if (readFailed || !bookEntries) {
+            preserveForBackup.add(s);
+          } else {
+            for (const e of bookEntries) {
+              if ((addBookBeforeUids && addBookBeforeUids.has(e.uid)) || matchedAddUids.has(e.uid)) continue;
+              if (sameName('entry', e, s.p.name) && (await after.hash('entry', e)) === s.p.hash) {
+                matchedAddUids.add(e.uid);
+                s.it.loc = { book: addBookTarget, uid: e.uid };
+                s.it.locKey = entryKey(addBookTarget, e.uid);
+                s.it.hash = s.p.hash;
+                preserveForBackup.add(s);
+                break;
+              }
+            }
+          }
+        } else if (s.it.loc) {
+          let live = null;
+          let readFailed = !after;
+          if (after) {
+            try {
+              live = await liveAt(after, s.it);
+            } catch {
+              readFailed = true;
+            }
+          }
+          if (readFailed || live) {
+            if (live) s.it.hash = live.hash;
+            preserveForBackup.add(s);
+          }
+        }
       }
-      s.it.hash = live.hash;
-      s.it.done = true;
     }
 
-    const failed = record.items.filter(it => !it.done).map(it => ({ name: it.name, reason: it.fail || 'Chưa ghi vào được' }));
-    const unused = new Set(record.items.filter(it => !it.done && it.backup).map(it => it.backup));
-    record.items = record.items.filter(it => it.done);
-    for (const it of record.items) delete it.fail;
+    const keepStep = s => s.it.done || preserveForBackup.has(s);
+    const failed = steps.filter(s => !s.it.done).map(s => ({ name: s.it.name, reason: s.it.fail || 'Chưa ghi vào được' }));
+    const keptSteps = steps.filter(keepStep);
+    const keptBackups = new Set(keptSteps.map(s => s.it.backup).filter(Boolean));
+    const unused = new Set(steps.filter(s => !keepStep(s) && s.it.backup && !keptBackups.has(s.it.backup)).map(s => s.it.backup));
+    record.items = keptSteps.map(s => s.it);
+    for (const s of keptSteps) {
+      if (s.it.done) delete s.it.fail;
+      else s.it.uncertain = true;
+    }
     record.failed = failed;
+    if (preserveForBackup.size) {
+      problems.push('Lỗi giữa chừng khi ghi và không chắc bản gốc còn nguyên: đã giữ bản ghi nhập và bản sao lưu gốc, có thể gỡ để khôi phục trong “Lịch sử nhập”');
+    }
     if (record.items.length) {
-      record.status = 'ok';
+      record.status = preserveForBackup.size ? 'partial' : 'ok';
     } else {
       state.records = state.records.filter(r => r !== record);
-      if (record.createdBook) await dropEmptyBook(tv, record.book);
-      // 一项都没成：已经登记的头像、气运、武魂、放进去的存档也撤掉，不留没有记录管的东西
+      if (record.createdBook && tv.charId() === lockedCharId) await dropEmptyBook(tv, record.book);
+      // 一项都没成且确认未留脏改动：已经登记的头像、气运、武魂、放进去的存档也撤掉，不留没有记录管的东西
       if (avatarSteps.some(s => s.ok)) problems.push(...(await removeAvatars(tv, { workId: work.id, charId: local.charId, items: [{ kind: 'avatar' }] })));
       if (luckSteps.some(s => s.ok)) await removeLucks(tv, { workId: work.id, charId: local.charId, items: [{ kind: 'luck' }] });
       if (soulSteps.some(s => s.ok)) await removeSouls(tv, { workId: work.id, charId: local.charId, items: [{ kind: 'soul' }] });
-      if (saveSteps.some(s => s.ok)) await saves.removeByWork(work.id);
+      const sharedSave = state.records.some(r => r !== record && r.workId === work.id && r.items.some(it => it.kind === 'save'));
+      if (saveSteps.some(s => s.ok) && !sharedSave) await saves.removeByWork(work.id);
     }
     await writeState(tv, state);
     try {
@@ -3836,8 +4601,9 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
     } catch (err) {
       console.warn('[Xưởng sáng tạo Đấu La] Dọn sao lưu thất bại', err);
     }
+    const appliedCount = keptSteps.filter(s => s.it.done).length;
     notify(record.items.map(it => it.kind).concat(mine ? mine.items.map(it => it.kind) : []));
-    return { applied: record.items.length, skipped, failed, record: record.items.length ? { version: record.version } : null, problems };
+    return { applied: appliedCount, skipped, failed, record: record.items.length ? { version: record.version } : null, problems };
   }
 
   /** 通知卡里别的脚本：头像库重叠一次、气运池重建一次、开局页与扩展注册表刷新一次（出错不影响导入结果） */
@@ -3856,7 +4622,7 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
    * 先把每个作品都校验一遍，有一个不对就整批不写；写的时候各算各的，一个失败不影响后面的
    */
   async function importMany(input, progress = () => {}) {
-    return exclusive(async () => {
+    return exclusive(async ({ markWriting, assertSession }) => {
       const list = Array.isArray(input?.list) ? input.list : [];
       const title = oneLine(input?.title, 60) || '';
       if (!list.length || list.length > MAX_BATCH) throw new EntryError(`一次要重装 1～${MAX_BATCH} 个作品`, 'bad-payload');
@@ -3869,7 +4635,10 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
         preps.push({ prep, repair: one?.repair === true });
       }
       const local = new Local(tv);
+      const initialCharId = local.charId;
+      const initialCharName = local.charName;
       const state = readState(tv);
+      assertWritableState(state);
       const ids = tv.charIds?.() ?? null;
       const works = [];
       for (const x of preps) {
@@ -3888,14 +4657,21 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
           },
         });
       }
-      const ok = await confirm({ type: 'batch', ...(title ? { title } : {}), character: local.charName, works: works.map(w => w.spec) });
+      const ok = await confirm({ type: 'batch', ...(title ? { title } : {}), character: initialCharName, works: works.map(w => w.spec) });
       if (!ok) throw new EntryError(title ? 'Đã hủy nhập trong SillyTavern' : '在酒馆里取消了重装', 'cancelled');
+      assertSession();
+      assertSameChar(initialCharId, initialCharName, 'ghi vào');
+      markWriting();
       progress('writing');
       const results = [];
       for (const w of works) {
         const head = { workId: w.prep.work.id, title: w.prep.work.title, version: w.prep.work.version };
         try {
-          results.push({ ...head, ok: true, ...(await applyImport(w.prep, { repair: w.repair, orphans: w.orphans })) });
+          results.push({
+            ...head,
+            ok: true,
+            ...(await applyImport(w.prep, { repair: w.repair, orphans: w.orphans, expectedCharId: initialCharId, expectedCharName: initialCharName })),
+          });
         } catch (err) {
           results.push({ ...head, ok: false, error: err?.message || String(err) });
         }
@@ -3905,15 +4681,27 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
   }
 
   async function uninstall(input, progress = () => {}) {
-    return exclusive(async () => {
+    return exclusive(async ({ markWriting, assertSession }) => {
       const workId = String(input?.workId ?? '');
+      const wantCharId = input?.charId != null && input.charId !== '' ? String(input.charId) : null;
       const state = readState(tv);
-      const charId = tv.charId();
+      assertWritableState(state);
+      const curCharId = tv.charId();
       const candidates = state.records.filter(r => r.workId === workId);
       if (!candidates.length) throw new EntryError('Không tìm thấy bản ghi nhập của tác phẩm này', 'no-record');
-      const rec = candidates.find(r => r.charId === charId) ?? candidates[0];
-      if (rec.charId !== charId) throw new EntryError(`Tác phẩm này được cài trên nhân vật «${rec.charName}», hãy chuyển sang nhân vật đó trước rồi hãy gỡ`, 'other-character');
-      // 头像、气运、存档单独数：它们不动原版，说法不一样
+      let rec;
+      if (wantCharId !== null) {
+        rec = candidates.find(r => r.charId === wantCharId) ?? null;
+        if (!rec) throw new EntryError('Không thấy bản ghi nhập của tác phẩm này trên nhân vật đó', 'no-record');
+      } else {
+        rec = candidates.find(r => curCharId && r.charId === curCharId) ?? candidates[0];
+      }
+      const ids = tv.charIds?.() ?? null;
+      const isOrphan = rec.charId !== curCharId && Array.isArray(ids) && !ids.includes(rec.charId);
+      if (rec.charId !== curCharId && !isOrphan) {
+        throw new EntryError(`Tác phẩm này được cài trên nhân vật «${rec.charName}», hãy chuyển sang nhân vật đó trước rồi hãy gỡ`, 'other-character');
+      }
+      // 头像、气运、武魂、存档单独数：它们不动原版，说法不一样
       const counts = {};
       const kinds = {};
       const allKinds = new Set();
@@ -3924,19 +4712,40 @@ function createCore({ tv, confirm, saves = null, changed = () => {} }) {
       }
       const ok = await confirm({
         type: 'uninstall',
-        record: { title: rec.title, version: rec.version, author: rec.author?.name ?? '', character: rec.charName, counts, kinds, book: rec.createdBook ? rec.book : null },
+        record: {
+          title: rec.title,
+          version: rec.version,
+          author: rec.author?.name ?? '',
+          character: rec.charName,
+          orphan: isOrphan,
+          counts,
+          kinds,
+          book: rec.createdBook ? rec.book : null,
+        },
       });
       if (!ok) throw new EntryError('Đã hủy gỡ trong SillyTavern', 'cancelled');
+      assertSession();
+      markWriting();
       progress('writing');
+      if (isOrphan) {
+        const freshState = readState(tv);
+        assertWritableState(freshState);
+        const freshRec = freshState.records.find(r => r.workId === rec.workId && r.charId === rec.charId);
+        if (!freshRec) return { problems: [] };
+        const problems = await forgetOrphan(freshRec, freshState);
+        notify([...allKinds]);
+        return { problems };
+      }
+      assertSameChar(rec.charId, rec.charName, 'Gỡ');
       const out = await uninstallRecord(rec.workId, rec.charId);
       notify([...allKinds]);
       return out;
     });
   }
 
-  return { hello, preflight, importWork, importMany, importLocal, uninstall, records, recordsHealth };
+  return { hello, preflight, importWork, importMany, uninstall, importLocal, records, recordsHealth, onOverlayClose };
 }
-return { ENTRY_VERSION, KIND_LABEL, OP_LABEL, uuid, hashOf, createCore };
+return { ENTRY_VERSION, KIND_LABEL, OP_LABEL, uuid, hashOf, legacyScriptHashOf, createCore };
 })();
 
 // entry/src/ui.js
@@ -3965,6 +4774,7 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;b
   color:var(--ink2);font:400 22px/1 var(--serif);transition:color .2s,background-color .2s,transform .3s var(--ease)}
 .x:hover{color:var(--paper2);background:var(--ink);transform:rotate(90deg)}
 .ov.live .x{display:none}
+.ov.live.force-x .x{display:grid}
 .boot{position:absolute;inset:0;display:grid;place-items:center;text-align:center;transition:opacity .35s var(--ease)}
 .ov.live .boot{opacity:0;pointer-events:none}
 .boot .core{display:grid;justify-items:center;gap:16px}
@@ -4176,19 +4986,22 @@ function uninstallBody(spec) {
     c.replace ? `Khôi phục ${c.replace} mục bản gốc bị thay thế` : '',
     c.disable ? `mở lại ${c.disable} mục bản gốc bị vô hiệu hoá` : '',
     k.avatar ? `Gỡ ${k.avatar} avatar (về lại cái tích hợp sẵn)` : '',
-    k.luck ? `移除 ${k.luck} 个来自这个作品的气运词条包` : '',
-    k.soul ? `移除 ${k.soul} 个来自这个作品的工坊武魂包` : '',
+    k.luck ? `Gỡ ${k.luck} gói khí vận của tác phẩm này` : '',
+    k.soul ? `Gỡ ${k.soul} gói võ hồn của tác phẩm này` : '',
     k.save ? `Xoá ${k.save} bản lưu đến từ tác phẩm này` : '',
   ].filter(Boolean);
-  return `<header><span class="tag">Gỡ · Xác nhận</span>
-      <h3>«${esc(record.title)}》<small>v${esc(record.version)}${record.author ? ` · ${esc(record.author)}` : ''}</small></h3>
-      <p class="meta">Cài trên nhân vật: <b>${esc(record.character)}</b></p></header>
+  const orphanNote = record.orphan
+    ? `<div class="note warn">Nhân vật gốc “${esc(record.character)}” đã bị xoá khỏi SillyTavern: lần gỡ này chỉ dọn phần đăng ký chung tác phẩm để lại (avatar, khí vận, võ hồn và bản lưu không nhân vật nào khác dùng), bản ghi nhập và bản sao lưu không còn ai dùng; không đổi nhân vật hiện tại.</div>`
+    : `<div class="note">Sẽ: ${parts.join('，') || 'Xoá bản ghi nhập này'}。${record.book ? `Worldbook đi kèm tác phẩm «${esc(record.book)}» sẽ được gỡ liên kết và xoá (nếu bên trong có entry bạn tự thêm thì giữ lại).` : ''}</div>
+      <div class="note">Phần bạn đã sửa sau khi cài không bị xoá thẳng: nó được đổi tên thành “【Lưu lại khi gỡ】…” và tắt đi, để bạn tự xử lý.</div>`;
+  return `<header><span class="tag">${record.orphan ? 'Dọn bản ghi mồ côi · Xác nhận' : 'Gỡ · Xác nhận'}</span>
+      <h3>《${esc(record.title)}》<small>v${esc(record.version)}${record.author ? ` · ${esc(record.author)}` : ''}</small></h3>
+      <p class="meta">Cài trên nhân vật: <b>${esc(record.character)}</b>${record.orphan ? ' (đã xoá)' : ''}</p></header>
     <div class="body">
-      <div class="note">Sẽ${parts.join('，') || 'Xoá bản ghi nhập này'}。${record.book ? `Worldbook đi kèm tác phẩm «${esc(record.book)}» sẽ được gỡ liên kết và xoá (nếu bên trong có entry bạn tự thêm thì giữ lại).` : ''}</div>
-      <div class="note">Nội dung bạn đã sửa sau khi cài sẽ không bị xoá thẳng: sẽ đổi tên thành «【Lưu lại khi gỡ】…» và tắt đi, để bạn tự xử lý.</div>
+      ${orphanNote}
     </div>
-    <footer><small>Hộp xác nhận này do script “Xưởng sáng tạo Đấu La” trong thẻ bật lên.</small>
-      <span class="btns"><button class="btn" type="button" data-no>Hủy</button><button class="btn danger arm" type="button" data-yes disabled>Gỡ</button></span></footer>`;
+    <footer><small>Hộp xác nhận này do script “Xưởng sáng tạo Đấu La” của thẻ mở.</small>
+      <span class="btns"><button class="btn" type="button" data-no>Huỷ</button><button class="btn danger arm" type="button" data-yes disabled>${record.orphan ? 'Dọn bản ghi' : 'Gỡ'}</button></span></footer>`;
 }
 
 // "📘 Hướng dẫn tạo mod" panel for the Vietnamese card's Workshop overlay (0006, ui module).
@@ -4537,11 +5350,14 @@ function createOverlay(win, { siteOrigin, onClose }) {
   let frame = null;
   let shown = false;
   let pending = null;
+  let loadCount = 0;
+  let reloadGuard = null;
 
   const close = () => {
     if (!shown) return;
     win.__dlWsDump = false;
     if (typeof __dumpPaint === 'function') __dumpPaint();
+    clearTimeout(reloadGuard);
     if (pending) pending.finish(false);
     shown = false;
     ov.classList.remove('on');
@@ -4631,14 +5447,28 @@ function createOverlay(win, { siteOrigin, onClose }) {
     /** 显示浮层；给了 url 就（重新）加载网站，不给就接着用已经开着的 */
     show(url) {
       if (url) {
+        clearTimeout(reloadGuard);
+        loadCount = 0;
         frame?.remove();
-        ov.classList.remove('live', 'offline');
+        ov.classList.remove('live', 'offline', 'force-x');
         frame = doc.createElement('iframe');
         frame.title = 'Xưởng sáng tạo';
         frame.referrerPolicy = 'no-referrer';
         frame.allow = 'clipboard-write';
         // 不给 allow-top-navigation：网站不能把酒馆页面跳走；Discord 登录在新标签页里做，新标签页不能带着沙箱限制，所以要 allow-popups-to-escape-sandbox
         frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads');
+        // 外层无条件兜底关闭：iframe 加载报错或二次重载（如跳转错误页/存储隔离丢 embed 态）未能重新握手时，立即显露外层 × 防止移动端困死
+        frame.addEventListener?.('error', () => ov.classList.add('force-x'));
+        frame.addEventListener?.('load', () => {
+          loadCount += 1;
+          if (loadCount > 1 && ov.classList.contains('live')) {
+            clearTimeout(reloadGuard);
+            ov.classList.add('force-x');
+            reloadGuard = setTimeout(() => {
+              if (shown) ov.classList.add('force-x');
+            }, 3000);
+          }
+        });
         frame.src = url;
         ov.insertBefore(frame, ov.firstChild);
       }
@@ -4649,8 +5479,13 @@ function createOverlay(win, { siteOrigin, onClose }) {
     close,
     /** 网站发来了第一个请求：说明加载好了 */
     connected() {
-      ov.classList.remove('offline');
+      clearTimeout(reloadGuard);
+      ov.classList.remove('offline', 'force-x');
       ov.classList.add('live');
+    },
+    /** 显隐外层兜底关闭钮 */
+    showEscapeClose(on = true) {
+      ov.classList.toggle('force-x', Boolean(on));
     },
     get isLive() {
       return ov.classList.contains('live');
@@ -4664,7 +5499,7 @@ function createOverlay(win, { siteOrigin, onClose }) {
             .map(
               (r, n) => `<div class="rec" style="--i:${n}"><div><h4>${esc(r.title)}<small>v${esc(r.version)}</small></h4>
               <p>${r.author ? `${esc(r.author)} · ` : ''}Cài trên «${esc(r.character)}」· ${esc(fmtTime(r.importedAt))} · ${esc(r.parts)} mục</p></div>
-              <button class="btn danger" type="button" data-un="${esc(r.workId)}">Gỡ</button></div>`,
+              <button class="btn danger" type="button" data-un="${esc(r.workId)}" data-char="${esc(r.charId ?? '')}">Gỡ</button></div>`,
             )
             .join('')
         : '<p class="empty">Chưa nhập tác phẩm nào.</p>';
@@ -4682,7 +5517,7 @@ function createOverlay(win, { siteOrigin, onClose }) {
         else if (t.dataset.un) {
           t.disabled = true;
           try {
-            await onUninstall(t.dataset.un);
+            await onUninstall(t.dataset.un, t.dataset.char || undefined);
           } finally {
             t.disabled = false;
           }
@@ -4716,7 +5551,10 @@ function createOverlay(win, { siteOrigin, onClose }) {
       });
     },
     destroy() {
+      clearTimeout(reloadGuard);
+      shown = false;
       if (pending) pending.finish(false);
+      conceal();
       doc.removeEventListener('keydown', onKey, true);
       try {
         if (win.__TAURITAVERN_HANDLE_BACK__ === handleBack) {
@@ -4946,7 +5784,13 @@ function createEntry(scriptWindow) {
 
   function ensureOverlay() {
     if (overlay) return overlay;
-    overlay = createOverlay(tv.win, { siteOrigin, onClose: () => clearTimeout(watchdog) });
+    overlay = createOverlay(tv.win, {
+      siteOrigin,
+      onClose: () => {
+        clearTimeout(watchdog);
+        core.onOverlayClose?.();
+      },
+    });
     bridge = createBridge({
       win: tv.win,
       siteOrigin,
@@ -4989,10 +5833,10 @@ function createEntry(scriptWindow) {
       items: core.records().items,
       message,
       onRetry: () => open('/', true),
-      onUninstall: async workId => {
+      onUninstall: async (workId, charId) => {
         let next = null;
         try {
-          const out = await core.uninstall({ workId });
+          const out = await core.uninstall({ workId, ...(charId ? { charId } : {}) });
           next = out.problems.length ? { tone: 'warn', text: `Đã gỡ, có ${out.problems.length} chỗ cần lưu ý: ${out.problems.join('；')}` } : { tone: '', text: 'Đã gỡ.' };
         } catch (err) {
           if (err?.code !== 'cancelled') next = { tone: 'danger', text: err?.message || String(err) };
@@ -5034,12 +5878,24 @@ function createEntry(scriptWindow) {
     const pairs = [...new Set(state.records.filter(r => WORK_ID.test(r.workId)).map(r => `${r.workId}.${r.version}`))].slice(0, 100);
     if (!pairs.length || Date.now() - state.lastCheck < CHECK_EVERY) return;
     touchLastCheck(tv, Date.now());
-    const res = await fetch(`${SITE}/api/updates/check?w=${encodeURIComponent(pairs.join(','))}`, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
-    if (!res.ok) return;
-    const items = ((await res.json())?.items ?? []).filter(x => x?.status === 'update');
-    if (!items.length) return;
-    const text = items.length === 1 ? `《${String(items[0].title ?? '').slice(0, 40)}» đã có phiên bản mới v${Number(items[0].latest) || ''}` : `Bạn đã nhập ${items.length} tác phẩm có phiên bản mới`;
-    toast('info', `${text}. Bấm vào đây để xem thử`, { timeOut: 15_000, extendedTimeOut: 5_000, onclick: () => open('/me?tab=imports') });
+    const ac = typeof AbortController === 'function' ? new AbortController() : null;
+    const tid = ac ? setTimeout(() => { try { ac.abort(); } catch {} }, LINK_TIMEOUT) : 0;
+    let res;
+    try {
+      res = await fetch(`${SITE}/api/updates/check?w=${encodeURIComponent(pairs.join(','))}`, {
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        cache: 'no-store',
+        ...(ac ? { signal: ac.signal } : {}),
+      });
+      if (!res.ok) return;
+      const items = ((await res.json())?.items ?? []).filter(x => x?.status === 'update');
+      if (!items.length) return;
+      const text = items.length === 1 ? `《${String(items[0].title ?? '').slice(0, 40)}» đã có phiên bản mới v${Number(items[0].latest) || ''}` : `Bạn đã nhập ${items.length} tác phẩm có phiên bản mới`;
+      toast('info', `${text}. Bấm vào đây để xem thử`, { timeOut: 15_000, extendedTimeOut: 5_000, onclick: () => open('/me?tab=imports') });
+    } finally {
+      if (tid) clearTimeout(tid);
+    }
   }
 
   // 换了新版卡以后：当前角色上的作品被新卡盖掉了（或者装它们的旧角色已经删了），提醒去一键重装。

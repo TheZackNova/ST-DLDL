@@ -1,4 +1,4 @@
-// 斗罗远程正文 gf-shenlanjiadian.js 3.7.1
+// 斗罗远程正文 gf-shenlanjiadian.js 4.1.1
 function __vnDate(t) {
   if (typeof t !== 'string') return t;
   return t.replace(/(?:ng\u00e0y\s*(\d{1,2})\s*)?(?:th\u00e1ng\s*(\d{1,2})\s*)?n\u0103m\s*(\d{1,9})(\s*tr\u01b0\u1edbc)?(\s*\u0110\u1ea5u\s*La\s*l\u1ecbch)?/giu,
@@ -7,7 +7,13 @@ function __vnDate(t) {
     .replace(/([\u5e74\u6708\u65e5])\s*\u0111\u1ebfn\s*(?=\u524d?\d)/gu, '$1\u81f3');
 }
 // 斗罗金手指·深蓝加点：由 源码/build.py 生成，勿手改。逻辑见 源码/金手指/类型/深蓝加点.js，主页面见 源码/金手指/页面/，接线见 源码/金手指/入口.js。
-import { registerMvuSchema } from "https://testingcf.jsdelivr.net/gh/StageDog/tavern_resource/dist/util/mvu_zod.js";
+// __DL_INLINE_MVU_ZOD_START__
+const registerMvuSchema = (() => {
+function _dlToDotPath(path){const out=[];for(const seg of path||[]){const k=typeof seg==="object"&&seg!==null&&"key"in seg?seg.key:seg;if(typeof k==="number"){if(out.length)out[out.length-1]+=`[${k}]`;else out.push(`[${k}]`);}else if(typeof k==="symbol"){out.push(`[${JSON.stringify(String(k))}]`);}else if(/^[A-Za-z_$][\w$]*$/.test(String(k))){out.push(String(k));}else{const q=`[${JSON.stringify(String(k))}]`;if(out.length)out[out.length-1]+=q;else out.push(q);}}return out.join(".");}
+function _dlKlona(x){if(typeof x!=="object"||x===null)return x;if(Array.isArray(x)){const a=new Array(x.length);for(let i=0;i<x.length;i+=1)a[i]=_dlKlona(x[i]);return a;}if(x instanceof Date)return new Date(x.getTime());if(x instanceof RegExp)return new RegExp(x.source,x.flags);if(x instanceof Map){const m=new Map();x.forEach((v,k)=>m.set(_dlKlona(k),_dlKlona(v)));return m;}if(x instanceof Set){const s=new Set();x.forEach((v)=>s.add(_dlKlona(v)));return s;}const o={};for(const k of Object.keys(x))o[k]=_dlKlona(x[k]);return o;}
+const t=_dlToDotPath;const e=_dlKlona;const r=z;function s(s){const a=()=>{const t='function'==typeof s?s():s,e=t instanceof r.z.ZodObject?r.z.looseObject(t.shape):t;return'function'==typeof registerVariableSchema&&registerVariableSchema(r.z.object({stat_data:e}),{type:'message'}),e};a(),eventOn('mag_variable_initialized',(t,e)=>{const s=a();try{const a=s.safeParse(_.get(t,'stat_data',{}),{reportInput:!0});if(a.success)return void(t.stat_data={...t.stat_data,...a.data});n('error',r.z.prettifyError(a.error),`Khởi tạo biến của mở đầu '${e+1}' thất bại`)}catch(t){const r=t;n('error',r.stack?r.stack:r.name+': '+r.message,`第 ${e+1} lời mở đầu: khởi tạo biến thất bại`)}});eventOn('mag_command_parsed_for_zod',(r,s,c,u)=>{const l=a(),p=Boolean($('#mvu_notification_error').prop('checked')),f=(t,e)=>{const r=`Cập nhật biến bị lỗi, có thể phải sinh lại: ${e.full_match}`;u?u(`${r}\n${t}`):p&&n('warn',t,r)},g=(e,r,s)=>{let n='';try{const r=l.safeParse(e,{reportInput:!0});if(r.success)return r.data;a=r.error,n=_([...a.issues]).sortBy(t=>t.path?.length??0).flatMap(e=>{const r=[`✖ ${e.message}`];return e.path?.length&&r.push(`  → Đường dẫn: ${t(e.path)}`),void 0!==e.input&&r.push(`  → Đầu vào: ${JSON.stringify(e.input)}`),r}).join('\n')}catch(t){const e=t;n=e.stack?e.stack:e.name+': '+e.message}var a;return s&&f(n,r),null},d=t=>('string'==typeof t&&(t=_.toPath(t)),t.some(t=>t.startsWith('_'))),m=(t,r)=>{switch(r.type){case'set':{3===r.args.length&&r.args.splice(1,1);const e=o(r.args[0]);return d(e)?null:(e?_.set(t,e,i(r.args[1])):t=i(r.args[1]),g(t,r,!0))}case'add':{const e=o(r.args[0]);if(!e||d(e))return null;const s=_.get(t,e),n=typeof s;if('number'!==n)return f([`✖ Không thể cộng trừ trên kiểu không phải số '${n}'`,`  → Đường dẫn: ${e}`,`  → Giá trị cũ: ${JSON.stringify(s)}`].join('\n'),r),null;const a=i(r.args[1]);return _.update(t,e,t=>t+Number(a)),g(t,r,!0)}case'insert':{const s=o(r.args[0]);if(d(s))return null;const n=i(r.args[1]),a=i(r.args.at(-1)),c=(t,e)=>{const o=''===s?t:_.get(t,s),i=_.isArray(o);return 2===r.args.length?i?o.push(a):_.assign(o,a):i?o.splice('-'===n?o.length:n,0,a):o[String(n)]=a,g(t,r,e)},u=''===s?t:_.get(t,s),l=_.isNil(u);if(!l&&!_.isArray(u)&&!_.isPlainObject(u))return null;if(!l)return c(t,!0);const p=_(e(t)),f=c(p.set(s,{}).value(),!1);return f||c(p.set(s,[]).value(),!0)}case'delete':{const e=r.args.map(o).join('.'),s=_.toPath(e);if(d(s))return null;const n=_.dropRight(s),a=_.get(t,n);return _.isArray(a)?_.pullAt(a,Number(_(s).last())):_.unset(t,s),g(t,r,!0)}}return null},h=[];s.forEach((t,s)=>{let n=e(r.stat_data);if('move'===t.type){const e=o(t.args[0]);if(!_.has(n,e))return void f(`Đường dẫn nguồn cần chuyển không tồn tại: ${e}`,t);const r=_.get(n,e),s=o(t.args[1]);n=m(n,{...t,type:'delete',args:[e]}),n=m(n,{...t,type:'set',args:[s,r]})}else n=m(n,t);const a='delete'===t.type?[_.toPath(t.args.map(o).join('.'))]:'move'===t.type?[_.toPath(o(t.args[0]))]:[],i=null!==n&&a.some(t=>_.has(r.stat_data,t)&&!_.has(n,t));null===n||!i&&_.isEqual(n,_.pick(r.stat_data,Object.keys(n)))||(a.forEach(t=>{_.has(n,t)||_.unset(r.stat_data,t)}),r.stat_data={...r.stat_data,...n},h.push(s))}),_.pullAt(s,h)}),eventOn('mag_command_parsed_ended_for_zod',(t,e)=>{e.length=0}),eventOn('mag_variable_update_ended_for_zod',t=>{_.set(t,'schema','Không dùng tới, bỏ qua'),_.unset(t,'display_data'),_.unset(t,'delta_data')}),console.info('Đăng ký cấu trúc biến thành công')}function n(t,e,r){toastr['warn'===t?'warning':'error'](e.replaceAll('\n','<br>'),'[MVU zod]'+r,{escapeHtml:!1}),console[t](`${r}\n${e}`)}function a(t){return t.replace(/^[\\"'` ]*(.*?)[\\"'` ]*$/,'$1')}function o(t){return a(t).replace(/^(?:stat_data|status_current_variables)\./,'')}function i(t){if('string'!=typeof t)return t;const e=function(t){const e=t.trim();if('true'===e)return!0;if('false'===e)return!1;if('null'===e)return null;if('undefined'===e)return;try{return JSON.parse(e)}catch(t){if(e.startsWith('{')&&e.endsWith('}')||e.startsWith('[')&&e.endsWith(']'))try{const t=new Function(`return ${e};`)();if(_.isObject(t)||Array.isArray(t))return t}catch(t){}}try{return YAML.parse(e)}catch(t){}return a(t)}(t);return e instanceof Date?e.toISOString():Array.isArray(e)?e.map(t=>t instanceof Date?t.toISOString():t):e}return s;
+})();
+// __DL_INLINE_MVU_ZOD_END__
 
 const GF = "Thâm Lam Cộng Điểm";
 /* 斗罗变量 · 共用规则（纯函数，不碰 z、不碰宿主）
@@ -47,31 +53,76 @@ function __cnNumberZh(n) {
   return cnSmall(wan) + ' vạn' + (rest ? (rest < 1000 ? '零' : '') + cnSmall(rest) : '');
 }
 
-// “3.2万”“十万年”“32000”“二十万” → 数字；认不出返回 null
+// “3.2万”“十万年”“32000”“二十万”“+10”“两万五”“1万5千”“＋２５％” → 数字；认不出返回 null
 const CN_VAL = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
 function parseCnInt(s) {
-  let total = 0, section = 0, num = 0, seen = false;
+  let sign = 1;
+  if (s.startsWith('-')) { sign = -1; s = s.slice(1); }
+  if (!s) return null;
+  let total = 0, section = 0, num = 0, seen = false, lastUnit = 0, sawZero = false;
   for (const ch of s) {
-    if (ch in CN_VAL) { num = CN_VAL[ch]; seen = true; }
-    else if (ch === '十' || ch === '百' || ch === '千') {
+    if (ch in CN_VAL) {
+      if (CN_VAL[ch] === 0) { sawZero = true; lastUnit = 0; }
+      num = CN_VAL[ch];
+      seen = true;
+    } else if (ch === '十' || ch === '百' || ch === '千') {
       const m = ch === '十' ? 10 : ch === '百' ? 100 : 1000;
-      section += (num || (ch === '十' ? 1 : 0)) * m; num = 0; seen = true;
+      section += (num || (ch === '十' ? 1 : 0)) * m;
+      num = 0;
+      seen = true;
+      lastUnit = m;
+      sawZero = false;
     } else if (ch === '万' || ch === '亿') {
       const m = ch === '万' ? 1e4 : 1e8;
-      total += (section + num) * m; section = 0; num = 0; seen = true;
+      total += (section + num) * m;
+      section = 0;
+      num = 0;
+      seen = true;
+      lastUnit = m;
+      sawZero = false;
     } else return null;
   }
-  return seen ? total + section + num : null;
+  if (!seen) return null;
+  // 中文口语缩位：如“两万五”→25000、“三千二”→3200、“二百五”→250（若中间显式带“零”如“两万零五”则不补权）
+  const tail = (!sawZero && num > 0 && lastUnit >= 100) ? num * (lastUnit / 10) : num;
+  return sign * (total + section + tail);
 }
 function parseAmount(v) {
   if (isNum(v)) return v;
   if (typeof v !== 'string') return null;
-  const s = v.replace(/[\s,，]/g, '').replace(/^(-?\d{1,3})((?:\.\d{3})+)(?=\D|$)/u, (a, b, c) => b + c.replace(/\./g, '')).replace(/(?:字斗铠|年|级|点|字|%|％|chữđấukhải|năm|cấp|điểm|chữ)$/u, '').replace(/^(?:约|khoảng|cấp)/u, '');
+  // 全角数字与常用符号先归半角
+  const norm = v
+    .replace(/[０-９]/gu, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[＋]/gu, '+')
+    .replace(/[－—–]/gu, '-')
+    .replace(/[．]/gu, '.')
+    .replace(/(\d),(\d{1,2})(?=\D|$)/gu, '$1.$2')
+    .replace(/[\s,，]/gu, '');
+  let s = norm
+    .replace(/(\d)(vạn|nghìn|ngàn|triệu|ức|trăm)/giu, (a, b, u) => b + { vạn: '万', nghìn: '千', ngàn: '千', triệu: '百万', ức: '亿', trăm: '百' }[u.toLowerCase()])
+    .replace(/^((?:大约|约|近|逾|khoảng|chừng|gần|hơn|cấp)*[+~～≈-]?\d{1,3})((?:\.\d{3})+)(?=\D|$)/u, (a, b, c) => b + c.replace(/\./g, ''))
+    .replace(/^[+~～≈]+/u, '')
+    .replace(/^(?:大约|约|近|逾|khoảng|chừng|gần|hơn|cấp)+/u, '')
+    .replace(/[+]+$/u, '')
+    .replace(/(?:字斗铠|年|级|点|字|%|％|枚|个|件|颗|株|块|条|张|次|余|多|左右|chữđấukhải|năm|cấp|điểm|chữ|viên|cái|chiếc|món|khối|cây|tấm|lần)+$/u, '')
+    .replace(/[+]+$/u, '');
   if (!s) return null;
-  let m = s.match(/^(-?\d+(?:\.\d+)?)(万|亿)?$/u);
-  if (m) return Number(m[1]) * (m[2] === '万' ? 1e4 : m[2] === '亿' ? 1e8 : 1);
-  m = s.match(/^(-?\d+(?:\.\d+)?)万(\d+)$/u);
-  if (m) return Number(m[1]) * 1e4 + Number(m[2]);
+  let m = s.match(/^([+-]?\d+(?:\.\d+)?)(十万|百万|千万|万|千|百|亿)?$/u);
+  if (m) {
+    const mult = { 百: 1e2, 千: 1e3, 万: 1e4, 十万: 1e5, 百万: 1e6, 千万: 1e7, 亿: 1e8 }[m[2]] || 1;
+    return Number(m[1]) * mult;
+  }
+  // 数汉混写：“1万5千”→15000、“1万5000”→15000、“1万5”→15000、“1万05”→10005
+  m = s.match(/^([+-]?\d+(?:\.\d+)?)万(\d+)(千|百|十)?$/u);
+  if (m) {
+    const base = Number(m[1]);
+    const sign = base < 0 || m[1].startsWith('-') ? -1 : 1;
+    const subUnit = { 千: 1e3, 百: 1e2, 十: 10 }[m[3]] || 0;
+    const sub = subUnit
+      ? Number(m[2]) * subUnit
+      : (m[2].length === 1 && !m[2].startsWith('0') ? Number(m[2]) * 1e3 : Number(m[2]));
+    return base * 1e4 + sign * sub;
+  }
   return parseCnInt(s);
 }
 
@@ -1474,8 +1525,14 @@ function calcPersonPower(p, part) {
 function applyActiveFusions(root, part) {
   if (!root || !root.Nhân_vật_chính) return;
   const allPeople = { [root.Nhân_vật_chính.Họ_tên || 'Nhân_vật_chính']: root.Nhân_vật_chính, ...(root.Nhân_vật || {}) };
+  // 先快照参与各方融合前的原始实战战力，避免双方同标「施展中」时后者叠加前者已放大战力导致二次放大
+  const preCombat = new Map();
+  for (const p of Object.values(allPeople)) {
+    if (p && p.Chiến_lực && isNum(p.Chiến_lực.Thực_chiến)) preCombat.set(p, p.Chiến_lực.Thực_chiến);
+  }
   const applyOne = (who) => {
     if (!who || !who.Chiến_lực) return;
+    const selfPre = preCombat.has(who) ? preCombat.get(who) : who.Chiến_lực.Thực_chiến;
     for (const [fn, fu] of entriesOf(who.Kỹ_năng_dung_hợp)) {
       if (!fu || fu.Trạng_thái !== 'đang thi triển') continue;
       const tier = inferFusionTier(fn, fu.Phẩm_cấp, fu.Hiệu_quả);
@@ -1485,13 +1542,13 @@ function applyActiveFusions(root, part) {
       const partners = Array.isArray(fu.Cộng_sự) ? fu.Cộng_sự : [];
       for (const pn of partners) {
         const partner = allPeople[pn];
-        if (partner && partner !== who && partner.Chiến_lực) partnerSum += partner.Chiến_lực.Thực_chiến;
+        if (partner && partner !== who && preCombat.has(partner)) partnerSum += preCombat.get(partner);
       }
       const fused = partnerSum > 0
-        ? Math.round((who.Chiến_lực.Thực_chiến + partnerSum) * mul)
-        : Math.round(who.Chiến_lực.Thực_chiến * (1 + (mul - 1) * 0.72));
+        ? Math.round((selfPre + partnerSum) * mul)
+        : Math.round(selfPre * (1 + (mul - 1) * 0.72));
       const shownMul = partnerSum > 0 ? mul : (1 + (mul - 1) * 0.72);
-      if (fused > who.Chiến_lực.Thực_chiến) {
+      if (fused > selfPre) {
         who.Chiến_lực.Thực_chiến = fused;
         who.Chiến_lực.Văn_bản_thực_chiến = fmtPower(fused);
         who.Chiến_lực.Bậc_quy_đổi = realmLvOfPower(fused);
@@ -1999,6 +2056,7 @@ const LUCK_FITS = Object.freeze(['thông dụng', 'Hồn Sư nhân loại', 'h�
 const LUCK_WORKSHOP_VAR = 'Khí vận Xưởng Đấu La';
 const LUCK_WORKSHOP_LS = 'dl-workshop-luck:v1';
 const LUCK_BUILTIN_PACK = 'Nguyên bản';
+const LUCK_RESERVED_PACKS = Object.freeze([LUCK_BUILTIN_PACK, 'Tất cả']);
 // 开局：正面基础 3 个名额；每背一个厄运 +1；厄运最多 3 个；开局彩最多 1、金最多 2
 const LUCK_OPEN = Object.freeze({ Cơ_sở: 3, 'ách vận': 3, Thải: 1, Kim: 2 });
 // 听天由命抽正面时的品阶权重
@@ -2142,7 +2200,7 @@ function validateLuckItem(raw, builtinNames) {
 function validateLuckPack(raw, builtinNames) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, why: 'Gói khí vận phải là một đối tượng', errors: ['Gói khí vận phải là một đối tượng'] };
   const packName = [...String(raw.Tên_gói || raw.作品名 || raw.key || '').trim()].slice(0, 24).join('');
-  if (!packName || packName === LUCK_BUILTIN_PACK || packName === 'Tất cả') {
+  if (!packName || LUCK_RESERVED_PACKS.includes(packName)) {
     return { ok: false, why: 'Tên gói không hợp lệ hoặc xung đột với tên dành riêng', errors: ['Tên gói không hợp lệ hoặc xung đột với tên dành riêng'] };
   }
   if (!Array.isArray(raw.Từ_điều) || !raw.Từ_điều.length) {
@@ -2192,24 +2250,28 @@ function luckCurrentCharCandidates(win) {
   return out;
 }
 
-/** 读取宿主全局变量“斗罗工坊气运”（localStorage 兜底）+ DLExt 注册的气运包，并按角色过滤 */
+/** 读取宿主全局变量“斗罗工坊气运”（仅在全局变量未定义或读取异常时回退 localStorage）+ DLExt 注册的气运包，并按角色过滤 */
 function readWorkshopLuckRows(win) {
   const W = luckHostWin(win);
-  let rows = null;
+  let rows;
   const tryGet = (fn) => {
-    if (typeof fn !== 'function') return null;
+    if (typeof fn !== 'function') return undefined;
     try {
       const v = fn({ type: 'global' });
-      return v && Array.isArray(v[LUCK_WORKSHOP_VAR]) ? v[LUCK_WORKSHOP_VAR] : null;
-    } catch (_) { return null; }
+      if (v && typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, LUCK_WORKSHOP_VAR)) {
+        return Array.isArray(v[LUCK_WORKSHOP_VAR]) ? v[LUCK_WORKSHOP_VAR] : undefined;
+      }
+      return undefined;
+    } catch (_) { return undefined; }
   };
-  rows = tryGet(typeof getVariables === 'function' ? getVariables : null)
-    || tryGet(W && W.getVariables)
-    || (W && W.Mvu && typeof W.Mvu.getMvuData === 'function' ? (() => {
-      try { const v = W.Mvu.getMvuData({ type: 'global' }); return v && Array.isArray(v[LUCK_WORKSHOP_VAR]) ? v[LUCK_WORKSHOP_VAR] : null; } catch (_) { return null; }
-    })() : null);
+  rows = tryGet(typeof getVariables === 'function' ? getVariables : null);
+  if (rows === undefined) rows = tryGet(W && W.getVariables);
+  if (rows === undefined && W && W.Mvu && typeof W.Mvu.getMvuData === 'function') {
+    rows = tryGet((opt) => W.Mvu.getMvuData(opt));
+  }
 
-  if ((!rows || !rows.length) && W && W.localStorage) {
+  // 仅全局变量中未定义 斗罗工坊气运（或读取抛错）时才回退 localStorage；明确为空数组 [] 表示已全部卸载，绝不复活旧包
+  if (rows === undefined && W && W.localStorage) {
     try {
       const raw = W.localStorage.getItem(LUCK_WORKSHOP_LS);
       const parsed = raw ? JSON.parse(raw) : null;
@@ -2776,6 +2838,7 @@ function gfToneFromPreset(gfType, presetObj, win) {
   };
 }
 
+// [AUTO-GENERATED BY build.py — DO NOT EDIT MANUALLY]
 /* 由 源码/build.py 从 气运金手指/gemini交付/通用/口吻预设.json 自动生成，勿手改。 */
 const GF_TONES = {
  "Hệ_thống": [
@@ -2890,6 +2953,7 @@ const GF_TONES = {
  ]
 };
 
+// [AUTO-GENERATED BY build.py — DO NOT EDIT MANUALLY]
 /* 由 源码/build.py 从 气运金手指/gemini交付/深蓝加点/加点规则.json 自动生成，勿手改。 */
 const GF_PTS_RULES = {
  "Tầng_thứ": [
@@ -3106,26 +3170,29 @@ const GF_PTS_RULES = {
 const gfIsPlainObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 
 /** 登记给 registerMvuSchema 的整份结构。gfSchema 是本金手指 stat_data.金手指 的 zod 结构 */
-function gfRootSchema(z, gfType, gfSchema, live) {
+function gfRootSchema(z, gfType, gfSchema, live, isDestroyed) {
   return z.any().transform((input) => {
     let now = null;
     try { now = live(); } catch (_) { now = null; }
     const base = gfIsPlainObj(now) ? now : {};
+    if (typeof isDestroyed === 'function' && isDestroyed()) return { ...base };
     const g = gfIsPlainObj(input) && gfIsPlainObj(input.Bàn_Tay_Vàng) ? input.Bàn_Tay_Vàng : null;
     if (!g || g.Loại !== gfType) return { ...base };
-    if (gfIsPlainObj(now) && JSON.stringify(g) === JSON.stringify(now.Bàn_Tay_Vàng)) return { ...base };
+    if (gfIsPlainObj(now) && (g === now.Bàn_Tay_Vàng || JSON.stringify(g) === JSON.stringify(now.Bàn_Tay_Vàng))) return { ...base };
     const r = gfSchema.safeParse(g);
     return r.success ? { ...base, Bàn_Tay_Vàng: r.data } : { ...base };
   });
 }
 
 /** 一轮变量更新结束后的把关：类型不能被改走或删掉；本金手指那一块再整理一遍。
+ *  externalRepair=true 时放行玩家/故事神谕手动修档（不做撤回，仅按结构重算派生字段）。
  *  返回 null 表示不用动；否则返回 { value: 新的 金手指, note: 说明 } */
-function guardGf(gfType, gfSchema, after, before) {
+function guardGf(gfType, gfSchema, after, before, opts) {
+  const externalRepair = !!(opts && opts.externalRepair);
   const was = gfIsPlainObj(before) && gfIsPlainObj(before.Bàn_Tay_Vàng) && before.Bàn_Tay_Vàng.Loại === gfType;
   const cur = gfIsPlainObj(after) && gfIsPlainObj(after.Bàn_Tay_Vàng) ? after.Bàn_Tay_Vàng : null;
   const is = !!cur && cur.Loại === gfType;
-  if (was && !is) {
+  if (!externalRepair && was && !is) {
     return {
       value: JSON.parse(JSON.stringify(before.Bàn_Tay_Vàng)),
       note: cur ? `Bàn Tay Vàng.Loại đã được đổi thành "${cur.Loại}”, đã thu hồi` : 'Bàn Tay Vàng bị xoá, đã thu hồi',
@@ -3134,7 +3201,7 @@ function guardGf(gfType, gfSchema, after, before) {
   if (!is) return null;
   const clean = gfDropHoles(cur);
   const r = gfSchema.safeParse(clean);
-  if (!r.success) return was ? { value: JSON.parse(JSON.stringify(before.Bàn_Tay_Vàng)), note: 'Bàn Tay Vàng bị lỗi, đã hoàn tác về trước lượt này' } : null;
+  if (!r.success) return (!externalRepair && was) ? { value: JSON.parse(JSON.stringify(before.Bàn_Tay_Vàng)), note: 'Bàn Tay Vàng bị lỗi, đã hoàn tác về trước lượt này' } : null;
   return JSON.stringify(r.data) === JSON.stringify(cur) ? null : { value: r.data, note: '' };
 }
 
@@ -3298,7 +3365,7 @@ function gfCommonShape(z, K, gfType, tones, opts) {
   return {
     Loại: z.literal(gfType).catch(gfType),
     Biết_khí_vận: K.bool(seesLuck),
-    Nhắc_nhở: K.str('', 160),
+    Nhắc_nhở: K.str('', 600),
     Khẩu_khí: toneSchema,
     Nhiệm_vụ: K.list(taskSchema, 8),
     Chờ_nhập: K.list(gfRewardSchema(z, K), 999),
@@ -3342,7 +3409,26 @@ function gfFixDropTarget(target, part) {
   return target;
 }
 
-/** 追加一条待入账（上限 999 条绝不截断丢件；同名同落点的行囊/钱包可堆叠合并数量，按 B7 修正落点） */
+/** 判断本轮是否发生了宗门换代（宗门.传承记录.代数 递增，或外部传入 heir 标记） */
+function gfIsHeirHandoff(after, before, opts) {
+  if (opts && opts.heir) return true;
+  const prevGen = Number(before && before.Tông_môn && before.Tông_môn.Ghi_chép_truyền_thừa && before.Tông_môn.Ghi_chép_truyền_thừa.Số_đời) || 0;
+  const curGen = Number(after && after.Tông_môn && after.Tông_môn.Ghi_chép_truyền_thừa && after.Tông_môn.Ghi_chép_truyền_thừa.Số_đời) || 0;
+  return curGen > prevGen && curGen >= 2;
+}
+
+/** 从奖品说明或名称中解析货币金额与币种（同时支持阿拉伯数字与中文数字，如“三千金魂币”“五百枚金魂币”“两万联邦币”） */
+function gfParseWalletAmount(text) {
+  const src = String(text || '');
+  const m = /((?:\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?(?:\s*(?:[万亿]|vạn|nghìn|ngàn|triệu|ức))?(?:\s*\d+)?)|[零〇一二两三四五六七八九十百千万亿]+)\s*(?:枚|个|块|张|đồng(?= ))?\s*(金魂币|银魂币|铜魂币|联邦币|斗罗币|星罗币|龙马币|斗灵币|[Kk]im hồn tệ|[Nn]gân hồn tệ|[Đđ]ồng hồn tệ|[Đđ]ồng liên bang|Đấu La tệ|Tinh La tệ|Long Mã tệ|Đấu Linh tệ)/u.exec(src);
+  if (!m) return null;
+  const rawAmt = m[1].replace(/\s+/gu, '');
+  const val = typeof parseAmount === 'function' ? parseAmount(rawAmt) : Number(rawAmt);
+  if (!Number.isFinite(val) || val <= 0) return null;
+  return { val: Math.round(val), coin: m[2][0].toUpperCase() + m[2].slice(1) };
+}
+
+/** 追加一条待入账（上限 999 条；接近/触达上限时发出显式提醒不静默丢件；同名同落点的行囊/钱包可堆叠合并数量，按 B7 修正落点） */
 function gfPushPending(G, reward, part) {
   const drop = gfFixDropTarget(reward.Điểm_rơi || 'khác', part);
   const addQty = Math.max(1, Math.round(Number(reward.Số_lượng) || 1));
@@ -3359,7 +3445,21 @@ function gfPushPending(G, reward, part) {
     }
   }
   list.push(item);
-  G.Chờ_nhập = list.slice(-999);
+  if (list.length > 999) {
+    const dropped = list.slice(0, list.length - 999);
+    const firstDrop = dropped[0] && dropped[0].Tên ? `「${dropped[0].Tên}」 cùng các mục khác, tổng ${dropped.length} mục` : `${dropped.length} mục`;
+    const msg = `Chờ nhập vượt mức trần 999 mục, những mục cũ nhất (${firstDrop}) đã bị đẩy ra, hãy sớm kết toán, quy đổi hoặc bỏ bớt phần thưởng thừa.`;
+    try { if (typeof console !== 'undefined' && console.warn) console.warn('[Bàn Tay Vàng Đấu La]', msg); } catch (_) { /* ignore */ }
+    G.Nhắc_nhở = msg.slice(0, 600);
+    G.Chờ_nhập = list.slice(-999);
+  } else {
+    if (list.length >= 950) {
+      const msg = `Chờ nhập đã có ${list.length}/999 mục, sắp tới mức trần; hãy kết toán, quy đổi điểm hoặc bỏ mục cũ để khỏi bị đẩy mất phần thưởng cũ.`;
+      try { if (typeof console !== 'undefined' && console.warn) console.warn('[Bàn Tay Vàng Đấu La]', msg); } catch (_) { /* ignore */ }
+      if (!G.Nhắc_nhở) G.Nhắc_nhở = msg.slice(0, 600);
+    }
+    G.Chờ_nhập = list;
+  }
   return item;
 }
 
@@ -3424,11 +3524,11 @@ function gfAutoSettleBulk(stat, cap = GF_AI_PENDING_CAP) {
       if (!gfIsPlainObj(stat.Ví_tiền)) stat.Ví_tiền = {};
       const coin = (part === 'Đấu La 3' || part === 'Đấu La 4') ? 'Đồng liên bang' : 'Kim hồn tệ';
       const mult = (part === 'Đấu La 3' || part === 'Đấu La 4') ? 50 : 1;
-      const mNum = /(\d+)\s*(万|vạn)?\s*(金魂币|联邦币|斗罗币|星罗币|Kim hồn tệ|Đồng liên bang|Đấu La tệ|Tinh La tệ)/u.exec(String(r.Ghi_chú || '') + String(r.Tên || ''));
-      const unitVal = mNum
-        ? Number(mNum[1]) * (mNum[2] ? 10000 : 1)
+      const parsedCoin = gfParseWalletAmount(String(r.Ghi_chú || '') + ' ' + String(r.Tên || ''));
+      const unitVal = parsedCoin
+        ? parsedCoin.val
         : (GF_WALLET_TIER_VAL[r.Phẩm_giai] || 200) * mult;
-      const curCoin = mNum && mNum[3] ? mNum[3] : coin;
+      const curCoin = parsedCoin ? parsedCoin.coin : coin;
       stat.Ví_tiền[curCoin] = Math.max(0, Number(stat.Ví_tiền[curCoin]) || 0) + unitVal * qty;
     } else if (drop === 'Khí_vận' && gfIsPlainObj(r.Từ_điều)) {
       const bag = stat.Nhân_vật_chính.Khí_vận.Từ_điều;
@@ -3452,56 +3552,101 @@ function gfAutoSettleBulk(stat, cap = GF_AI_PENDING_CAP) {
   return [...settledIdx];
 }
 
+/** 轻量对账：AI 将确定性落点（行囊/钱包/功法）标为“已入账”时，核对当轮主线容器确实有新增或变动，防漏写主线补丁导致奖励凭空蒸发 */
+function gfHasMainlineDelivery(drop, after, before) {
+  if (!gfIsPlainObj(before) || !gfIsPlainObj(after)) return true;
+  if (drop === 'Hành_trang') {
+    const bBag = gfIsPlainObj(before.Hành_trang) ? before.Hành_trang : {};
+    const aBag = gfIsPlainObj(after.Hành_trang) ? after.Hành_trang : {};
+    for (const [k, v] of Object.entries(aBag)) {
+      if (!gfIsPlainObj(v)) continue;
+      if (!(k in bBag)) return true;
+      const prevQ = Math.max(0, Number(bBag[k] && bBag[k].Số_lượng) || 0);
+      const curQ = Math.max(0, Number(v.Số_lượng) || 0);
+      if (curQ > prevQ) return true;
+    }
+    const bGear = before.Nhân_vật_chính && before.Nhân_vật_chính.Trang_bị;
+    const aGear = after.Nhân_vật_chính && after.Nhân_vật_chính.Trang_bị;
+    if (JSON.stringify(aGear || {}) !== JSON.stringify(bGear || {})) return true;
+    return false;
+  }
+  if (drop === 'Ví_tiền') {
+    return JSON.stringify(after.Ví_tiền || {}) !== JSON.stringify(before.Ví_tiền || {});
+  }
+  if (drop === 'Công_pháp') {
+    const bArts = (before.Nhân_vật_chính && before.Nhân_vật_chính.Công_pháp) || {};
+    const aArts = (after.Nhân_vật_chính && after.Nhân_vật_chính.Công_pháp) || {};
+    if (JSON.stringify(aArts) !== JSON.stringify(bArts)) return true;
+    const bSelf = (before.Nhân_vật_chính && before.Nhân_vật_chính.Hồn_kỹ_tự_sáng) || {};
+    const aSelf = (after.Nhân_vật_chính && after.Nhân_vật_chính.Hồn_kỹ_tự_sáng) || {};
+    return JSON.stringify(aSelf) !== JSON.stringify(bSelf);
+  }
+  return true;
+}
+
 /** 每轮更新后的通用把关（所有金手指在自己的 onUpdated 之前执行）：
- *  - 保护口吻、入账记录不被 AI 篡改
+ *  - 保护口吻、入账记录不被 AI 篡改（externalRepair=true 时放行玩家手动编辑）
  *  - 任务：进行中上限 3 条（超出不收）；过期还在进行中的改“已失败”
- *  - 待入账：B7 神界/英雄 钱包→行囊；状态“已入账”的条目（含当轮新增直标已入账 B5）挪入入账记录（最新在前，上限 50）；本轮消费完清空 直入摘要 */
-function gfOnUpdatedCommon(gfType, after, before) {
+ *  - 待入账：B7 神界/英雄 钱包→行囊；状态“已入账”的条目（含当轮新增直标已入账 B5）对确定性落点做轻量对账后挪入入账记录（最新在前，上限 50）；本轮消费完清空 直入摘要 */
+function gfOnUpdatedCommon(gfType, after, before, opts) {
   const G = after && after.Bàn_Tay_Vàng;
   if (!G || G.Loại !== gfType) return;
+  const externalRepair = !!(opts && opts.externalRepair);
   const prevG = before && gfIsPlainObj(before.Bàn_Tay_Vàng) && before.Bàn_Tay_Vàng.Loại === gfType ? before.Bàn_Tay_Vàng : null;
   const part = (after.Thời_không && after.Thời_không.Bộ_hiện_tại) || null;
   const todayStr = (after.Thời_không && after.Thời_không.Ngày_thế_giới) || '';
   const todayKey = dateKey(todayStr);
 
-  // 1. 口吻、气运知情与入账记录由玩家面板或脚本写，AI 更新不覆盖；上一轮的直入摘要在本轮正文生成后清空
-  if (prevG && gfIsPlainObj(prevG.Khẩu_khí)) G.Khẩu_khí = JSON.parse(JSON.stringify(prevG.Khẩu_khí));
-  if (prevG && typeof prevG.Biết_khí_vận === 'boolean') G.Biết_khí_vận = prevG.Biết_khí_vận;
-  const log = prevG && Array.isArray(prevG.Sổ_đã_nhập) ? JSON.parse(JSON.stringify(prevG.Sổ_đã_nhập)) : (Array.isArray(G.Sổ_đã_nhập) ? G.Sổ_đã_nhập.slice() : []);
+  // 1. 口吻、气运知情与入账记录由玩家面板或脚本写，AI 更新不覆盖（外部修档放行）；上一轮的直入摘要在本轮正文生成后清空
+  if (!externalRepair) {
+    if (prevG && gfIsPlainObj(prevG.Khẩu_khí)) G.Khẩu_khí = JSON.parse(JSON.stringify(prevG.Khẩu_khí));
+    if (prevG && typeof prevG.Biết_khí_vận === 'boolean') G.Biết_khí_vận = prevG.Biết_khí_vận;
+  }
+  const log = (!externalRepair && prevG && Array.isArray(prevG.Sổ_đã_nhập))
+    ? JSON.parse(JSON.stringify(prevG.Sổ_đã_nhập))
+    : (Array.isArray(G.Sổ_đã_nhập) ? G.Sổ_đã_nhập.slice() : []);
   G.Tóm_tắt_nhập_thẳng = [];
 
-  // 2. 任务：保留原有进行中 + 新增进行中至多 3 条，超出不收；到期未完成改已失败
-  const prevActive = new Set((prevG && Array.isArray(prevG.Nhiệm_vụ) ? prevG.Nhiệm_vụ : []).filter((t) => t.Trạng_thái === 'đang tiến hành').map((t) => t.Tiêu_đề));
-  const rawTasks = Array.isArray(G.Nhiệm_vụ) ? G.Nhiệm_vụ : [];
-  let activeCount = 0;
-  // 先统计仍在进行中的旧任务，确保旧任务优先留住，多出的新进行中任务不收
-  const keepFlags = rawTasks.map((t) => {
-    if (t.Trạng_thái !== 'đang tiến hành') return true;
-    if (prevActive.has(t.Tiêu_đề)) { activeCount += 1; return activeCount <= 3; }
-    return null; // 待二遍判定
-  });
-  const tasks = [];
-  for (let i = 0; i < rawTasks.length; i += 1) {
-    let keep = keepFlags[i];
-    if (keep === null) {
-      if (activeCount < 3) { activeCount += 1; keep = true; }
-      else keep = false;
+  // 2. 任务：保留原有进行中 + 新增进行中至多 3 条，超出不收；到期未完成改已失败（外部修档不做裁减）
+  if (!externalRepair) {
+    const prevActive = new Set((prevG && Array.isArray(prevG.Nhiệm_vụ) ? prevG.Nhiệm_vụ : []).filter((t) => t.Trạng_thái === 'đang tiến hành').map((t) => t.Tiêu_đề));
+    const rawTasks = Array.isArray(G.Nhiệm_vụ) ? G.Nhiệm_vụ : [];
+    let activeCount = 0;
+    // 先统计仍在进行中的旧任务，确保旧任务优先留住，多出的新进行中任务不收
+    const keepFlags = rawTasks.map((t) => {
+      if (t.Trạng_thái !== 'đang tiến hành') return true;
+      if (prevActive.has(t.Tiêu_đề)) { activeCount += 1; return activeCount <= 3; }
+      return null; // 待二遍判定
+    });
+    const tasks = [];
+    for (let i = 0; i < rawTasks.length; i += 1) {
+      let keep = keepFlags[i];
+      if (keep === null) {
+        if (activeCount < 3) { activeCount += 1; keep = true; }
+        else keep = false;
+      }
+      if (!keep) continue;
+      const t = { ...rawTasks[i] };
+      if (t.Trạng_thái === 'đang tiến hành' && t.Kỳ_hạn && t.Kỳ_hạn !== '不限' && todayKey != null) {
+        const dueKey = dateKey(t.Kỳ_hạn);
+        if (dueKey != null && todayKey > dueKey) t.Trạng_thái = 'đã thất bại';
+      }
+      tasks.push(t);
     }
-    if (!keep) continue;
-    const t = { ...rawTasks[i] };
-    if (t.Trạng_thái === 'đang tiến hành' && t.Kỳ_hạn && t.Kỳ_hạn !== '不限' && todayKey != null) {
-      const dueKey = dateKey(t.Kỳ_hạn);
-      if (dueKey != null && todayKey > dueKey) t.Trạng_thái = 'đã thất bại';
-    }
-    tasks.push(t);
+    G.Nhiệm_vụ = tasks.slice(-8);
   }
-  G.Nhiệm_vụ = tasks.slice(-8);
 
-  // 3. 待入账：B7 落点修正 + B5 已入账挪进入账记录
+  // 3. 待入账：B7 落点修正 + B5 已入账轻量对账后挪进入账记录
   const pending = [];
+  const missed = [];
   for (const r of (Array.isArray(G.Chờ_nhập) ? G.Chờ_nhập : [])) {
     const fixed = { ...r, Điểm_rơi: gfFixDropTarget(r.Điểm_rơi, part) };
     if (fixed.Trạng_thái === 'đã nhập') {
+      if (!externalRepair && (fixed.Điểm_rơi === 'Hành_trang' || fixed.Điểm_rơi === 'Ví_tiền' || fixed.Điểm_rơi === 'Công_pháp') && !gfHasMainlineDelivery(fixed.Điểm_rơi, after, before)) {
+        pending.push({ ...fixed, Trạng_thái: 'Chờ_nhập' });
+        missed.push(`「${fixed.Tên}」（${fixed.Điểm_rơi}）`);
+        continue;
+      }
       const label = fixed.Số_lượng > 1 ? `${fixed.Tên}×${fixed.Số_lượng}` : fixed.Tên;
       log.unshift({ Tên: label.slice(0, 24), Điểm_rơi: fixed.Điểm_rơi, Ngày: fixed.Ngày || todayStr });
     } else {
@@ -3510,6 +3655,13 @@ function gfOnUpdatedCommon(gfType, after, before) {
   }
   G.Chờ_nhập = pending.slice(-999);
   G.Sổ_đã_nhập = log.slice(0, 50);
+  if (missed.length) {
+    const note = `Đối soát Chờ nhập không đạt: ${missed.slice(0, 4).join('、')} ghi là đã nhập nhưng lượt này không đổi đường dẫn tuyến chính tương ứng, đã giữ lại ở Chờ nhập; hãy viết bản vá tuyến chính rồi mới đổi thành đã nhập.`;
+    G.Nhắc_nhở = note.slice(0, 600);
+    try { if (typeof console !== 'undefined' && console.warn) console.warn('[Bàn Tay Vàng Đấu La]', note); } catch (_) { /* ignore */ }
+  } else if (typeof G.Nhắc_nhở === 'string' && G.Nhắc_nhở.startsWith('Đối soát Chờ nhập không đạt: ')) {
+    G.Nhắc_nhở = '';
+  }
 }
 
 /** 按权重表掷品阶：table = [['彩', 0.5], ['金', 4], ...] */
@@ -3880,22 +4032,72 @@ function gfFillTemplate(tpl, map) {
   return String(tpl || '').replace(/\{\{([^{}]+)\}\}/gu, (m, k) => (Object.prototype.hasOwnProperty.call(map, k) ? String(map[k] == null ? '' : map[k]) : m));
 }
 
-/** 严格从后台生成文本中提取单个 JSON 对象（去思维链和代码围栏）；失败返回 null */
+/** 从后台生成文本中宽容提取单个 JSON 对象（剥离带属性思维链、多围栏，括号配平扫描合法对象）；失败返回 null */
 function gfParseJsonObject(raw) {
-  let s = String(raw == null ? '' : raw)
-    .replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/giu, '')
+  const s = String(raw == null ? '' : raw)
+    .replace(/<(?:think|thinking|thought|antThinking)\b[^>]*>[\s\S]*?(?:<\/(?:think|thinking|thought|antThinking)\s*>|$)/giu, '')
     .trim();
-  const fenced = /```(?:json)?\s*([\s\S]*?)```/iu.exec(s);
-  if (fenced) s = fenced[1].trim();
+  if (!s) return null;
+
+  const tryParse = (txt) => {
+    if (!txt) return null;
+    try {
+      const fix = (v) => (Array.isArray(v) ? v.map(fix) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [String(k).trim().replace(/\s+/gu, '_'), fix(x)])) : v);
+      const obj = fix(JSON.parse(txt.trim()));
+      return gfIsPlainObj(obj) ? obj : null;
+    } catch (_) {
+      return null;
+    }
+  };
+
+  // 1) 优先扫描代码围栏（优先 json 围栏，倒序命中最后一个合法对象）
+  const fences = [];
+  const fenceRe = /```(json)?\s*([\s\S]*?)```/giu;
+  let fm;
+  while ((fm = fenceRe.exec(s)) !== null) {
+    fences.push({ isJson: !!fm[1], body: fm[2] || '' });
+  }
+  const orderedFences = [
+    ...fences.filter((f) => f.isJson).reverse(),
+    ...fences.filter((f) => !f.isJson).reverse(),
+  ];
+  for (const f of orderedFences) {
+    const direct = tryParse(f.body);
+    if (direct) return direct;
+  }
+
+  // 2) 全文括号配平扫描所有顶层 {...} 候选（正确跳过字符串内引号与转义）
+  const candidates = [];
+  let inStr = false, esc = false, depth = 0, start = -1;
+  for (let i = 0; i < s.length; i += 1) {
+    const ch = s[i];
+    if (inStr) {
+      if (esc) { esc = false; continue; }
+      if (ch === '\\') { esc = true; continue; }
+      if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') { inStr = true; continue; }
+    if (ch === '{') {
+      if (depth === 0) start = i;
+      depth += 1;
+    } else if (ch === '}' && depth > 0) {
+      depth -= 1;
+      if (depth === 0 && start >= 0) {
+        candidates.push(s.slice(start, i + 1));
+        start = -1;
+      }
+    }
+  }
+  for (const cand of candidates) {
+    const parsed = tryParse(cand);
+    if (parsed) return parsed;
+  }
+
+  // 3) 兜底：首 { 到末 }
   const a = s.indexOf('{'), b = s.lastIndexOf('}');
   if (a < 0 || b <= a) return null;
-  try {
-    const fix = (v) => (Array.isArray(v) ? v.map(fix) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [String(k).trim().replace(/\s+/gu, '_'), fix(x)])) : v);
-    const obj = fix(JSON.parse(s.slice(a, b + 1)));
-    return gfIsPlainObj(obj) ? obj : null;
-  } catch (_) {
-    return null;
-  }
+  return tryParse(s.slice(a, b + 1));
 }
 
 /* 金手指 · 深蓝加点（完整规则，纯逻辑）
@@ -3961,8 +4163,13 @@ function ptsLockOf(name, it, stat, rules) {
   const part = (stat && stat.Thời_không && stat.Thời_không.Bộ_hiện_tại) || null;
   if (ptsIsSoulRow(name, it)) {
     const lv = ptsSoulLevel(it, stat);
-    const souls = Object.values(h.Võ_hồn || {}).filter((w) => w && typeof w === 'object' && w.Phân_loại !== 'Huyết_mạch');
-    const maxRings = souls.reduce((m, w) => Math.max(m, Array.isArray(w.Hồn_hoàn) ? w.Hồn_hoàn.length : 0), 0);
+    const maxRings = typeof ringCount === 'function'
+      ? ringCount(h)
+      : Object.values(h.Võ_hồn || {}).reduce((m, w) => (
+        !w || typeof w !== 'object' || w.Hình_thái === 'Huyết_mạch'
+          ? m
+          : Math.max(m, (Array.isArray(w.Hồn_hoàn) ? w.Hồn_hoàn : []).filter((r) => r && !r.Thần_cấp).length)
+      ), 0);
     if (maxRings < 9) {
       const cap = (maxRings + 1) * 10;
       if (lv >= cap) return { Kẹt_tại: cap, Ghi_chú: `已抵 ${cap} Cấp bình cảnh hồn hoàn (Hiện tại tối đa ${maxRings} hoàn), phải hấp thu hồn hoàn hoặc dung hợp hồn linh trong chính văn trước` };
@@ -4117,7 +4324,7 @@ const GF_DEF = {
     return gfBlockSchema(z, 'Thâm Lam Cộng Điểm', { Cộng_điểm: ptsShape }, null, tones);
   },
 
-  onUpdated(after, before) {
+  onUpdated(after, before, opts) {
     const G = after && after.Bàn_Tay_Vàng;
     if (!G || G.Loại !== 'Thâm Lam Cộng Điểm' || !G.Cộng_điểm) return;
     const A = G.Cộng_điểm;
@@ -4125,10 +4332,16 @@ const GF_DEF = {
       ? before.Bàn_Tay_Vàng.Cộng_điểm : null;
     const rules = ptsRulesObj(null);
     const turnCap = (rules && Number.isFinite(rules.Giới_hạn_mỗi_lượt)) ? rules.Giới_hạn_mỗi_lượt : 30;
+    const isHeir = typeof gfIsHeirHandoff === 'function' && gfIsHeirHandoff(after, before, opts);
 
     if (!prevA) {
       if (!gfIsPlainObj(A.Bảng) || !Object.keys(A.Bảng).length) A.Bảng = ptsDefaultPanelFor(after, rules);
       if (A['khả dụng'] > turnCap) A['khả dụng'] = turnCap;
+    } else if (isHeir) {
+      // 宗门换代分层交接：保留世界级 累计 与未花 可用 点数，按新传人类型与等级重置个人加点面板
+      A['khả dụng'] = Math.max(0, Math.round(Number(prevA['khả dụng']) || 0));
+      A.Tích_luỹ = Math.max(0, Math.round(Number(prevA.Tích_luỹ) || 0));
+      A.Bảng = ptsDefaultPanelFor(after, rules);
     } else {
       // 1. 累计不可被 AI 篡改
       A.Tích_luỹ = prevA.Tích_luỹ || 0;
@@ -4217,7 +4430,8 @@ const on = (key, fn) => listen((window.tavern_events || W.tavern_events || {})[k
 // ───────── 变量结构 ─────────
 const gfSchema = GF_DEF.schema(z, gfKit(z), typeof GF_TONES !== 'undefined' ? GF_TONES : null);
 let liveVars = null;
-const rootSchema = gfRootSchema(z, GF, gfSchema, () => (liveVars && liveVars.stat_data) || null);
+let destroyed = false;
+const rootSchema = gfRootSchema(z, GF, gfSchema, () => (liveVars && liveVars.stat_data) || null, () => destroyed);
 function registerSchema() {
   try {
     const reg = W.__DL_EXT_SCHEMAS__ || (W.__DL_EXT_SCHEMAS__ = { core: {}, gf: {} });
@@ -4226,6 +4440,7 @@ function registerSchema() {
   try { window.registerVariableSchema = undefined; } catch (_) {
     try { Object.defineProperty(window, 'registerVariableSchema', { value: undefined, configurable: true, writable: true }); } catch (__) { /* 只影响变量管理器显示 */ }
   }
+  // 紧挨着 mvu_zod 前后登记并纳入 listen/stops，保证 destroy() 清零事件监听（同时 rootSchema 内有 isDestroyed 短路守卫）
   listen('mag_variable_initialized', (vars) => { liveVars = vars; });
   listen('mag_command_parsed_for_zod', (vars) => { liveVars = vars; });
   registerMvuSchema(rootSchema);
@@ -4233,11 +4448,20 @@ function registerSchema() {
   listen('mag_command_parsed_for_zod', () => { liveVars = null; });
 }
 
+function isExternalRepairTurn(vars) {
+  try { return typeof W.__DL_IS_EXTERNAL_REPAIR__ === 'function' && W.__DL_IS_EXTERNAL_REPAIR__(vars) === true; } catch (_) { return false; }
+}
+
 function guard(vars, before) {
+  if (destroyed) return;
   const after = vars && vars.stat_data;
   if (!after || typeof after !== 'object') return;
   const beforeStat = before && before.stat_data;
-  const r = guardGf(GF, gfSchema, after, beforeStat);
+  const was = !!(beforeStat && beforeStat.Bàn_Tay_Vàng && beforeStat.Bàn_Tay_Vàng.Loại === GF);
+  const is = !!(after.Bàn_Tay_Vàng && after.Bàn_Tay_Vàng.Loại === GF);
+  if (!was && !is) return;
+  const externalRepair = isExternalRepairTurn(vars);
+  const r = guardGf(GF, gfSchema, after, beforeStat, { externalRepair });
   if (r) {
     after.Bàn_Tay_Vàng = r.value;
     if (r.note) console.warn(`[${NAME}] ${r.note}`);
@@ -4245,8 +4469,8 @@ function guard(vars, before) {
   if (after.Bàn_Tay_Vàng && after.Bàn_Tay_Vàng.Loại === GF) {
     const keep = JSON.parse(JSON.stringify(after.Bàn_Tay_Vàng));
     try {
-      gfOnUpdatedCommon(GF, after, beforeStat);
-      if (typeof GF_DEF.onUpdated === 'function') GF_DEF.onUpdated(after, beforeStat);
+      gfOnUpdatedCommon(GF, after, beforeStat, { externalRepair });
+      if (!externalRepair && typeof GF_DEF.onUpdated === 'function') GF_DEF.onUpdated(after, beforeStat);
       const r2 = gfSchema.safeParse(after.Bàn_Tay_Vàng);
       after.Bàn_Tay_Vàng = r2.success ? r2.data : keep;
     } catch (e) {
@@ -4259,6 +4483,29 @@ function guard(vars, before) {
 // ───────── 读/写最新 AI 楼层变量（D4） ─────────
 const ctx = () => { try { return W.SillyTavern && W.SillyTavern.getContext ? W.SillyTavern.getContext() : null; } catch (_) { return null; } };
 const mvu = () => window.Mvu || W.Mvu || null;
+function currentChatId() {
+  const c = ctx();
+  try { return String((c && (c.getCurrentChatId ? c.getCurrentChatId() : c.chatId)) || ''); } catch (_) { return ''; }
+}
+function floorSwipeOf(floor) {
+  const c = ctx(), list = c && Array.isArray(c.chat) ? c.chat : [];
+  const m = list[floor];
+  return m ? (m.swipe_id != null ? m.swipe_id : 0) : null;
+}
+function floorFingerprintOf(floor) {
+  const c = ctx(), list = c && Array.isArray(c.chat) ? c.chat : [];
+  const m = list[floor];
+  if (!m || typeof m !== 'object') return '';
+  const txt = String(m.mes == null ? '' : m.mes);
+  let h = 2166136261;
+  for (let i = 0; i < txt.length; i += 1) {
+    h ^= txt.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const sd = m.send_date == null ? '' : String(m.send_date);
+  const gs = m.gen_started == null ? '' : String(m.gen_started);
+  return `${txt.length}:${(h >>> 0).toString(36)}:${sd}:${gs}`;
+}
 function openingRecord() {
   try { const v = getVariables({ type: 'chat' }); const r = v && v[OPENING_KEY]; return r && typeof r === 'object' ? r : null; } catch (_) { return null; }
 }
@@ -4273,7 +4520,7 @@ function latestAiFloor() {
         ? M.getMvuData({ type: 'message', message_id: i })
         : getVariables({ type: 'message', message_id: i });
       if (v && v.stat_data && typeof v.stat_data === 'object' && Object.keys(v.stat_data).length) {
-        return { floor: i, data: v, stat: v.stat_data };
+        return { floor: i, data: v, stat: v.stat_data, swipeId: m.swipe_id != null ? m.swipe_id : 0, fingerprint: floorFingerprintOf(i) };
       }
     } catch (_) { /* 这一层没有变量 */ }
   }
@@ -4283,7 +4530,81 @@ function latestStat() {
   const hit = latestAiFloor();
   return hit ? hit.stat : null;
 }
-const active = () => chatGf(openingRecord(), latestStat()) === GF;
+function isSameTarget(snap, curHit) {
+  if (!snap) return false;
+  if (currentChatId() !== snap.chatId) return false;
+  const cur = curHit || latestAiFloor();
+  if (!cur || cur.floor !== snap.floor) return false;
+  if (cur.swipeId !== snap.swipeId) return false;
+  if (snap.fingerprint != null && cur.fingerprint !== snap.fingerprint) return false;
+  return true;
+}
+function isPlainObj(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+function deepEq(a, b) {
+  if (a === b) return true;
+  if (a == null || b == null || typeof a !== 'object' || typeof b !== 'object') return false;
+  try { return JSON.stringify(a) === JSON.stringify(b); } catch (_) { return false; }
+}
+function cloneJson(v) {
+  return v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+}
+// 将动作副本上相对于 before 的实际改动增量合入最新楼层变量：
+// 1) 未被本动作改动的路径完全保留 latest（玩家等待期间手改的无关变量 100% 保留）
+// 2) 非金手指子树中，若玩家在等待期间已手改了同一字段，优先尊重玩家手改
+function mergeActionNode(beforeVal, actedVal, latestVal, forceGf) {
+  if (deepEq(actedVal, beforeVal)) return latestVal;
+  if (isPlainObj(beforeVal) && isPlainObj(actedVal) && isPlainObj(latestVal)) {
+    const out = cloneJson(latestVal);
+    const keys = new Set([...Object.keys(beforeVal), ...Object.keys(actedVal)]);
+    for (const k of keys) {
+      const inBefore = Object.prototype.hasOwnProperty.call(beforeVal, k);
+      const inActed = Object.prototype.hasOwnProperty.call(actedVal, k);
+      const inLatest = Object.prototype.hasOwnProperty.call(latestVal, k);
+      if (inBefore && !inActed) {
+        if (forceGf || !inLatest || deepEq(latestVal[k], beforeVal[k])) delete out[k];
+      } else if (!inBefore && inActed) {
+        if (forceGf || !inLatest || deepEq(latestVal[k], beforeVal[k])) out[k] = cloneJson(actedVal[k]);
+      } else if (!deepEq(actedVal[k], beforeVal[k])) {
+        out[k] = mergeActionNode(beforeVal[k], actedVal[k], latestVal[k], forceGf);
+      }
+    }
+    return out;
+  }
+  if (forceGf || latestVal === undefined || deepEq(latestVal, beforeVal)) return cloneJson(actedVal);
+  return latestVal;
+}
+function mergeActionStat(beforeStat, actedStat, latestStat) {
+  if (!isPlainObj(beforeStat) || !isPlainObj(actedStat) || !isPlainObj(latestStat)) return actedStat;
+  const out = cloneJson(latestStat);
+  const keys = new Set([...Object.keys(beforeStat), ...Object.keys(actedStat)]);
+  for (const k of keys) {
+    const inBefore = Object.prototype.hasOwnProperty.call(beforeStat, k);
+    const inActed = Object.prototype.hasOwnProperty.call(actedStat, k);
+    const inLatest = Object.prototype.hasOwnProperty.call(latestStat, k);
+    const isGf = k === 'Bàn_Tay_Vàng';
+    if (inBefore && !inActed) {
+      if (isGf || !inLatest || deepEq(latestStat[k], beforeStat[k])) delete out[k];
+    } else if (!inBefore && inActed) {
+      if (isGf || !inLatest || deepEq(latestStat[k], beforeStat[k])) out[k] = cloneJson(actedStat[k]);
+    } else if (!deepEq(actedStat[k], beforeStat[k])) {
+      out[k] = mergeActionNode(beforeStat[k], actedStat[k], latestStat[k], isGf);
+    }
+  }
+  return out;
+}
+function currentGf() {
+  const rec = openingRecord();
+  if (rec) {
+    for (const g of [rec.Bàn_Tay_Vàng, rec.草稿 && rec.草稿.Bàn_Tay_Vàng]) {
+      if (g === NO_GF) return null;
+      if (isValidGfId(g)) return g;
+    }
+  }
+  return chatGf(rec, latestStat());
+}
+const active = () => currentGf() === GF;
 
 function disabledReason(kit) {
   if (kit && kit.floor != null) return 'Đang xem ảnh chụp lịch sử, hãy chuyển về tầng mới nhất rồi mới thao tác';
@@ -4312,28 +4633,78 @@ function syncBar() {
   try { if (W.__DL_BAR__ && typeof W.__DL_BAR__.refresh === 'function') W.__DL_BAR__.refresh(0); } catch (_) { /* 状态栏未挂载 */ }
 }
 
-/** 后台生成桥（D5）：优先借用斗罗小手机的接口配置，未启用小手机时退回酒馆主模型 generateRaw */
+const BG_GEN_TIMEOUT = 60000;
+let writing = false;
+let writingSession = 0;
+let activeBgGen = null;
+
+function stopGenId(id) {
+  if (!id) return;
+  try {
+    if (typeof stopGenerationById === 'function') { stopGenerationById(id); return; }
+    if (W && W.TavernHelper && typeof W.TavernHelper.stopGenerationById === 'function') W.TavernHelper.stopGenerationById(id);
+  } catch (_) { /* 已结束 */ }
+}
+
+function cancelActive(reason) {
+  writingSession += 1;
+  writing = false;
+  const cur = activeBgGen;
+  activeBgGen = null;
+  if (cur) {
+    if (cur.id) stopGenId(cur.id);
+    if (typeof cur.cancel === 'function') {
+      try { cur.cancel(reason || 'Đã huỷ thao tác nền'); } catch (_) { /* ignore */ }
+    }
+  }
+}
+
+/** 后台生成桥（D5）：优先借用斗罗小手机接口，未启用时走静默 generateRaw（带唯一 ID、60s 超时与主动取消） */
 async function backgroundGenerate(messages, opts = {}) {
+  const timeoutMs = Math.max(5000, Number(opts.timeoutMs) || BG_GEN_TIMEOUT);
+  const raceCancelable = (workPromise, genId) => {
+    let timer = 0;
+    let cancelFn = null;
+    const _setTimeout = typeof setTimeout === 'function' ? setTimeout : (W && W.setTimeout);
+    const _clearTimeout = typeof clearTimeout === 'function' ? clearTimeout : (W && W.clearTimeout);
+    const guard = new Promise((_, reject) => {
+      cancelFn = (msg) => reject(new Error(msg || 'Đã huỷ lượt sinh nền'));
+      if (typeof _setTimeout === 'function') {
+        timer = _setTimeout(() => {
+          if (genId) stopGenId(genId);
+          reject(new Error(`Lượt sinh nền quá giờ (${Math.round(timeoutMs / 1000)} giây), đã tự huỷ`));
+        }, timeoutMs);
+      }
+    });
+    const entry = { id: genId || '', cancel: cancelFn };
+    activeBgGen = entry;
+    return Promise.race([workPromise, guard]).finally(() => {
+      if (timer && typeof _clearTimeout === 'function') _clearTimeout(timer);
+      if (activeBgGen === entry) activeBgGen = null;
+    });
+  };
   try {
     const ph = W.__DL_PHONE__;
     if (ph && typeof ph.generate === 'function') {
-      return await ph.generate(messages, opts);
+      return await raceCancelable(Promise.resolve(ph.generate(messages, opts)), '');
     }
   } catch (e) {
-    if (e && e.fromPhoneApi) throw e;
+    if ((e && e.fromPhoneApi) || /已取消|超时|[Đđ]ã (?:huỷ|hủy)|[Qq]uá giờ|Đợi \d+ phút/u.test(String((e && e.message) || ''))) throw e;
   }
   if (typeof generateRaw === 'function') {
-    const out = await generateRaw({
+    const genId = `dl-gf-${GF}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const out = await raceCancelable(Promise.resolve(generateRaw({
+      generation_id: genId,
       ordered_prompts: messages,
       should_stream: false,
+      should_silence: true,
       ...(opts.max_tokens ? { max_tokens: opts.max_tokens } : {}),
-    });
+    })), genId);
     return { text: String(out || ''), via: 'tavern' };
   }
   throw new Error('Môi trường hiện tại không có giao diện tạo hậu đài khả dụng (vừa chưa bật điện thoại Đấu La, vừa không tìm thấy generateRaw)');
 }
 
-let writing = false;
 async function act(action, payload, opts = {}) {
   if (destroyed) return { ok: false, why: 'Script Bàn Tay Vàng đã gỡ cài đặt' };
   if (!active()) return { ok: false, why: 'Phiên hiện tại chưa bật Bàn Tay Vàng này' };
@@ -4344,9 +4715,12 @@ async function act(action, payload, opts = {}) {
   if (!hit || !hit.stat || !hit.stat.Bàn_Tay_Vàng || hit.stat.Bàn_Tay_Vàng.Loại !== GF) {
     return { ok: false, why: 'Trong tầng AI mới nhất không tìm thấy biến Bàn Tay Vàng hiện tại' };
   }
+  const targetSnap = { chatId: currentChatId(), floor: hit.floor, swipeId: hit.swipeId, fingerprint: hit.fingerprint };
+  const mySession = ++writingSession;
   writing = true;
   try {
-    const next = JSON.parse(JSON.stringify(hit.data));
+    const beforeData = cloneJson(hit.data);
+    const next = cloneJson(hit.data);
     const stat = next.stat_data;
     let res;
     if (action === 'Đổi khẩu khí') {
@@ -4366,20 +4740,27 @@ async function act(action, payload, opts = {}) {
       res = { ok: false, why: `Thao tác không được hỗ trợ:${action}` };
     }
     if (!res || !res.ok) return res || { ok: false, why: 'Thao tác chưa có hiệu lực' };
-    const parsed = gfSchema.safeParse(stat.Bàn_Tay_Vàng);
+    if (destroyed || writingSession !== mySession) return { ok: false, why: 'Thao tác đã huỷ hoặc script đã gỡ, không ghi lại' };
+    const latestHit = latestAiFloor();
+    if (!isSameTarget(targetSnap, latestHit)) {
+      return { ok: false, why: 'Trong lúc chờ đã đổi cuộc trò chuyện, tầng hoặc bản trả lời (swipe); đã dừng ghi để khỏi ghi đè' };
+    }
+    const mergedData = cloneJson(latestHit.data);
+    mergedData.stat_data = mergeActionStat(beforeData.stat_data, stat, mergedData.stat_data);
+    const parsed = gfSchema.safeParse(mergedData.stat_data.Bàn_Tay_Vàng);
     if (!parsed.success) return { ok: false, why: 'Kết quả ghi chưa qua kiểm tra cấu trúc' };
-    stat.Bàn_Tay_Vàng = parsed.data;
-    await writeFloor(hit.floor, next);
+    mergedData.stat_data.Bàn_Tay_Vàng = parsed.data;
+    await writeFloor(latestHit.floor, mergedData);
     if (typeof GF_DEF.afterAct === 'function') {
-      try { GF_DEF.afterAct(action, res, stat, { W, D, floor: hit.floor }); } catch (e) { console.warn(`[${NAME}] Lỗi đồng bộ sau khi ghi`, e); }
+      try { GF_DEF.afterAct(action, res, mergedData.stat_data, { W, D, floor: latestHit.floor }); } catch (e) { console.warn(`[${NAME}] Lỗi đồng bộ sau khi ghi`, e); }
     }
     if (!opts.deferRefresh) syncBar();
-    return { ...res, ok: true, stat, floor: hit.floor };
+    return { ...res, ok: true, stat: mergedData.stat_data, floor: latestHit.floor };
   } catch (e) {
     console.error(`[${NAME}] Thao tác ${action} thất bại`, e);
     return { ok: false, why: `Thao tác thất bại:${(e && e.message) || e}` };
   } finally {
-    writing = false;
+    if (writingSession === mySession) writing = false;
   }
 }
 
@@ -4395,6 +4776,7 @@ const changed = () => { try { W.dispatchEvent(new W.Event('dl-ext-changed')); } 
 function makeBridge() {
   return {
     act,
+    cancel: (reason) => cancelActive(reason),
     syncBar,
     disabled: disabledReason,
     tones: typeof GF_TONES !== 'undefined' ? GF_TONES : null,
@@ -4465,10 +4847,10 @@ function refresh() {
 }
 
 // ───────── 启动与收尾 ─────────
-let destroyed = false;
 function destroy() {
   if (destroyed) return;
   destroyed = true;
+  cancelActive('Script Bàn Tay Vàng đã gỡ cài đặt');
   W.clearTimeout(timer);
   for (const s of stops.splice(0)) { try { s(); } catch (_) { /* 已注销 */ } }
   if (typeof GF_DEF.onDestroy === 'function') {
@@ -4481,12 +4863,24 @@ function destroy() {
 function start() {
   try { if (W[GLOBAL] && typeof W[GLOBAL].destroy === 'function') W[GLOBAL].destroy(); } catch (_) { /* 旧实例已失效 */ }
   W[GLOBAL] = {
-    destroy, refresh, act,
+    destroy, refresh, act, cancel: (reason) => cancelActive(reason),
     extra: typeof GF_DEF.bridge === 'function' ? GF_DEF.bridge({ W, D, latestStat, syncBar }) : null,
-    status: () => ({ Bàn_Tay_Vàng: GF, Phiên_hiện_tại: chatGf(openingRecord(), latestStat()), Đang_hiển_thị: !!mounted }),
+    status: () => ({ Bàn_Tay_Vàng: GF, Phiên_hiện_tại: currentGf(), Đang_hiển_thị: !!mounted }),
   };
   registerSchema();
-  for (const k of Object.keys(EVENTS)) on(k, () => {
+  let mainGenArm = null;
+  for (const k of Object.keys(EVENTS)) on(k, (arg1, _arg2, arg3) => {
+    if (k === 'CHAT_CHANGED') {
+      mainGenArm = null;
+      cancelActive('Đã chuyển cuộc trò chuyện, thao tác nền cũ đã dừng');
+      if (typeof GF_DEF.onChatChanged === 'function') {
+        try { GF_DEF.onChatChanged({ W, D }); } catch (e) { console.warn(`[${NAME}] Dọn dẹp khi chuyển cuộc trò chuyện thất bại`, e); }
+      }
+    } else if (k === 'GENERATION_STARTED') {
+      if (!arg3 && arg1 !== 'quiet') mainGenArm = { at: Date.now(), type: String(arg1 || 'normal') };
+    } else if (k === 'GENERATION_ENDED' || k === 'GENERATION_STOPPED') {
+      mainGenArm = null;
+    }
     refresh();
     if ((k === 'GENERATION_STARTED' || k === 'GENERATION_STOPPED') && mounted) {
       W.setTimeout(() => {
@@ -4514,25 +4908,34 @@ function start() {
   if (typeof GF_DEF.beforeGeneration === 'function') {
     const evGen = (window.tavern_events || W.tavern_events || {}).GENERATION_AFTER_COMMANDS || 'GENERATION_AFTER_COMMANDS';
     listen(evGen, async (type, _opts, dryRun) => {
-      if (destroyed || dryRun || type === 'quiet' || type === 'impersonate' || type === 'regenerate' || type === 'swipe' || !active() || writing) return;
+      const armed = mainGenArm && Date.now() - mainGenArm.at <= 5000;
+      const genType = String(type || (mainGenArm && mainGenArm.type) || 'normal');
+      mainGenArm = null;
+      if (destroyed || dryRun || !armed || genType === 'quiet' || genType === 'impersonate' || genType === 'regenerate' || genType === 'swipe' || !active() || writing) return;
       await GF_DEF.beforeGeneration({
         W, D,
         async settleBeforeSend(mutator) {
           if (writing) return;
           const hit = latestAiFloor();
           if (!hit || !hit.stat || !hit.stat.Bàn_Tay_Vàng || hit.stat.Bàn_Tay_Vàng.Loại !== GF) return;
+          const targetSnap = { chatId: currentChatId(), floor: hit.floor, swipeId: hit.swipeId, fingerprint: hit.fingerprint };
+          const mySession = ++writingSession;
           writing = true;
           try {
-            const next = JSON.parse(JSON.stringify(hit.data));
+            const beforeData = cloneJson(hit.data);
+            const next = cloneJson(hit.data);
             const changedItems = mutator(next.stat_data);
-            if (Array.isArray(changedItems) && changedItems.length) {
-              const parsed = gfSchema.safeParse(next.stat_data.Bàn_Tay_Vàng);
-              if (parsed.success) next.stat_data.Bàn_Tay_Vàng = parsed.data;
-              await writeFloor(hit.floor, next);
+            const latestHit = latestAiFloor();
+            if (Array.isArray(changedItems) && changedItems.length && !destroyed && writingSession === mySession && isSameTarget(targetSnap, latestHit)) {
+              const mergedData = cloneJson(latestHit.data);
+              mergedData.stat_data = mergeActionStat(beforeData.stat_data, next.stat_data, mergedData.stat_data);
+              const parsed = gfSchema.safeParse(mergedData.stat_data.Bàn_Tay_Vàng);
+              if (parsed.success) mergedData.stat_data.Bàn_Tay_Vàng = parsed.data;
+              await writeFloor(latestHit.floor, mergedData);
               syncBar();
             }
           } catch (e) { console.warn(`[${NAME}] Tiền xử lý nhập sổ trước khi gửi thất bại`, e); }
-          finally { writing = false; }
+          finally { if (writingSession === mySession) writing = false; }
         },
       });
     });
